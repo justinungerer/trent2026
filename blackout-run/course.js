@@ -11,6 +11,7 @@
   const CRUISE = distance(26);
   const BLACKOUT_POINTS = [1260, 2230, 3200].map(distance);
   const WARNING_DISTANCE = 315;
+  const BOMB_RADIUS = 2.55;
   const GUN_SHOT_SPACING = 36;
   const RIFLE_TRACK_SPEED = 1.1;
   const RIFLE_SWEEP = 7.5;
@@ -109,6 +110,12 @@
     return path;
   }
 
+  function bombTarget(index, z, aim) {
+    const targets = trails(index, z).map(({ x, width }) =>
+      clamp(aim, x - width + BOMB_RADIUS, x + width - BOMB_RADIUS));
+    return targets.reduce((nearest, x) => Math.abs(x - aim) < Math.abs(nearest - aim) ? x : nearest);
+  }
+
   function treeLine(index, z) {
     const path = trails(index, z);
     return {
@@ -147,6 +154,7 @@
     const trees = [];
     const edgeMarkers = [];
     const snowbanks = [];
+    const forkEntrances = new Map();
     const runway = index === 2;
     for (let start = 35; start < DISTANCE + 400; start += runway ? 42 : 32) {
       for (const side of [-1, 1]) {
@@ -171,6 +179,7 @@
         if (gap < 4.1 || rifleClearance(z)) continue;
         const mainEdge = main.x + fork.side * MAIN_WIDTH;
         const x = mainEdge + fork.side * gap / 2;
+        if (!forkEntrances.has(fork)) forkEntrances.set(fork, { z, x });
         if (runway) {
           const slot = Math.round((z - fork.start) / 18);
           if (slot % 2 === 0) edgeMarkers.push({ type: 'lantern', z, x, divider: true, scale: 1.08 });
@@ -236,8 +245,10 @@
       const objective = markers.some(marker => marker.z > fork.start && marker.z < fork.end);
       const branchLabel = objective ? (index === 0 ? 'Dispatch pouch' : 'Allied signal post')
         : runway ? 'Runway shortcut' : 'Alternate trail';
-      const z = fork.start - 24;
-      return { type: 'sign', z, x: center(index, z) + fork.side * 8.5, label: branchLabel, direction: fork.side,
+      const entrance = forkEntrances.get(fork);
+      const z = entrance ? entrance.z - 14 : fork.start;
+      const x = entrance ? entrance.x : center(index, z) + fork.side * 8.5;
+      return { type: 'sign', z, x, label: branchLabel, direction: fork.side,
         scale: objective ? 1.45 : 1.15, objective };
     });
     const finish = { type: index === 2 ? 'hangar' : 'cabin', z: DISTANCE + 27, x: center(index, DISTANCE) };
@@ -362,7 +373,8 @@
     if (!run.attack) {
       const incoming = run.course.attacks.find(attack => attack.z >= beforeZ && attack.z - run.z <= WARNING_DISTANCE);
       if (incoming) {
-        run.attack = { ...incoming, aim: run.x, x: run.x, startedAt: run.elapsed, locked: false };
+        const x = incoming.kind === 'bomb' ? bombTarget(run.index, incoming.z, run.x) : run.x;
+        run.attack = { ...incoming, aim: run.x, x, startedAt: run.elapsed, locked: false };
       }
     }
     const attack = run.attack;
@@ -370,7 +382,7 @@
       if (attack.kind === 'bomb') {
         if (beforeZ < attack.z && run.z >= attack.z) {
           run.lastBlast = { x: attack.x, z: attack.z, expires: run.elapsed + 0.65 };
-          if (run.grace === 0 && crosses(attack, 2.55)) takeHit(run, 'The bomb blast knocked you down.');
+          if (run.grace === 0 && crosses(attack, BOMB_RADIUS)) takeHit(run, 'The bomb blast knocked you down.');
           run.attack = null;
         }
       } else {
@@ -422,5 +434,5 @@
     if (!falling && !run.recoverAtCheckpoint && run.z >= DISTANCE && run.collected.size === run.level.markers.length) run.finished = true;
   }
 
-  return { levels, DISTANCE, WARNING_DISTANCE, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, trails, treeLine, createRun, retryCheckpoint, step };
+  return { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, trails, treeLine, createRun, retryCheckpoint, step };
 });

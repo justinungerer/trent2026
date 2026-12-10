@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const { levels, DISTANCE, WARNING_DISTANCE, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
+  const { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
   const el = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const embedded = window.parent !== window && params.has('runId');
@@ -386,7 +386,7 @@
       const distance = attack.z - run.z;
       const target = project(attack.x, Math.max(0, distance), view);
       const bomb = attack.kind === 'bomb';
-      const radius = target.scale * (bomb ? 2.55 : 1.25);
+      const radius = target.scale * (bomb ? BOMB_RADIUS : 1.25);
       ctx.save();
       ctx.fillStyle = bomb ? '#f6504655' : '#f4ae493e';
       ctx.strokeStyle = bomb ? '#ff9e83' : '#ffe19a';
@@ -539,8 +539,9 @@
     const marker = run.course.markers.find(item => !run.collected.has(item.id));
     let hint = '';
     const fork = marker && run.level.forks.find(item => marker.z > item.start && marker.z < item.end);
-    if (fork && run.z >= fork.start - 190 && run.z <= fork.start + 170) {
-      hint = fork.side < 0 ? '← Take the left fork before the trees' : 'Take the right fork before the trees →';
+    const sign = fork && run.course.objects.find(item => item.type === 'sign' && item.z >= fork.start && item.z < fork.end);
+    if (sign && run.z >= sign.z - 190 && run.z <= sign.z + 40) {
+      hint = sign.direction < 0 ? '← Take the left fork at the sign' : 'Take the right fork at the sign →';
     } else if (marker && marker.z - run.z < 265) {
       const direction = marker.x - run.x;
       const arrow = Math.abs(direction) < 1.8 ? '↑' : direction < 0 ? '←' : '→';
