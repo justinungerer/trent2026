@@ -61,7 +61,10 @@ window.TrentMusic = {
   startLevel: function (chapterId, levelId) { startMusicSegment('level:' + chapterId + ':' + levelId); },
   startIntro: function (filmId) {
     if (filmId === 'cast' || filmId === 'opening') startMusicSegment('opening', '01-jingle-bells.mp3');
-    else if (filmId === 'ending') startMusicSegment('ending');
+    else if (filmId === 'ending') {
+      startMusicSegment('ending', '01-jingle-bells.mp3');
+      soundtrack.currentTime = 0;
+    }
     else startMusicSegment('chapter:' + filmId);
   },
   stopIntro: syncMusic

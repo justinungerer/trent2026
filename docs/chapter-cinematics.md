@@ -1,6 +1,6 @@
 # Campaign films
 
-The game serves a 34-second opening and eleven portrait chapter films that run 28 to 43 seconds. Story captions are built into the MP4s. Captions with at least 16 words stay on screen across two shots. The campaign plays each chapter’s music separately. The 22-second widescreen closing film has its own story captions.
+The game serves a 34-second opening and eleven portrait chapter films that run 28 to 43 seconds. Story captions are built into the MP4s. Captions with at least 16 words stay on screen across two shots. The campaign plays each chapter’s music separately. The 60-second widescreen closing film has its own story captions and plays with Jingle Bells.
 
 The start screen displays the approved portrait of Trent at 18. The 15-second portrait cast film introduces Trent, Mac, and Buddy. Justin Ungerer's production credits then scroll over the Chimney Road game backdrop in an 84-second repeating cycle; Begin can be tapped at any time to start the opening story film. With reduced motion, the credits are available in a scrollable list. Players can replay the opening story and chapter films from the chapter menu.
 

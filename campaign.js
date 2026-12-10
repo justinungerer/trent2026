@@ -1432,7 +1432,7 @@ function playEnding() {
   endingVideo.setAttribute('webkit-playsinline', '');
   endingVideo.preload = 'auto';
   if (!endingVideo.getAttribute('src')) {
-    endingVideo.src = new URL('./assets/ending.mp4?v=portrait-story', location.href).href;
+    endingVideo.src = new URL('./assets/ending.mp4?v=animated-finale', location.href).href;
   }
   try { endingVideo.currentTime = 0; } catch (error) {}
   pending = endingVideo.play();

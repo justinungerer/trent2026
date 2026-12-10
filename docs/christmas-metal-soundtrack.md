@@ -1,14 +1,14 @@
 # Christmas playlist soundtrack
 
-Background music in Trent Saves Christmas uses the 17 MP3s in `assets/audio/christmas-metal/playlist-songs/`. Chapter and minigame-level selections are random across the playlist, avoiding the immediately preceding song. The opening sequence uses Jingle Bells.
+Background music in Trent Saves Christmas uses the 17 MP3s in `assets/audio/christmas-metal/playlist-songs/`. Chapter and minigame-level selections are random across the playlist, avoiding the immediately preceding song. The opening sequence and closing movie use Jingle Bells.
 
 ## Playback
 
 The cast introductions, scrolling opening credits, title screen, and opening story film share `01-jingle-bells.mp3` without restarting it between screens. This replaces the former Let It Snow override for the opening story film.
 
-A new random song is selected only when a chapter starts, when a new minigame level starts, or when the closing movie starts. A chapter's song continues through its opening film and quiz. A level's song begins with its introductory film and continues through instructions, gameplay, results, and the chapter password screen. Menus, film cleanup, retries of the same level, quiz transitions, and restored-Christmas credits keep the current song and playback position. Restarting a minigame from a later level changes to its first level's segment.
+A new random song is selected when a chapter or a new minigame level starts. A chapter's song continues through its opening film and quiz. A level's song begins with its introductory film and continues through instructions, gameplay, results, and the chapter password screen. Menus, film cleanup, retries of the same level, quiz transitions, and restored-Christmas credits keep the current song and playback position. Restarting a minigame from a later level changes to its first level's segment.
 
-Songs loop when they finish. Pausing for phone rotation, hiding the tab, or toggling music preserves playback position. The closing movie starts its own selection, which continues through the final completion screen.
+Songs loop when they finish. Pausing for phone rotation, hiding the tab, or toggling music preserves playback position. The closing movie starts Jingle Bells from the beginning. The song continues through the final completion screen.
 
 ## Integration
 
