@@ -23,6 +23,7 @@
   const MAIN_WIDTH = 4.7 * COURSE_WIDTH_SCALE;
   const BRANCH_WIDTH = 2.8 * COURSE_WIDTH_SCALE;
   const FALL_SECONDS = 1.32;
+  const POUCH_RADIUS = 3.25;
   const POST_RADIUS = 6.8;
   const POST_APPROACH = 52;
   // Alternating offsets steer both branches through the same terrain without closing the fork.
@@ -356,7 +357,7 @@
       const post = marker.type === 'post';
       const alongside = post && Math.abs(marker.z - run.z) <= POST_APPROACH &&
         Math.abs(marker.x - run.x) <= POST_RADIUS;
-      if (!alongside && !crosses(marker, post ? POST_RADIUS : 2.15)) continue;
+      if (!alongside && !crosses(marker, post ? POST_RADIUS : POUCH_RADIUS)) continue;
       run.collected.add(marker.id);
       announce(run, marker.type === 'post' ? 'Dispatch confirmed.' : 'Dispatch pouch recovered.');
     }
