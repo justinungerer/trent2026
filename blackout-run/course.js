@@ -106,8 +106,8 @@
   }
 
   function paceFor(index) {
-    if (index === 0) return 1;
-    if (index === 1) return 1.25;
+    if (index === 0) return 1.25;
+    if (index === 1) return 1.25 * 1.25;
     return 1.25 * 1.3;
   }
 
@@ -283,7 +283,7 @@
         if (canPlaceObstacle(z, type)) add(z);
       }
     }
-    placeObstacles('log', 300 + index * 13, 28);
+    placeObstacles('log', 300 + index * 13, index === 1 ? 36 : 28);
     placeObstacles('stump', 188 + index * 8, level.obstacles.stump);
     placeObstacles('rock', 90 + index * 12, level.obstacles.rock);
     const signs = [];
