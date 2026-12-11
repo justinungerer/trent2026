@@ -239,11 +239,17 @@
       let x = lane.x + offset;
       if (index === 2 && (type === 'rock' || type === 'stump')) {
         const main = path[0];
-        const side = id % 2 ? 1 : -1;
-        const inner = RUNWAY_HALF + radius + 0.4;
-        const outer = Math.max(inner + 1.2, main.width - radius - 0.35);
-        const spread = Math.abs(lateral);
-        x = main.x + side * (inner + spread * (outer - inner));
+        const side = random() < 0.5 ? -1 : 1;
+        const clear = RUNWAY_HALF + radius + 0.45;
+        const shoulder = Math.min(main.width - radius - 0.2, clear + 4.2);
+        if (random() < 0.7 || path.length === 1) {
+          x = main.x + side * (clear + random() * Math.max(0.6, shoulder - clear));
+        } else {
+          const lane = path[Math.floor(random() * path.length)];
+          const reach = Math.max(0.4, lane.width - radius - 0.3);
+          x = lane.x + (random() * 2 - 1) * reach;
+          if (Math.abs(x - main.x) <= clear) x = main.x + side * (clear + random() * 3);
+        }
       }
       obstacles.push({ type, art, z, x, scale, radius });
     }
