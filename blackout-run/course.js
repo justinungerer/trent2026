@@ -72,8 +72,8 @@
       briefing: 'Carry the confirmed dispatch to the workshop airstrip. Follow the lanterns when the lights go out.',
       objective: '', destination: 'Workshop airstrip', marker: '', markers: [],
       checkpoints: [0, 1060, 2190, 3290, 4150],
-      attacks: { start: 470, end: 4430, guns: 11, bombers: 55 },
-      obstacles: { rock: 152, stump: 22 },
+      attacks: { start: 470, end: 4430, guns: 11, bombers: 110 },
+      obstacles: { rock: 304, stump: 22 },
       forks: [[155, 615, 1], [740, 1620, -1], [740, 1620, 1], [1650, 1930, 1], [1990, 2830, 1],
         [2880, 3150, -1], [3220, 4060, -1], [3220, 4060, 1], [4110, 4560, 1]]
     }
@@ -104,9 +104,16 @@
     return fork.side * 46.5 * entrance * entrance * (3 - 2 * entrance);
   }
 
+  function paceFor(index) {
+    if (index === 0) return 1;
+    if (index === 1) return 1.25;
+    return 1.25 * 1.3;
+  }
+
   function trails(levelIndex, z) {
     const main = center(levelIndex, z);
-    const path = [{ x: main, width: MAIN_WIDTH }];
+    const mainWidth = levelIndex === 2 ? MAIN_WIDTH * 1.5 : MAIN_WIDTH;
+    const path = [{ x: main, width: mainWidth }];
     for (const fork of levels[levelIndex].forks) {
       if (z > fork.start && z < fork.end) path.push({ x: main + forkOffset(fork, z), width: BRANCH_WIDTH });
     }
@@ -213,10 +220,11 @@
     }
     const obstacles = [];
     const finishClearance = DISTANCE - 270;
-    function canPlaceObstacle(z) {
+    function canPlaceObstacle(z, type) {
+      const gap = index === 2 && type === 'rock' ? 12 : 29;
       return !rifleClearance(z) && !markers.some(marker => Math.abs(marker.z - z) < 90) &&
         !level.checkpoints.some(point => Math.abs(z - point) < 52) &&
-        !obstacles.some(object => Math.abs(object.z - z) < 29);
+        !obstacles.some(object => Math.abs(object.z - z) < (object.type === 'rock' && type === 'rock' ? gap : 29));
     }
     function placeObstacle(type, z, id, lateral) {
       const path = trails(index, z);
@@ -228,10 +236,10 @@
       const offset = log ? (id % 2 ? 1 : -1) * radius : lateral * reach;
       const art = type === 'rock' || id % 4 < 2 ? type : type + '-alt';
       let x = lane.x + offset;
-      if (index === 2 && type === 'rock') {
+      if (index === 2 && (type === 'rock' || type === 'stump')) {
         const main = path[0];
         const side = id % 2 ? 1 : -1;
-        x = main.x + side * (main.width + radius + 0.45);
+        x = main.x + side * (main.width + radius + 0.55);
       }
       obstacles.push({ type, art, z, x, scale, radius });
     }
@@ -253,7 +261,7 @@
         const right = Math.min(finishClearance, ideal + spacing * 0.48);
         for (let offset = 0; offset <= spacing * 0.48; offset += 4) {
           const candidates = offset === 0 ? [ideal] : [ideal + offset, ideal - offset];
-          const z = candidates.find(point => point >= left && point <= right && canPlaceObstacle(point));
+          const z = candidates.find(point => point >= left && point <= right && canPlaceObstacle(point, type));
           if (z === undefined) continue;
           add(z);
           break;
@@ -261,7 +269,7 @@
       }
       // Refill slots lost to checkpoints and rifle lanes using space between the other obstacles.
       for (let z = first; z <= finishClearance && placed < count; z += 4) {
-        if (canPlaceObstacle(z)) add(z);
+        if (canPlaceObstacle(z, type)) add(z);
       }
     }
     placeObstacles('log', 300 + index * 13, 28);
@@ -306,7 +314,7 @@
     run.x = x;
     run.target = run.x;
     run.lateralVelocity = 0;
-    run.speed = CRUISE * (run.index === 0 ? 1 : 1.25);
+    run.speed = CRUISE * paceFor(run.index);
     run.grace = 3;
     run.lastCrash = -Infinity;
     run.recoverAtCheckpoint = false;
@@ -376,7 +384,7 @@
     const offTrail = !trails(run.index, run.z).some(lane => Math.abs(run.x - lane.x) <= lane.width);
     const fork = run.level.forks.find(item => beforeZ > item.start && beforeZ < item.end);
     const shortcut = run.index === 2 && fork && Math.abs(run.x - center(run.index, beforeZ) - forkOffset(fork, beforeZ)) < 2 && Math.abs(forkOffset(fork, beforeZ)) > 4;
-    const pace = run.index === 0 ? 1 : 1.25;
+    const pace = paceFor(run.index);
     const preferredSpeed = falling ? 9 : offTrail ? distance(20) * pace : shortcut ? distance(38) * pace : CRUISE * pace;
     run.braking = input.brake;
     if (input.brake && !falling) run.speed = Math.max(0, run.speed - STOP_DECELERATION * dt);

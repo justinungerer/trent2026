@@ -236,7 +236,7 @@
   }
 
   function drawRunway(view) {
-    const half = 5.2;
+    const half = 5.2 * 1.5;
     const step = 48;
     const first = Math.ceil((run.z - 30) / step) * step;
     ctx.fillStyle = 'rgba(78, 86, 96, 0.42)';
