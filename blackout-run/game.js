@@ -373,14 +373,13 @@
 
   function drawAttack(view) {
     const attack = run.attack;
-    if (attack) {
+    if (attack && attack.kind !== 'bomb') {
       const distance = attack.z - run.z;
       const target = project(attack.x, Math.max(0, distance), view);
-      const bomb = attack.kind === 'bomb';
-      const radius = target.scale * (bomb ? BOMB_RADIUS : 1.25);
+      const radius = target.scale * 1.25;
       ctx.save();
-      ctx.fillStyle = bomb ? '#f6504655' : '#f4ae493e';
-      ctx.strokeStyle = bomb ? '#ff9e83' : '#ffe19a';
+      ctx.fillStyle = '#f4ae493e';
+      ctx.strokeStyle = '#ffe19a';
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
@@ -388,41 +387,57 @@
       ctx.fill();
       ctx.stroke();
       ctx.restore();
-      if (bomb) drawAirRaid(attack, view);
-      else {
-        const shooterDistance = Math.max(14, distance - 18);
-        const padding = width * 0.105;
-        drawObject({ type: 'rifleman', x: attack.shooterX, z: run.z + shooterDistance, flip: attack.side > 0 }, view, padding);
-        const muzzle = project(attack.shooterX, shooterDistance, view);
-        muzzle.x = clamp(muzzle.x, padding, width - padding) - attack.side * muzzle.scale * 0.53;
-        muzzle.y -= muzzle.scale * 1.9;
-        const age = run.elapsed - attack.startedAt;
-        const cadence = 0.26;
-        const roundsFired = Math.floor(age / cadence);
-        for (let round = Math.max(0, roundsFired - 1); round <= roundsFired; round++) {
-          const sinceShot = age - round * cadence;
-          const progress = sinceShot / 0.34;
-          if (progress >= 1) continue;
-          const landing = Math.max(0, distance + (round % 3) * GUN_SHOT_SPACING);
-          const hit = project(attack.x, landing, view);
-          const point = t => [muzzle.x + (hit.x - muzzle.x) * t, muzzle.y + (hit.y - muzzle.y) * t];
-          if (sinceShot < 0.07) {
-            ctx.fillStyle = '#ffe4a2';
-            ctx.beginPath();
-            ctx.arc(muzzle.x, muzzle.y, Math.max(2, 7 * (1 - sinceShot / 0.07)), 0, Math.PI * 2);
-            ctx.fill();
-          }
+      const shooterDistance = Math.max(14, distance - 18);
+      const padding = width * 0.105;
+      drawObject({ type: 'rifleman', x: attack.shooterX, z: run.z + shooterDistance, flip: attack.side > 0 }, view, padding);
+      const muzzle = project(attack.shooterX, shooterDistance, view);
+      muzzle.x = clamp(muzzle.x, padding, width - padding) - attack.side * muzzle.scale * 0.53;
+      muzzle.y -= muzzle.scale * 1.9;
+      const age = run.elapsed - attack.startedAt;
+      const cadence = 0.26;
+      const roundsFired = Math.floor(age / cadence);
+      for (let round = Math.max(0, roundsFired - 1); round <= roundsFired; round++) {
+        const sinceShot = age - round * cadence;
+        const progress = sinceShot / 0.34;
+        if (progress >= 1) continue;
+        const landing = Math.max(0, distance + (round % 3) * GUN_SHOT_SPACING);
+        const hit = project(attack.x, landing, view);
+        const point = t => [muzzle.x + (hit.x - muzzle.x) * t, muzzle.y + (hit.y - muzzle.y) * t];
+        if (sinceShot < 0.07) {
+          ctx.fillStyle = '#ffe4a2';
           ctx.beginPath();
-          ctx.moveTo(...point(Math.max(0, progress - 0.30)));
-          ctx.lineTo(...point(progress));
-          ctx.strokeStyle = '#f69939';
-          ctx.lineWidth = 5;
-          ctx.stroke();
-          ctx.strokeStyle = '#fff1aa';
-          ctx.lineWidth = 2;
-          ctx.stroke();
+          ctx.arc(muzzle.x, muzzle.y, Math.max(2, 7 * (1 - sinceShot / 0.07)), 0, Math.PI * 2);
+          ctx.fill();
         }
+        ctx.beginPath();
+        ctx.moveTo(...point(Math.max(0, progress - 0.30)));
+        ctx.lineTo(...point(progress));
+        ctx.strokeStyle = '#f69939';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.strokeStyle = '#fff1aa';
+        ctx.lineWidth = 2;
+        ctx.stroke();
       }
+    }
+    for (const bomb of run.course.attacks) {
+      if (bomb.kind !== 'bomb' || !bomb.startedAt || run.elapsed - bomb.startedAt > BOMB_FLIGHT) continue;
+      if (!bomb.resolved && bomb.z >= run.z - 8) {
+        const distance = bomb.z - run.z;
+        const target = project(bomb.x, Math.max(0, distance), view);
+        const radius = target.scale * BOMB_RADIUS;
+        ctx.save();
+        ctx.fillStyle = '#f6504655';
+        ctx.strokeStyle = '#ff9e83';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.ellipse(target.x, target.y, radius, Math.max(4, radius * 0.28), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      drawAirRaid(bomb, view);
     }
     const blast = run.lastBlast;
     if (!blast || blast.expires <= run.elapsed || !art.blast) return;
@@ -559,13 +574,14 @@
     else if (run.index === 2 && progress > 25 && progress < 95) {
       hint = 'Follow the trail lanterns';
     }
-    if (run.attack) {
-      hint = run.attack.kind === 'bomb' ? 'Bomber overhead. Leave the marked area.'
+    const bombing = run.course.attacks.some(attack => attack.kind === 'bomb' && attack.startedAt && !attack.resolved);
+    if (run.attack || bombing) {
+      hint = bombing ? 'Bomber overhead. Leave the marked area.'
         : run.attack.locked ? 'The aim is fixed. Ski past the marked lane.'
           : 'Gunfire ahead. Steer clear of the marked lane.';
     }
     const hintElement = el('route-hint');
-    hintElement.classList.toggle('danger', Boolean(run.attack));
+    hintElement.classList.toggle('danger', Boolean(run.attack) || bombing);
     if (hintElement.textContent !== hint) hintElement.textContent = hint;
     const notice = run.elapsed < run.noticeUntil ? run.notice : '';
     if (el('notice').textContent !== notice) el('notice').textContent = notice;

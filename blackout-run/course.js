@@ -440,24 +440,35 @@
     }
 
     if (!run.attack) {
-      const incoming = run.course.attacks.find(attack => attack.z >= beforeZ && attack.z - run.z <= WARNING_DISTANCE);
+      const incoming = run.course.attacks.find(attack => attack.kind !== 'bomb' && !attack.resolved && attack.z >= beforeZ && attack.z - run.z <= WARNING_DISTANCE);
       if (incoming) {
-        const aim = incoming.kind === 'bomb' && incoming.runway ? center(run.index, incoming.z) : run.x;
-        const x = incoming.kind === 'bomb' ? bombTarget(run.index, incoming.z, aim) : run.x;
-        run.attack = { ...incoming, aim: run.x, x, startedAt: run.elapsed, locked: false };
+        run.attack = { ...incoming, aim: run.x, x: run.x, startedAt: run.elapsed, locked: false };
+      }
+    }
+    for (const bomb of run.course.attacks) {
+      if (bomb.kind !== 'bomb' || bomb.resolved) continue;
+      const lead = bomb.z - run.z;
+      if (!bomb.startedAt && lead <= WARNING_DISTANCE && lead > 0) {
+        const aim = bomb.runway ? center(run.index, bomb.z) : run.x;
+        bomb.x = bombTarget(run.index, bomb.z, aim);
+        bomb.startedAt = run.elapsed;
+      }
+      if (!bomb.startedAt) {
+        if (run.z > bomb.z) bomb.resolved = true;
+        continue;
+      }
+      const warned = run.elapsed - bomb.startedAt >= 1.6;
+      const crossed = beforeZ < bomb.z && run.z >= bomb.z;
+      if (warned && crossed) {
+        bomb.resolved = true;
+        run.lastBlast = { x: bomb.x, z: bomb.z, expires: run.elapsed + 0.65 };
+        if (run.grace === 0 && crosses(bomb, BOMB_RADIUS)) takeHit(run, 'The bomb blast knocked you down.');
+      } else if (!warned && run.z > bomb.z + 24) {
+        bomb.resolved = true;
       }
     }
     const attack = run.attack;
-    if (attack) {
-      if (attack.kind === 'bomb') {
-        const crossed = beforeZ < attack.z && run.z >= attack.z;
-        if (crossed && !attack.dropped) {
-          attack.dropped = true;
-          run.lastBlast = { x: attack.x, z: attack.z, expires: run.elapsed + 0.65 };
-          if (run.grace === 0 && crosses(attack, BOMB_RADIUS)) takeHit(run, 'The bomb blast knocked you down.');
-        }
-        if (attack.dropped && run.elapsed - attack.startedAt >= BOMB_FLIGHT) run.attack = null;
-      } else {
+    if (attack && attack.kind !== 'bomb') {
         if (!attack.locked) {
           const adjustment = RIFLE_TRACK_SPEED * dt;
           attack.aim += clamp(run.x - attack.aim, -adjustment, adjustment);
@@ -477,7 +488,6 @@
           }
         }
         if (run.z >= attack.z + 2 * GUN_SHOT_SPACING) run.attack = null;
-      }
     }
     if (run.grace === 0 && run.z !== beforeZ) {
       const tree = run.course.trees.some(pine => {
