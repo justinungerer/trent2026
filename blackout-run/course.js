@@ -61,7 +61,7 @@
       briefing: 'Follow the signs to both Allied signal posts. Ski close to each lantern to confirm the dispatch.',
       objective: 'Confirmations', destination: 'Valley relay', marker: 'post', markers: [1410, 3480],
       checkpoints: [0, 810, 2240, 2930, 4140],
-      attacks: { start: 480, end: 4450, guns: 11, bombers: 16 },
+      attacks: { start: 480, end: 4450, guns: 11, bombers: 40 },
       obstacles: { rock: 130, stump: 22 },
       forks: [[140, 610, -1], [620, 890, 1], [900, 1820, 1], [900, 1820, -1], [1940, 2350, -1], [2460, 2820, 1], [2940, 3950, -1], [2940, 3950, 1], [4050, 4520, 1]]
     },
@@ -176,16 +176,19 @@
       }
     }
     // Outer rows stay in view when the camera is locked to the skier, including past a fork mouth.
-    for (let z = 16; z < DISTANCE + 420; z += 16) {
+    // Levels 1 and 2 fill the unskiable snow outside the lanes. The runway keeps a lighter edge.
+    const bands = runway ? [3.4, 7.2, 11.2, 15] : [1.6, 3.5, 5.5, 7.6, 9.8, 12.2, 14.8, 17.6, 20.4];
+    const forestStep = runway ? 16 : 11;
+    for (let z = 12; z < DISTANCE + 420; z += forestStep) {
       const edge = treeLine(index, z);
-      for (const band of [3.4, 7.2, 11.2, 15]) {
+      for (const band of bands) {
         for (const side of [-1, 1]) {
           const jitter = ((z * 3 + band * 5) % 9) - 4;
           trees.push({
             type: 'pine',
-            z: z + (side > 0 ? 7 : 0),
-            x: (side < 0 ? edge.left : edge.right) + side * band + jitter * 0.12,
-            scale: 0.9 + ((z + band * 10) % 23) / 70
+            z: z + (side > 0 ? 5 : 0),
+            x: (side < 0 ? edge.left : edge.right) + side * band + jitter * 0.08,
+            scale: 0.92 + ((z + band * 10) % 23) / 70
           });
         }
       }
@@ -263,16 +266,29 @@
     placeObstacles('log', 300 + index * 13, 28);
     placeObstacles('stump', 188 + index * 8, level.obstacles.stump);
     placeObstacles('rock', 90 + index * 12, level.obstacles.rock);
-    const signs = level.forks.map(fork => {
-      const objective = markers.some(marker => marker.z > fork.start && marker.z < fork.end);
+    const signs = [];
+    const signedSpans = new Set();
+    for (const fork of level.forks) {
+      const span = fork.start + ':' + fork.end;
+      const twins = level.forks.filter(other => other.start === fork.start && other.end === fork.end);
+      const marker = markers.find(item => item.z > fork.start && item.z < fork.end);
+      if (twins.length > 1) {
+        const wanted = marker ? Math.sign(marker.x - center(index, marker.z)) : twins[0].side;
+        if (fork.side !== wanted || signedSpans.has(span)) continue;
+        signedSpans.add(span);
+      } else if (marker) {
+        const rivals = level.forks.filter(other => other !== fork && marker.z > other.start && marker.z < other.end);
+        if (rivals.length && Math.sign(marker.x - center(index, marker.z)) !== fork.side) continue;
+      }
+      const objective = Boolean(marker) && Math.sign(marker.x - center(index, marker.z)) === fork.side;
       const branchLabel = objective ? (index === 0 ? 'Dispatch pouch' : 'Allied signal post')
         : runway ? 'Runway shortcut' : 'Alternate trail';
       const entrance = forkEntrances.get(fork);
       const z = entrance ? entrance.z - 14 : fork.start;
       const x = entrance ? entrance.x : center(index, z) + fork.side * 8.5;
-      return { type: 'sign', z, x, label: branchLabel, direction: fork.side,
-        scale: objective ? 1.45 : 1.15, objective };
-    });
+      signs.push({ type: 'sign', z, x, label: branchLabel, direction: fork.side,
+        scale: objective ? 1.45 : 1.15, objective });
+    }
     const hearts = [];
     for (let i = 0; i < 10; i++) {
       let z = distance(520) + (DISTANCE - distance(900)) * (i + 0.5) / 10;
@@ -289,7 +305,7 @@
     run.x = x;
     run.target = run.x;
     run.lateralVelocity = 0;
-    run.speed = CRUISE;
+    run.speed = CRUISE * (run.index === 0 ? 1 : 1.25);
     run.grace = 3;
     run.lastCrash = -Infinity;
     run.recoverAtCheckpoint = false;
@@ -338,12 +354,15 @@
       if (run.pendingReturn.remaining > 0) return;
       const missed = run.pendingReturn.marker;
       run.loops++;
-      const returnPoint = missed.z - distance(145);
-      restore(run, returnPoint, trails(run.index, returnPoint).at(-1).x);
-      run.target = missed.x;
-      announce(run, missed.type === 'post'
-        ? 'Return trail. Ski past the lit operator to confirm the dispatch.'
-        : 'Return trail. Follow the gold sign to the pouch.', 6);
+      const fork = run.level.forks.find(item =>
+        missed.z > item.start && missed.z < item.end &&
+        Math.sign(missed.x - center(run.index, missed.z)) === item.side
+      ) || run.level.forks.find(item => missed.z > item.start && missed.z < item.end);
+      const returnPoint = fork ? Math.max(0, fork.start - distance(28)) : Math.max(0, missed.z - distance(145));
+      const restartX = center(run.index, returnPoint);
+      restore(run, returnPoint, restartX);
+      run.target = restartX;
+      announce(run, 'Missed the dispatch. Back before the split.', 6);
       return;
     }
     const falling = run.elapsed - run.lastCrash < FALL_SECONDS;
@@ -356,7 +375,8 @@
     const offTrail = !trails(run.index, run.z).some(lane => Math.abs(run.x - lane.x) <= lane.width);
     const fork = run.level.forks.find(item => beforeZ > item.start && beforeZ < item.end);
     const shortcut = run.index === 2 && fork && Math.abs(run.x - center(run.index, beforeZ) - forkOffset(fork, beforeZ)) < 2 && Math.abs(forkOffset(fork, beforeZ)) > 4;
-    const preferredSpeed = falling ? 9 : offTrail ? distance(20) : shortcut ? distance(38) : CRUISE;
+    const pace = run.index === 0 ? 1 : 1.25;
+    const preferredSpeed = falling ? 9 : offTrail ? distance(20) * pace : shortcut ? distance(38) * pace : CRUISE * pace;
     run.braking = input.brake;
     if (input.brake && !falling) run.speed = Math.max(0, run.speed - STOP_DECELERATION * dt);
     else run.speed += (preferredSpeed - run.speed) * Math.min(1, dt * 3);

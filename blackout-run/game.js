@@ -532,7 +532,7 @@
     } else if (marker && marker.z - run.z < 265) {
       const direction = marker.x - run.x;
       const arrow = Math.abs(direction) < 1.8 ? '↑' : direction < 0 ? '←' : '→';
-      hint = marker.z < run.z ? 'Return trail ahead'
+      hint = marker.z < run.z ? 'Back before the split'
         : `${arrow} ${marker.type === 'post' ? 'Ski through the gold signal-post zone' : 'Dispatch pouch ahead'}`;
     } else if (run.speed < 1 && !run.braking) hint = 'Hold an arrow to steer';
     else if (run.index === 2 && progress > 25 && progress < 95) {
