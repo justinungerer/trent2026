@@ -25,7 +25,7 @@
   const scenery = ['valley', 'forest', 'airstrip'];
   const surfaces = ['powder-trail', 'relay-trail', 'runway-ice'];
   const surfaceTint = ['#9fa6c30a', '#3c58551f', '#19334b20'];
-  const skiPoses = ['ski-glide', 'ski-tuck', 'ski-carve', 'ski-plant'];
+  const skiPoses = ['ski-glide', 'ski-tuck', 'ski-carve', 'ski-plant', 'ski-straight'];
   const fallPoses = [
     { name: 'ski-stumble', until: 0.19, height: 0.96 },
     { name: 'ski-tumble', until: 0.42, height: 0.79 },
@@ -458,20 +458,40 @@
     }
 
     const stroke = (1 - Math.cos(motionPhase * Math.PI * 2)) / 2;
-    const bob = fall || lowMotion ? 0 : (stroke - 0.5) * 3;
+    const bob = fall || lowMotion ? 0 : (stroke - 0.5) * 2;
+    const turn = clamp((Math.abs(lean) - 1.5) / 17, 0, 1);
+    function drawPoles(h) {
+      skierPaint.strokeStyle = '#6b5344';
+      skierPaint.fillStyle = '#8a6a52';
+      skierPaint.lineWidth = Math.max(2.5, h * 0.016);
+      skierPaint.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        const t = (motionPhase + (side < 0 ? 0 : 0.5)) % 1;
+        const reach = Math.cos(t * Math.PI * 2);
+        const handX = side * h * 0.1;
+        const handY = -h * 0.55;
+        const tipX = handX + side * h * 0.14;
+        const tipY = handY + h * (0.06 - reach * 0.32);
+        skierPaint.beginPath();
+        skierPaint.moveTo(handX, handY);
+        skierPaint.lineTo(tipX, tipY);
+        skierPaint.stroke();
+        skierPaint.beginPath();
+        skierPaint.arc(tipX, tipY, Math.max(2, h * 0.02), 0, Math.PI * 2);
+        skierPaint.fill();
+      }
+    }
     if (fall) {
       pose(fall.name, 1, fall.height);
+    } else if (turn < 0.35 && brakeBlend < 0.35) {
+      if (art['ski-straight']) pose('ski-straight', 1);
+      else pose('ski-glide', 1);
+      if (!lowMotion) drawPoles(size);
+    } else if (brakeBlend >= 0.35) {
+      pose('ski-brake', 1);
     } else {
-      const turn = clamp((Math.abs(lean) - 1.5) / 17, 0, 1);
-      const riding = 1 - brakeBlend;
-      const tuck = lowMotion ? 0 : stroke * 0.32;
-      const plant = lowMotion ? 0 : stroke * 0.48;
       if (!lowMotion) skierPaint.rotate(lean * 0.0038);
-      pose('ski-glide', riding * (1 - turn) * (1 - tuck));
-      pose('ski-tuck', riding * (1 - turn) * tuck, 0.84);
-      pose('ski-carve', riding * turn * (1 - plant), 0.94, 0.36);
-      pose('ski-plant', riding * turn * plant, 0.94, 0.34);
-      pose('ski-brake', brakeBlend);
+      pose('ski-carve', 1, 0.94, 0.36);
     }
     ctx.drawImage(skierLayer, point.x - skierLayer.width / 2, point.y + bob - skierLayer.height / 2);
   }
