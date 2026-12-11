@@ -13,7 +13,8 @@
     window.parent.postMessage({ type, runId: params.get('runId') }, target);
   }
   const canvas = el('slope');
-  const thumb = el('start');
+  const steerLeft = el('steer-left');
+  const steerRight = el('steer-right');
   const ctx = canvas.getContext('2d');
   const ground = document.createElement('canvas');
   const groundCtx = ground.getContext('2d');
@@ -34,7 +35,7 @@
   const bounds = {
     pine: [4.4, 6.4], rock: [1.95, 0.95], sign: [2.55, 3.5],
     satchel: [1.33, 1.1], post: [3.4, 4.5], cabin: [6.1, 4.7], hangar: [9, 4.9],
-    lantern: [0.8, 1.3], rifleman: [2.6, 4.1], stump: [2.35, 1.65], log: [2, 1.85], snowbank: [4.6, 1.15]
+    lantern: [0.8, 1.3], rifleman: [2.6, 4.1], stump: [2.35, 1.65], log: [2, 1.85], snowbank: [4.6, 1.15], heart: [1.15, 1.15]
   };
   let selected = 0;
   let run = createRun(selected);
@@ -46,8 +47,7 @@
   let lean = 0;
   let motionPhase = 0;
   let brakeBlend = 0;
-  let drag = null;
-  const key = { left: false, right: false, forward: false };
+  const key = { left: false, right: false };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const flakes = Array.from({ length: 62 }, (_, i) => ({
     x: (i * 0.61803398875) % 1,
@@ -65,18 +65,16 @@
   });
 
   function clearInput() {
-    drag = null;
-    thumb.classList.remove('held');
-    key.left = key.right = key.forward = false;
+    key.left = key.right = false;
+    steerLeft.classList.remove('held');
+    steerRight.classList.remove('held');
   }
 
   function show(next) {
     state = next;
     clearInput();
     el('start-sheet').hidden = state !== 'menu';
-    el('thumb-rail').hidden = state !== 'menu' && state !== 'run';
-    thumb.setAttribute('aria-label', state === 'menu' ? 'Place thumb here to start skiing' : 'Steer Trent');
-    el('thumb-caption').textContent = state === 'menu' ? 'Place thumb here' : 'Drag to steer';
+    el('steer-pad').hidden = state !== 'run';
     el('paused').hidden = state !== 'paused';
     el('results').hidden = state !== 'results';
     el('hud').hidden = state !== 'run' && state !== 'paused';
@@ -143,54 +141,30 @@
   }
 
   function viewPosition() {
-    if (drag) {
-      const skisX = drag.skisX + (run.x - drag.worldX) * drag.pixelsPerUnit;
-      return run.x - (skisX - width / 2) / focal;
-    }
-    return clamp(cameraX, run.x - width * 0.34 / focal, run.x + width * 0.34 / focal);
+    return run.x;
   }
 
-  function thumbInset() {
-    return thumb.offsetWidth / 2 + 5;
-  }
-
-  function grabThumb(event) {
-    if ((state !== 'menu' && state !== 'run') || drag || !event.isPrimary || event.button !== 0) return;
-    if (thumb.disabled) return;
-    event.preventDefault();
-    const inset = thumbInset();
-    const x = event.clientX - canvas.getBoundingClientRect().left;
-    const skisX = clamp(project(run.x, 0, viewPosition()).x, inset, width - inset);
-    if (state === 'menu') {
-      thumb.click();
-      if (state !== 'run') return;
-    }
-    drag = {
-      id: event.pointerId, pointerX: x, startX: x, skisX, worldX: run.x,
-      pixelsPerUnit: Math.max(1, width - inset * 2) / (run.level.steeringEdge * 2)
-    };
-    thumb.classList.add('held');
-    run.target = run.x;
-    thumb.setPointerCapture(event.pointerId);
-  }
-
-  thumb.addEventListener('pointerdown', grabThumb);
-  thumb.addEventListener('pointermove', event => {
-    if (event.pointerId !== drag?.id) return;
-    const inset = thumbInset();
-    drag.pointerX = clamp(event.clientX - canvas.getBoundingClientRect().left, inset, width - inset);
-    const edge = run.level.steeringEdge;
-    run.target = clamp(drag.worldX + (drag.pointerX - drag.startX) / drag.pixelsPerUnit, -edge, edge);
-  });
-  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    thumb.addEventListener(name, event => {
-      if (event.pointerId !== drag?.id) return;
-      cameraX = viewPosition();
-      clearInput();
-      run.target = run.x;
+  function holdSteer(button, direction) {
+    button.addEventListener('pointerdown', event => {
+      if (state !== 'run' || !event.isPrimary || event.button !== 0) return;
+      event.preventDefault();
+      key[direction] = true;
+      button.classList.add('held');
+      button.setPointerCapture(event.pointerId);
     });
+    const release = event => {
+      if (event.pointerId !== undefined && button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId);
+      key[direction] = false;
+      button.classList.remove('held');
+    };
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('lostpointercapture', release);
+    button.addEventListener('contextmenu', event => event.preventDefault());
   }
-  const bindings = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'forward' };
+  holdSteer(steerLeft, 'left');
+  holdSteer(steerRight, 'right');
+  const bindings = { ArrowLeft: 'left', ArrowRight: 'right' };
   document.addEventListener('keydown', event => {
     if (state !== 'run' || !bindings[event.key]) return;
     event.preventDefault();
@@ -212,8 +186,8 @@
     const spriteBounds = Math.ceil(skierSize() * 2.7);
     skierLayer.width = skierLayer.height = spriteBounds;
     horizon = height * 0.345;
-    const railBottom = parseFloat(getComputedStyle(el('thumb-rail')).bottom) || 3;
-    skiLine = Math.min(height * 0.895, height - railBottom - 51);
+    const padBottom = parseFloat(getComputedStyle(el('steer-pad')).bottom) || 8;
+    skiLine = Math.min(height * 0.895, height - padBottom - 72);
     focal = Math.min(width * 0.043, height * 0.062);
   }
   new ResizeObserver(resize).observe(canvas);
@@ -303,6 +277,7 @@
   }
 
   function drawObject(object, view, edgePadding = 0) {
+    if (object.type === 'heart' && object.taken) return;
     const distance = object.z - run.z;
     const hangar = object.type === 'hangar';
     if (distance < -18 || (!hangar && distance > 395) || (object.id !== undefined && run.collected.has(object.id))) return;
@@ -454,15 +429,14 @@
     skierPaint.setTransform(1, 0, 0, 1, 0, 0);
     skierPaint.clearRect(0, 0, skierLayer.width, skierLayer.height);
     skierPaint.translate(skierLayer.width / 2, skierLayer.height / 2);
-    skierPaint.globalCompositeOperation = 'lighter';
-    function pose(name, opacity, heightScale = 1, anchor = 0.5, mirror = false) {
+    skierPaint.globalCompositeOperation = 'source-over';
+    function pose(name, opacity, heightScale = 1, anchor = 0.5) {
       const image = art[name];
       if (!image || opacity < 0.005) return;
       const h = size * heightScale;
       const w = h * image.width / image.height;
       skierPaint.save();
       skierPaint.globalAlpha = opacity;
-      if (mirror) skierPaint.scale(-1, 1);
       skierPaint.drawImage(image, -w * anchor, -h, w, h);
       skierPaint.restore();
     }
@@ -479,8 +453,8 @@
       if (!lowMotion) skierPaint.rotate(lean * 0.0038);
       pose('ski-glide', riding * (1 - turn) * (1 - tuck));
       pose('ski-tuck', riding * (1 - turn) * tuck, 0.84);
-      pose('ski-carve', riding * turn * (1 - plant), 0.94, 0.36, lean < 0);
-      pose('ski-plant', riding * turn * plant, 0.94, 0.34, lean < 0);
+      pose('ski-carve', riding * turn * (1 - plant), 0.94, 0.36);
+      pose('ski-plant', riding * turn * plant, 0.94, 0.34);
       pose('ski-brake', brakeBlend);
     }
     ctx.drawImage(skierLayer, point.x - skierLayer.width / 2, point.y + bob - skierLayer.height / 2);
@@ -514,9 +488,6 @@
     drawSkier(view);
     for (const object of objects) if (object.z < run.z) drawObject(object, view);
     drawSnowfall();
-    const inset = thumbInset();
-    const x = clamp(project(run.x, 0, view).x, inset, width - inset);
-    thumb.style.left = `${x}px`;
   }
 
   function updateMissedWarning() {
@@ -533,7 +504,8 @@
     updateMissedWarning();
     el('level-name').textContent = `Level ${run.index + 1} · ${run.level.title}`;
     const progress = Math.floor(Math.min(run.z / DISTANCE, 1) * 100);
-    el('run-status').textContent = run.level.objective ? `${run.level.objective} ${run.collected.size}/2` : 'Deliver the warning';
+    const falls = Math.max(0, run.fallLimit - run.damage);
+    el('run-status').textContent = `${run.level.objective ? `${run.level.objective} ${run.collected.size}/2` : 'Deliver the warning'} · ${falls} ${falls === 1 ? 'fall' : 'falls'} left`;
     el('progress').value = progress;
     el('progress').max = 100;
     const marker = run.course.markers.find(item => !run.collected.has(item.id));
@@ -547,14 +519,14 @@
       const arrow = Math.abs(direction) < 1.8 ? '↑' : direction < 0 ? '←' : '→';
       hint = marker.z < run.z ? 'Return trail ahead'
         : `${arrow} ${marker.type === 'post' ? 'Ski through the gold signal-post zone' : 'Dispatch pouch ahead'}`;
-    } else if (run.braking && run.speed === 0 && !drag) hint = 'Place your thumb on the slider to ski';
+    } else if (run.speed < 1 && !run.braking) hint = 'Hold an arrow to steer';
     else if (run.index === 2 && progress > 25 && progress < 95) {
       hint = 'Follow the trail lanterns';
     }
     if (run.attack) {
       hint = run.attack.kind === 'bomb' ? 'Bomber overhead. Leave the marked area.'
         : run.attack.locked ? 'The aim is fixed. Ski past the marked lane.'
-          : 'Gunfire ahead. Steer clear or lift to wait.';
+          : 'Gunfire ahead. Steer clear of the marked lane.';
     }
     const hintElement = el('route-hint');
     hintElement.classList.toggle('danger', Boolean(run.attack));
@@ -578,21 +550,12 @@
     lastFrame = now;
     paintTime += dt;
     if (state === 'run' && !waitingForPortrait && dt > 0) {
-      const previousZ = run.z;
-      const heldSkisX = drag ? project(run.x, 0, viewPosition()).x : null;
       const steering = Number(key.right) - Number(key.left);
-      const brake = !drag && !steering && !key.forward;
-      step(run, dt, { brake, steer: steering });
-      if (drag && run.z < previousZ) {
-        drag.worldX = run.x;
-        drag.startX = drag.pointerX;
-        drag.skisX = heldSkisX;
-      }
+      step(run, dt, { brake: false, steer: steering });
       lean += (run.lateralVelocity - lean) * (1 - Math.exp(-dt * 7));
       brakeBlend += (Number(run.braking) - brakeBlend) * (1 - Math.exp(-dt * 8));
       motionPhase = (motionPhase + dt * (0.85 + run.speed / 85)) % 1;
-      const desiredView = run.x * 0.70 + center(run.index, run.z) * 0.30;
-      cameraX = run.z < previousZ ? desiredView : cameraX + (desiredView - cameraX) * (1 - Math.exp(-dt * 5));
+      cameraX = run.x;
       updateHud();
       if (run.finished) finish();
     }
@@ -615,7 +578,8 @@
     rifleman: '../listening-wire/art/guard-rifleman.webp',
     bomber: 'art/bomber-side.webp',
     bomb: '../chimney-road/art/painted-bomb.webp',
-    blast: '../frosted-skies/art/painted-missile-explosion.webp'
+    blast: '../frosted-skies/art/painted-missile-explosion.webp',
+    heart: '../chapter-2/art/painted-heart.webp'
   });
   el('start').disabled = true;
   Promise.all(Object.entries(sources).map(([name, source]) => {

@@ -20,8 +20,8 @@
   const TRAIL_SCALE = 1.5;
   const WIDTH_INCREASE = 1.5;
   const COURSE_WIDTH_SCALE = 1.25 * TRAIL_SCALE * WIDTH_INCREASE;
-  const MAIN_WIDTH = 4.7 * COURSE_WIDTH_SCALE;
-  const BRANCH_WIDTH = 2.8 * COURSE_WIDTH_SCALE;
+  const MAIN_WIDTH = 4.7 * COURSE_WIDTH_SCALE * 1.5;
+  const BRANCH_WIDTH = 2.8 * COURSE_WIDTH_SCALE * 1.5;
   const FALL_SECONDS = 1.32;
   const POUCH_RADIUS = 3.25;
   const POST_RADIUS = 6.8;
@@ -51,9 +51,9 @@
       briefing: 'Recover both dispatch pouches and bring them to the relay hut.',
       objective: 'Pouches', destination: 'Relay hut', marker: 'satchel', markers: [1050, 3190],
       checkpoints: [0, 650, 2220, 2740, 4170],
-      attacks: { start: 520, end: 3880, guns: 8, bombers: 8 },
+      attacks: { start: 520, end: 3880, guns: 8, bombers: 16 },
       obstacles: { rock: 132, stump: 32 },
-      forks: [[155, 590, 1], [690, 1450, -1], [1600, 2220, 1], [2290, 2670, -1], [2750, 3620, 1], [3830, 4500, -1]]
+      forks: [[155, 590, 1], [690, 1450, -1], [690, 1450, 1], [1455, 1595, -1], [1600, 2220, 1], [2290, 2670, -1], [2750, 3620, 1], [2750, 3620, -1], [3830, 4500, -1]]
     },
     {
       id: 'lights-across-the-valley',
@@ -61,9 +61,9 @@
       briefing: 'Follow the signs to both Allied signal posts. Ski close to each lantern to confirm the dispatch.',
       objective: 'Confirmations', destination: 'Valley relay', marker: 'post', markers: [1410, 3480],
       checkpoints: [0, 810, 2240, 2930, 4140],
-      attacks: { start: 480, end: 4450, guns: 11, bombers: 8 },
+      attacks: { start: 480, end: 4450, guns: 11, bombers: 16 },
       obstacles: { rock: 130, stump: 22 },
-      forks: [[140, 610, -1], [900, 1820, 1], [1940, 2350, -1], [2460, 2820, 1], [2940, 3950, -1], [4050, 4520, 1]]
+      forks: [[140, 610, -1], [620, 890, 1], [900, 1820, 1], [900, 1820, -1], [1940, 2350, -1], [2460, 2820, 1], [2940, 3950, -1], [2940, 3950, 1], [4050, 4520, 1]]
     },
     {
       id: 'beat-the-blackout',
@@ -71,10 +71,10 @@
       briefing: 'Carry the confirmed dispatch to the workshop airstrip. Follow the lanterns when the lights go out.',
       objective: '', destination: 'Workshop airstrip', marker: '', markers: [],
       checkpoints: [0, 1060, 2190, 3290, 4150],
-      attacks: { start: 470, end: 4430, guns: 11, bombers: 11 },
+      attacks: { start: 470, end: 4430, guns: 11, bombers: 22 },
       obstacles: { rock: 152, stump: 22 },
-      forks: [[155, 615, 1], [740, 1620, -1], [1650, 1930, 1], [1990, 2830, 1],
-        [2880, 3150, -1], [3220, 4060, -1], [4110, 4560, 1]]
+      forks: [[155, 615, 1], [740, 1620, -1], [740, 1620, 1], [1650, 1930, 1], [1990, 2830, 1],
+        [2880, 3150, -1], [3220, 4060, -1], [3220, 4060, 1], [4110, 4560, 1]]
     }
   ].map((level, index) => ({
     ...level,
@@ -100,14 +100,15 @@
   function forkOffset(fork, z) {
     const position = clamp((z - fork.start) / (fork.end - fork.start), 0, 1);
     const entrance = clamp(Math.min(position, 1 - position) / 0.34, 0, 1);
-    return fork.side * 31 * entrance * entrance * (3 - 2 * entrance);
+    return fork.side * 46.5 * entrance * entrance * (3 - 2 * entrance);
   }
 
   function trails(levelIndex, z) {
     const main = center(levelIndex, z);
-    const fork = levels[levelIndex].forks.find(item => z > item.start && z < item.end);
     const path = [{ x: main, width: MAIN_WIDTH }];
-    if (fork) path.push({ x: main + forkOffset(fork, z), width: BRANCH_WIDTH });
+    for (const fork of levels[levelIndex].forks) {
+      if (z > fork.start && z < fork.end) path.push({ x: main + forkOffset(fork, z), width: BRANCH_WIDTH });
+    }
     return path;
   }
 
@@ -138,7 +139,7 @@
     const random = courseRandom(index);
     const markers = level.markers.map((z, id) => {
       const path = trails(index, z);
-      return { type: level.marker, z, id, x: path[path.length - 1].x };
+      return { type: level.marker, z, id, x: (path[1] || path[0]).x };
     });
     const { start, end, guns, bombers } = level.attacks;
     const attackCount = guns + bombers;
@@ -173,6 +174,21 @@
         }
       }
     }
+    // Outer rows stay in view when the camera is locked to the skier, including past a fork mouth.
+    for (let z = 16; z < DISTANCE + 420; z += 16) {
+      const edge = treeLine(index, z);
+      for (const band of [3.4, 7.2, 11.2, 15]) {
+        for (const side of [-1, 1]) {
+          const jitter = ((z * 3 + band * 5) % 9) - 4;
+          trees.push({
+            type: 'pine',
+            z: z + (side > 0 ? 7 : 0),
+            x: (side < 0 ? edge.left : edge.right) + side * band + jitter * 0.12,
+            scale: 0.9 + ((z + band * 10) % 23) / 70
+          });
+        }
+      }
+    }
     for (const fork of level.forks) {
       for (let z = fork.start + 18; z < fork.end; z += 18) {
         const [main, branch] = trails(index, z);
@@ -200,9 +216,7 @@
     function placeObstacle(type, z, id, lateral) {
       const path = trails(index, z);
       const log = type === 'log';
-      const branch = path[1];
-      const branchShare = branch ? branch.width / (path[0].width + branch.width) : 0;
-      const lane = branch && (log ? id % 3 === 0 : random() < branchShare) ? branch : path[0];
+      const lane = path[Math.floor(random() * path.length)];
       const scale = 0.8 + (z % 11) / 22;
       const radius = log ? lane.width / 2 : (type === 'stump' ? 1.03 : 0.82) * scale;
       const reach = Math.max(0, lane.width - radius - 0.32);
@@ -252,8 +266,15 @@
       return { type: 'sign', z, x, label: branchLabel, direction: fork.side,
         scale: objective ? 1.45 : 1.15, objective };
     });
+    const hearts = [];
+    for (let i = 0; i < 10; i++) {
+      let z = distance(520) + (DISTANCE - distance(900)) * (i + 0.5) / 10;
+      while (markers.some(marker => Math.abs(marker.z - z) < 70) || attacks.some(attack => Math.abs(attack.z - z) < 36)) z += 24;
+      const path = trails(index, z);
+      hearts.push({ type: 'heart', z, x: path[i % path.length].x, scale: 1 });
+    }
     const finish = { type: index === 2 ? 'hangar' : 'cabin', z: DISTANCE + 27, x: center(index, DISTANCE) };
-    return { markers, obstacles, attacks, trees, objects: trees.concat(edgeMarkers, snowbanks, obstacles, signs, markers, finish).sort((a, b) => b.z - a.z) };
+    return { markers, obstacles, attacks, trees, hearts, objects: trees.concat(edgeMarkers, snowbanks, obstacles, signs, markers, hearts, finish).sort((a, b) => b.z - a.z) };
   }
 
   function restore(run, z, x = center(run.index, z)) {
@@ -273,7 +294,7 @@
   function createRun(index, bonus = 0) {
     const run = {
       index, level: levels[index], course: createCourse(index), checkpoint: 0, collected: new Set(),
-      elapsed: 0, loops: 0, crashes: 0, damage: 0, fallLimit: 3 + bonus, finished: false,
+      elapsed: 0, loops: 0, crashes: 0, damage: 0, fallLimit: 5 + bonus, finished: false,
       notice: '', noticeUntil: 0, braking: false
     };
     restore(run, 0);
@@ -360,6 +381,13 @@
       if (!alongside && !crosses(marker, post ? POST_RADIUS : POUCH_RADIUS)) continue;
       run.collected.add(marker.id);
       announce(run, marker.type === 'post' ? 'Dispatch confirmed.' : 'Dispatch pouch recovered.');
+    }
+    for (const heart of run.course.hearts) {
+      if (heart.taken || !crosses(heart, 1.7)) continue;
+      heart.taken = true;
+      if (run.damage > 0) run.damage--;
+      else run.fallLimit++;
+      announce(run, 'Heart. One fall restored.');
     }
 
     const missed = run.course.markers.find(marker => !run.collected.has(marker.id) && run.z > marker.z + distance(72));
