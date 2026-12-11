@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
+  const { levels, DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
   const el = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const embedded = window.parent !== window && params.has('runId');
@@ -343,15 +343,14 @@
   }
 
   function drawAirRaid(attack, view) {
-    const distance = attack.z - run.z;
-    const impact = project(attack.x, distance, view);
-    const progress = clamp(1 - distance / WARNING_DISTANCE, 0, 1);
-    const planeX = width * (-0.24 + progress * 1.48);
-    const x = attack.side < 0 ? planeX : width - planeX;
-    const y = horizon * 0.69;
+    const progress = clamp((run.elapsed - attack.startedAt) / BOMB_FLIGHT, 0, 1);
     const planeWidth = width * 0.32;
+    const span = width + planeWidth;
+    const along = -planeWidth * 0.5 + progress * span;
+    const x = attack.side < 0 ? along : width - along;
+    const y = horizon * 0.62;
     const plane = art.bomber;
-    if (plane) {
+    if (plane && progress < 1) {
       const planeHeight = planeWidth * plane.height / plane.width;
       ctx.save();
       ctx.translate(x, y);
@@ -359,10 +358,12 @@
       ctx.drawImage(plane, -planeWidth / 2, -planeHeight / 2, planeWidth, planeHeight);
       ctx.restore();
     }
-    if (progress > 0.42 && art.bomb) {
-      const drop = (progress - 0.42) / 0.58;
-      const releaseX = width * (-0.24 + 0.42 * 1.48);
-      const origin = attack.side < 0 ? releaseX : width - releaseX;
+    const release = 0.42;
+    if (progress > release && art.bomb) {
+      const drop = clamp((progress - release) / (1 - release), 0, 1);
+      const releaseAlong = -planeWidth * 0.5 + release * span;
+      const origin = attack.side < 0 ? releaseAlong : width - releaseAlong;
+      const impact = project(attack.x, Math.max(0, attack.z - run.z), view);
       const size = 10 + drop * 19;
       const dropX = origin + (impact.x - origin) * drop;
       const dropY = y + (impact.y - y) * drop ** 1.6;

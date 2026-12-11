@@ -11,6 +11,7 @@
   const CRUISE = distance(26);
   const BLACKOUT_POINTS = [1260, 2230, 3200].map(distance);
   const WARNING_DISTANCE = 315;
+  const BOMB_FLIGHT = 3.6;
   const BOMB_RADIUS = 2.55;
   const GUN_SHOT_SPACING = 36;
   const RIFLE_TRACK_SPEED = 1.1;
@@ -437,11 +438,13 @@
     const attack = run.attack;
     if (attack) {
       if (attack.kind === 'bomb') {
-        if (beforeZ < attack.z && run.z >= attack.z) {
+        const crossed = beforeZ < attack.z && run.z >= attack.z;
+        if (crossed && !attack.dropped) {
+          attack.dropped = true;
           run.lastBlast = { x: attack.x, z: attack.z, expires: run.elapsed + 0.65 };
           if (run.grace === 0 && crosses(attack, BOMB_RADIUS)) takeHit(run, 'The bomb blast knocked you down.');
-          run.attack = null;
         }
+        if (attack.dropped && run.elapsed - attack.startedAt >= BOMB_FLIGHT) run.attack = null;
       } else {
         if (!attack.locked) {
           const adjustment = RIFLE_TRACK_SPEED * dt;
@@ -491,5 +494,5 @@
     if (!falling && !run.recoverAtCheckpoint && run.z >= DISTANCE && run.collected.size === run.level.markers.length) run.finished = true;
   }
 
-  return { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, trails, treeLine, createRun, retryCheckpoint, step };
+  return { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, trails, treeLine, createRun, retryCheckpoint, step };
 });
