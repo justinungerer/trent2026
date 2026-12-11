@@ -505,6 +505,23 @@
     drawSnowfall();
   }
 
+  let livesShown = '';
+  function paintLives(left) {
+    const total = run.fallLimit;
+    const key = left + '/' + total;
+    const lives = el('lives');
+    if (key === livesShown) return;
+    livesShown = key;
+    lives.replaceChildren();
+    for (let i = 0; i < total; i++) {
+      const mark = document.createElement('span');
+      mark.textContent = '♥';
+      if (i >= left) mark.className = 'spent';
+      lives.append(mark);
+    }
+    lives.setAttribute('aria-label', `${left} of ${total} lives`);
+  }
+
   function updateMissedWarning() {
     const warning = el('missed-warning');
     const missed = state === 'run' && run.pendingReturn?.marker;
@@ -520,7 +537,8 @@
     el('level-name').textContent = `Level ${run.index + 1} · ${run.level.title}`;
     const progress = Math.floor(Math.min(run.z / DISTANCE, 1) * 100);
     const falls = Math.max(0, run.fallLimit - run.damage);
-    el('run-status').textContent = `${run.level.objective ? `${run.level.objective} ${run.collected.size}/2` : 'Deliver the warning'} · ${falls} ${falls === 1 ? 'fall' : 'falls'} left`;
+    el('run-status').textContent = run.level.objective ? `${run.level.objective} ${run.collected.size}/2` : 'Deliver the warning';
+    paintLives(falls);
     el('progress').value = progress;
     el('progress').max = 100;
     const marker = run.course.markers.find(item => !run.collected.has(item.id));
