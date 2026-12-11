@@ -71,7 +71,7 @@
       briefing: 'Carry the confirmed dispatch to the workshop airstrip. Follow the lanterns when the lights go out.',
       objective: '', destination: 'Workshop airstrip', marker: '', markers: [],
       checkpoints: [0, 1060, 2190, 3290, 4150],
-      attacks: { start: 470, end: 4430, guns: 11, bombers: 22 },
+      attacks: { start: 470, end: 4430, guns: 11, bombers: 55 },
       obstacles: { rock: 152, stump: 22 },
       forks: [[155, 615, 1], [740, 1620, -1], [740, 1620, 1], [1650, 1930, 1], [1990, 2830, 1],
         [2880, 3150, -1], [3220, 4060, -1], [3220, 4060, 1], [4110, 4560, 1]]
@@ -148,7 +148,8 @@
       const z = start + (last - start) * id / (attackCount - 1);
       const gun = Math.round((id + 1) * guns / attackCount) > Math.round(id * guns / attackCount);
       const side = (Math.floor(id / 2) + index) % 2 ? 1 : -1;
-      return { kind: gun ? 'gun' : 'bomb', z, side, shooterX: center(index, z) + side * 4.5 * TRAIL_SCALE };
+      const runway = index === 2 && !gun && id % 5 !== 0;
+      return { kind: gun ? 'gun' : 'bomb', z, side, runway, shooterX: center(index, z) + side * 4.5 * TRAIL_SCALE };
     });
     // Leave the whole trail clear while a skier passes a rifle burst.
     const rifles = attacks.filter(attack => attack.kind === 'gun');
@@ -222,7 +223,13 @@
       const reach = Math.max(0, lane.width - radius - 0.32);
       const offset = log ? (id % 2 ? 1 : -1) * radius : lateral * reach;
       const art = type === 'rock' || id % 4 < 2 ? type : type + '-alt';
-      obstacles.push({ type, art, z, x: lane.x + offset, scale, radius });
+      let x = lane.x + offset;
+      if (index === 2 && type === 'rock') {
+        const main = path[0];
+        const side = id % 2 ? 1 : -1;
+        x = main.x + side * (main.width + radius + 0.45);
+      }
+      obstacles.push({ type, art, z, x, scale, radius });
     }
     function placeObstacles(type, first, count) {
       const positions = Array.from({ length: count }, (_, i) => 2 * (i + random()) / count - 1);
@@ -402,7 +409,8 @@
     if (!run.attack) {
       const incoming = run.course.attacks.find(attack => attack.z >= beforeZ && attack.z - run.z <= WARNING_DISTANCE);
       if (incoming) {
-        const x = incoming.kind === 'bomb' ? bombTarget(run.index, incoming.z, run.x) : run.x;
+        const aim = incoming.kind === 'bomb' && incoming.runway ? center(run.index, incoming.z) : run.x;
+        const x = incoming.kind === 'bomb' ? bombTarget(run.index, incoming.z, aim) : run.x;
         run.attack = { ...incoming, aim: run.x, x, startedAt: run.elapsed, locked: false };
       }
     }

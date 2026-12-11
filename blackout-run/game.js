@@ -236,11 +236,26 @@
   }
 
   function drawRunway(view) {
-    // Partly frosted paint gives the ice a runway centerline and a sense of motion.
+    const half = 5.2;
+    const step = 48;
+    const first = Math.ceil((run.z - 30) / step) * step;
+    ctx.fillStyle = 'rgba(78, 86, 96, 0.42)';
+    for (let mark = first; mark < run.z + 520; mark += step) {
+      const near = mark - run.z;
+      const far = near + step + 2;
+      const beginX = center(run.index, mark);
+      const endX = center(run.index, mark + step);
+      const corners = [project(beginX - half, near, view), project(beginX + half, near, view),
+        project(endX + half, far, view), project(endX - half, far, view)];
+      ctx.beginPath();
+      corners.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.closePath();
+      ctx.fill();
+    }
     const spacing = 102;
-    const first = Math.ceil((run.z - 28) / spacing) * spacing;
-    ctx.fillStyle = '#e5efffa0';
-    for (let mark = first; mark < run.z + 500; mark += spacing) {
+    const dash = Math.ceil((run.z - 28) / spacing) * spacing;
+    ctx.fillStyle = '#eef3f8cc';
+    for (let mark = dash; mark < run.z + 500; mark += spacing) {
       const near = mark - run.z;
       const far = near + 27;
       const beginX = center(run.index, mark);
