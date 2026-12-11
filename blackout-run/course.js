@@ -220,6 +220,21 @@
         }
       }
     }
+    if (index === 1) {
+      const extra = Math.round(trees.length * 0.5);
+      for (let i = 0; i < extra; i++) {
+        const z = 24 + random() * (DISTANCE + 360);
+        const edge = treeLine(index, z);
+        const side = random() < 0.5 ? -1 : 1;
+        const band = 0.6 + random() * 20;
+        trees.push({
+          type: 'pine',
+          z,
+          x: (side < 0 ? edge.left : edge.right) + side * band,
+          scale: 0.84 + random() * 0.32
+        });
+      }
+    }
     const obstacles = [];
     const finishClearance = DISTANCE - 270;
     function canPlaceObstacle(z, type) {
@@ -289,8 +304,38 @@
       }
     }
     placeObstacles('log', 300 + index * 13, index === 1 ? 36 : 28);
-    placeObstacles('stump', 188 + index * 8, level.obstacles.stump);
-    placeObstacles('rock', 90 + index * 12, level.obstacles.rock);
+    function scatterOffRoad(type, count) {
+      const first = 160;
+      const span = finishClearance - first;
+      for (let i = 0; i < count; i++) {
+        const z = first + (i + 0.5) * span / count;
+        const path = trails(index, z);
+        const main = path[0];
+        const radius = type === 'stump' ? 1.03 : 0.82;
+        const clear = RUNWAY_HALF + radius + 0.4;
+        const bands = [];
+        for (const lane of path) {
+          const left = lane.x - lane.width + radius + 0.25;
+          const right = lane.x + lane.width - radius - 0.25;
+          if (left < main.x - clear) bands.push([left, Math.min(right, main.x - clear)]);
+          if (right > main.x + clear) bands.push([Math.max(left, main.x + clear), right]);
+        }
+        const usable = bands.filter(([a, b]) => b - a > 0.6);
+        if (!usable.length) continue;
+        const band = usable[i % usable.length];
+        const t = (i % 8) / 7;
+        const x = band[0] + t * (band[1] - band[0]);
+        const scale = 0.8 + (i % 11) / 22;
+        obstacles.push({ type, art: type === 'rock' || i % 4 < 2 ? type : type + '-alt', z, x, scale, radius });
+      }
+    }
+    if (index === 2) {
+      scatterOffRoad('stump', level.obstacles.stump);
+      scatterOffRoad('rock', level.obstacles.rock);
+    } else {
+      placeObstacles('stump', 188 + index * 8, level.obstacles.stump);
+      placeObstacles('rock', 90 + index * 12, level.obstacles.rock);
+    }
     const signs = [];
     const signedSpans = new Set();
     for (const fork of level.forks) {
