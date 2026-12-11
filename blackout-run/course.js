@@ -240,16 +240,21 @@
       let x = lane.x + offset;
       if (index === 2 && (type === 'rock' || type === 'stump')) {
         const main = path[0];
-        const side = random() < 0.5 ? -1 : 1;
-        const clear = RUNWAY_HALF + radius + 0.45;
-        const shoulder = Math.min(main.width - radius - 0.2, clear + 4.2);
-        if (random() < 0.7 || path.length === 1) {
-          x = main.x + side * (clear + random() * Math.max(0.6, shoulder - clear));
+        const clear = RUNWAY_HALF + radius + 0.35;
+        const spots = [];
+        for (const lane of path) {
+          const left = lane.x - lane.width + radius + 0.2;
+          const right = lane.x + lane.width - radius - 0.2;
+          if (left < main.x - clear) spots.push([left, Math.min(right, main.x - clear)]);
+          if (right > main.x + clear) spots.push([Math.max(left, main.x + clear), right]);
+        }
+        const usable = spots.filter(([a, b]) => b - a > 0.5);
+        if (usable.length) {
+          const [a, b] = usable[Math.floor(random() * usable.length)];
+          x = a + random() * (b - a);
         } else {
-          const lane = path[Math.floor(random() * path.length)];
-          const reach = Math.max(0.4, lane.width - radius - 0.3);
-          x = lane.x + (random() * 2 - 1) * reach;
-          if (Math.abs(x - main.x) <= clear) x = main.x + side * (clear + random() * 3);
+          const side = random() < 0.5 ? -1 : 1;
+          x = main.x + side * (clear + 1);
         }
       }
       obstacles.push({ type, art, z, x, scale, radius });
@@ -458,9 +463,14 @@
       if (!bomb.startedAt && lead <= WARNING_DISTANCE && lead > 0) {
         if (bomb.offRoad) {
           bomb.x = center(run.index, bomb.z) + bomb.side * (RUNWAY_HALF + BOMB_RADIUS + 1.1);
+        } else if (bomb.runway) {
+          const mid = center(run.index, bomb.z);
+          const span = Math.max(0.4, RUNWAY_HALF - BOMB_RADIUS);
+          const n = Math.sin(bomb.z * 12.9898) * 43758.5453;
+          const unit = (n - Math.floor(n)) * 2 - 1;
+          bomb.x = mid + unit * span;
         } else {
-          const aim = bomb.runway ? center(run.index, bomb.z) : run.x;
-          bomb.x = bombTarget(run.index, bomb.z, aim);
+          bomb.x = bombTarget(run.index, bomb.z, run.x);
         }
         bomb.startedAt = run.elapsed;
       }
