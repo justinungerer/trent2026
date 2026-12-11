@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const { levels, DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
+  const { levels, DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, RUNWAY_HALF, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
   const el = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const embedded = window.parent !== window && params.has('runId');
@@ -25,7 +25,7 @@
   const scenery = ['valley', 'forest', 'airstrip'];
   const surfaces = ['powder-trail', 'relay-trail', 'runway-ice'];
   const surfaceTint = ['#9fa6c30a', '#3c58551f', '#19334b20'];
-  const skiPoses = ['ski-glide', 'ski-tuck', 'ski-carve', 'ski-plant', 'ski-straight'];
+  const skiPoses = ['ski-glide', 'ski-tuck', 'ski-carve', 'ski-plant', 'ski-straight', 'ski-turn'];
   const fallPoses = [
     { name: 'ski-stumble', until: 0.19, height: 0.96 },
     { name: 'ski-tumble', until: 0.42, height: 0.79 },
@@ -236,7 +236,7 @@
   }
 
   function drawRunway(view) {
-    const half = 5.2 * 1.5;
+    const half = RUNWAY_HALF;
     const step = 48;
     const first = Math.ceil((run.z - 30) / step) * step;
     ctx.fillStyle = 'rgba(78, 86, 96, 0.42)';
@@ -446,52 +446,34 @@
     skierPaint.clearRect(0, 0, skierLayer.width, skierLayer.height);
     skierPaint.translate(skierLayer.width / 2, skierLayer.height / 2);
     skierPaint.globalCompositeOperation = 'source-over';
-    function pose(name, opacity, heightScale = 1, anchor = 0.5) {
+    function pose(name, heightScale = 1, anchor = 0.5, mirror = false) {
       const image = art[name];
-      if (!image || opacity < 0.005) return;
+      if (!image) return;
       const h = size * heightScale;
       const w = h * image.width / image.height;
       skierPaint.save();
-      skierPaint.globalAlpha = opacity;
+      if (mirror) skierPaint.scale(-1, 1);
       skierPaint.drawImage(image, -w * anchor, -h, w, h);
       skierPaint.restore();
     }
 
     const stroke = (1 - Math.cos(motionPhase * Math.PI * 2)) / 2;
-    const bob = fall || lowMotion ? 0 : (stroke - 0.5) * 2;
+    const bob = fall || lowMotion ? 0 : (stroke - 0.5) * 3;
     const turn = clamp((Math.abs(lean) - 1.5) / 17, 0, 1);
-    function drawPoles(h) {
-      skierPaint.strokeStyle = '#6b5344';
-      skierPaint.fillStyle = '#8a6a52';
-      skierPaint.lineWidth = Math.max(2.5, h * 0.016);
-      skierPaint.lineCap = 'round';
-      for (const side of [-1, 1]) {
-        const t = (motionPhase + (side < 0 ? 0 : 0.5)) % 1;
-        const reach = Math.cos(t * Math.PI * 2);
-        const handX = side * h * 0.1;
-        const handY = -h * 0.55;
-        const tipX = handX + side * h * 0.14;
-        const tipY = handY + h * (0.06 - reach * 0.32);
-        skierPaint.beginPath();
-        skierPaint.moveTo(handX, handY);
-        skierPaint.lineTo(tipX, tipY);
-        skierPaint.stroke();
-        skierPaint.beginPath();
-        skierPaint.arc(tipX, tipY, Math.max(2, h * 0.02), 0, Math.PI * 2);
-        skierPaint.fill();
-      }
-    }
+    const mirror = lean < 0;
     if (fall) {
-      pose(fall.name, 1, fall.height);
-    } else if (turn < 0.35 && brakeBlend < 0.35) {
-      if (art['ski-straight']) pose('ski-straight', 1);
-      else pose('ski-glide', 1);
-      if (!lowMotion) drawPoles(size);
+      pose(fall.name, fall.height);
     } else if (brakeBlend >= 0.35) {
-      pose('ski-brake', 1);
+      pose('ski-brake');
+    } else if (turn >= 0.35) {
+      if (!lowMotion) skierPaint.rotate(lean * 0.005);
+      pose(turn > 0.72 && art['ski-turn'] ? 'ski-turn' : 'ski-carve', 0.96, 0.42, mirror);
+    } else if (lowMotion) {
+      pose('ski-glide');
     } else {
-      if (!lowMotion) skierPaint.rotate(lean * 0.0038);
-      pose('ski-carve', 1, 0.94, 0.36);
+      const step = Math.floor(motionPhase * 4) % 4;
+      const push = step === 0 || step === 2;
+      pose(push ? 'ski-plant' : 'ski-glide', push ? 0.98 : 1, 0.5, step === 2);
     }
     ctx.drawImage(skierLayer, point.x - skierLayer.width / 2, point.y + bob - skierLayer.height / 2);
   }

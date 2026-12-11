@@ -12,6 +12,7 @@
   const BLACKOUT_POINTS = [1260, 2230, 3200].map(distance);
   const WARNING_DISTANCE = 315;
   const BOMB_FLIGHT = 3.6;
+  const RUNWAY_HALF = 7.8;
   const BOMB_RADIUS = 2.55;
   const GUN_SHOT_SPACING = 36;
   const RIFLE_TRACK_SPEED = 1.1;
@@ -239,7 +240,10 @@
       if (index === 2 && (type === 'rock' || type === 'stump')) {
         const main = path[0];
         const side = id % 2 ? 1 : -1;
-        x = main.x + side * (main.width + radius + 0.55);
+        const inner = RUNWAY_HALF + radius + 0.4;
+        const outer = Math.max(inner + 1.2, main.width - radius - 0.35);
+        const spread = Math.abs(lateral);
+        x = main.x + side * (inner + spread * (outer - inner));
       }
       obstacles.push({ type, art, z, x, scale, radius });
     }
@@ -502,5 +506,5 @@
     if (!falling && !run.recoverAtCheckpoint && run.z >= DISTANCE && run.collected.size === run.level.markers.length) run.finished = true;
   }
 
-  return { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, trails, treeLine, createRun, retryCheckpoint, step };
+  return { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, RUNWAY_HALF, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, trails, treeLine, createRun, retryCheckpoint, step };
 });
