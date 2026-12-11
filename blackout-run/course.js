@@ -12,7 +12,7 @@
   const BLACKOUT_POINTS = [1260, 2230, 3200].map(distance);
   const WARNING_DISTANCE = 315;
   const BOMB_FLIGHT = 3.6;
-  const RUNWAY_HALF = 7.8;
+  const RUNWAY_HALF = 11.7;
   const BOMB_RADIUS = 2.55;
   const GUN_SHOT_SPACING = 36;
   const RIFLE_TRACK_SPEED = 1.1;
@@ -157,8 +157,9 @@
       const z = start + (last - start) * id / (attackCount - 1);
       const gun = Math.round((id + 1) * guns / attackCount) > Math.round(id * guns / attackCount);
       const side = (Math.floor(id / 2) + index) % 2 ? 1 : -1;
-      const runway = index === 2 && !gun && id % 5 !== 0;
-      return { kind: gun ? 'gun' : 'bomb', z, side, runway, shooterX: center(index, z) + side * 4.5 * TRAIL_SCALE };
+      const offRoad = index === 2 && !gun && id % 5 === 0;
+      const runway = index === 2 && !gun && !offRoad;
+      return { kind: gun ? 'gun' : 'bomb', z, side, runway, offRoad, shooterX: center(index, z) + side * 4.5 * TRAIL_SCALE };
     });
     // Leave the whole trail clear while a skier passes a rifle burst.
     const rifles = attacks.filter(attack => attack.kind === 'gun');
@@ -455,8 +456,12 @@
       if (bomb.kind !== 'bomb' || bomb.resolved) continue;
       const lead = bomb.z - run.z;
       if (!bomb.startedAt && lead <= WARNING_DISTANCE && lead > 0) {
-        const aim = bomb.runway ? center(run.index, bomb.z) : run.x;
-        bomb.x = bombTarget(run.index, bomb.z, aim);
+        if (bomb.offRoad) {
+          bomb.x = center(run.index, bomb.z) + bomb.side * (RUNWAY_HALF + BOMB_RADIUS + 1.1);
+        } else {
+          const aim = bomb.runway ? center(run.index, bomb.z) : run.x;
+          bomb.x = bombTarget(run.index, bomb.z, aim);
+        }
         bomb.startedAt = run.elapsed;
       }
       if (!bomb.startedAt) {
