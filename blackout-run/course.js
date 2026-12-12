@@ -537,6 +537,20 @@
       });
     }
     const finish = { type: index === 2 ? 'hangar' : 'cabin', z: length + 27, x: center(index, length) };
+    const separateFromPickups = items => {
+      for (const item of items) {
+        for (const marker of markers) {
+          if (Math.abs(item.z - marker.z) > 120) continue;
+          const itemRadius = item.radius || 0.9 * (item.scale || 1);
+          const keep = (marker.type === 'post' ? POST_RADIUS : POUCH_RADIUS) + itemRadius + 2.4;
+          if (Math.abs(item.x - marker.x) >= keep) continue;
+          const side = item.x === marker.x ? 1 : Math.sign(item.x - marker.x);
+          item.x = marker.x + side * keep;
+        }
+      }
+    };
+    separateFromPickups(obstacles);
+    separateFromPickups(trees);
     return { length, markers, obstacles, attacks, trees, hearts, objects: trees.concat(edgeMarkers, snowbanks, obstacles, signs, markers, hearts, finish).sort((a, b) => b.z - a.z) };
   }
 
