@@ -5,7 +5,7 @@
   var aliases = { right: 'stamp', wrong: 'knock', action: 'punch', elf: 'bell' };
   // The music player is set to 0.35. Effects stay just under that so they can be heard.
   var level = 0.32;
-  var volume = { whistle: level * 0.75, snow: level * 1.25, laser: level * 0.75 };
+  var volume = { whistle: level * 0.75, snow: level * 1.25, laser: level * 0.75 * 0.75 };
   var gap = { plane: 1600, whistle: 1400, blast: 520, rifle: 380, burst: 700, rail: 800, laser: 80, flame: 280 };
   var scale = document.documentElement.getAttribute('data-game') === 'frosted-skies' ? 0.5 : 1;
   var last = {};
