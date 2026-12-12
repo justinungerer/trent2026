@@ -40,7 +40,7 @@ test('all reachable quiz loadouts complete through the actual mission update loo
   assert.equal(value.state,'won',`${charges} ${reload} ${ribbon} ${result}`);
   assert.equal(value.documents,3);assert.equal(value.relays,3);assert.equal(value.transmit,4);assert.equal(value.locks,2);
   assert.equal(value.pages,2);assert.equal(value.switches,2);assert.equal(value.aerials,1);
-  assert.equal(value.startingAmmo,charges==='2'?12:24);
+  assert.equal(value.startingAmmo,charges==='2'?6:12);
   assert.equal(value.damage,ribbon==='plain'?1:2);
   assert.equal(value.reload,reload==='slow'?.57:.27);
  }
@@ -126,7 +126,7 @@ test('failure retry resets the earned loadout and pause clears input',()=>{
  const result=JSON.parse(run(`start();keys.add('d');pause();const paused=state==='paused'&&keys.size===0;
  start();let steps=0;while(state==='playing'&&steps++<2000){keys.add('d');update(.02)}
  const failed=state;start();JSON.stringify({paused,failed,ammo,hp:player.hp,x:player.x})`));
- assert.deepEqual(result,{paused:true,failed:'lost',ammo:12,hp:3,x:100});
+ assert.deepEqual(result,{paused:true,failed:'lost',ammo:6,hp:3,x:100});
 });
 
 test('crate concealment prevents ranged targeting until Buddy moves or fires',()=>{

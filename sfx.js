@@ -5,15 +5,15 @@
   var aliases = {
     right: 'stamp', wrong: 'knock', action: 'punch', elf: 'bell', rifle: 'gunfire'
   };
-  // The music player is set to 0.35. Effects stay just under that so they can be heard.
-  var level = 0.32;
+  // Music sits around 0.35. Effects sit above that so the new foley is easy to hear.
+  var level = 0.55;
   var volume = {
-    whistle: level * 0.75, snow: level * 1.25, laser: level * 0.75 * 0.75,
-    gunfire: level * 0.95, oof: level * 1.05,
-    stamp: level * 0.95, knock: level * 1.0, miss: level * 0.9, paper: level * 1.0,
-    life: level * 0.9, bell: level * 0.85, bow: level * 0.95, lever: level * 1.0,
-    whiz: level * 0.9, zap: level * 1.0, block: level * 1.05,
-    punch: level * 1.05, punch2: level * 1.05, body: level * 1.1
+    whistle: level * 0.75, snow: level * 1.15, laser: level * 0.75 * 0.75,
+    gunfire: level * 1.05, oof: level * 1.1,
+    stamp: level * 1.0, knock: level * 1.05, miss: level * 0.95, paper: level * 1.05,
+    life: level * 0.95, bell: level * 0.9, bow: level * 1.0, lever: level * 1.05,
+    whiz: level * 0.95, zap: level * 1.05, block: level * 1.1,
+    punch: level * 1.1, punch2: level * 1.1, body: level * 1.15
   };
   var gap = {
     plane: 1600, whistle: 1400, blast: 520, rifle: 380, burst: 700, rail: 800,
@@ -24,21 +24,37 @@
   var scale = document.documentElement.getAttribute('data-game') === 'frosted-skies' ? 0.5 : 1;
   var last = {};
   var active = 0;
+  var unlocked = false;
+  var cacheTag = 'main-foley';
+
+  function unlock() {
+    if (unlocked) return;
+    unlocked = true;
+    try {
+      var silent = new Audio(root + 'knock.wav?v=' + cacheTag);
+      silent.volume = 0.001;
+      silent.play().catch(function () {});
+    } catch (error) {}
+  }
+
+  document.addEventListener('pointerdown', unlock, true);
+  document.addEventListener('keydown', unlock, true);
 
   function play(kind) {
+    unlock();
     kind = aliases[kind] || kind;
     if (kind === 'punch' && Math.random() < 0.5) kind = 'punch2';
     var now = performance.now();
     if (last[kind] && now - last[kind] < (gap[kind] || 110)) return;
     if (active >= 3) return;
     last[kind] = now;
-    var clip = new Audio(root + kind + '.wav?v=real-foley');
-    clip.volume = (volume[kind] || level) * scale;
+    var clip = new Audio(root + kind + '.wav?v=' + cacheTag);
+    clip.volume = Math.min(1, (volume[kind] || level) * scale);
     active += 1;
     var done = function () { active = Math.max(0, active - 1); };
     clip.addEventListener('ended', done, { once: true });
     clip.play().catch(done);
   }
 
-  window.TrentSfx = { play: play };
+  window.TrentSfx = { play: play, unlock: unlock };
 })();

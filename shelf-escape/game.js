@@ -25,7 +25,8 @@ const dispatchRadioX=7440;
 const dispatchAerials=[7700,6600];
 const depotAerials=[9700];
 let packageFound=false,exitKeyFound=false;
-const startingAmmo=params.get('weapon')==='locked'?0:params.get('charges')==='2'?12:24;
+const maxAmmo=25;
+const startingAmmo=params.get('weapon')==='locked'?0:params.get('charges')==='2'?6:12;
 const damage=params.get('ribbon')==='plain'?1:2;
 const reload=params.get('reload')==='slow'?.57:.27;
 const art=Object.fromEntries(['elf-idle','elf-walk','elf-fire','elf-hurt','elf-die','guard-idle','guard-walk','guard-attack','guard-hurt'].map(name=>{const img=new Image();img.src='./art/animated/'+name+'.png';return [name,img]}));
@@ -45,8 +46,9 @@ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const snow=Array.from({length:80},(_,i)=>({x:(i*197.37)%W,y:(i*113.91)%H,size:0.6+i%3*.45,speed:14+i%4*11,depth:i%2?.28:.65}));
 const endWall=worldEnd-36, crates=alternate?[405,890,1510,2150,2670,3050,3850,4450,5050,5750,6150].filter(x=>x<routeEnd):[420,1000,1600,2300,3000,3500,4200,5000,5750,6300,7000,7800,8500,9200,9800,10400,11200,12200,13200,13800];
 const lowCover=[...crates.map(x=>({x,half:35})),...hurdles];
-const supplies=Array.from({length:Math.floor((routeEnd-450)/250)+1},(_,index)=>{
- let x=300+index*250;
+/* Half the old box density: every 500 px, then keep every third candidate. */
+const supplies=Array.from({length:Math.floor((routeEnd-450)/500)+1},(_,index)=>{
+ let x=300+index*500;
  while(crates.some(box=>Math.abs(box-x)<72)||hurdles.some(box=>Math.abs(box.x-x)<72))x+=84;
  return x;
 }).filter(x=>x<routeEnd-60)
@@ -54,6 +56,7 @@ const supplies=Array.from({length:Math.floor((routeEnd-450)/250)+1},(_,index)=>{
 const parcels=[{x:1880,y:292,need:52,found:false},{x:4680,y:276,need:64,found:false},{x:7420,y:300,need:48,found:false},{x:11920,y:284,need:58,found:false}];
 let state='intro',player,guards,shots,guardShots,particles,wraps,ammoDrops,relays,documents,gates,locks,terminal,elapsed,camera,ammo,shotsUsed,nextShot,transmit,finished,session,collectedSupplies,alarmNotice,fireQueued=false,spaceWasDown=false,jumpQueued=false,pendingFire=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const addAmmo=amount=>{ammo=Math.min(maxAmmo,ammo+amount);};
 const origin=params.get('parentOrigin');
 if(parent!==window&&origin){try{const u=new URL(origin);if(u.origin===origin&&(u.protocol==='https:'||(u.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(u.hostname)))){
  window.addEventListener('message',e=>{if(e.source===parent&&e.origin===origin&&e.data?.type==='trent:init'&&e.data.version===1&&typeof e.data.runId==='string')session={origin,runId:e.data.runId}});
@@ -282,11 +285,11 @@ function update(dt){
   if(collectedSupplies.has(index)||Math.abs(player.x-x)>=28)return;
   collectedSupplies.add(index);
   if(window.TrentSfx)window.TrentSfx.play('paper');
-  ammo+=2;
+  addAmmo(2);
   if(player.hp<3)player.hp++;
   interact(x,390,'#c7e9ae',8);
  });
- for(const parcel of parcels)if(!parcel.found&&Math.abs(player.x-parcel.x)<36&&player.y>=parcel.need){parcel.found=true;if(player.hp<3)player.hp++;else ammo+=2;interact(parcel.x,parcel.y,'#f9d487',14)}
+ for(const parcel of parcels)if(!parcel.found&&Math.abs(player.x-parcel.x)<36&&player.y>=parcel.need){parcel.found=true;if(player.hp<3)player.hp++;else addAmmo(2);interact(parcel.x,parcel.y,'#f9d487',14)}
  const spaceDown=keys.has(' '),wantsShot=fireQueued||(spaceDown&&!spaceWasDown);spaceWasDown=spaceDown;fireQueued=false;
  if(wantsShot&&elapsed>=nextShot&&ammo>0){
   const y=394-player.y;
@@ -347,7 +350,7 @@ function update(dt){
  ammoDrops=ammoDrops.filter(drop=>{
   drop.age+=dt;
   if(drop.age<ammoDropTime||player.y>36||Math.abs(player.x-drop.x)>=28)return true;
-  ammo+=2;
+  addAmmo(2);
   burst(drop.x,418,'#c7e9ae',8);
   return false;
  });
