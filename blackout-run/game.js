@@ -586,7 +586,7 @@
     el('level-name').textContent = `Level ${run.index + 1} · ${run.level.title}`;
     const progress = Math.floor(Math.min(run.z / run.course.length, 1) * 100);
     const falls = Math.max(0, run.fallLimit - run.damage);
-    el('run-status').textContent = run.level.objective ? `${run.level.objective} ${run.collected.size}/2` : 'Deliver the warning';
+    el('run-status').textContent = run.level.objective ? `${run.level.objective} ${run.collected.size}/${run.course.markers.length}` : 'Deliver the warning';
     paintLives(falls);
     el('progress').value = progress;
     el('progress').max = 100;

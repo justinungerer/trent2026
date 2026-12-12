@@ -8,7 +8,7 @@
   const SPEED_MULTIPLIER = 2.25;
   const distance = value => value * SPEED_MULTIPLIER;
   const DISTANCE = distance(4680);
-  const courseLength = index => index === 2 ? DISTANCE * 1.5 : DISTANCE;
+  const courseLength = index => index === 2 ? DISTANCE * 1.5 : index < 2 ? DISTANCE * 1.33 : DISTANCE;
   const CRUISE = distance(26);
   const BLACKOUT_POINTS = [1260, 2230, 3200].map(distance);
   const WARNING_DISTANCE = 315;
@@ -36,14 +36,16 @@
       [0, 0], [180, -11], [390, 14], [595, -13], [825, 15], [1030, -12],
       [1260, 13], [1490, -15], [1700, 13], [1900, -14], [2110, 12],
       [2330, -13], [2540, 15], [2770, -13], [3000, 13], [3210, -15],
-      [3440, 13], [3660, -12], [3880, 15], [4100, -14], [4330, 12], [4600, 0]
+      [3440, 13], [3660, -12], [3880, 15], [4100, -14], [4330, 12], [4600, 0],
+      [5000, -13], [5450, 14], [5900, -12], [6220, 0]
     ],
     [
       [0, 0], [160, 13], [350, -15], [550, 16], [735, -16], [925, 14],
       [1110, -14], [1305, 16], [1510, -16], [1735, 15], [1935, -14],
       [2130, 16], [2330, -16], [2535, 15], [2735, -15], [2925, 16],
       [3120, -16], [3315, 15], [3510, -15], [3705, 16], [3925, -14],
-      [4140, 15], [4360, -16], [4600, 0]
+      [4140, 15], [4360, -16], [4600, 0],
+      [5000, 14], [5450, -15], [5900, 13], [6220, 0]
     ]
   ].map(points => points.map(([z, x]) => [distance(z), x]));
   const MISSED_WARNING_SECONDS = 2;
@@ -52,22 +54,22 @@
     {
       id: 'the-broken-dispatch',
       title: 'The Broken Dispatch',
-      briefing: 'Recover both dispatch pouches and bring them to the relay hut.',
-      objective: 'Pouches', destination: 'Relay hut', marker: 'satchel', markers: [1050, 3190],
-      checkpoints: [0, 650, 2220, 2740, 4170],
-      attacks: { start: 520, end: 3880, guns: 16, bombers: 16 },
+      briefing: 'Recover all three dispatch pouches and bring them to the relay hut.',
+      objective: 'Pouches', destination: 'Relay hut', marker: 'satchel', markers: [1050, 3190, 5400],
+      checkpoints: [0, 650, 2220, 2740, 4170, 4880],
+      attacks: { start: 520, end: 5160, guns: 21, bombers: 21 },
       obstacles: { rock: 132, stump: 32 },
-      forks: [[155, 590, 1], [690, 1450, -1], [690, 1450, 1], [1455, 1595, -1], [1600, 2220, 1], [2290, 2670, -1], [2750, 3620, 1], [2750, 3620, -1], [3830, 4500, -1]]
+      forks: [[155, 590, 1], [690, 1450, -1], [690, 1450, 1], [1455, 1595, -1], [1600, 2220, 1], [2290, 2670, -1], [2750, 3620, 1], [2750, 3620, -1], [3830, 4500, -1], [5000, 5900, -1]]
     },
     {
       id: 'lights-across-the-valley',
       title: 'Lights Across the Valley',
-      briefing: 'Follow the signs to both relay messages. Ski close to each lantern to confirm the dispatch.',
-      objective: 'Confirmations', destination: 'Valley relay', marker: 'post', markers: [1410, 3480],
-      checkpoints: [0, 810, 2240, 2930, 4140],
-      attacks: { start: 480, end: 4450, guns: 22, bombers: 80 },
+      briefing: 'Follow the signs to all three relay messages. Ski close to each one to confirm the dispatch.',
+      objective: 'Confirmations', destination: 'Valley relay', marker: 'post', markers: [1410, 3480, 5450],
+      checkpoints: [0, 810, 2240, 2930, 4140, 4880],
+      attacks: { start: 480, end: 5919, guns: 29, bombers: 106 },
       obstacles: { rock: 163, stump: 66 },
-      forks: [[140, 610, -1], [620, 890, 1], [900, 1820, 1], [900, 1820, -1], [1940, 2350, -1], [2460, 2820, 1], [2940, 3950, -1], [2940, 3950, 1], [4050, 4520, 1]]
+      forks: [[140, 610, -1], [620, 890, 1], [900, 1820, 1], [900, 1820, -1], [1940, 2350, -1], [2460, 2820, 1], [2940, 3950, -1], [2940, 3950, 1], [4050, 4520, 1], [5050, 5950, 1]]
     },
     {
       id: 'beat-the-blackout',
@@ -271,7 +273,7 @@
       }
     }
     const obstacles = [];
-    const finishClearance = length - 270;
+    const finishClearance = (index < 2 ? DISTANCE : length) - 270;
     function canPlaceObstacle(z, type) {
       const gap = type === 'rock' ? 12 : 29;
       return !rifleClearance(z) && !markers.some(marker => Math.abs(marker.z - z) < 90) &&
@@ -403,6 +405,38 @@
         const x = lane.x + (random() * 2 - 1) * reach;
         const artName = random() < 0.5 ? type : type + '-alt';
         obstacles.push({ type, art: artName, z, x, scale, radius });
+      }
+    }
+    if (index < 2) {
+      const sectionStart = DISTANCE;
+      const sectionEnd = length - 270;
+      const earlierSpan = Math.max(1, sectionStart - 140);
+      const sectionSpan = Math.max(1, sectionEnd - sectionStart);
+      const groups = new Map();
+      for (const item of obstacles) {
+        if (item.z >= sectionStart) continue;
+        const key = item.type === 'rock' && item.scale >= 1.6 ? 'rock-large' : item.type;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      }
+      for (const [key, items] of groups) {
+        const extra = Math.round(items.length * (sectionSpan / earlierSpan) * 1.25);
+        for (let i = 0; i < extra; i++) {
+          const z = sectionStart + random() * sectionSpan;
+          const path = trails(index, z);
+          const lane = path[Math.floor(random() * path.length)];
+          const large = key === 'rock-large';
+          const type = large ? 'rock' : key;
+          const scale = large ? 1.9 + random() * 0.6 : 0.85 + random() * 0.3;
+          const radius = type === 'log' ? Math.max(1.4, lane.width * 0.22) : type === 'stump' ? 1.03 * scale : 0.82 * scale;
+          const reach = Math.max(0.4, lane.width - radius - 0.25);
+          const x = lane.x + (random() * 2 - 1) * reach;
+          obstacles.push({
+            type,
+            art: type === 'rock' || random() < 0.5 ? type : type + '-alt',
+            z, x, scale, radius
+          });
+        }
       }
     }
     const signs = [];
