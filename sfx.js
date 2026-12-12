@@ -5,8 +5,8 @@
   var aliases = { right: 'stamp', wrong: 'knock', action: 'punch', elf: 'bell' };
   // The music player is set to 0.35. Effects stay just under that so they can be heard.
   var level = 0.32;
-  var volume = { whistle: level * 0.75, snow: level * 1.25 };
-  var gap = { plane: 1600, whistle: 1400, blast: 520, rifle: 380, burst: 700, rail: 800 };
+  var volume = { whistle: level * 0.75, snow: level * 1.25, laser: level * 0.75 };
+  var gap = { plane: 1600, whistle: 1400, blast: 520, rifle: 380, burst: 700, rail: 800, laser: 80, flame: 280 };
   var last = {};
   var active = 0;
 
@@ -17,7 +17,7 @@
     if (last[kind] && now - last[kind] < (gap[kind] || 110)) return;
     if (active >= 3) return;
     last[kind] = now;
-    var clip = new Audio(root + kind + '.wav?v=bomb-fall');
+    var clip = new Audio(root + kind + '.wav?v=laser-flame');
     clip.volume = volume[kind] || level;
     active += 1;
     var done = function () { active = Math.max(0, active - 1); };

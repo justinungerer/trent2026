@@ -582,7 +582,7 @@ function fireSlot(index) {
     for (const offset of [-6, 6]) {
       shots.push({ kind, x: x + offset, y: player.y - (index === 0 ? 49 : 30), vx: 0, vy: -1280, dmg: 1, pierce: true, hit: [] });
     }
-    if (window.TrentSfx) window.TrentSfx.play('rifle');
+    if (window.TrentSfx) window.TrentSfx.play('laser');
   } else if (kind === 'homing') {
     shots.push({ kind, x, y: player.y - 24, vx: 0, vy: -300, dmg: 3, speed: 520, life: 3.1 });
     if (window.TrentSfx) window.TrentSfx.play('whistle');
@@ -594,8 +594,10 @@ function armWeapons(dt) {
     player.cool[index] -= dt;
     if (player.cool[index] > 0) continue;
     player.cool[index] = WEAPONS[player.stack[index]].rate;
-    if (player.stack[index] === 'flame') scorch(index);
-    else fireSlot(index);
+    if (player.stack[index] === 'flame') {
+      scorch(index);
+      if (window.TrentSfx) window.TrentSfx.play('flame');
+    } else fireSlot(index);
     if (state !== 'playing') return;
   }
 }
