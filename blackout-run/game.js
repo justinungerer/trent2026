@@ -325,7 +325,7 @@
     ctx.restore();
     if (heading && distance >= (object.type === 'post' ? -12 : 18) && distance < (marker ? 290 : 245)) {
       const caption = object.label ? `${object.direction < 0 ? '← ' : ''}${object.label}${object.direction > 0 ? ' →' : ''}`
-        : marker ? (object.type === 'post' ? `Signal post ${object.id + 1}` : 'Dispatch pouch') : run.level.destination;
+        : marker ? (object.type === 'post' ? `Relay message ${object.id + 1}` : 'Dispatch pouch') : run.level.destination;
       ctx.save();
       const beacon = object.type === 'post' || object.objective;
       const fontSize = beacon ? 14 : 12;
@@ -379,9 +379,9 @@
     const right = attack.bandRight ?? attack.x + RIFLE_SWEEP;
     const corners = [project(left, far, view), project(right, far, view), project(right, near, view), project(left, near, view)];
     ctx.save();
-    ctx.fillStyle = 'rgba(255, 196, 84, 0.28)';
-    ctx.strokeStyle = 'rgba(255, 228, 160, 0.9)';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = 'rgba(255, 214, 140, 0.06)';
+    ctx.strokeStyle = 'rgba(255, 226, 170, 0.22)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(corners[0].x, corners[0].y);
     corners.slice(1).forEach(point => ctx.lineTo(point.x, point.y));
@@ -396,12 +396,13 @@
     if (attack && attack.kind !== 'bomb') {
       const distance = attack.z - run.z;
       drawRifleZone(attack, view);
-      const target = project(attack.x, Math.max(0, distance), view);
+      const impactDistance = Math.max(0, (attack.impactZ ?? attack.z) - run.z);
+      const target = project(attack.x, impactDistance, view);
       const radius = target.scale * 1.25;
       ctx.save();
-      ctx.fillStyle = '#f4ae493e';
+      ctx.fillStyle = 'rgba(244, 96, 32, 0.62)';
       ctx.strokeStyle = '#ffe19a';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 3;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
       ctx.ellipse(target.x, target.y, radius, Math.max(4, radius * 0.28), 0, 0, Math.PI * 2);
@@ -420,7 +421,7 @@
         const sinceShot = age - round * cadence;
         const progress = sinceShot / 0.34;
         if (progress >= 1) continue;
-        const landing = Math.max(0, distance + (round % 3) * GUN_SHOT_SPACING);
+        const landing = impactDistance;
         const hit = project(attack.x, landing, view);
         const point = t => [muzzle.x + (hit.x - muzzle.x) * t, muzzle.y + (hit.y - muzzle.y) * t];
         if (sinceShot < 0.07) {
@@ -564,7 +565,7 @@
     const warning = el('missed-warning');
     const missed = state === 'run' && run.pendingReturn?.marker;
     if (missed) {
-      const message = missed.type === 'post' ? 'SIGNAL POST MISSED' : 'DISPATCH MISSED';
+      const message = missed.type === 'post' ? 'RELAY MESSAGE MISSED' : 'DISPATCH MISSED';
       if (warning.textContent !== message) warning.textContent = message;
     }
     warning.hidden = !missed;
@@ -589,7 +590,7 @@
       const direction = marker.x - run.x;
       const arrow = Math.abs(direction) < 1.8 ? '↑' : direction < 0 ? '←' : '→';
       hint = marker.z < run.z ? 'Back before the split'
-        : `${arrow} ${marker.type === 'post' ? 'Ski through the gold signal-post zone' : 'Dispatch pouch ahead'}`;
+        : `${arrow} ${marker.type === 'post' ? 'Ski through the gold relay message' : 'Dispatch pouch ahead'}`;
     } else if (run.speed < 1 && !run.braking) hint = 'Hold an arrow to steer';
     else if (run.index === 2 && progress > 25 && progress < 95) {
       hint = 'Follow the trail lanterns';

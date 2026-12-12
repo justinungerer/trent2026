@@ -60,7 +60,7 @@
     {
       id: 'lights-across-the-valley',
       title: 'Lights Across the Valley',
-      briefing: 'Follow the signs to both Allied signal posts. Ski close to each lantern to confirm the dispatch.',
+      briefing: 'Follow the signs to both relay messages. Ski close to each lantern to confirm the dispatch.',
       objective: 'Confirmations', destination: 'Valley relay', marker: 'post', markers: [1410, 3480],
       checkpoints: [0, 810, 2240, 2930, 4140],
       attacks: { start: 480, end: 4450, guns: 22, bombers: 80 },
@@ -221,6 +221,36 @@
         }
       }
     }
+    if (index === 2 && snowbanks.length) {
+      const extra = snowbanks.length;
+      const first = 140;
+      const span = Math.max(1, DISTANCE - 270 - first);
+      let placed = 0;
+      for (let tries = 0; placed < extra && tries < extra * 12; tries++) {
+        const z = first + random() * span;
+        const path = trails(index, z);
+        const main = path[0];
+        const radius = 2.1;
+        const clear = RUNWAY_HALF + radius + 0.4;
+        const bands = [];
+        for (const lane of path) {
+          const left = lane.x - lane.width + radius;
+          const right = lane.x + lane.width - radius;
+          if (left < main.x - clear) bands.push([left, Math.min(right, main.x - clear)]);
+          if (right > main.x + clear) bands.push([Math.max(left, main.x + clear), right]);
+        }
+        const usable = bands.filter(([a, b]) => b - a > 0.8);
+        if (!usable.length) continue;
+        const [a, b] = usable[Math.floor(random() * usable.length)];
+        snowbanks.push({
+          type: 'snowbank',
+          z,
+          x: a + random() * (b - a),
+          scale: 0.85 + random() * 0.4
+        });
+        placed++;
+      }
+    }
     if (index === 1) {
       const extra = Math.round(trees.length * 0.5);
       for (let i = 0; i < extra; i++) {
@@ -334,12 +364,27 @@
       scatterThroughLanes('log', index === 0 ? 56 : 72);
       scatterThroughLanes('stump', index === 0 ? 96 : 66);
       placeObstacles('rock', 90 + index * 12, level.obstacles.rock);
+      if (index === 0) scatterLargeRocks(Math.round(level.obstacles.rock * 0.5));
     } else if (index === 2) {
       scatterOffRoad('stump', level.obstacles.stump);
       scatterOffRoad('rock', level.obstacles.rock);
     } else {
       placeObstacles('stump', 188 + index * 8, level.obstacles.stump);
       placeObstacles('rock', 90 + index * 12, level.obstacles.rock);
+    }
+    function scatterLargeRocks(count) {
+      const first = 140;
+      const span = Math.max(1, finishClearance - first);
+      for (let i = 0; i < count; i++) {
+        const z = first + random() * span;
+        const path = trails(index, z);
+        const lane = path[Math.floor(random() * path.length)];
+        const scale = 1.9 + random() * 0.6;
+        const radius = 0.82 * scale;
+        const reach = Math.max(0.4, lane.width - radius - 0.25);
+        const x = lane.x + (random() * 2 - 1) * reach;
+        obstacles.push({ type: 'rock', art: 'rock', z, x, scale, radius });
+      }
     }
     function scatterThroughLanes(type, count) {
       const first = 140;
@@ -371,7 +416,7 @@
         if (rivals.length && Math.sign(marker.x - center(index, marker.z)) !== fork.side) continue;
       }
       const objective = Boolean(marker) && Math.sign(marker.x - center(index, marker.z)) === fork.side;
-      const branchLabel = objective ? (index === 0 ? 'Dispatch pouch' : 'Allied signal post')
+      const branchLabel = objective ? (index === 0 ? 'Dispatch pouch' : 'Relay message')
         : runway ? 'Runway shortcut' : 'Alternate trail';
       const entrance = forkEntrances.get(fork);
       const z = entrance ? entrance.z - 14 : fork.start;
@@ -558,23 +603,29 @@
         if (!attack.locked) {
           const adjustment = RIFLE_TRACK_SPEED * dt;
           attack.aim += clamp(run.x - attack.aim, -adjustment, adjustment);
-          const age = run.elapsed - attack.startedAt;
-          const sweep = attack.side * RIFLE_SWEEP * Math.sin(age * 1.18);
           const edge = treeLine(run.index, attack.z);
           attack.bandLeft = clamp(attack.aim - RIFLE_SWEEP, edge.left + 0.5, edge.right - 0.5);
           attack.bandRight = clamp(attack.aim + RIFLE_SWEEP, edge.left + 0.5, edge.right - 0.5);
-          attack.x = clamp(attack.aim + sweep, attack.bandLeft, attack.bandRight);
+          attack.bandNear = attack.z;
+          attack.bandFar = attack.z + GUN_SHOT_SPACING;
+          if (attack.impactZ === undefined) attack.impactZ = attack.bandNear;
+          if (!attack.goal || attack.goal.left <= 0) {
+            const spanX = Math.max(0.2, attack.bandRight - attack.bandLeft);
+            attack.goal = {
+              x: attack.bandLeft + Math.random() * spanX,
+              z: attack.bandNear + Math.random() * (attack.bandFar - attack.bandNear),
+              left: 0.4 + Math.random() * 0.75
+            };
+          }
+          attack.goal.left -= dt;
+          attack.x = clamp(attack.x + clamp(attack.goal.x - attack.x, -16 * dt, 16 * dt), attack.bandLeft, attack.bandRight);
+          attack.impactZ = clamp(attack.impactZ + clamp(attack.goal.z - attack.impactZ, -24 * dt, 24 * dt), attack.bandNear, attack.bandFar);
           if (input.brake && !falling && run.speed === 0 && Math.abs(attack.x - run.x) >= RIFLE_CLEARANCE) {
             attack.locked = true;
           }
         }
-        for (let shot = 0; shot < 3; shot++) {
-          const impact = { x: attack.x, z: attack.z + shot * GUN_SHOT_SPACING };
-          if (run.grace === 0 && crosses(impact, 1.25)) {
-            takeHit(run, 'Rifle fire knocked you down.');
-            break;
-          }
-        }
+        const impact = { x: attack.x, z: attack.impactZ ?? attack.z };
+        if (run.grace === 0 && crosses(impact, 1.25)) takeHit(run, 'Rifle fire knocked you down.');
         if (run.z >= attack.z + 2 * GUN_SHOT_SPACING) run.attack = null;
     }
     if (run.grace === 0 && run.z !== beforeZ) {
