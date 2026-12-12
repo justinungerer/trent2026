@@ -64,7 +64,7 @@
       objective: 'Confirmations', destination: 'Valley relay', marker: 'post', markers: [1410, 3480],
       checkpoints: [0, 810, 2240, 2930, 4140],
       attacks: { start: 480, end: 4450, guns: 11, bombers: 40 },
-      obstacles: { rock: 130, stump: 22 },
+      obstacles: { rock: 163, stump: 22 },
       forks: [[140, 610, -1], [620, 890, 1], [900, 1820, 1], [900, 1820, -1], [1940, 2350, -1], [2460, 2820, 1], [2940, 3950, -1], [2940, 3950, 1], [4050, 4520, 1]]
     },
     {
@@ -74,7 +74,7 @@
       objective: '', destination: 'Workshop airstrip', marker: '', markers: [],
       checkpoints: [0, 1060, 2190, 3290, 4150],
       attacks: { start: 470, end: 4430, guns: 11, bombers: 110 },
-      obstacles: { rock: 304, stump: 22 },
+      obstacles: { rock: 380, stump: 22 },
       forks: [[155, 615, 1], [740, 1620, -1], [740, 1620, 1], [1650, 1930, 1], [1990, 2830, 1],
         [2880, 3150, -1], [3220, 4060, -1], [3220, 4060, 1], [4110, 4560, 1]]
     }
@@ -106,9 +106,8 @@
   }
 
   function paceFor(index) {
-    if (index === 0) return 1.25;
-    if (index === 1) return 1.25 * 1.25;
-    return 1.25 * 1.3;
+    const pace = index === 0 ? 1.25 : index === 1 ? 1.25 * 1.25 : 1.25 * 1.3;
+    return pace * 1.25;
   }
 
   function trails(levelIndex, z) {
@@ -148,7 +147,7 @@
     const random = courseRandom(index);
     const markers = level.markers.map((z, id) => {
       const path = trails(index, z);
-      return { type: level.marker, z, id, x: (path[1] || path[0]).x };
+      return { type: level.marker, z, id, x: (path[1] || path[0]).x, scale: level.marker === 'satchel' ? 2 : 1 };
     });
     const { start, end, guns, bombers } = level.attacks;
     const attackCount = guns + bombers;
@@ -238,7 +237,7 @@
     const obstacles = [];
     const finishClearance = DISTANCE - 270;
     function canPlaceObstacle(z, type) {
-      const gap = index === 2 && type === 'rock' ? 12 : 29;
+      const gap = type === 'rock' && index > 0 ? 12 : 29;
       return !rifleClearance(z) && !markers.some(marker => Math.abs(marker.z - z) < 90) &&
         !level.checkpoints.some(point => Math.abs(z - point) < 52) &&
         !obstacles.some(object => Math.abs(object.z - z) < (object.type === 'rock' && type === 'rock' ? gap : 29));
@@ -303,7 +302,7 @@
         if (canPlaceObstacle(z, type)) add(z);
       }
     }
-    placeObstacles('log', 300 + index * 13, index === 1 ? 36 : 28);
+    if (index !== 0) placeObstacles('log', 300 + index * 13, index === 1 ? 36 : 28);
     function scatterOffRoad(type, count) {
       const first = 160;
       const span = finishClearance - first;
@@ -329,12 +328,31 @@
         obstacles.push({ type, art: type === 'rock' || i % 4 < 2 ? type : type + '-alt', z, x, scale, radius });
       }
     }
-    if (index === 2) {
+    if (index === 0) {
+      scatterThroughLanes('log', 56);
+      scatterThroughLanes('stump', 96);
+      placeObstacles('rock', 90 + index * 12, level.obstacles.rock);
+    } else if (index === 2) {
       scatterOffRoad('stump', level.obstacles.stump);
       scatterOffRoad('rock', level.obstacles.rock);
     } else {
       placeObstacles('stump', 188 + index * 8, level.obstacles.stump);
       placeObstacles('rock', 90 + index * 12, level.obstacles.rock);
+    }
+    function scatterThroughLanes(type, count) {
+      const first = 140;
+      const span = Math.max(1, finishClearance - first);
+      for (let i = 0; i < count; i++) {
+        const z = first + random() * span;
+        const path = trails(index, z);
+        const lane = path[Math.floor(random() * path.length)];
+        const scale = 0.85 + random() * 0.3;
+        const radius = type === 'log' ? Math.max(1.4, lane.width * 0.22) : 1.03 * scale;
+        const reach = Math.max(0.4, lane.width - radius - 0.25);
+        const x = lane.x + (random() * 2 - 1) * reach;
+        const artName = random() < 0.5 ? type : type + '-alt';
+        obstacles.push({ type, art: artName, z, x, scale, radius });
+      }
     }
     const signs = [];
     const signedSpans = new Set();

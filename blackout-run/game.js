@@ -311,12 +311,12 @@
     const w = image.width * ratio, h = image.height * ratio;
     const marker = object.type === 'satchel' || object.type === 'post';
     const heading = marker || object.type === 'sign' || object.type === 'cabin' || object.type === 'hangar';
-    const bob = object.type === 'satchel' && !reducedMotion.matches ? Math.sin(paintTime * 4) * scale * 0.13 : 0;
+    const bob = object.type === 'satchel' && !reducedMotion.matches ? Math.sin(paintTime * 4) * scale * 0.22 : 0;
     ctx.save();
     if (object.type === 'lantern' && object.darkAt <= run.z) ctx.filter = 'brightness(0.30) saturate(0.55)';
     if (marker) {
-      ctx.shadowColor = '#ffb849';
-      ctx.shadowBlur = scale * 0.4;
+      ctx.shadowColor = object.type === 'satchel' ? '#ffd36a' : '#ffb849';
+      ctx.shadowBlur = scale * (object.type === 'satchel' ? 2.4 : 0.4);
     }
     ctx.translate(point.x, point.y);
     if (object.flip) ctx.scale(-1, 1);
