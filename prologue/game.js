@@ -560,7 +560,7 @@
     stumbleT = 0;
     player.facing = 1;
     renderHud();
-    if (window.TrentSfx) window.TrentSfx.play('snow');
+    if (window.TrentSfx) window.TrentSfx.play('oof');
     say('Stumble ' + player.stumbles + ' of 3.');
   }
 
@@ -781,7 +781,7 @@
         spent: false,
         hop: 0
       });
-      if (window.TrentSfx) window.TrentSfx.play('rifle');
+      if (window.TrentSfx) window.TrentSfx.play('gunfire');
       return;
     }
     hazards.push({
