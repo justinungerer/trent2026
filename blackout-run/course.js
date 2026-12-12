@@ -8,6 +8,7 @@
   const SPEED_MULTIPLIER = 2.25;
   const distance = value => value * SPEED_MULTIPLIER;
   const DISTANCE = distance(4680);
+  const courseLength = index => index === 2 ? DISTANCE * 1.5 : DISTANCE;
   const CRUISE = distance(26);
   const BLACKOUT_POINTS = [1260, 2230, 3200].map(distance);
   const WARNING_DISTANCE = 315;
@@ -26,6 +27,7 @@
   const BRANCH_WIDTH = 2.8 * COURSE_WIDTH_SCALE * 1.5;
   const FALL_SECONDS = 1.32;
   const POUCH_RADIUS = 3.25;
+  const HEART_RADIUS = 3.4;
   const POST_RADIUS = 6.8;
   const POST_APPROACH = 52;
   // Alternating offsets steer both branches through the same terrain without closing the fork.
@@ -73,8 +75,8 @@
       briefing: 'Carry the confirmed dispatch to the workshop airstrip. Follow the lanterns when the lights go out.',
       objective: '', destination: 'Workshop airstrip', marker: '', markers: [],
       checkpoints: [0, 1060, 2190, 3290, 4150],
-      attacks: { start: 470, end: 4430, guns: 11, bombers: 110 },
-      obstacles: { rock: 380, stump: 22 },
+      attacks: { start: 470, end: 6410, guns: 17, bombers: 165 },
+      obstacles: { rock: 570, stump: 33 },
       forks: [[155, 615, 1], [740, 1620, -1], [740, 1620, 1], [1650, 1930, 1], [1990, 2830, 1],
         [2880, 3150, -1], [3220, 4060, -1], [3220, 4060, 1], [4110, 4560, 1]]
     }
@@ -107,7 +109,8 @@
 
   function paceFor(index) {
     const pace = index === 0 ? 1.25 : index === 1 ? 1.25 * 1.25 : 1.25 * 1.3;
-    return pace * 1.25;
+    const tuned = pace * 1.25;
+    return index === 2 ? tuned * 1.25 : tuned;
   }
 
   function trails(levelIndex, z) {
@@ -144,6 +147,7 @@
 
   function createCourse(index) {
     const level = levels[index];
+    const length = courseLength(index);
     const random = courseRandom(index);
     const markers = level.markers.map((z, id) => {
       const path = trails(index, z);
@@ -151,7 +155,7 @@
     });
     const { start, end, guns, bombers } = level.attacks;
     const attackCount = guns + bombers;
-    const last = Math.min(end, DISTANCE - 275);
+    const last = Math.min(end, length - 275);
     const attacks = Array.from({ length: attackCount }, (_, id) => {
       const z = start + (last - start) * id / (attackCount - 1);
       const gun = Math.round((id + 1) * guns / attackCount) > Math.round(id * guns / attackCount);
@@ -170,7 +174,7 @@
     const snowbanks = [];
     const forkEntrances = new Map();
     const runway = index === 2;
-    for (let start = 35; start < DISTANCE + 400; start += runway ? 42 : 32) {
+    for (let start = 35; start < length + 400; start += runway ? 42 : 32) {
       for (const side of [-1, 1]) {
         const z = start + (side > 0 ? 8 : 0);
         const inOpening = level.forks.some(fork => fork.side === side &&
@@ -190,7 +194,7 @@
     // Levels 1 and 2 fill the unskiable snow outside the lanes. The runway keeps a lighter edge.
     const bands = runway ? [3.4, 7.2, 11.2, 15] : [1.6, 3.5, 5.5, 7.6, 9.8, 12.2, 14.8, 17.6, 20.4];
     const forestStep = runway ? 16 : 11;
-    for (let z = 12; z < DISTANCE + 420; z += forestStep) {
+    for (let z = 12; z < length + 420; z += forestStep) {
       const edge = treeLine(index, z);
       for (const band of bands) {
         for (const side of [-1, 1]) {
@@ -222,9 +226,9 @@
       }
     }
     if (index === 2 && snowbanks.length) {
-      const extra = snowbanks.length;
+      const extra = snowbanks.length * 2;
       const first = 140;
-      const span = Math.max(1, DISTANCE - 270 - first);
+      const span = Math.max(1, length - 270 - first);
       let placed = 0;
       for (let tries = 0; placed < extra && tries < extra * 12; tries++) {
         const z = first + random() * span;
@@ -254,7 +258,7 @@
     if (index === 1) {
       const extra = Math.round(trees.length * 0.5);
       for (let i = 0; i < extra; i++) {
-        const z = 24 + random() * (DISTANCE + 360);
+        const z = 24 + random() * (length + 360);
         const edge = treeLine(index, z);
         const side = random() < 0.5 ? -1 : 1;
         const band = 0.6 + random() * 20;
@@ -267,7 +271,7 @@
       }
     }
     const obstacles = [];
-    const finishClearance = DISTANCE - 270;
+    const finishClearance = length - 270;
     function canPlaceObstacle(z, type) {
       const gap = type === 'rock' ? 12 : 29;
       return !rifleClearance(z) && !markers.some(marker => Math.abs(marker.z - z) < 90) &&
@@ -334,7 +338,7 @@
         if (canPlaceObstacle(z, type)) add(z);
       }
     }
-    if (index === 2) placeObstacles('log', 300 + index * 13, 28);
+    if (index === 2) placeObstacles('log', 300 + index * 13, 42);
     function scatterOffRoad(type, count) {
       const first = 160;
       const span = finishClearance - first;
@@ -426,13 +430,42 @@
     }
     const hearts = [];
     for (let i = 0; i < 10; i++) {
-      let z = distance(520) + (DISTANCE - distance(900)) * (i + 0.5) / 10;
+      let z = distance(520) + (length - distance(900)) * (i + 0.5) / 10;
       while (markers.some(marker => Math.abs(marker.z - z) < 70) || attacks.some(attack => Math.abs(attack.z - z) < 36)) z += 24;
       const path = trails(index, z);
       hearts.push({ type: 'heart', z, x: path[i % path.length].x, scale: 1 });
     }
-    const finish = { type: index === 2 ? 'hangar' : 'cabin', z: DISTANCE + 27, x: center(index, DISTANCE) };
-    return { markers, obstacles, attacks, trees, hearts, objects: trees.concat(edgeMarkers, snowbanks, obstacles, signs, markers, hearts, finish).sort((a, b) => b.z - a.z) };
+    if (index === 0) {
+      const bins = 16;
+      const first = 140;
+      const span = Math.max(1, finishClearance - first);
+      const width = span / bins;
+      const counts = Array(bins).fill(0);
+      for (const item of obstacles) {
+        if (item.z < first || item.z > finishClearance) continue;
+        counts[Math.min(bins - 1, Math.floor((item.z - first) / width))]++;
+      }
+      const emptiest = counts.map((count, bin) => ({ count, bin })).sort((a, b) => a.count - b.count || a.bin - b.bin);
+      for (const area of emptiest.slice(0, Math.ceil(bins * 0.25))) {
+        const guns = 2 + Math.floor(random() * 4);
+        const z0 = first + area.bin * width;
+        for (let g = 0; g < guns; g++) {
+          const z = z0 + width * (g + 1) / (guns + 1);
+          const side = (g + area.bin) % 2 ? 1 : -1;
+          const edge = treeLine(index, z);
+          attacks.push({
+            kind: 'gun',
+            z,
+            side,
+            runway: false,
+            offRoad: false,
+            shooterX: side < 0 ? edge.left - 4.8 : edge.right + 4.8
+          });
+        }
+      }
+    }
+    const finish = { type: index === 2 ? 'hangar' : 'cabin', z: length + 27, x: center(index, length) };
+    return { length, markers, obstacles, attacks, trees, hearts, objects: trees.concat(edgeMarkers, snowbanks, obstacles, signs, markers, hearts, finish).sort((a, b) => b.z - a.z) };
   }
 
   function restore(run, z, x = center(run.index, z)) {
@@ -452,7 +485,7 @@
   function createRun(index, bonus = 0) {
     const run = {
       index, level: levels[index], course: createCourse(index), checkpoint: 0, collected: new Set(),
-      elapsed: 0, loops: 0, crashes: 0, damage: 0, fallLimit: 5 + bonus, finished: false,
+      elapsed: 0, loops: 0, crashes: 0, damage: 0, fallLimit: 5 + bonus, finished: false, failed: false,
       notice: '', noticeUntil: 0, braking: false
     };
     restore(run, 0);
@@ -483,7 +516,7 @@
   }
 
   function step(run, dt, input) {
-    if (run.finished) return;
+    if (run.finished || run.failed) return;
     if (run.pendingReturn) {
       run.pendingReturn.remaining -= dt;
       if (run.pendingReturn.remaining > 0) return;
@@ -502,7 +535,9 @@
     }
     const falling = run.elapsed - run.lastCrash < FALL_SECONDS;
     if (!falling && run.recoverAtCheckpoint) {
-      retryCheckpoint(run);
+      run.failed = true;
+      run.speed = 0;
+      run.lateralVelocity = 0;
       return;
     }
     const beforeZ = run.z;
@@ -545,7 +580,7 @@
       announce(run, marker.type === 'post' ? 'Dispatch confirmed.' : 'Dispatch pouch recovered.');
     }
     for (const heart of run.course.hearts) {
-      if (heart.taken || !crosses(heart, 1.7)) continue;
+      if (heart.taken || !crosses(heart, HEART_RADIUS)) continue;
       heart.taken = true;
       if (run.damage > 0) run.damage--;
       else run.fallLimit++;
@@ -652,7 +687,7 @@
       run.checkpoint = nextCheckpoint;
       run.damage = 0;
     }
-    if (!falling && !run.recoverAtCheckpoint && run.z >= DISTANCE && run.collected.size === run.level.markers.length) run.finished = true;
+    if (!falling && !run.failed && run.z >= run.course.length && run.collected.size === run.level.markers.length) run.finished = true;
   }
 
   return { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, trails, treeLine, createRun, retryCheckpoint, step };

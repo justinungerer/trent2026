@@ -77,10 +77,12 @@
     el('steer-pad').hidden = state !== 'run';
     el('paused').hidden = state !== 'paused';
     el('results').hidden = state !== 'results';
+    el('gameover').hidden = state !== 'gameover';
     el('hud').hidden = state !== 'run' && state !== 'paused';
     updateMissedWarning();
     if (next === 'paused') el('resume').focus({ preventScroll: true });
     if (next === 'results') el('next').focus({ preventScroll: true });
+    if (next === 'gameover') el('restart-level').focus({ preventScroll: true });
   }
 
   function choose(index) {
@@ -93,7 +95,7 @@
     el('briefing').textContent = levels[index].briefing;
     if (embedded) el('mode-label').textContent = `Chapter 1 · Level ${index + 1} · ${levels[index].title}`;
     el('briefing-bonus').hidden = bonus === 0;
-    if (bonus) el('briefing-bonus').textContent = `Quiz bonus · ${bonus} extra ${bonus === 1 ? 'fall' : 'falls'} before checkpoint retry.`;
+    if (bonus) el('briefing-bonus').textContent = `Quiz bonus · ${bonus} extra ${bonus === 1 ? 'life' : 'lives'}.`;
     selection.forEach((button, i) => button.setAttribute('aria-pressed', String(index === i)));
     show('menu');
   }
@@ -120,6 +122,10 @@
     if (embedded) sendToCampaign('blackout-run:complete');
   }
 
+  function gameOver() {
+    show('gameover');
+  }
+
   const actions = {
     start: () => { if (state === 'menu') start(selected); },
     pause: () => show('paused'),
@@ -129,6 +135,7 @@
     'menu-back': () => choose(selected),
     'restart-sequence': () => sendToCampaign('trent:restart-minigame'),
     replay: () => start(selected),
+    'restart-level': () => start(selected),
     next: () => selected === 2 ? choose(selected) : start(selected + 1)
   };
   for (const [id, handler] of Object.entries(actions)) el(id).addEventListener('click', handler);
@@ -574,7 +581,7 @@
   function updateHud() {
     updateMissedWarning();
     el('level-name').textContent = `Level ${run.index + 1} · ${run.level.title}`;
-    const progress = Math.floor(Math.min(run.z / DISTANCE, 1) * 100);
+    const progress = Math.floor(Math.min(run.z / run.course.length, 1) * 100);
     const falls = Math.max(0, run.fallLimit - run.damage);
     el('run-status').textContent = run.level.objective ? `${run.level.objective} ${run.collected.size}/2` : 'Deliver the warning';
     paintLives(falls);
@@ -631,6 +638,7 @@
       cameraX = run.x;
       updateHud();
       if (run.finished) finish();
+      else if (run.failed) gameOver();
     }
     draw();
     requestAnimationFrame(tick);

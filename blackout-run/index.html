@@ -7,8 +7,8 @@
   <title>Blackout Run</title>
   <link rel="stylesheet" href="style.css?v=lives">
   <script src="../orientation.js?v=blackout-run" defer></script>
-  <script src="course.js?v=large-rocks" defer></script>
-  <script src="game.js?v=rifle-wander" defer></script>
+  <script src="course.js?v=longer-run" defer></script>
+  <script src="game.js?v=game-over" defer></script>
 </head>
 <body>
   <main id="ski-game">
@@ -36,7 +36,7 @@
         <ul class="controls game-steps">
           <li>Trent skis downhill on his own once the run starts.</li>
           <li>Hold the left or right arrow to steer around bombs and rifle lanes.</li>
-          <li>Five falls send you back to the checkpoint. Hearts restore one.</li>
+          <li>Five lives. Hearts restore one. Lose them all and the level ends.</li>
         </ul>
         <p id="briefing-bonus" hidden></p>
         <button class="primary" id="start" type="button">Start skiing</button>
@@ -56,6 +56,13 @@
         <button id="checkpoint" type="button">Retry from checkpoint</button>
         <button id="choose" type="button">Choose a level</button>
         <button id="restart-sequence" type="button" hidden>Restart Blackout Run</button>
+      </div>
+    </section>
+    <section id="gameover" class="overlay" hidden>
+      <div class="panel">
+        <h2>Game over</h2>
+        <p>Rudolph was made into hamburgers.</p>
+        <button class="primary" id="restart-level" type="button">Restart level</button>
       </div>
     </section>
     <section id="results" class="overlay" hidden>
