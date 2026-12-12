@@ -1,8 +1,8 @@
 /* Chapter 5 — The Switch Tower.
    Side view of a small snowy yard. Three or five levers set the route.
-   Five trains come, one after another, at 1.5x the original speed.
+   Four inspection trains, seven tower trains, or seven rescue trains, at 1.5x the original speed.
    The board shows that train's pattern.
-   A wrong pattern explodes the train and costs a try. Reaching the miss limit restarts the puzzle.
+   A wrong pattern explodes the train and costs a try, but only after one second from the last switch flip.
    The final level has sabotage from train one; the middle level starts after two departures.
    The stage train count must depart correctly to send switch-tower:complete once.
    Scene, board, levers, train, and Trent are painted pictures in art/.
@@ -34,28 +34,32 @@
 
   /* 0 is left, 1 is right. One route pattern per successful departure.
      The painted board is covered and redrawn so the current pattern shows. */
-  var TRAIN_COUNT = inspection ? 2 : rescue ? 7 : 5;
+  var TRAIN_COUNT = inspection ? 4 : 7;
   var SPEED_MULT = 1.5;
   var FLIP_INTERVAL = (2.5 / 1.2) / (rescue ? 0.75 : 1);
   var FLIP_RATE_VARIATION = rescue ? 0.35 : 0.2;
   var SABOTEUR_MOVE_TIME = 0.42;
-  var RECOVERY_TIME = rescue ? 0 : 0.9;
+  /* Hold at the junction for one second after the last flip before a wrong route crashes. */
+  var RECOVERY_TIME = 1;
   var SABOTEUR_AFTER = rescue ? 0 : 2;
   var PATTERNS = [
     [0, 1, 0, 1, 0],
     [1, 0, 1, 0, 1],
     [0, 0, 1, 1, 0],
     [1, 1, 0, 0, 1],
-    [0, 1, 1, 0, 1]
+    [0, 1, 1, 0, 1],
+    [1, 0, 0, 1, 1],
+    [0, 1, 0, 0, 1]
   ];
   if (inspection || rescue) {
     document.getElementById('tower-standard-instructions').hidden = true;
     document.getElementById('tower-stage-title').textContent = inspection ? 'Clear the Points' : 'Send the Rescue Train';
     document.getElementById('tower-goal').textContent = inspection
-      ? 'Guide both inspection trains through the junction.'
+      ? 'Guide four inspection trains through the junction.'
       : 'Guide seven rescue trains through. Watch for two guards flipping switches from the first train.';
-    document.getElementById('tower-win-title').textContent = inspection ? 'Both lines cleared' : 'All seven rescue trains are away';
-    PATTERNS = inspection ? [[0, 1, 1, 0, 0], [1, 0, 0, 1, 0]]
+    document.getElementById('tower-win-title').textContent = inspection ? 'Four lines cleared' : 'All seven rescue trains are away';
+    PATTERNS = inspection
+      ? [[0, 1, 1, 0, 0], [1, 0, 0, 1, 0], [0, 0, 1, 1, 0], [1, 1, 0, 0, 1]]
       : [[0, 1, 0, 0, 1], [1, 0, 1, 0, 0], [0, 0, 1, 1, 0],
          [1, 1, 0, 0, 1], [0, 1, 1, 0, 1], [1, 0, 0, 1, 0], [1, 1, 0, 1, 0]];
   }
@@ -350,7 +354,7 @@
     if (state === 'win' || state === 'lose') return;
     seconds = elapsedSeconds();
     state = 'win';
-    var result = inspection ? 'Both routes cleared in ' : rescue ? 'Seven rescue trains sent in ' : 'Five trains away in ';
+    var result = inspection ? 'Four routes cleared in ' : rescue ? 'Seven rescue trains sent in ' : 'Seven trains away in ';
     winTimeEl.textContent = result + seconds + (seconds === 1 ? ' second.' : ' seconds.');
     winSheet.hidden = false;
     say(winTimeEl.textContent);
@@ -408,6 +412,7 @@
     activeLever = index;
     pullT = 0;
     trentX = reduceMotion() ? (LEVER_X[index] - 74) : trentX;
+    switchGrace = Math.max(switchGrace, RECOVERY_TIME);
     refreshLevers();
     if (window.TrentSfx) window.TrentSfx.play('lever');
     say('Lever ' + (index + 1) + (levers[index] === 1 ? ' right.' : ' left.'));

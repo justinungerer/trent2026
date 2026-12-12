@@ -164,7 +164,7 @@ window.TrentLevels = {
       "lines": [
         "A maintenance worker left a route card beside the inspection lamps.",
         "The lamp housings were iced over, but the board still worked.",
-        "Two routes had to be cleared before the yard could move again."
+        "Four routes had to be cleared before the yard could move again."
       ]
     },
     {
