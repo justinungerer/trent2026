@@ -485,7 +485,7 @@
   function createRun(index, bonus = 0) {
     const run = {
       index, level: levels[index], course: createCourse(index), checkpoint: 0, collected: new Set(),
-      elapsed: 0, loops: 0, crashes: 0, damage: 0, fallLimit: 3 + bonus, finished: false, failed: false,
+      elapsed: 0, loops: 0, crashes: 0, damage: 0, fallLimit: Math.min(6, 3 + bonus), finished: false, failed: false,
       notice: '', noticeUntil: 0, braking: false
     };
     restore(run, 0);
@@ -520,6 +520,13 @@
     if (run.pendingReturn) {
       run.pendingReturn.remaining -= dt;
       if (run.pendingReturn.remaining > 0) return;
+      if (run.damage >= run.fallLimit) {
+        run.failed = true;
+        run.pendingReturn = null;
+        run.speed = 0;
+        run.lateralVelocity = 0;
+        return;
+      }
       const missed = run.pendingReturn.marker;
       run.loops++;
       const fork = run.level.forks.find(item =>
@@ -530,7 +537,7 @@
       const restartX = center(run.index, returnPoint);
       restore(run, returnPoint, restartX);
       run.target = restartX;
-      announce(run, 'Missed the dispatch. Back before the split.', 6);
+      announce(run, 'One life lost. Back before the split.', 6);
       return;
     }
     const falling = run.elapsed - run.lastCrash < FALL_SECONDS;
@@ -580,16 +587,16 @@
       announce(run, marker.type === 'post' ? 'Dispatch confirmed.' : 'Dispatch pouch recovered.');
     }
     for (const heart of run.course.hearts) {
-      if (heart.taken || !crosses(heart, HEART_RADIUS)) continue;
+      if (heart.taken || run.damage <= 0 || !crosses(heart, HEART_RADIUS)) continue;
       heart.taken = true;
-      if (run.damage > 0) run.damage--;
-      else run.fallLimit++;
-      announce(run, 'Heart. One fall restored.');
+      run.damage--;
+      announce(run, 'Heart. One life restored.');
     }
 
     const missed = run.course.markers.find(marker => !run.collected.has(marker.id) && run.z > marker.z + distance(72));
     if (missed && !falling) {
       run.pendingReturn = { marker: missed, remaining: MISSED_WARNING_SECONDS };
+      run.damage++;
       run.speed = 0;
       run.lateralVelocity = 0;
       run.braking = true;

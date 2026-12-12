@@ -575,7 +575,7 @@
     const warning = el('missed-warning');
     const missed = state === 'run' && run.pendingReturn?.marker;
     if (missed) {
-      const message = missed.type === 'post' ? 'RELAY MESSAGE MISSED' : 'DISPATCH MISSED';
+      const message = missed.type === 'post' ? 'RELAY MESSAGE MISSED · 1 LIFE' : 'DISPATCH MISSED · 1 LIFE';
       if (warning.textContent !== message) warning.textContent = message;
     }
     warning.hidden = !missed;
