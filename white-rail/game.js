@@ -566,6 +566,27 @@
     return -1;
   }
 
+  function tankImpactBlocked(x, w) {
+    var clearance = 10;
+    return obstacles.concat(bombs, tankShots).some(function (ob) {
+      return ob.damagesTrack !== false &&
+        x < ob.x + ob.w + clearance && x + w > ob.x - clearance;
+    });
+  }
+
+  function placeTankImpact(preferred) {
+    var w = .2;
+    var offsets = [0];
+    var step;
+    for (step = 1; step <= 14; step++) offsets.push(step * 2.5, -step * 2.5);
+    for (var i = 0; i < offsets.length; i++) {
+      var x = preferred + offsets[i];
+      if (x < distance + 8 || x + w > FINISH - 4) continue;
+      if (!tankImpactBlocked(x, w)) return x;
+    }
+    return -1;
+  }
+
   function dropBomb(jet) {
     var lane = occupiedLane();
     var w = 4.2;
@@ -638,11 +659,22 @@
         var point = tankPoint(tank);
         if (tank.x < distance || point.y - 80 * point.scale < VIEW_H * .2) return;
       }
-      var impactX = placeGapX(distance + Math.max(12, speed * SHELL_TIME), .2);
-      if (impactX < 0 && TANK_SHOTS === 1) return;
+      var preferred = distance + Math.max(12, speed * SHELL_TIME);
+      var impactX = middleLevel ? placeTankImpact(preferred) : placeGapX(preferred, .2);
+      if (impactX < 0) {
+        if (middleLevel) {
+          if (tank.shotsFired) {
+            tank.placeTries = (tank.placeTries || 0) + 1;
+            if (tank.placeTries > 8) tank.shotsFired = TANK_SHOTS;
+            else tank.followUpIn = 0.45;
+          }
+          return;
+        }
+        if (TANK_SHOTS === 1) return;
+      }
       tank.shotsFired++;
+      tank.placeTries = 0;
       tank.followUpIn = TANK_SHOT_INTERVAL;
-      // Level 2 volleys can still target the cart without reserving a clear rail segment.
       tankShots.push({ x: impactX, w: .2, lane: occupiedLane(), tank: tank, t: 0, evaded: false, damagesTrack: impactX >= 0 });
       if (window.TrentSfx) window.TrentSfx.play('whistle');
       say('Tank fired. Change tracks to dodge its shell.');
