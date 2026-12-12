@@ -66,8 +66,9 @@
   var PUMP_RATE_MAX = 1 / PUMP_COOLDOWN;
   var START_SPEED = 4.6;
   var SWITCH_TIME = 0.2;
-  var NOSE = 1.25;
-  var TAIL = 0.5;
+  /* Half the old cart length so the smaller handcar is harder to clip. */
+  var NOSE = 0.625;
+  var TAIL = 0.25;
 
   var PATTERN = [
     { kind: 'crate', lane: 1, x: 34, w: 2.4 },
@@ -1088,7 +1089,7 @@
   function drawHandcar() {
     var v = visualLane();
     var point = project(distance, v);
-    var sc = 0.91;
+    var sc = 0.455;
     var kick = state === 'slip' ? Math.sin(clamp(slipT / 0.42, 0, 1) * Math.PI) : 0;
     var handW = 106;
     var footY = -12;
