@@ -17,6 +17,7 @@
   var movementNote = document.getElementById('movement-note');
   var contactObstacle = null;
   var movementNotice = '';
+  var guideActive = false;
   var startSheet = document.getElementById('start-sheet');
   var pauseSheet = document.getElementById('pause-sheet');
   var loseSheet = document.getElementById('lose-sheet');
@@ -32,7 +33,7 @@
   var START_X = 430;
   var START_Y = 340;
   var GOAL_X = 6960;
-  var SPEED = 360;
+  var SPEED = 450;
   var SHOT_SPEED = 700;
   var FIRE_GAP = 0.42;
   var SOLDIER_RANGE = 640;
@@ -300,6 +301,7 @@
     surfHold = -1;
     hazards = [];
     soldiers = makeSoldiers();
+    guideActive = false;
     clearFireHold();
     renderHud();
   }
@@ -652,6 +654,36 @@
       });
     }
     return list;
+  }
+
+  function missingDispatches() {
+    return dispatches.filter(function (item) { return !item.taken; });
+  }
+
+  function respawnSoldiersOffscreen() {
+    var fresh = makeSoldiers();
+    var view = cssW / Math.max(scale, 0.001);
+    var edge = player.x - view / 2;
+    fresh.forEach(function (soldier, index) {
+      soldier.x = edge - 220 - index * 180;
+      if (soldier.x < MIN_X + 70) soldier.x = MIN_X + 70 + (index % 5) * 110;
+      soldier.y = 70 + (index % 6) * ((BEACH_W - 140) / 6);
+      soldier.lo = clamp(soldier.y - 72, 18, BEACH_W - 18);
+      soldier.hi = clamp(soldier.y + 72, 18, BEACH_W - 18);
+      soldier.mode = 'stand';
+      soldier.cool = 0.5 + (index % 3) * 0.35;
+    });
+    soldiers = fresh;
+    hazards = [];
+  }
+
+  function nearestDispatch() {
+    var left = missingDispatches();
+    if (!left.length) return null;
+    left.sort(function (a, b) {
+      return Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y);
+    });
+    return left[0];
   }
 
   function buildSoldierMask() {
@@ -1105,8 +1137,14 @@
       }
     });
     if (player.x >= GOAL_X - 24) {
-      var missingDispatches = dispatches.filter(function (item) { return !item.taken; }).length;
-      if (missingDispatches) movementNotice = 'Collect ' + missingDispatches + (missingDispatches === 1 ? ' more dispatch' : ' more dispatches') + ' to complete this level.';
+      var missingDispatchesList = missingDispatches();
+      if (missingDispatchesList.length) {
+        movementNotice = 'Collect ' + missingDispatchesList.length + (missingDispatchesList.length === 1 ? ' more dispatch' : ' more dispatches') + ' to complete this level.';
+        if (!guideActive) {
+          guideActive = true;
+          respawnSoldiersOffscreen();
+        }
+      }
     }
     moved = Math.hypot(player.x - beforeX, player.y - beforeY);
     moving = !bracing && moved > 0.01;
@@ -1828,6 +1866,52 @@
     drawShots();
     drawTrent();
     drawAim();
+    drawDispatchArrow();
+  }
+
+  function drawDispatchArrow() {
+    var target;
+    var dx;
+    var dy;
+    var angle;
+    var sx;
+    var sy;
+    var margin;
+    var ax;
+    var ay;
+    var fit;
+    if (!guideActive || state !== 'play') return;
+    target = nearestDispatch();
+    if (!target) return;
+    dx = target.x - player.x;
+    dy = target.y - player.y;
+    angle = Math.atan2(dy, dx);
+    margin = 42;
+    sx = worldToX(target.x);
+    sy = worldToY(target.y);
+    if (sx > margin && sx < cssW - margin && sy > margin && sy < cssH - margin) {
+      ax = sx;
+      ay = sy - 58;
+    } else {
+      fit = Math.min((cssW / 2 - margin) / Math.max(Math.abs(sx - cssW / 2), 1), (cssH / 2 - margin) / Math.max(Math.abs(sy - cssH / 2), 1));
+      ax = cssW / 2 + (sx - cssW / 2) * fit;
+      ay = cssH / 2 + (sy - cssH / 2) * fit;
+    }
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(angle);
+    ctx.fillStyle = '#f8c665';
+    ctx.strokeStyle = '#1c2634';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(18, 0);
+    ctx.lineTo(-12, 10);
+    ctx.lineTo(-6, 0);
+    ctx.lineTo(-12, -10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   }
 
   function resize() {
