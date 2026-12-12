@@ -566,15 +566,22 @@
     return -1;
   }
 
-  function tankImpactBlocked(x, w) {
-    var clearance = 10;
+  function laneBlockedAt(lane, x, w) {
+    var clearance = NOSE + TAIL + 4;
     return obstacles.concat(bombs, tankShots).some(function (ob) {
-      return ob.damagesTrack !== false &&
+      return ob.lane === lane && ob.damagesTrack !== false &&
         x < ob.x + ob.w + clearance && x + w > ob.x - clearance;
     });
   }
 
-  function placeTankImpact(preferred) {
+  function adjacentLaneClear(lane, x, w) {
+    var open = false;
+    if (lane > 0) open = open || !laneBlockedAt(lane - 1, x, w);
+    if (lane < TRACK_COUNT - 1) open = open || !laneBlockedAt(lane + 1, x, w);
+    return open;
+  }
+
+  function placeTankImpact(preferred, lane) {
     var w = .2;
     var offsets = [0];
     var step;
@@ -582,7 +589,7 @@
     for (var i = 0; i < offsets.length; i++) {
       var x = preferred + offsets[i];
       if (x < distance + 8 || x + w > FINISH - 4) continue;
-      if (!tankImpactBlocked(x, w)) return x;
+      if (adjacentLaneClear(lane, x, w)) return x;
     }
     return -1;
   }
@@ -659,8 +666,9 @@
         var point = tankPoint(tank);
         if (tank.x < distance || point.y - 80 * point.scale < VIEW_H * .2) return;
       }
+      var lane = occupiedLane();
       var preferred = distance + Math.max(12, speed * SHELL_TIME);
-      var impactX = middleLevel ? placeTankImpact(preferred) : placeGapX(preferred, .2);
+      var impactX = middleLevel ? placeTankImpact(preferred, lane) : placeGapX(preferred, .2);
       if (impactX < 0) {
         if (middleLevel) {
           if (tank.shotsFired) {
@@ -675,7 +683,7 @@
       tank.shotsFired++;
       tank.placeTries = 0;
       tank.followUpIn = TANK_SHOT_INTERVAL;
-      tankShots.push({ x: impactX, w: .2, lane: occupiedLane(), tank: tank, t: 0, evaded: false, damagesTrack: impactX >= 0 });
+      tankShots.push({ x: impactX, w: .2, lane: lane, tank: tank, t: 0, evaded: false, damagesTrack: impactX >= 0 });
       if (window.TrentSfx) window.TrentSfx.play('whistle');
       say('Tank fired. Change tracks to dodge its shell.');
     });
