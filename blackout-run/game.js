@@ -302,7 +302,11 @@
     if (object.type === 'heart' && object.taken) return;
     const distance = object.z - run.z;
     const hangar = object.type === 'hangar';
-    if (distance < -18 || (!hangar && distance > 395) || (object.id !== undefined && run.collected.has(object.id))) return;
+    const marker = object.type === 'satchel' || object.type === 'post';
+    const keyMessage = marker || object.objective || object.type === 'cabin' || hangar;
+    const messageReach = marker ? 580 : 500;
+    if (distance < -18 || (object.id !== undefined && run.collected.has(object.id))) return;
+    if (!hangar && distance > 395 && !(keyMessage && distance < messageReach)) return;
     const point = project(object.x, hangar ? Math.min(distance, 610) : distance, view);
     if (edgePadding) point.x = clamp(point.x, edgePadding, width - edgePadding);
     const dim = bounds[object.type];
@@ -317,8 +321,7 @@
       ? 2 * object.radius * point.scale / image.width
       : Math.min(boxW / image.width, boxH / image.height);
     const w = image.width * ratio, h = image.height * ratio;
-    const marker = object.type === 'satchel' || object.type === 'post';
-    const heading = marker || object.type === 'sign' || object.type === 'cabin' || object.type === 'hangar';
+    const heading = keyMessage;
     const bob = marker && !reducedMotion.matches ? Math.sin(paintTime * 4) * scale * 0.22 : 0;
     ctx.save();
     if (object.type === 'lantern' && object.darkAt <= run.z) ctx.filter = 'brightness(0.30) saturate(0.55)';
@@ -330,7 +333,7 @@
     if (object.flip) ctx.scale(-1, 1);
     ctx.drawImage(image, -w / 2, -h - bob, w, h);
     ctx.restore();
-    if (heading && distance >= (object.type === 'post' ? -12 : 18) && distance < (marker ? 290 : 245)) {
+    if (heading && distance >= (object.type === 'post' ? -12 : 18) && distance < messageReach) {
       const caption = object.label ? `${object.direction < 0 ? '← ' : ''}${object.label}${object.direction > 0 ? ' →' : ''}`
         : marker ? (object.type === 'post' ? `Relay message ${object.id + 1}` : 'Dispatch pouch') : run.level.destination;
       ctx.save();
@@ -590,10 +593,10 @@
     const marker = run.course.markers.find(item => !run.collected.has(item.id));
     let hint = '';
     const fork = marker && run.level.forks.find(item => marker.z > item.start && marker.z < item.end);
-    const sign = fork && run.course.objects.find(item => item.type === 'sign' && item.z >= fork.start && item.z < fork.end);
-    if (sign && run.z >= sign.z - 190 && run.z <= sign.z + 40) {
+    const sign = fork && run.course.objects.find(item => item.type === 'sign' && item.objective && item.z >= fork.start && item.z < fork.end);
+    if (sign && run.z >= sign.z - 420 && run.z <= sign.z + 40) {
       hint = sign.direction < 0 ? '← Take the left fork at the sign' : 'Take the right fork at the sign →';
-    } else if (marker && marker.z - run.z < 265) {
+    } else if (marker && marker.z - run.z < 560) {
       const direction = marker.x - run.x;
       const arrow = Math.abs(direction) < 1.8 ? '↑' : direction < 0 ? '←' : '→';
       hint = marker.z < run.z ? 'Back before the split'

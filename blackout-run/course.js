@@ -420,8 +420,8 @@
         if (rivals.length && Math.sign(marker.x - center(index, marker.z)) !== fork.side) continue;
       }
       const objective = Boolean(marker) && Math.sign(marker.x - center(index, marker.z)) === fork.side;
-      const branchLabel = objective ? (index === 0 ? 'Dispatch pouch' : 'Relay message')
-        : runway ? 'Runway shortcut' : 'Alternate trail';
+      if (!objective) continue;
+      const branchLabel = index === 0 ? 'Dispatch pouch' : 'Relay message';
       const entrance = forkEntrances.get(fork);
       const z = entrance ? entrance.z - 14 : fork.start;
       const x = entrance ? entrance.x : center(index, z) + fork.side * 8.5;
@@ -485,7 +485,7 @@
   function createRun(index, bonus = 0) {
     const run = {
       index, level: levels[index], course: createCourse(index), checkpoint: 0, collected: new Set(),
-      elapsed: 0, loops: 0, crashes: 0, damage: 0, fallLimit: 5 + bonus, finished: false, failed: false,
+      elapsed: 0, loops: 0, crashes: 0, damage: 0, fallLimit: 3 + bonus, finished: false, failed: false,
       notice: '', noticeUntil: 0, braking: false
     };
     restore(run, 0);
