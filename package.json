@@ -1,0 +1,12 @@
+{
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "serve": "^14.2.8"
+  },
+  "name": "trent-saves-christmas",
+  "scripts": {
+    "test": "node --test *.test.js */*.test.js",
+    "playtest": "playwright test"
+  },
+  "private": true
+}
