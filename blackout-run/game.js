@@ -104,6 +104,7 @@
     selected = index;
     run = createRun(index, bonus);
     run.speed = 0;
+    el('level-name').textContent = `Level ${index + 1} · ${levels[index].title}`;
     cameraX = run.x;
     lean = 0;
     motionPhase = 0;
@@ -180,11 +181,18 @@
   document.addEventListener('keyup', event => {
     if (bindings[event.key]) key[bindings[event.key]] = false;
   });
+  window.addEventListener('blur', clearInput);
 
+  let resizePending = true;
   function resize() {
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
+    resizePending = false;
+    const nextWidth = canvas.clientWidth;
+    const nextHeight = canvas.clientHeight;
     const dpr = Math.min(devicePixelRatio, 2.5);
+    if (!nextWidth || !nextHeight) return;
+    if (width === nextWidth && height === nextHeight && canvas.width === Math.round(width * dpr)) return;
+    width = nextWidth;
+    height = nextHeight;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -197,8 +205,8 @@
     skiLine = Math.min(height * 0.895, height - padBottom - 72);
     focal = Math.min(width * 0.043, height * 0.062);
   }
-  new ResizeObserver(resize).observe(canvas);
-  resize();
+  // Changing canvas dimensions inside its own observer can re-enter WebKit layout.
+  new ResizeObserver(() => { resizePending = true; }).observe(el('ski-game'));
 
   function project(x, distance, view) {
     const depth = 1 / (1 + distance / 61);
@@ -583,13 +591,12 @@
 
   function updateHud() {
     updateMissedWarning();
-    el('level-name').textContent = `Level ${run.index + 1} · ${run.level.title}`;
     const progress = Math.floor(Math.min(run.z / run.course.length, 1) * 100);
     const falls = Math.max(0, run.fallLimit - run.damage);
-    el('run-status').textContent = run.level.objective ? `${run.level.objective} ${run.collected.size}/${run.course.markers.length}` : 'Deliver the warning';
+    const status = run.level.objective ? `${run.level.objective} ${run.collected.size}/${run.course.markers.length}` : 'Deliver the warning';
+    if (el('run-status').textContent !== status) el('run-status').textContent = status;
     paintLives(falls);
-    el('progress').value = progress;
-    el('progress').max = 100;
+    if (el('progress').value !== progress) el('progress').value = progress;
     const marker = run.course.markers.find(item => !run.collected.has(item.id));
     let hint = '';
     const fork = marker && run.level.forks.find(item => marker.z > item.start && marker.z < item.end);
@@ -629,6 +636,7 @@
   syncOrientation();
 
   function tick(now) {
+    if (resizePending) resize();
     const dt = lastFrame ? Math.min(0.065, (now - lastFrame) / 1000) : 0;
     lastFrame = now;
     paintTime += dt;
@@ -643,7 +651,7 @@
       if (run.finished) finish();
       else if (run.failed) gameOver();
     }
-    draw();
+    if (width && height && !waitingForPortrait) draw();
     requestAnimationFrame(tick);
   }
 

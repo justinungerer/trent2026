@@ -11,7 +11,7 @@
   <script src="../sfx.js?v=main-foley" defer></script>
   <script src="../game-audio.js?v=foley" defer></script>
   <script src="course.js?v=level3-finale" defer></script>
-  <script src="game.js?v=foley" defer></script>
+  <script src="game.js?v=frame-resize" defer></script>
 </head>
 <body>
   <main id="ski-game">
@@ -21,7 +21,7 @@
         <div><span id="level-name"></span><strong id="run-status"></strong></div>
         <button id="pause" type="button">Pause</button>
       </div>
-      <progress id="progress" aria-label="Distance to the finish"></progress>
+      <progress id="progress" value="0" max="100" aria-label="Distance to the finish"></progress>
       <p id="lives" aria-label="Lives"></p>
       <p id="route-hint"></p>
       <p id="notice" role="status"></p>

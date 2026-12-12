@@ -94,11 +94,15 @@ test('chapter password, quiz, saved progress and level retries', async ({ page, 
   await expect(page.locator('#game')).toHaveAttribute('src', /bonus=3/);
   await press(game.locator('#start'), hasTouch);
   if (hasTouch) await page.setViewportSize(sideways);
-  await press(game.locator('#lever-0'), hasTouch);
-  await expect(game.locator('#lever-0')).toHaveAttribute('aria-pressed', 'false');
+  await expect(game.locator('#start')).toBeHidden();
+  const lever = game.locator('#lever-0');
+  const initial = await lever.getAttribute('aria-pressed');
+  await press(lever, hasTouch);
+  await expect(lever).not.toHaveAttribute('aria-pressed', initial);
   await press(game.locator('#pause'), hasTouch);
   await press(game.locator('#restart'), hasTouch);
-  await expect(game.locator('#lever-0')).toHaveAttribute('aria-pressed', 'true');
+  await expect(game.locator('#pause-sheet')).toBeHidden();
+  await expect(game.locator('#misses')).toHaveText('0 / 4 · 0');
   await press(game.locator('#pause'), hasTouch);
   await press(game.getByText('Restart Minigame').first(), hasTouch);
   if (hasTouch) await page.setViewportSize(upright);
@@ -130,10 +134,31 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await press(page.getByText('Ending video'), hasTouch);
   await press(page.locator('#ending-play'), hasTouch);
   await expect.poll(() => page.locator('#ending-video').evaluate(video => video.currentTime)).toBeGreaterThan(.1);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.locator('#ending-video')).toHaveJSProperty('paused', true);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(() => page.locator('#ending-video').evaluate(video => video.paused ? 0 : video.currentTime)).toBeGreaterThan(.1);
   await press(page.locator('#ending-skip'), hasTouch);
   await expect(page.locator('#ending-copy')).toContainText('HOME2026');
   await press(page.locator('#ending-home'), hasTouch);
   await expect(page.locator('#campaign-start')).toBeVisible();
+});
+
+test('a failed ending stays recoverable', async ({ page, hasTouch }) => {
+  await page.route('**/ending.mp4*', route => route.abort());
+  await enterCode(page, hasTouch, '19820424');
+  await press(page.getByText('Ending video'), hasTouch);
+  await press(page.locator('#ending-play'), hasTouch);
+  await expect(page.locator('#ending-copy')).toContainText('did not start');
+  await expect(page.locator('#ending-home')).toBeHidden();
+  await press(page.locator('#ending-skip'), hasTouch);
+  await expect(page.locator('#ending-copy')).toContainText('HOME2026');
 });
 
 for (const [chapter, [name, control, key]] of games.entries()) {

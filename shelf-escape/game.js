@@ -189,16 +189,27 @@ function missionTarget(){
  const lock=locks.find(l=>!l.done);if(lock)return {x:lock.x-120,title:'Free the mail train',hint:`SHOOT LOCK ${locks.filter(l=>l.done).length+1}/${locks.length}`,action:'shoot'};
  return exitTarget('Reach the mail hatch','MAIL HATCH');
 }
+function setHudText(id,text){
+ const element=$(id);
+ if(element.textContent!==text)element.textContent=text;
+}
 function updateHud(){
  const count=relays.filter(r=>r.done).length,target=missionTarget();
- $('objective').textContent=target.title;
- $('progress').textContent=dispatch?`Sorting bays ${locks.filter(lock=>lock.done).length} / ${dispatchBays.length} · Papers ${documents.reduce((total,doc)=>total+doc.pages.filter(page=>page.found).length,0)} / 6`
+ const progress=dispatch?`Sorting bays ${locks.filter(lock=>lock.done).length} / ${dispatchBays.length} · Papers ${documents.reduce((total,doc)=>total+doc.pages.filter(page=>page.found).length,0)} / 6`
   :cell?(exitKeyFound?'Exit unlocked':packageFound?'Secret package recovered':'Find the secret package')
   :alarmNotice>0?'ALARM · REINFORCEMENT INBOUND':count<3?`${['Freight yard','Switchyard','Signal yard'][count]} · ${count} / 3 relays`:transmit<depotAerials.length?'Find the radio aerial' :transmit<4?'Return to the radio':locks.some(l=>!l.done)?`${locks.filter(l=>l.done).length} / ${locks.length} locks`:exitKeyFound?'Exit is open':'Find the exit key';
- $('health').textContent='♥'.repeat(player.hp)+'♡'.repeat(3-player.hp);
- $('ammo').textContent=ammo+' SHOTS';
- $('hint').hidden=Boolean(target.hideMarker);
- if(!target.hideMarker)$('hint').innerHTML=`${target.x<player.x?'‹':'›'} ${target.hint} <span>${target.x<player.x?'‹':'›'}</span>`;
+ setHudText('objective',target.title);
+ setHudText('progress',progress);
+ setHudText('health','♥'.repeat(player.hp)+'♡'.repeat(3-player.hp));
+ setHudText('ammo',ammo+' SHOTS');
+ const hint=$('hint');
+ if(hint.hidden!==Boolean(target.hideMarker))hint.hidden=Boolean(target.hideMarker);
+ if(!hint.hidden){
+  const arrow=target.x<player.x?'‹':'›';
+  if(hint.textContent!==`${arrow} ${target.hint} ${arrow}`){
+   hint.innerHTML=`${arrow} ${target.hint} <span>${arrow}</span>`;
+  }
+ }
 }
 function tryEscape(title,copy){
  if(!exitKeyFound&&Math.abs(player.x-exitKeyX)<32){
@@ -702,8 +713,11 @@ function render(){
 }
 function resize(){
  const rect=canvas.getBoundingClientRect();
- const ratio=Math.min(window.devicePixelRatio||1,2);
- W=H*rect.width/Math.max(1,rect.height);
+ if(!rect.width||!rect.height)return;
+ // H is a game coordinate, not the height of the screen. Avoid rendering
+ // pixels that will only be downsampled on short landscape displays.
+ const ratio=Math.min((window.devicePixelRatio||1)*rect.height/H,2);
+ W=H*rect.width/rect.height;
  canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);
  g.setTransform(ratio,0,0,ratio,0,0);
 }
@@ -728,5 +742,18 @@ overlay('intro',cell?'Out of the Cell':dispatch?'The Last Dispatch':'Operation R
  'Pull down when you see DUCK. Ammo boxes and defeated guards give two shots.'
 ],'Begin escape');
 let last=0;
-function frame(now){let remaining=last?clamp((now-last)/1000,0,.25):0;last=now;while(state==='playing'&&remaining>0&&!window.TrentGameOrientation?.blocked()){const dt=Math.min(remaining,1/60);update(dt);remaining-=dt}render();requestAnimationFrame(frame)}
+function frame(now){
+ let remaining=last?clamp((now-last)/1000,0,.25):0;
+ last=now;
+ const blocked=window.TrentGameOrientation?.blocked();
+ if(!blocked){
+  while(state==='playing'&&remaining>0){
+   const dt=Math.min(remaining,1/60);
+   update(dt);
+   remaining-=dt;
+  }
+  render();
+ }
+ requestAnimationFrame(frame);
+}
 requestAnimationFrame(frame);

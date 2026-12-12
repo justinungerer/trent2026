@@ -187,14 +187,20 @@ body {
   font-weight: 800;
 }
 
+.pin-card {
+  container-type: inline-size;
+}
+
 .pin-code {
   margin: 8px 0 4px;
   max-width: none;
   color: var(--gold);
-  font-family: "Arial Narrow", "Franklin Gothic Medium", Impact, sans-serif;
-  font-size: clamp(3.2rem, 18vw, 7rem);
+  /* Keep even the ten-character quiz passwords on one line. */
+  font-family: ui-monospace, monospace;
+  font-size: min(11vw, 4.75rem);
+  font-size: min(13cqi, 4.75rem);
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.09em;
   line-height: 0.9;
 }
 
@@ -213,6 +219,16 @@ body {
 
 #mission {
   height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Size the frame from the actual toolbar, including font and safe-area padding. */
+#game {
+  flex: 1;
+  height: auto;
+  min-height: 0;
 }
 
 #intro-video,
@@ -498,6 +514,21 @@ body {
 
 #turn-gate[hidden] { display: none !important; }
 
+#turn-heading,
+#turn-note {
+  margin: 0;
+}
+
+#turn-heading {
+  font-size: clamp(1.6rem, 7vmin, 3.5rem);
+  outline: none;
+}
+
+@media (max-height: 380px) {
+  #turn-gate { gap: 8px; padding: 12px; }
+  #turn-gate #turn-mark { width: 52px; height: 84px; border-width: 5px; }
+}
+
 @media (pointer: coarse) {
   .playing #music {
     display: none;
@@ -582,12 +613,26 @@ body {
 
 #mission-menu:not([hidden]) {
   display: block;
+  flex: none;
+  width: fit-content;
+  padding-block: 8px;
   margin: max(8px, env(safe-area-inset-top)) 0 8px max(12px, env(safe-area-inset-left));
   min-height: 48px;
 }
 
-#mission-menu:not([hidden]) + #game {
-  height: calc(100% - 56px - max(8px, env(safe-area-inset-top)));
+@media (pointer: coarse) and (orientation: landscape) {
+  #mission-menu:not([hidden]) {
+    margin-block: env(safe-area-inset-top) 0;
+    min-height: 44px;
+    font-size: 14px;
+  }
+}
+
+@media not all and (pointer: coarse) {
+  /* The fixed music button must not cover the game's own pause button. */
+  #mission-menu[hidden] + #game {
+    margin-top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+  }
 }
 
 .chapter-menu-row button:disabled {

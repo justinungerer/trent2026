@@ -581,10 +581,9 @@ function showChapterMenu(lastChapter, complete, canTest, quizAssist) {
         chapterHeading.className = 'chapter-replay-heading';
         chapterHeading.textContent = chapterLabel;
         row.appendChild(chapterHeading);
-        var returnFromReplay = chapter.nextId ? back : function () { showEnding(back); };
         function addReplay(label, skipQuiz) {
           var replay = button(label, function () {
-            openChapter(chapter.id, { skipQuiz: skipQuiz, returnToMenu: returnFromReplay });
+            openChapter(chapter.id, { skipQuiz: skipQuiz, returnToMenu: back, replayEnding: !chapter.nextId });
           }, 'secondary');
           replay.setAttribute('aria-label', label + ' · ' + chapterLabel);
           row.appendChild(replay);
@@ -608,7 +607,7 @@ function showChapterMenu(lastChapter, complete, canTest, quizAssist) {
     var levelPicker;
     var gameButton = button('Minigame only', unlocked ? function () {
       if (testMode && levelPicker && levelPicker.value === 'final-fight') launchFinalFight(chapter, back);
-      else launchGame(chapter, 0, back, testMode && levelPicker ? Number(levelPicker.value) : undefined);
+      else launchGame(chapter, 0, { returnToMenu: back, selectedLevel: testMode && levelPicker ? Number(levelPicker.value) : undefined });
     } : null, 'secondary chapter-minigame');
     if (unlocked) {
       introButton.setAttribute('aria-label', 'Cutscene only · ' + chapter.title);
@@ -935,16 +934,17 @@ function syncTurn() {
   });
   if (focusGate) heading.focus({ preventScroll: true });
 
+  var pauseFilm = needed || document.hidden;
   if (openingVideo) {
-    if (needed || document.hidden) openingVideo.pause();
+    if (pauseFilm) openingVideo.pause();
     else if (openingVideo.paused && !openingVideo.ended) openingVideo.play().catch(function () {});
   }
-  if (needed && !endingVideo.hidden && !endingVideo.paused) {
+  if (pauseFilm && !endingVideo.hidden && !endingVideo.paused) {
     resumeEndingAfterTurn = true;
     endingVideo.pause();
-  } else if (!needed && resumeEndingAfterTurn && !ending.hidden && !endingVideo.hidden) {
+  } else if (!pauseFilm && resumeEndingAfterTurn && !ending.hidden && !endingVideo.hidden) {
     resumeEndingAfterTurn = false;
-    endingVideo.play().catch(function () {});
+    endingVideo.play().catch(endingPlaybackFailed);
   }
 
   if (!needed && pendingMissionUrl) {
@@ -1157,14 +1157,16 @@ function playIntro(chapter, done) {
   introRaf = requestAnimationFrame(tick);
 }
 
-function launchGame(chapter, score, returnToMenu, selectedLevel) {
+function launchGame(chapter, score, options) {
   var levels = window.TrentLevels[chapter.id];
-  var practice = testMode && returnToMenu && Number.isInteger(selectedLevel) &&
+  var selectedLevel = options.selectedLevel;
+  var practice = testMode && options.returnToMenu && Number.isInteger(selectedLevel) &&
     selectedLevel >= 0 && selectedLevel < levels.length;
   active = {
     chapter: chapter,
     score: score,
-    returnToMenu: returnToMenu,
+    returnToMenu: options.returnToMenu,
+    replayEnding: options.replayEnding,
     levels: levels,
     seen: new Set(),
     levelIndex: practice ? selectedLevel : 0,
@@ -1258,14 +1260,14 @@ function launchQuizPractice(chapter, back) {
 
 function afterIntro(chapter, options) {
   if (!chapter.number || options.skipQuiz) {
-    launchGame(chapter, 0, options.returnToMenu);
+    launchGame(chapter, 0, options);
     return;
   }
   window.TrentTrivia.start(chapter, {
     story: chapter.story,
     testMode: testMode,
     highlightCorrect: options.highlightCorrect,
-    onClear: function (correct) { showQuizPin(chapter, correct, options.returnToMenu); },
+    onClear: function (correct) { showQuizPin(chapter, correct, options); },
     onHome: options.quizHome || showStart
   });
 }
@@ -1286,7 +1288,7 @@ function openChapter(id, options) {
   playIntro(chapter, function () { afterIntro(chapter, options); });
 }
 
-function showQuizPin(chapter, score, returnToMenu) {
+function showQuizPin(chapter, score, options) {
   var section = document.createElement('section');
   section.className = 'campaign-start pin-card';
   section.innerHTML = '<p class="eyebrow"></p><h1 tabindex="-1">Quiz passed</h1>' +
@@ -1297,7 +1299,7 @@ function showQuizPin(chapter, score, returnToMenu) {
   code.textContent = chapter.quizPin;
   code.setAttribute('aria-label', 'Quiz password ' + code.textContent);
   section.querySelector('button').onclick = function () {
-    launchGame(chapter, score, returnToMenu);
+    launchGame(chapter, score, options);
   };
   campaignRoot.replaceChildren(section);
   campaignRoot.hidden = false;
@@ -1421,8 +1423,18 @@ function showEnding(returnToMenu) {
   document.getElementById('ending-play').focus({ preventScroll: true });
 }
 
+function endingPlaybackFailed() {
+  // Skip, navigation and rotation can all interrupt a pending play() promise.
+  if (ending.hidden || endingVideo.hidden || resumeEndingAfterTurn) return;
+  stopEndingVideo();
+  endingVideo.hidden = true;
+  document.getElementById('ending-gate').hidden = false;
+  document.getElementById('ending-skip').hidden = false;
+  document.getElementById('ending-copy').textContent = 'The ending video did not start. Try again or skip to the completion screen.';
+  document.getElementById('ending-play').focus({ preventScroll: true });
+}
+
 function playEnding() {
-  var pending;
   if (turnNeeded()) return;
   if (window.TrentMusic) window.TrentMusic.startIntro('ending');
   document.getElementById('ending-gate').hidden = true;
@@ -1438,17 +1450,7 @@ function playEnding() {
     endingVideo.src = new URL('./assets/ending.mp4?v=animated-finale', location.href).href;
   }
   try { endingVideo.currentTime = 0; } catch (error) {}
-  pending = endingVideo.play();
-  if (pending && pending.catch) {
-    pending.catch(function () {
-      endingVideo.hidden = true;
-      document.getElementById('ending-skip').hidden = true;
-      document.getElementById('ending-gate').hidden = false;
-      document.getElementById('ending-copy').textContent = 'The ending video did not start. Tap again.';
-      document.getElementById('ending-play').hidden = false;
-      document.getElementById('ending-play').focus({ preventScroll: true });
-    });
-  }
+  endingVideo.play().catch(endingPlaybackFailed);
 }
 
 function finishMission() {
@@ -1462,7 +1464,8 @@ function finishMission() {
     launchMissionLevel(run);
     return;
   }
-  if (run.returnToMenu) run.returnToMenu();
+  if (run.replayEnding) showEnding(run.returnToMenu);
+  else if (run.returnToMenu) run.returnToMenu();
   else finishChapter(run.chapter);
 }
 
@@ -1498,6 +1501,7 @@ window.TrentOrientation.acceptMissionInstructions = function (source) {
   return true;
 };
 window.TrentOrientation.subscribe(syncTurn);
+document.addEventListener('visibilitychange', syncTurn);
 document.getElementById('ending-play').onclick = playEnding;
 document.getElementById('ending-skip').onclick = showRestored;
 document.getElementById('ending-home').onclick = showStart;
