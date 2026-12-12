@@ -311,6 +311,7 @@
     lastKind = points > 0 ? 'good' : 'bad';
     if (points > 0) {
       bowT = 0.36;
+      if (window.TrentSfx) window.TrentSfx.play(parcel.type.points > 1 ? 'bell' : 'bow');
       say(parcel.type.name + ' present. ' + score + (score === 1 ? ' point.' : ' points.'));
       renderHud();
       if (score >= NEED) win();
@@ -320,6 +321,7 @@
     parcel.explodedX = parcel.x;
     if (!reduceMotion()) shake = 6;
     lives -= 1;
+    if (window.TrentSfx) window.TrentSfx.play('knock');
     if (lives < 0) lives = 0;
     renderHud();
     if (lives <= 0) {
@@ -348,6 +350,7 @@
     } else {
       lastWord = 'Miss';
       lastKind = 'bad';
+      if (window.TrentSfx) window.TrentSfx.play('miss');
       say('Miss. ' + bowsLeft + (bowsLeft === 1 ? ' bow left.' : ' bows left.'));
       renderHud();
     }

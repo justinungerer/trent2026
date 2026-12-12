@@ -424,6 +424,7 @@ function hit() {
     paintStack();
   }
   burst(player.x, player.y, colors.gold, 23);
+  if (window.TrentSfx) window.TrentSfx.play('body');
   paintHull();
   if (!player.hull) {
     if (bossesCleared) {
@@ -439,6 +440,7 @@ function grant(pod) {
   if (pod.kind === 'health') {
     player.hull = Math.min(MAX_HULL, player.hull + 1);
     paintHull();
+    if (window.TrentSfx) window.TrentSfx.play('life');
     burst(pod.x, pod.y, colors.mint, 16);
     return;
   }
@@ -525,6 +527,7 @@ function explodeMissile(shot, target, { x, y }) {
   const radius = CRAFT[target.kind].size;
   sparks.push({ x, y, vx: 0, vy: 0, color: colors.gold, life: MISSILE_BLAST_TIME, ring: radius });
   burst(x, y, '#ff9750', 30);
+  if (window.TrentSfx) window.TrentSfx.play('blast');
   for (const enemy of enemies) {
     if (enemy.hp <= 0 || enemy.escaped) continue;
     const { hx, hy } = CRAFT[enemy.kind];
@@ -574,12 +577,15 @@ function fireSlot(index) {
   const x = player.x + stackShift(index);
   if (kind === 'missile') {
     shots.push({ kind, x, y: player.y - 18, vx: 0, vy: -440, dmg: 1, life: 2.4 });
+    if (window.TrentSfx) window.TrentSfx.play('whistle');
   } else if (kind === 'laser') {
     for (const offset of [-6, 6]) {
       shots.push({ kind, x: x + offset, y: player.y - (index === 0 ? 49 : 30), vx: 0, vy: -1280, dmg: 1, pierce: true, hit: [] });
     }
+    if (window.TrentSfx) window.TrentSfx.play('rifle');
   } else if (kind === 'homing') {
     shots.push({ kind, x, y: player.y - 24, vx: 0, vy: -300, dmg: 3, speed: 520, life: 3.1 });
+    if (window.TrentSfx) window.TrentSfx.play('whistle');
   }
   recoil = Math.max(recoil, kind === 'homing' ? .16 : .1);
 }

@@ -973,6 +973,7 @@
       if (!solid(player.x, player.y + oy * 0.12, 0.16)) player.y += oy * 0.12;
     }
     if (!reduceMotion()) shake = 6;
+    if (window.TrentSfx) window.TrentSfx.play('body');
     say('A soldier shoved you back.');
   }
 
@@ -982,6 +983,7 @@
     if (absorbed) armor -= 1;
     else health = Math.max(0, health - 1);
     hurtT = 0.7;
+    if (window.TrentSfx) window.TrentSfx.play('body');
     if (!reduceMotion()) shake = 8;
     if (health <= 0) {
       lose();
@@ -1168,12 +1170,14 @@
       if (p.kind === 'dispatch') {
         pickups.splice(i, 1);
         dispatchesFound++;
+        if (window.TrentSfx) window.TrentSfx.play('paper');
         showToast('Dispatches: ' + dispatchesFound + '/' + dispatchesNeeded + '.');
         continue;
       }
       if (p.kind === 'key') {
         pickups.splice(i, 1);
         hasCellKey = true;
+        if (window.TrentSfx) window.TrentSfx.play('paper');
         showToast('Cell key found. Follow the map marker to Rudolph.');
         continue;
       }
@@ -1186,11 +1190,13 @@
           armor += 1;
           showToast('Body armor ' + armor + ' / ' + MAX_ARMOR + '.');
         }
+        if (window.TrentSfx) window.TrentSfx.play('life');
         pickups.splice(i, 1);
         continue;
       }
       ammo += p.n;
       pickups.splice(i, 1);
+      if (window.TrentSfx) window.TrentSfx.play('paper');
       dryNoted = false;
       showToast(p.n === 1 ? 'One bullet.' : p.n + ' bullets.');
     }
@@ -1247,6 +1253,7 @@
     }
     dryNoted = false;
     ammo -= 1;
+    if (window.TrentSfx) window.TrentSfx.play('rifle');
     cool = 0.4;
     flash = 0.08;
     kick = 1;

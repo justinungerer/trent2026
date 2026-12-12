@@ -2,7 +2,6 @@
 (function () {
   var name = document.documentElement.getAttribute('data-game');
   if (!name) return;
-  var base = '../assets/audio/' + name;
   var campaignMusic = null;
   try {
     if (window.parent !== window && window.parent.TrentMusic && window.parent.TrentMusic.sync) {
@@ -113,12 +112,4 @@
   }
   if (!campaignMusic) player.next();
   sync();
-
-  window.TrentSfx = {
-    play: function (kind) {
-      var clip = new Audio(base + '-' + kind + '.wav');
-      clip.volume = 0.55;
-      clip.play().catch(function () {});
-    }
-  };
 })();

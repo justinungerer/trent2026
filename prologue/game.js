@@ -558,6 +558,7 @@
     stumbleT = 0;
     player.facing = 1;
     renderHud();
+    if (window.TrentSfx) window.TrentSfx.play('snow');
     say('Stumble ' + player.stumbles + ' of 3.');
   }
 
@@ -748,6 +749,7 @@
         spent: false,
         hop: 0
       });
+      if (window.TrentSfx) window.TrentSfx.play('rifle');
       return;
     }
     hazards.push({
@@ -838,6 +840,7 @@
           h.life = 0.3;
           h.hop = 0;
           hitR = h.r;
+          if (window.TrentSfx) window.TrentSfx.play('blast');
         } else {
           h.x = h.x0 + (h.tx - h.x0) * u;
           h.y = h.y0 + (h.ty - h.y0) * u;
@@ -1090,12 +1093,14 @@
       if (!item.taken && player.stumbles > 0 && Math.hypot(player.x - item.x, player.y - item.y) < 38) {
         item.taken = true;
         player.stumbles--;
+        if (window.TrentSfx) window.TrentSfx.play('life');
         say('Life recovered.');
       }
     });
     dispatches.forEach(function (item) {
       if (!item.taken && Math.hypot(player.x - item.x, player.y - item.y) < 36) {
         item.taken = true;
+        if (window.TrentSfx) window.TrentSfx.play('paper');
         say('Dispatch recovered.');
       }
     });

@@ -219,7 +219,7 @@ function sendMac(){
   chaseUntil:run.time+MAC_CHASE_SECONDS,target,waypoint:null,pathDue:0,retreat:null,
   returning:false,scared:false};
  run.macUses--;
- announce('Mac is after the guards.');
+ announce('Mac is after the guards.');if(window.TrentSfx)window.TrentSfx.play('bark');
  sync();
 }
 macButton.addEventListener('pointerdown',event=>{
@@ -417,7 +417,7 @@ function update(dt){
   keys.clear();
   releaseStick();
   run.flash=.16;
-  announce('Mine shock. Stunned for two seconds.');
+  announce('Mine shock. Stunned for two seconds.');if(window.TrentSfx)window.TrentSfx.play('zap');
  }
  run.prints=run.prints.filter(print=>print.until>run.time);
  updateMac(p,dt);
@@ -458,19 +458,19 @@ function update(dt){
    if(!along(guard,69*guardPace,dt,12))guard.index=(guard.index+1)%guard.route.length;
   }
   if(!guard.fleeing&&distance(guard,p)<29&&p.shield<=run.time){
-   p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');sync();
+   p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
    if(!p.hull){show('lost','Return to sender','The inspectors impounded Trent for unauthorized festivity.','Try again');return;}
   }
  }
  if(spotted&&!enteredSpotlight)announce('An inspector spotted you');
  for(const item of run.hearts){
-  if(!item.taken&&p.hull<3&&distance(p,item)<25){item.taken=true;p.hull++;announce('Heart recovered');sync();}
+  if(!item.taken&&p.hull<3&&distance(p,item)<25){item.taken=true;p.hull++;announce('Heart recovered');if(window.TrentSfx)window.TrentSfx.play('life');sync();}
  }
  for(const bone of run.bones){
   if(bone.taken||distance(p,bone)>=25)continue;
   bone.taken=true;
   run.macUses++;
-  announce('Dog bone found · +1 Mac attack');
+  announce('Dog bone found · +1 Mac attack');if(window.TrentSfx)window.TrentSfx.play('paper');
   sync();
  }
  for(const item of run.mail){
@@ -480,6 +480,7 @@ function update(dt){
    announce(stable?(item===run.mail[0]?'Rudolph is here. Find the gate key and supply parcels.':item===run.mail[1]?'Gate key found. Collect the remaining supplies.':'Supply parcel found · '+run.count+'/'+caches.length)
     :freight?(run.count===caches.length?'All Intel collected. Reach the freight office.':'Intel collected · '+run.count+'/'+caches.length)
     :run.count===caches.length?'All dispatches found. Head to the mail hatch.':'Dispatch found · '+run.count+'/'+caches.length);
+   if(window.TrentSfx)window.TrentSfx.play('paper');
    sync();
   }
  }

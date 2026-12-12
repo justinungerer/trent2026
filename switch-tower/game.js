@@ -409,6 +409,7 @@
     pullT = 0;
     trentX = reduceMotion() ? (LEVER_X[index] - 74) : trentX;
     refreshLevers();
+    if (window.TrentSfx) window.TrentSfx.play('lever');
     say('Lever ' + (index + 1) + (levers[index] === 1 ? ' right.' : ' left.'));
   }
 
@@ -491,6 +492,7 @@
       if (front >= SWITCH_X) {
         if (matches()) {
           state = 'depart';
+          if (window.TrentSfx) window.TrentSfx.play('rail');
           say('The route is open.');
         } else if (switchGrace > 0) {
           say('Train holding. Restore the route.');
@@ -498,6 +500,7 @@
           misses += 1;
           doomed = misses >= missLimit;
           state = 'blast';
+          if (window.TrentSfx) window.TrentSfx.play('knock');
           mid = trainX + TRAIN_W * 0.5;
           if (!reduceMotion()) shake = 10;
           boomAt(mid, railY(mid) - 46);

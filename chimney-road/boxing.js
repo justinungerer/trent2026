@@ -180,6 +180,7 @@
       if (bout.phase === 'recover') bout.counterHits++;
       bout.flash = .20;
       bout.lastImpact = action.kind;
+      if (window.TrentSfx) window.TrentSfx.play('punch');
       var hit = stunned ? 'Guard broken! He’s stunned.' : upper ? 'Uppercut lands!' : action.kind === 'left' ? 'Left lands!' : 'Right lands!';
       bout.cue = hit + (earnedStar ? ' +1 star.' : '');
       if (bout.enemy === 0) {
@@ -198,12 +199,16 @@
     function strike() {
       var dodged = (bout.dodgeHeld || bout.dodgeTime > 0) && (bout.attack === 'left' ? bout.dodge > 0 : bout.attack === 'right' ? bout.dodge < 0 : true);
       var blocked = !dodged && bout.block;
-      if (blocked) bout.stamina = Math.max(0, bout.stamina - 18);
+      if (blocked) {
+        bout.stamina = Math.max(0, bout.stamina - 18);
+        if (window.TrentSfx) window.TrentSfx.play('block');
+      }
       bout.counterLimit = dodged ? 2 : blocked ? 1 : 0;
       bout.counterHits = 0;
       if (!dodged && !blocked) {
         bout.playerDamage = Math.min(bout.hp, bout.attack === 'upper' ? 2 : 1);
         bout.hp -= bout.playerDamage;
+        if (window.TrentSfx) window.TrentSfx.play('body');
         bout.playerHitTime = .55;
         bout.hitVisionDuration = Math.max(bout.hitVision, HIT_BLUR_SECONDS[bout.attack]);
         bout.hitVision = bout.hitVisionDuration;

@@ -579,6 +579,7 @@
     }
     boardingHint.hidden = true;
     falls += 1;
+    if (window.TrentSfx) window.TrentSfx.play('snow');
     if (!reduceMotion()) shake = 8;
     if (falls >= 3) {
       if (levelParams.has('sequence')) {
@@ -826,6 +827,7 @@
     var dx = body.x - x, dy = body.y - 24 - y;
     var length = Math.hypot(dx, dy) || 1;
     hostileShots.push({ x: x, y: y, oldX: x, oldY: y, vx: dx / length * 265, vy: dy / length * 265, age: 0 });
+    if (window.TrentSfx) window.TrentSfx.play('rifle');
     shotSerial++;
   }
 
@@ -887,13 +889,17 @@
           return Math.abs(a.x + a.w / 2 - body.x) - Math.abs(b.x + b.w / 2 - body.x);
         })[0];
       }
-      if (roof) fallingBomb = { roof: roof, x: roof.x + roof.w / 2, y: roof.y, due: played + 2.2, startY: camY - 140 };
+      if (roof) {
+        fallingBomb = { roof: roof, x: roof.x + roof.w / 2, y: roof.y, due: played + 2.2, startY: camY - 140 };
+        if (window.TrentSfx) window.TrentSfx.play('whistle');
+      }
       bombNext = played + 5;
     }
     if (fallingBomb && played >= fallingBomb.due) {
       var target = fallingBomb;
       if (!target.roof.permanent) target.roof.destroyed = true;
       roofBlasts.push({ x: target.x, y: target.y, age: 0 });
+      if (window.TrentSfx) window.TrentSfx.play('blast');
       fallingBomb = null;
       if (!reduceMotion()) shake = 9;
     }
@@ -1121,6 +1127,7 @@
       var pickupWidth = eaves ? 64 : 28;
       if (item.taken || Math.abs(item.x - body.x) > pickupWidth || Math.abs(item.y - body.y) > 40) return;
       item.taken = true;
+      if (window.TrentSfx) window.TrentSfx.play('paper');
       say(eaves ? 'Lantern recovered.' : 'Route marker collected.');
 
     });

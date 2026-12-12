@@ -281,6 +281,7 @@ function update(dt){
  supplies.forEach((x,index)=>{
   if(collectedSupplies.has(index)||Math.abs(player.x-x)>=28)return;
   collectedSupplies.add(index);
+  if(window.TrentSfx)window.TrentSfx.play('paper');
   ammo+=2;
   if(player.hp<3)player.hp++;
   interact(x,390,'#c7e9ae',8);
@@ -290,6 +291,7 @@ function update(dt){
  if(wantsShot&&elapsed>=nextShot&&ammo>0){
   const y=394-player.y;
   shots.push({x:player.x+player.face*24,y,vx:player.face*560});
+  if(window.TrentSfx)window.TrentSfx.play('whiz');
   ammo--;shotsUsed++;nextShot=elapsed+reload;player.fire=.35;
   burst(player.x+player.face*25,y,'#ffd895',5);
  }
@@ -357,6 +359,7 @@ function update(dt){
 }
 function fireGuardShot(guard){
  guard.hasFired=true;
+ if(window.TrentSfx)window.TrentSfx.play('rifle');
  guard.attack=.48;
  const facing=guardFacing(guard),y=guard.shotInCycle?highShotY:lowShotY;
  guard.shotFacing=facing;
@@ -399,6 +402,7 @@ function updateGuardShots(dt){
 }
 function hurtBuddy(){
  if(player.shield>0||player.dying)return;
+ if(window.TrentSfx)window.TrentSfx.play('body');
  player.hp--;player.shield=hitInvincibility;
  burst(player.x,400-player.y,'#f7c37a',12);
  if(player.hp<=0){player.dying=.001;clearInput();}

@@ -486,6 +486,7 @@
     safeUntil = ob.x + ob.w + 0.45;
     slipT = 0;
     state = 'slip';
+    if (window.TrentSfx) window.TrentSfx.play(ob.kind === 'gap' ? 'body' : 'snow');
     if (slips >= slipLimit) speed = 0;
     if (!reduceMotion()) shake = 8;
     renderHud();
@@ -579,11 +580,16 @@
     for (var i = bombs.length - 1; i >= 0; i--) {
       var bomb = bombs[i];
       bomb.fall += dt;
+      if (bomb.fall < .08 && !bomb.voiced) {
+        bomb.voiced = true;
+        if (window.TrentSfx) window.TrentSfx.play('whistle');
+      }
       if (bomb.fall < .92) continue;
       if (bomb.damagesTrack && !stretchBlocked(bomb.x, bomb.w, bomb)) {
         obstacles.push({ kind: 'gap', lane: bomb.lane, x: bomb.x, w: bomb.w, cleared: false });
       }
       puffs.push({ x: bomb.x + bomb.w * .5, lane: bomb.lane, t: 0 });
+      if (window.TrentSfx) window.TrentSfx.play('blast');
       bombs.splice(i, 1);
       if (!reduceMotion()) shake = Math.max(shake, 4);
     }
@@ -638,6 +644,7 @@
       tank.followUpIn = TANK_SHOT_INTERVAL;
       // Level 2 volleys can still target the cart without reserving a clear rail segment.
       tankShots.push({ x: impactX, w: .2, lane: occupiedLane(), tank: tank, t: 0, evaded: false, damagesTrack: impactX >= 0 });
+      if (window.TrentSfx) window.TrentSfx.play('whistle');
       say('Tank fired. Change tracks to dodge its shell.');
     });
     for (var index = tankShots.length - 1; index >= 0; index--) {
@@ -646,6 +653,7 @@
       shot.t += dt;
       if (shot.t < SHELL_TIME) continue;
       tankShots.splice(index, 1);
+      if (window.TrentSfx) window.TrentSfx.play('blast');
       if (!shot.evaded && playing()) {
         beginSlip({ kind: 'shell', lane: shot.lane, x: distance + 1.05, w: .2 });
       }

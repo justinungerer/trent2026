@@ -70,14 +70,6 @@ window.TrentMusic = {
   stopIntro: syncMusic
 };
 
-window.TrentSfx = {
-  play: function (kind) {
-    var clip = new Audio('./assets/audio/campaign-' + kind + '.wav');
-    clip.volume = 0.55;
-    clip.play().catch(function () {});
-  }
-};
-
 const musicObserver = new MutationObserver(syncMusic);
 musicObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 updateMusic();

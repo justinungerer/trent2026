@@ -92,6 +92,9 @@
   }));
 
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  function sfx(kind) {
+    if (typeof window !== 'undefined' && window.TrentSfx) window.TrentSfx.play(kind);
+  }
   function center(levelIndex, z) {
     const slope = COURSE_WIDTH_SCALE * (1.45 * Math.sin(z / distance(261) + levelIndex) + 0.9 * Math.sin(z / distance(109) + levelIndex * 2));
     const bends = ZIGZAGS[levelIndex];
@@ -547,6 +550,7 @@
     run.grace = 2.5;
     run.lastCrash = run.elapsed;
     announce(run, message);
+    sfx(message.indexOf('Rifle') === 0 || message.indexOf('bomb') >= 0 ? 'body' : 'snow');
   }
 
   function step(run, dt, input) {
@@ -618,12 +622,14 @@
         Math.abs(marker.x - run.x) <= POST_RADIUS;
       if (!alongside && !crosses(marker, post ? POST_RADIUS : POUCH_RADIUS)) continue;
       run.collected.add(marker.id);
+      sfx('paper');
       announce(run, marker.type === 'post' ? 'Dispatch confirmed.' : 'Dispatch pouch recovered.');
     }
     for (const heart of run.course.hearts) {
       if (heart.taken || run.damage <= 0 || !crosses(heart, HEART_RADIUS)) continue;
       heart.taken = true;
       run.damage--;
+      sfx('life');
       announce(run, 'Heart. One life restored.');
     }
 
@@ -631,6 +637,8 @@
     if (missed && !falling) {
       run.pendingReturn = { marker: missed, remaining: MISSED_WARNING_SECONDS };
       run.damage++;
+      sfx('knock');
+      sfx('body');
       run.speed = 0;
       run.lateralVelocity = 0;
       run.braking = true;
@@ -641,6 +649,7 @@
       const incoming = run.course.attacks.find(attack => attack.kind !== 'bomb' && !attack.resolved && attack.z >= beforeZ && attack.z - run.z <= WARNING_DISTANCE);
       if (incoming) {
         run.attack = { ...incoming, aim: run.x, x: run.x, startedAt: run.elapsed, locked: false };
+        sfx('rifle');
       }
     }
     for (const bomb of run.course.attacks) {
@@ -659,6 +668,8 @@
           bomb.x = bombTarget(run.index, bomb.z, run.x);
         }
         bomb.startedAt = run.elapsed;
+        sfx('plane');
+        sfx('whistle');
       }
       if (!bomb.startedAt) {
         if (run.z > bomb.z) bomb.resolved = true;
@@ -669,6 +680,7 @@
       if (warned && crossed) {
         bomb.resolved = true;
         run.lastBlast = { x: bomb.x, z: bomb.z, expires: run.elapsed + 0.65 };
+        sfx('blast');
         if (run.grace === 0 && crosses(bomb, BOMB_RADIUS)) takeHit(run, 'The bomb blast knocked you down.');
       } else if (!warned && run.z > bomb.z + 24) {
         bomb.resolved = true;

@@ -548,7 +548,6 @@
     winTimeEl.textContent = 'Out in ' + seconds + ' seconds.';
     winSheet.hidden = false;
     say((cellPassage ? 'Exit unlocked. ' : 'Through the gate. ') + seconds + ' seconds.');
-    sfx('right');
     if (!victorySent) {
       victorySent = true;
       window.dispatchEvent(new CustomEvent('holding-camp:complete', {
@@ -643,7 +642,7 @@
     e.x = clamp(e.x + santa.face * 22, 40, WORLD_R);
     e.y = clamp(e.y + (e.y >= santa.y ? 10 : -10), BAND_TOP + 16, BAND_BOT - 8);
     if (!reduceMotion()) shake = dmg > 1 ? 7 : 4;
-    sfx('action');
+    sfx('punch');
     if (e.hp <= 0) {
       e.hp = 0;
       e.state = 'out';
@@ -698,7 +697,7 @@
     santa.face = from.x < santa.x ? -1 : 1;
     moveSanta(-santa.face * 34, santa.y < from.y ? -16 : 16);
     if (!reduceMotion()) shake = 7;
-    sfx('wrong');
+    sfx('body');
     if (santa.hp <= 0) {
       santa.hp = 0;
       santa.down = 1.2;
@@ -921,6 +920,7 @@
     if (cellPassage && !keyTaken && waveClear(waves[waves.length - 1]) && Math.abs(cellKey.x - santa.x) < 48 &&
         Math.abs(cellKey.y - santa.y) < 46) {
       keyTaken = true;
+      if (window.TrentSfx) window.TrentSfx.play('paper');
       say('Key collected. Watch for returning guards on the way to the exit.');
     }
     var i;
@@ -935,7 +935,7 @@
           santa.weapon = { kind: p.weapon, hits: gear.hits };
           santa.staminaWarning = 0;
           p.got = true;
-          sfx('right');
+          sfx('paper');
           say(gear.name + ' collected. ' + gear.hits + ' hits remaining.');
           continue;
         }
@@ -943,14 +943,14 @@
           if (santa.stamina >= MAX_STAMINA) continue;
           santa.stamina = MAX_STAMINA;
           p.got = true;
-          sfx('right');
+          sfx('life');
           say('Cookie collected. Stamina restored.');
           continue;
         }
         if (santa.hp >= MAX_HP) continue;
         santa.hp += 1;
         p.got = true;
-        sfx('right');
+        sfx('life');
         say('Warm cocoa. Santa has ' + santa.hp + ' hit points.');
       }
     }
