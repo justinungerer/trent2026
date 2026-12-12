@@ -72,13 +72,8 @@
     { x: 5980, y: 48, r: 14 }
   ];
   if (rally || breach) {
-    GOAL_X = rally ? 3650 : 4380;
-    TOTAL_METERS = rally ? 44 : 56;
-    if (breach) {
-      dispatches = [{ x: 1600, y: 210 }, { x: 2600, y: 420 }, { x: 3370, y: 625 }];
-      mines = mines.filter(function (mine) { return mine.x < GOAL_X; });
-      packs = packs.filter(function (pack) { return pack.x < GOAL_X; });
-    }
+    GOAL_X = rally ? 3650 : START_X + 2 * (6960 - START_X);
+    TOTAL_METERS = rally ? 44 : 160;
     document.getElementById('landing-title').textContent = rally ? 'Ramp and Rally' : 'Through the Seawall';
     document.getElementById('landing-goal').textContent = rally
       ? 'Recover all three sealed dispatches, then carry them to the shingle ridge.'
@@ -99,8 +94,8 @@
   var firstColumnX = START_X + 630;
   // Leave 30 units after the last log, which extends 415 units past its column.
   var lastColumnX = GOAL_X - 445;
-  var columns = rally ? 9 : breach ? 5 : Math.ceil((lastColumnX - firstColumnX) / 650) + 1;
-  var columnSpacing = rally || breach ? 650 : (lastColumnX - firstColumnX) / (columns - 1);
+  var columns = rally ? 9 : Math.ceil((lastColumnX - firstColumnX) / 650) + 1;
+  var columnSpacing = rally ? 650 : (lastColumnX - firstColumnX) / (columns - 1);
   for (var column = 0; column < columns; column++) {
     var gateX = firstColumnX + column * columnSpacing;
     var gapY = openings[column % openings.length];
@@ -112,13 +107,14 @@
     );
     if (column % 2 === 0) mines.push({ x: gateX + 355, y: gapY + 18, r: 16 });
     // The seawall crossing adds one extra heart for every two regular ones.
-    if (column % 2 === 0 || (!rally && !breach && column % 4 === 1)) {
+    if (column % 2 === 0 || (!rally && column % 4 === 1)) {
       hearts.push({ x: gateX + 460, y: gapY + 110, r: 18 });
     }
     if (rally || column % 3 === 1) packs.push({ x: gateX + 320, y: gapY + 103, r: 14 });
     if (breach) obstacles.push({ kind: 'crater', x: gateX + 315, y: gapY > 400 ? 200 : 680, r: 45 });
   }
   if (rally) dispatches = [{ x: 1940, y: 470 }, { x: 3890, y: 270 }, { x: 5970, y: 410 }];
+  if (breach) dispatches = [{ x: 2400, y: 210 }, { x: 6400, y: 420 }, { x: 10500, y: 625 }];
   if (!rally && !breach) dispatches = [{ x: 2400, y: 410 }, { x: 6400, y: 260 }, { x: 10500, y: 560 }];
   if (!rally && !breach) document.getElementById('landing-goal').textContent = 'Recover all three dispatches and carry them across the shingle ground to the seawall.';
   var mineCount = mines.length;
