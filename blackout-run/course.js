@@ -171,6 +171,25 @@
       const shooterX = side < 0 ? edge.left - 4.8 : edge.right + 4.8;
       return { kind: gun ? 'gun' : 'bomb', z, side, runway, offRoad, shooterX };
     });
+    if (index === 2 && attackCount > 1) {
+      const step = (last - start) / (attackCount - 1);
+      const tailEnd = length - 180;
+      for (let z = last + step; z <= tailEnd; z += step) {
+        const id = attacks.length;
+        const gun = id % 11 === 0;
+        const side = (Math.floor(id / 2) + index) % 2 ? 1 : -1;
+        const offRoad = !gun && id % 5 === 0;
+        const edge = treeLine(index, z);
+        attacks.push({
+          kind: gun ? 'gun' : 'bomb',
+          z,
+          side,
+          runway: !gun && !offRoad,
+          offRoad,
+          shooterX: side < 0 ? edge.left - 4.8 : edge.right + 4.8
+        });
+      }
+    }
     // Leave the whole trail clear while a skier passes a rifle burst.
     const rifles = attacks.filter(attack => attack.kind === 'gun');
     const rifleClearance = z => rifles.some(attack => z >= attack.z - 68 && z <= attack.z + 2 * GUN_SHOT_SPACING + 66);
@@ -377,6 +396,30 @@
     } else if (index === 2) {
       scatterOffRoad('stump', level.obstacles.stump);
       scatterOffRoad('rock', level.obstacles.rock);
+      const finale = length * 11 / 12;
+      const earlier = obstacles.filter(item => item.z < finale).length / 11;
+      const have = obstacles.filter(item => item.z >= finale).length;
+      const need = Math.max(0, Math.round(earlier - have));
+      for (let i = 0; i < need; i++) {
+        const z = finale + (i + 0.5) * (finishClearance - finale) / need;
+        const type = i % 5 === 0 ? 'stump' : 'rock';
+        const path = trails(index, z);
+        const main = path[0];
+        const radius = type === 'stump' ? 1.03 : 0.82;
+        const clear = RUNWAY_HALF + radius + 0.4;
+        const bands = [];
+        for (const lane of path) {
+          const left = lane.x - lane.width + radius + 0.25;
+          const right = lane.x + lane.width - radius - 0.25;
+          if (left < main.x - clear) bands.push([left, Math.min(right, main.x - clear)]);
+          if (right > main.x + clear) bands.push([Math.max(left, main.x + clear), right]);
+        }
+        const usable = bands.filter(([a, b]) => b - a > 0.6);
+        if (!usable.length) continue;
+        const band = usable[i % usable.length];
+        const x = band[0] + ((i % 8) / 7) * (band[1] - band[0]);
+        obstacles.push({ type, art: type, z, x, scale: 0.9, radius });
+      }
     } else {
       placeObstacles('stump', 188 + index * 8, level.obstacles.stump);
       placeObstacles('rock', 90 + index * 12, level.obstacles.rock);
