@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const { levels, DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, RUNWAY_HALF, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
+  const { levels, DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
   const el = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const embedded = window.parent !== window && params.has('runId');
@@ -303,7 +303,8 @@
     if (!image || !dim) return;
     const scale = point.scale * (object.scale ?? 1);
     const landmark = hangar || object.type === 'post' || object.objective;
-    const structureScale = landmark ? Math.max(scale, width * (hangar ? 0.105 : 0.075) / dim[0]) : scale;
+    const markerFloor = object.type === 'post' ? 0.075 * (object.scale ?? 1) : 0.075;
+    const structureScale = landmark ? Math.max(scale, width * (hangar ? 0.105 : markerFloor) / dim[0]) : scale;
     const boxW = dim[0] * structureScale, boxH = dim[1] * structureScale;
     const ratio = object.type === 'log'
       ? 2 * object.radius * point.scale / image.width
@@ -311,12 +312,12 @@
     const w = image.width * ratio, h = image.height * ratio;
     const marker = object.type === 'satchel' || object.type === 'post';
     const heading = marker || object.type === 'sign' || object.type === 'cabin' || object.type === 'hangar';
-    const bob = object.type === 'satchel' && !reducedMotion.matches ? Math.sin(paintTime * 4) * scale * 0.22 : 0;
+    const bob = marker && !reducedMotion.matches ? Math.sin(paintTime * 4) * scale * 0.22 : 0;
     ctx.save();
     if (object.type === 'lantern' && object.darkAt <= run.z) ctx.filter = 'brightness(0.30) saturate(0.55)';
     if (marker) {
-      ctx.shadowColor = object.type === 'satchel' ? '#ffd36a' : '#ffb849';
-      ctx.shadowBlur = scale * (object.type === 'satchel' ? 2.4 : 0.4);
+      ctx.shadowColor = '#ffd36a';
+      ctx.shadowBlur = scale * 2.4;
     }
     ctx.translate(point.x, point.y);
     if (object.flip) ctx.scale(-1, 1);
@@ -371,10 +372,30 @@
     }
   }
 
+  function drawRifleZone(attack, view) {
+    const near = Math.max(0, attack.z - run.z);
+    const far = Math.max(near, attack.z + GUN_SHOT_SPACING - run.z);
+    const left = attack.bandLeft ?? attack.x - RIFLE_SWEEP;
+    const right = attack.bandRight ?? attack.x + RIFLE_SWEEP;
+    const corners = [project(left, far, view), project(right, far, view), project(right, near, view), project(left, near, view)];
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 196, 84, 0.28)';
+    ctx.strokeStyle = 'rgba(255, 228, 160, 0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(corners[0].x, corners[0].y);
+    corners.slice(1).forEach(point => ctx.lineTo(point.x, point.y));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawAttack(view) {
     const attack = run.attack;
     if (attack && attack.kind !== 'bomb') {
       const distance = attack.z - run.z;
+      drawRifleZone(attack, view);
       const target = project(attack.x, Math.max(0, distance), view);
       const radius = target.scale * 1.25;
       ctx.save();
@@ -387,10 +408,9 @@
       ctx.fill();
       ctx.stroke();
       ctx.restore();
-      const shooterDistance = Math.max(14, distance - 18);
-      const padding = width * 0.105;
-      drawObject({ type: 'rifleman', x: attack.shooterX, z: run.z + shooterDistance, flip: attack.side > 0 }, view, padding);
-      const muzzle = project(attack.shooterX, shooterDistance, view);
+      const padding = 18;
+      drawObject({ type: 'rifleman', x: attack.shooterX, z: attack.z, flip: attack.side > 0 }, view, padding);
+      const muzzle = project(attack.shooterX, distance, view);
       muzzle.x = clamp(muzzle.x, padding, width - padding) - attack.side * muzzle.scale * 0.53;
       muzzle.y -= muzzle.scale * 1.9;
       const age = run.elapsed - attack.startedAt;

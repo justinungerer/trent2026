@@ -53,7 +53,7 @@
       briefing: 'Recover both dispatch pouches and bring them to the relay hut.',
       objective: 'Pouches', destination: 'Relay hut', marker: 'satchel', markers: [1050, 3190],
       checkpoints: [0, 650, 2220, 2740, 4170],
-      attacks: { start: 520, end: 3880, guns: 8, bombers: 16 },
+      attacks: { start: 520, end: 3880, guns: 16, bombers: 16 },
       obstacles: { rock: 132, stump: 32 },
       forks: [[155, 590, 1], [690, 1450, -1], [690, 1450, 1], [1455, 1595, -1], [1600, 2220, 1], [2290, 2670, -1], [2750, 3620, 1], [2750, 3620, -1], [3830, 4500, -1]]
     },
@@ -63,8 +63,8 @@
       briefing: 'Follow the signs to both Allied signal posts. Ski close to each lantern to confirm the dispatch.',
       objective: 'Confirmations', destination: 'Valley relay', marker: 'post', markers: [1410, 3480],
       checkpoints: [0, 810, 2240, 2930, 4140],
-      attacks: { start: 480, end: 4450, guns: 11, bombers: 40 },
-      obstacles: { rock: 163, stump: 22 },
+      attacks: { start: 480, end: 4450, guns: 22, bombers: 80 },
+      obstacles: { rock: 163, stump: 66 },
       forks: [[140, 610, -1], [620, 890, 1], [900, 1820, 1], [900, 1820, -1], [1940, 2350, -1], [2460, 2820, 1], [2940, 3950, -1], [2940, 3950, 1], [4050, 4520, 1]]
     },
     {
@@ -147,7 +147,7 @@
     const random = courseRandom(index);
     const markers = level.markers.map((z, id) => {
       const path = trails(index, z);
-      return { type: level.marker, z, id, x: (path[1] || path[0]).x, scale: level.marker === 'satchel' ? 2 : 1 };
+      return { type: level.marker, z, id, x: (path[1] || path[0]).x, scale: level.marker ? 2 : 1 };
     });
     const { start, end, guns, bombers } = level.attacks;
     const attackCount = guns + bombers;
@@ -158,7 +158,9 @@
       const side = (Math.floor(id / 2) + index) % 2 ? 1 : -1;
       const offRoad = index === 2 && !gun && id % 5 === 0;
       const runway = index === 2 && !gun && !offRoad;
-      return { kind: gun ? 'gun' : 'bomb', z, side, runway, offRoad, shooterX: center(index, z) + side * 4.5 * TRAIL_SCALE };
+      const edge = treeLine(index, z);
+      const shooterX = side < 0 ? edge.left - 4.8 : edge.right + 4.8;
+      return { kind: gun ? 'gun' : 'bomb', z, side, runway, offRoad, shooterX };
     });
     // Leave the whole trail clear while a skier passes a rifle burst.
     const rifles = attacks.filter(attack => attack.kind === 'gun');
@@ -237,7 +239,7 @@
     const obstacles = [];
     const finishClearance = DISTANCE - 270;
     function canPlaceObstacle(z, type) {
-      const gap = type === 'rock' && index > 0 ? 12 : 29;
+      const gap = type === 'rock' ? 12 : 29;
       return !rifleClearance(z) && !markers.some(marker => Math.abs(marker.z - z) < 90) &&
         !level.checkpoints.some(point => Math.abs(z - point) < 52) &&
         !obstacles.some(object => Math.abs(object.z - z) < (object.type === 'rock' && type === 'rock' ? gap : 29));
@@ -302,7 +304,7 @@
         if (canPlaceObstacle(z, type)) add(z);
       }
     }
-    if (index !== 0) placeObstacles('log', 300 + index * 13, index === 1 ? 36 : 28);
+    if (index === 2) placeObstacles('log', 300 + index * 13, 28);
     function scatterOffRoad(type, count) {
       const first = 160;
       const span = finishClearance - first;
@@ -328,9 +330,9 @@
         obstacles.push({ type, art: type === 'rock' || i % 4 < 2 ? type : type + '-alt', z, x, scale, radius });
       }
     }
-    if (index === 0) {
-      scatterThroughLanes('log', 56);
-      scatterThroughLanes('stump', 96);
+    if (index === 0 || index === 1) {
+      scatterThroughLanes('log', index === 0 ? 56 : 72);
+      scatterThroughLanes('stump', index === 0 ? 96 : 66);
       placeObstacles('rock', 90 + index * 12, level.obstacles.rock);
     } else if (index === 2) {
       scatterOffRoad('stump', level.obstacles.stump);
@@ -559,7 +561,9 @@
           const age = run.elapsed - attack.startedAt;
           const sweep = attack.side * RIFLE_SWEEP * Math.sin(age * 1.18);
           const edge = treeLine(run.index, attack.z);
-          attack.x = clamp(attack.aim + sweep, edge.left + 0.5, edge.right - 0.5);
+          attack.bandLeft = clamp(attack.aim - RIFLE_SWEEP, edge.left + 0.5, edge.right - 0.5);
+          attack.bandRight = clamp(attack.aim + RIFLE_SWEEP, edge.left + 0.5, edge.right - 0.5);
+          attack.x = clamp(attack.aim + sweep, attack.bandLeft, attack.bandRight);
           if (input.brake && !falling && run.speed === 0 && Math.abs(attack.x - run.x) >= RIFLE_CLEARANCE) {
             attack.locked = true;
           }
@@ -600,5 +604,5 @@
     if (!falling && !run.recoverAtCheckpoint && run.z >= DISTANCE && run.collected.size === run.level.markers.length) run.finished = true;
   }
 
-  return { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, RUNWAY_HALF, GUN_SHOT_SPACING, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, trails, treeLine, createRun, retryCheckpoint, step };
+  return { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, trails, treeLine, createRun, retryCheckpoint, step };
 });
