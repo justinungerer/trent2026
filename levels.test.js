@@ -35,12 +35,15 @@ test('every campaign level plays its story before opening the correct game stage
   for (const chapter of chapters) {
     for (const [index, level] of window.TrentLevels[chapter.id].entries()) {
       assert.ok(level, `${chapter.id} level ${index + 1} has no story`);
-      assert.equal(level.lines.length, 3);
+      const extended = ['beat-the-blackout', 'the-listening-post'].includes(level.id);
+      assert.equal(level.lines.length, extended ? 4 : 3);
       assert.ok(level.lines.every(line => typeof line === 'string' && line.length));
       assert.ok(fs.existsSync(path.join(root, 'assets', 'level-video', level.id + '.mp4')), level.id);
       const run = { chapter, levels: window.TrentLevels[chapter.id], levelIndex: index, score: 0, seen: new Set() };
       context.launchMissionLevel(run);
       assert.equal(intro.title, level.title);
+      assert.equal(intro.filmSeconds, extended ? 34 : 24);
+      assert.deepEqual(Array.from(intro.captionFrames), extended ? [0, 204, 408, 612] : [0, 192, 384]);
       assert.equal(intro.videoPath, './assets/level-video/' + level.id + '.mp4');
       assert.equal(intro.allowSkip, false);
       assert.equal(intro.musicLevel, level.original ? 'main' : level.id);

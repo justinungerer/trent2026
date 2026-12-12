@@ -33,8 +33,8 @@
   var VIEW_H = 390;
   var VIEW_DEPTH = 94;
   var TRACK_SPACING = 146;
-  var HORIZON_Y = 40;
-  var CART_Y = 322;
+  var HORIZON_Y = 53;
+  var CART_Y = 339;
   var stage = new URLSearchParams(location.search).get('stage');
   var siding = stage === 'siding-signals';
   var loadingSpur = stage === 'the-loading-spur';
@@ -135,10 +135,8 @@
   /* rails.webp is 1600×900. Sky is the painting above the rails.
      The rail band is the snowy bed. RAIL_ANCHOR is the rail center. */
   var SKY_SRC_H = 668;
-  /* trent.webp: six equal frames, feet on one baseline.
-     Order: high, down, forward, low, rising, high. */
-  var TRENT = { w: 459, h: 512, anchorX: 168, anchorY: 495, frames: 6 };
-  var HAND = { w: 774, h: 431, axleX: 386, axleY: 426, deckY: 214 };
+  // Six pump poses fill a 3-by-2 sheet, with both boots on the same baseline.
+  var PUMP_FRAMES = 6;
 
   var obstacleArt = {};
   ['crate', 'arm', 'gap', 'lantern', 'hut', 'bomber', 'tank', 'track'].forEach(function (name) {
@@ -150,8 +148,8 @@
   var handcarImg = new Image();
   var trentImg = new Image();
   railsImg.src = 'art/rails.webp';
-  handcarImg.src = 'art/handcar.webp';
-  trentImg.src = 'art/trent.webp';
+  handcarImg.src = 'art/painted-handcar-rear.webp';
+  trentImg.src = 'art/painted-trent-pump-rear.webp';
 
   var state = 'title';
   var pausedState = 'play';
@@ -255,8 +253,10 @@
   function project(worldDistance, lane, lateral) {
     var ahead = worldDistance - distance;
     var scale = 22 / (22 + Math.max(-8, ahead));
+    // Follow part of each eased lane change so adjacent rails stay in the shot.
+    var cameraLane = CENTER_LANE + (visualLane() - CENTER_LANE) * 0.47;
     return {
-      x: VIEW_W * 0.5 + ((lane - CENTER_LANE) * TRACK_SPACING + (lateral || 0)) * scale,
+      x: VIEW_W * 0.5 + ((lane - cameraLane) * TRACK_SPACING + (lateral || 0)) * scale,
       y: HORIZON_Y + (CART_Y - HORIZON_Y) * scale,
       scale: scale
     };
@@ -1055,11 +1055,9 @@
 
   function trentFrame() {
     var frame;
-    if (pumpAnim >= 1) return 0;
-    frame = Math.floor(pumpAnim * TRENT.frames);
-    if (frame < 0) return 0;
-    if (frame > TRENT.frames - 1) return TRENT.frames - 1;
-    return frame;
+    if (pumpAnim >= 1 || reduceMotion()) return 0;
+    frame = Math.floor(pumpAnim * PUMP_FRAMES);
+    return clamp(frame, 0, PUMP_FRAMES - 1);
   }
 
   function slipAngle() {
@@ -1076,29 +1074,24 @@
 
   function drawTrent(footX, footY) {
     var frame;
-    var destH;
-    var scale;
     if (!imageReady(trentImg)) return;
     frame = trentFrame();
-    destH = 84;
-    scale = destH / TRENT.h;
-    ctx.drawImage(
-      trentImg,
-      frame * TRENT.w, 0, TRENT.w, TRENT.h,
-      footX - TRENT.anchorX * scale, footY - TRENT.anchorY * scale,
-      TRENT.w * scale, destH
-    );
+    var frameW = trentImg.naturalWidth / 3;
+    var frameH = trentImg.naturalHeight / 2;
+    var height = 113;
+    var width = height * frameW / frameH;
+    ctx.drawImage(trentImg,
+      frame % 3 * frameW, Math.floor(frame / 3) * frameH, frameW, frameH,
+      footX - width / 2, footY - height * 0.94, width, height);
   }
 
   function drawHandcar() {
     var v = visualLane();
     var point = project(distance, v);
-    var sc = .76;
+    var sc = 0.91;
     var kick = state === 'slip' ? Math.sin(clamp(slipT / 0.42, 0, 1) * Math.PI) : 0;
-    var handW = 122;
-    var hs;
-    var footX;
-    var footY;
+    var handW = 106;
+    var footY = -12;
 
     var bob = 0;
     if (!reduceMotion() && speed > 0.2) bob = Math.sin(distance * 4.6) * Math.min(1.5, speed * 0.08);
@@ -1121,21 +1114,11 @@
     }
 
     if (imageReady(handcarImg)) {
-      hs = handW / HAND.w;
-      ctx.drawImage(
-        handcarImg,
-        -HAND.axleX * hs,
-        6 - HAND.axleY * hs,
-        handW,
-        HAND.h * hs
-      );
-      footX = -8;
-      footY = 6 - (HAND.axleY - HAND.deckY) * hs + 3;
-    } else {
-      footX = -8;
-      footY = -18;
+      var handH = handW * handcarImg.naturalHeight / handcarImg.naturalWidth;
+      ctx.drawImage(handcarImg, -handW / 2, 6 - handH, handW, handH);
+      footY = 6 - handH * 0.38;
     }
-    drawTrent(footX, footY);
+    drawTrent(0, footY);
     ctx.restore();
   }
 

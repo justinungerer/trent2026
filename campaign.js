@@ -1186,14 +1186,17 @@ function launchMissionLevel(run) {
   run.runId = null;
   if (run.levels.length > 1) closeMission();
   if (level) {
+    var filmSeconds = level.filmSeconds || 24;
     playIntro({
       id: run.chapter.id,
       musicLevel: level.original ? 'main' : level.id,
       kicker: run.chapter.kicker + ' · Level ' + (run.levelIndex + 1),
       title: level.title,
       lines: level.lines,
-      filmSeconds: 24,
-      captionFrames: [0, 192, 384],
+      filmSeconds: filmSeconds,
+      captionFrames: level.lines.map(function (_, index) {
+        return Math.floor(index * filmSeconds * 24 / level.lines.length);
+      }),
       videoPath: './assets/level-video/' + level.id + '.mp4',
       videoVersion: level.videoVersion,
       allowSkip: run.seen.has(level.id)

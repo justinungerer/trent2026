@@ -108,7 +108,8 @@ const macRadius=11;
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set(), camera={x:0,y:0};
 const art=Object.fromEntries(['yard','elf','guard','shelf','mail','painted-mine','painted-mail-hatch',
- 'painted-heart','painted-mac','painted-mac-bone','painted-shock'].concat(stable?['rudolph','painted-stable-gate']:[]).map(name=>{
+ 'painted-heart','painted-mac','painted-mac-bone','painted-shock',
+ 'painted-trent-stride','painted-guard-stride','painted-mac-stride'].concat(stable?['rudolph','painted-stable-gate']:[]).map(name=>{
  const image=new Image();
  const file=name==='yard'?(stable?'stable-yard':freight?'inspection-yard':name):name;
  image.src='./art/'+file+'.webp';return [name,image];
@@ -133,7 +134,7 @@ function reset(notice){
   mines:mines.map(mine=>({...mine,spent:false})),
   guards:patrols.map(route=>{
    const angle=Math.atan2(route[1][1]-route[0][1],route[1][0]-route[0][0]);
-   return {x:route[0][0],y:route[0][1],route,index:1,angle,chase:false};
+   return {x:route[0][0],y:route[0][1],route,index:1,angle,chase:false,moving:false,stride:0};
   }),
   lights:beams.map(beam=>({route:beam.route,r:beam.r,speed:beam.speed,x:beam.route[0][0],y:beam.route[0][1],index:1})),
   hearts:hearts.map(p=>({...p,taken:false})),
@@ -217,7 +218,7 @@ function sendMac(){
  if(!target)return;
  run.mac={x:p.x,y:p.y,angle:Math.atan2(target.y-p.y,target.x-p.x),
   chaseUntil:run.time+MAC_CHASE_SECONDS,target,waypoint:null,pathDue:0,retreat:null,
-  returning:false,scared:false};
+  returning:false,scared:false,moving:false,stride:0};
  run.macUses--;
  announce('Mac is after the guards.');if(window.TrentSfx)window.TrentSfx.play('bark');
  sync();
@@ -317,7 +318,9 @@ function updateMac(player,dt){
  }
  const before={x:mac.x,y:mac.y};
  moveAlongPath(mac,mac.returning?player:target,MAC_SPEED,dt,macRadius,mac.returning?12:30);
- mac.running=distance(mac,before)>.1;
+ const traveled=distance(mac,before);
+ mac.moving=traveled>.01;
+ mac.stride+=traveled;
  if(mac.returning){
   if(distance(mac,player)>18)return;
   run.mac=null;
@@ -433,6 +436,7 @@ function update(dt){
  if(enteredSpotlight)alertHalf();
  let spotted=false;
  for(const guard of run.guards){
+  const beforeX=guard.x,beforeY=guard.y;
   const mac=run.mac;
   guard.fleeing=Boolean(mac&&guard===mac.target&&mac.scared&&!mac.returning);
   if(guard.fleeing){
@@ -457,6 +461,9 @@ function update(dt){
    guard.aim={x,y};
    if(!along(guard,69*guardPace,dt,12))guard.index=(guard.index+1)%guard.route.length;
   }
+  const traveled=Math.hypot(guard.x-beforeX,guard.y-beforeY);
+  guard.moving=traveled>.01;
+  guard.stride+=traveled;
   if(!guard.fleeing&&distance(guard,p)<29&&p.shield<=run.time){
    p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
    if(!p.hull){show('lost','Return to sender','The inspectors impounded Trent for unauthorized festivity.','Try again');return;}
@@ -507,6 +514,20 @@ function sprite(name,x,y,w,h,flip=false){
  const image=art[name];
  if(!image.complete||!image.naturalWidth)return false;
  ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(image,-w/2,-h/2,w,h);ctx.restore();return true;
+}
+function paintedGait(name,actor,baseline,height,flip,running,strideLength){
+ const image=art[name];
+ if(!image.complete||!image.naturalWidth)return false;
+ const moving=actor.moving&&!reducedMotion.matches;
+ const phase=moving?Math.floor(actor.stride*4/strideLength)%4:0;
+ const row=running&&moving?1:0;
+ const frameW=image.naturalWidth/4,frameH=image.naturalHeight/2;
+ const width=height*frameW/frameH;
+ ctx.save();ctx.translate(actor.x,baseline);if(flip)ctx.scale(-1,1);
+ ctx.drawImage(image,phase*frameW,row*frameH,frameW,frameH,
+  -width/2,-height*.94,width,height);
+ ctx.restore();
+ return true;
 }
 function glow(x,y,r,color){
  const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');
@@ -638,12 +659,10 @@ function render(){
  }
  if(run.mac){
   const mac=run.mac;
-  const stride=reducedMotion.matches||!mac.running?0:Math.sin(run.time*19);
-  const bob=Math.abs(stride)*4;
+  const flip=Math.cos(mac.angle)<0;
   ctx.fillStyle='#13192770';ctx.beginPath();ctx.ellipse(mac.x,mac.y+7,20,7,0,0,7);ctx.fill();
-  ctx.save();ctx.translate(mac.x,mac.y-13-bob);ctx.rotate(stride*.07);
-  if(!sprite('painted-mac',0,0,76,51,Math.cos(mac.angle)<0))label('MAC',0,0);
-  ctx.restore();
+  if(!paintedGait('painted-mac-stride',mac,mac.y+8,52,flip,!mac.returning,mac.returning?46:64)
+   &&!sprite('painted-mac',mac.x,mac.y-13,76,51,flip))label('MAC',mac.x,mac.y);
  }
  for(const print of run.prints){
   ctx.fillStyle='rgba(35,48,71,'+Math.min(.28,(print.until-run.time)*.12)+')';
@@ -653,11 +672,13 @@ function render(){
   &&g.y>=camera.y-sightRange&&g.y<=camera.y+vh+sightRange);
  for(const g of visibleGuards)if(!g.fleeing)drawVision(g);
  for(const g of visibleGuards){
-  const bob=reducedMotion.matches?0:Math.sin(run.time*12+g.x*.03)*1.4;
   const lamp=lampPoint(g);
   const beam=g.chase?'#ff8a3d99':'#ffc16b80';
+  const flip=Math.cos(g.angle)<0;
   glow(lamp.x,lamp.y,16,beam);
-  sprite('guard',g.x,g.y-11+bob,49,55,Math.cos(g.angle)<0);
+  if(!paintedGait('painted-guard-stride',g,g.y+10,59,flip,g.chase||g.fleeing,g.chase||g.fleeing?56:37)){
+   sprite('guard',g.x,g.y-11,49,55,flip);
+  }
  }
  const p=run.player;
  if(mode==='escape'){
@@ -667,12 +688,12 @@ function render(){
  const stunned=p.stunnedUntil>run.time;
  if(stunned||p.shield<=run.time||reducedMotion.matches||Math.floor(run.time*12)%2===0){
   ctx.fillStyle='#13192791';ctx.beginPath();ctx.ellipse(p.x,p.y+10,18,7,0,0,7);ctx.fill();
-  const step=p.moving&&!reducedMotion.matches?Math.sin(p.stride/16*Math.PI):0;
-  ctx.save();ctx.translate(p.x,p.y+8);ctx.rotate(step*.07);
-  if(!stunned||!sprite('painted-shock',0,-26,59,68,p.dirX<0)){
-   sprite('elf',0,-22+step*2,68,45,p.dirX<0);
+  const flip=p.dirX<0;
+  if(stunned){
+   if(!sprite('painted-shock',p.x,p.y-18,59,68,flip))sprite('elf',p.x,p.y-14,68,45,flip);
+  }else if(!paintedGait('painted-trent-stride',p,p.y+10,59,flip,false,48)){
+   sprite('elf',p.x,p.y-14,68,45,flip);
   }
-  ctx.restore();
   if(reducedMotion.matches&&p.shield>run.time){
    ctx.strokeStyle='#ffce8b';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y+10,20,9,0,0,7);ctx.stroke();
   }

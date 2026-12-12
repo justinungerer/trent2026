@@ -258,9 +258,9 @@ PLATES = {
 CHAPTER_ONE_LEVEL_PLATES = {
     "the-broken-dispatch": [["broken-a"], ["broken-b", "broken-c"], ["broken-d"]],
     "lights-across-the-valley": [["valley-a"], ["valley-b", "valley-c"], ["valley-d"]],
-    "beat-the-blackout": [["blackout-a", "blackout-b"], ["blackout-c"], ["blackout-d"]],
+    "beat-the-blackout": [["blackout-a", "blackout-b"], ["blackout-c"], ["blackout-runway-raid"], ["blackout-d"]],
 }
-CHAPTER_ONE_CINEMATICS = {"night", *CHAPTER_ONE_LEVEL_PLATES}
+MOTION_CINEMATICS = {"night", "the-listening-post", *CHAPTER_ONE_LEVEL_PLATES}
 
 OPENING_PLATES = dict(zip("abcd", ("orders", "capture", "gate", "radio")))
 
@@ -336,7 +336,7 @@ def render_film(film, data, output, font, blender=None):
     with TemporaryDirectory(dir=output) as folder:
         scratch = Path(folder)
         if blender:
-            render_blender(shots, scratch, output / f"{film}.mp4", font, blender, motion=film in CHAPTER_ONE_CINEMATICS)
+            render_blender(shots, scratch, output / f"{film}.mp4", font, blender, motion=film in MOTION_CINEMATICS)
             print(f"{film}: {data['filmSeconds']} seconds, {len(shots)} Blender shots", flush=True)
             return
         names = []
@@ -412,11 +412,17 @@ def read_level_films():
             establishing = original if level.get("original") else plate(chapter, "1" if index == 0 else "4")
             if not establishing.is_file():
                 establishing = original
+            lines = level["lines"]
+            seconds = level.get("filmSeconds", 24)
+            level_plates = [establishing, original, original]
+            if key == "the-listening-post":
+                recapture = ROOT / "assets" / "level-film-art" / "rudolph-recapture.webp"
+                level_plates = [establishing, original, recapture, original]
             films[key] = {
-                "filmSeconds": 24,
-                "captionFrames": [0, 8 * FPS, 16 * FPS],
-                "lines": level["lines"],
-                "levelPlate": [establishing, original, original],
+                "filmSeconds": seconds,
+                "captionFrames": [i * seconds * FPS // len(lines) for i in range(len(lines))],
+                "lines": lines,
+                "levelPlate": level_plates,
             }
     return films
 

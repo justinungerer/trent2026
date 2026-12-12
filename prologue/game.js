@@ -200,6 +200,10 @@
     [28, 289, 381, 539]
   ];
   var trentImg = new Image();
+  var trentWalkImg = new Image();
+  var trentActionImg = new Image();
+  trentWalkImg.src = 'art/painted-trent-walk.webp';
+  trentActionImg.src = 'art/painted-trent-actions.webp';
   var soldierImg = new Image();
   var beachImg = new Image();
   var craftImg = new Image();
@@ -226,13 +230,13 @@
   var heartImg = new Image();
   logImg.src = 'art/painted-log.webp';
   heartImg.src = '../chapter-2/art/painted-heart.webp';
-  var crateImg = new Image();
+  var ammoImg = new Image();
   var dispatchImg = new Image();
   var craterImg = new Image();
   craterImg.src = 'art/painted-crater.webp';
   if (dispatches.length) dispatchImg.src = '../chapter-2/art/mail.webp';
   mineImg.src = 'art/mine.webp';
-  crateImg.src = 'art/crate.webp';
+  ammoImg.src = '../listening-wire/art/ammo-bullet.webp';
 
   var moving = false;
 
@@ -1539,21 +1543,21 @@
     ctx.stroke();
   }
 
-  function drawCartoonCrate(x, y) {
+  function drawAmmoFallback(x, y) {
     var px = worldToX(x);
     var py = worldToY(y);
     if (px < -40 || px > cssW + 40) return;
-    ctx.fillStyle = '#8d5a32';
-    ctx.fillRect(px - 13, py - 10, 26, 18);
-    ctx.strokeStyle = '#4a3018';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(px - 13, py - 10, 26, 18);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(-0.45);
     ctx.fillStyle = '#e2c07a';
-    ctx.fillRect(px - 2, py - 10, 4, 18);
-    ctx.fillStyle = '#d7a441';
+    ctx.fillRect(-11, -3, 17, 6);
     ctx.beginPath();
-    ctx.ellipse(px - 6, py - 2, 5, 2, -0.5, 0, Math.PI * 2);
+    ctx.moveTo(6, -3);
+    ctx.lineTo(14, 0);
+    ctx.lineTo(6, 3);
     ctx.fill();
+    ctx.restore();
   }
 
   function drawMinesAndPacks() {
@@ -1568,7 +1572,7 @@
     for (i = 0; i < packs.length; i++) {
       pack = packs[i];
       if (pack.taken) continue;
-      if (!drawPainted(crateImg, pack.x, pack.y, 54)) drawCartoonCrate(pack.x, pack.y);
+      if (!drawPainted(ammoImg, pack.x, pack.y, 45)) drawAmmoFallback(pack.x, pack.y);
     }
     dispatches.forEach(function (item) {
       if (item.taken) return;
@@ -1608,7 +1612,10 @@
     var destW;
     var s;
     var face;
-    if (!imageReady(trentImg)) return;
+    var pose = state === 'pause' ? pausedState : state;
+    var walking = pose === 'play' && moving && !isBracing();
+    var painted = walking ? trentWalkImg : trentActionImg;
+    if (!imageReady(painted) && !imageReady(trentImg)) return;
     index = trentIndex();
     destH = 112 * unit();
     destW = destH * (TRENT.w / TRENT.h);
@@ -1624,11 +1631,18 @@
     ctx.fill();
     ctx.translate(worldToX(player.x), worldToY(player.y));
     ctx.scale(face * depth, depth);
-    ctx.drawImage(
-      trentImg,
-      index * TRENT.w, 0, TRENT.w, TRENT.h,
-      -TRENT.anchorX * s, -TRENT.anchorY * s, destW, destH
-    );
+    if (imageReady(painted)) {
+      var frame = walking ? (reduceMotion() ? 0 : Math.floor(player.step * 8 / 8.1) % 8)
+        : (index >= 8 ? index - 6 : index);
+      var frameW = painted.naturalWidth / 4;
+      var frameH = painted.naturalHeight / 2;
+      var paintedW = destH * frameW / frameH;
+      ctx.drawImage(painted, frame % 4 * frameW, Math.floor(frame / 4) * frameH,
+        frameW, frameH, -paintedW / 2, -destH * 0.94, paintedW, destH);
+    } else {
+      ctx.drawImage(trentImg, index * TRENT.w, 0, TRENT.w, TRENT.h,
+        -TRENT.anchorX * s, -TRENT.anchorY * s, destW, destH);
+    }
     ctx.restore();
   }
 

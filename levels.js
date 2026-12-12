@@ -56,11 +56,13 @@ window.TrentLevels = {
     {
       "id": "beat-the-blackout",
       "title": "Beat the Blackout",
-      "videoVersion": "night-blender-1",
+      "videoVersion": "runway-raid",
+      "filmSeconds": 34,
       "lines": [
         "On the far ridge, the first bombers broke through the clouds.",
         "One by one, the valley lights went out. Only the trail lanterns remained.",
-        "At the airstrip, the hangar doors opened. Trent’s sleigh was waiting."
+        "Bombs tore into the runway. Across the ice, the workshop hangar was still standing.",
+        "The hangar doors opened. Trent’s war sleigh was waiting."
       ]
     }
   ],
@@ -219,10 +221,13 @@ window.TrentLevels = {
     {
       "id": "the-listening-post",
       "title": "The Listening Post",
+      "videoVersion": "rudolph-recapture",
+      "filmSeconds": 34,
       "lines": [
         "A lamp burned at the end of a branch off the main corridor.",
         "The operator slipped a coded message under the radio desk.",
-        "By the time Trent reached the junction, the footfalls had moved away."
+        "The guards had recaptured Rudolph after the freight-yard escape. Trent would have to free him again.",
+        "As the footfalls faded, Trent slipped back into the corridor. The message pointed deeper into the outpost."
       ]
     },
     {

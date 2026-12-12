@@ -14,7 +14,7 @@ Install Blender 4.5, FFmpeg, Node.js, and Python with Pillow. The Blender video 
 python -B tools/cut_story_films.py --blender "C:/path/to/blender.exe" --output .\story-films --font C:/Windows/Fonts/segoeui.ttf
 ```
 
-Add film IDs to the command to export specific cuts. Add `--levels` to render the 24-second minigame films from the scripts in `levels.js`. Copy the cast and opening films to `assets/`, chapter files to `assets/intro-video/`, and minigame files to `assets/level-video/`. Update the media cache version when publishing.
+Add film IDs to the command to export specific cuts. Add `--levels` to render the minigame films from the scripts in `levels.js`. They default to 24 seconds. Beat the Blackout and The Listening Post run 34 seconds to cover the runway raid and Rudolph’s recapture, respectively. Copy the cast and opening films to `assets/`, chapter files to `assets/intro-video/`, and minigame files to `assets/level-video/`. Update the media cache version when publishing.
 
 ### Chapter 1 · Blackout Run
 
