@@ -57,7 +57,7 @@
       briefing: 'Recover all three dispatch pouches and bring them to the relay hut.',
       objective: 'Pouches', destination: 'Relay hut', marker: 'satchel', markers: [1050, 3190, 5400],
       checkpoints: [0, 650, 2220, 2740, 4170, 4880],
-      attacks: { start: 520, end: 5160, guns: 21, bombers: 21 },
+      attacks: { start: 520, end: 5160, guns: 42, bombers: 21 },
       obstacles: { rock: 132, stump: 32 },
       forks: [[155, 590, 1], [690, 1450, -1], [690, 1450, 1], [1455, 1595, -1], [1600, 2220, 1], [2290, 2670, -1], [2750, 3620, 1], [2750, 3620, -1], [3830, 4500, -1], [5000, 5900, -1]]
     },
@@ -67,7 +67,7 @@
       briefing: 'Follow the signs to all three relay messages. Ski close to each one to confirm the dispatch.',
       objective: 'Confirmations', destination: 'Valley relay', marker: 'post', markers: [1410, 3480, 5450],
       checkpoints: [0, 810, 2240, 2930, 4140, 4880],
-      attacks: { start: 480, end: 5919, guns: 29, bombers: 106 },
+      attacks: { start: 480, end: 5919, guns: 58, bombers: 106 },
       obstacles: { rock: 163, stump: 66 },
       forks: [[140, 610, -1], [620, 890, 1], [900, 1820, 1], [900, 1820, -1], [1940, 2350, -1], [2460, 2820, 1], [2940, 3950, -1], [2940, 3950, 1], [4050, 4520, 1], [5050, 5950, 1]]
     },
@@ -442,6 +442,40 @@
         }
       }
     }
+    if (index < 2) {
+      const bins = 40;
+      const first = 140;
+      const end = length - 270;
+      const width = (end - first) / bins;
+      const counts = Array(bins).fill(0);
+      for (const item of obstacles) {
+        if (item.z < first || item.z > end) continue;
+        counts[Math.min(bins - 1, Math.floor((item.z - first) / width))]++;
+      }
+      const ranked = [...counts].sort((a, b) => a - b);
+      const busy = ranked.slice(Math.floor(bins * 0.9));
+      const dense = Math.round(busy.reduce((sum, count) => sum + count, 0) / busy.length);
+      const kinds = index === 0 ? ['log', 'stump', 'rock', 'rock-large'] : ['log', 'stump', 'rock'];
+      for (let bin = 0; bin < bins; bin++) {
+        const need = dense - counts[bin];
+        for (let n = 0; n < need; n++) {
+          const typeKey = kinds[n % kinds.length];
+          const z = first + (bin + random()) * width;
+          const path = trails(index, z);
+          const lane = path[Math.floor(random() * path.length)];
+          const large = typeKey === 'rock-large';
+          const type = large ? 'rock' : typeKey;
+          const scale = large ? 1.9 + random() * 0.6 : 0.85 + random() * 0.3;
+          const radius = type === 'log' ? Math.max(1.4, lane.width * 0.22) : type === 'stump' ? 1.03 * scale : 0.82 * scale;
+          const reach = Math.max(0.4, lane.width - radius - 0.25);
+          obstacles.push({
+            type,
+            art: type === 'rock' || random() < 0.5 ? type : type + '-alt',
+            z, x: lane.x + (random() * 2 - 1) * reach, scale, radius
+          });
+        }
+      }
+    }
     const signs = [];
     const signedSpans = new Set();
     for (const fork of level.forks) {
@@ -483,8 +517,9 @@
         counts[Math.min(bins - 1, Math.floor((item.z - first) / width))]++;
       }
       const emptiest = counts.map((count, bin) => ({ count, bin })).sort((a, b) => a.count - b.count || a.bin - b.bin);
-      for (const area of emptiest.slice(0, Math.ceil(bins * 0.25))) {
-        const guns = 2 + Math.floor(random() * 4);
+      const extras = [8, 8, 7, 7];
+      emptiest.slice(0, extras.length).forEach((area, added) => {
+        const guns = extras[added];
         const z0 = first + area.bin * width;
         for (let g = 0; g < guns; g++) {
           const z = z0 + width * (g + 1) / (guns + 1);
@@ -499,7 +534,7 @@
             shooterX: side < 0 ? edge.left - 4.8 : edge.right + 4.8
           });
         }
-      }
+      });
     }
     const finish = { type: index === 2 ? 'hangar' : 'cabin', z: length + 27, x: center(index, length) };
     return { length, markers, obstacles, attacks, trees, hearts, objects: trees.concat(edgeMarkers, snowbanks, obstacles, signs, markers, hearts, finish).sort((a, b) => b.z - a.z) };
