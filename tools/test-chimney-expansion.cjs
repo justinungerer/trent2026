@@ -392,10 +392,8 @@ window.testFallProtection=()=>{
  standInSnow();
  if(falls!==2||hurt!==3)throw Error('A hit after three seconds did not fall and renew protection');
  body.y=WORLD_BOTTOM;body.ground=false;update(0);
- if(levelParams.has('sequence')){
-  if(state!=='lost')throw Error('The campaign did not show the retry screen');
-  document.getElementById('retry-lose').click();
- }
+ if(state!=='lost')throw Error('Three falls did not open the game over screen');
+ document.getElementById('retry-lose').click();
  if(state!=='play'||falls!==0||hurt!==3)throw Error('Three falls did not grant protection on restart');
  return true;
 };

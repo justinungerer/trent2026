@@ -219,7 +219,7 @@
       } else {
         bout.cue = dodged ? 'Good dodge. Get ready to counter.' : 'Blocked. Get ready to counter.';
       }
-      if (!bout.hp) { bout.mode = 'lost';modal('Knocked down', 'The sleigh is still guarded. Take another shot at the full bout.', 'Fight again'); }
+      if (!bout.hp) { bout.mode = 'lost';modal('Game over', 'Hitler left Trent in the snow. The sleigh stayed guarded, and Christmas was cancelled with nobody left to tell the children why.', 'Restart level'); }
     }
     function update(dt) {
       if (!bout) return;

@@ -568,10 +568,15 @@
     var copy;
     if (state === 'lose' || state === 'win') return;
     copy = document.getElementById('lose-copy');
-    if (copy) copy.textContent = 'Three stumbles. Trent gets up at the landing craft and can try the beach again.';
+    var line = rally
+      ? 'Trent never left the ramp. The dispatch drowned in his pocket, and the man on the ridge died waiting for it.'
+      : breach
+        ? 'Trent fell short of the shelter. The lamp inside burned down for a message that never arrived.'
+        : 'Trent went down in the surf and did not get up. The dispatch washed out unread.';
+    if (copy) copy.textContent = line;
     state = 'lose';
     loseSheet.hidden = false;
-    say('Three stumbles. Back at the landing craft.');
+    say('Game over. ' + line);
   }
 
   function win() {

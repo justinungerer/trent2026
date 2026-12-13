@@ -903,8 +903,15 @@
     state = 'lose';
     health = 0;
     releasePad();
+    var line = listening
+      ? 'Trent went down before the desk. The coded message stayed under it, and Rudolph stayed in the guards’ hands.'
+      : gatehouse
+        ? 'Trent never reached the key. Rudolph waited in the dark until the passage lamp burned out.'
+        : 'Trent fell short of the green door. The footsteps kept coming, and the door stayed shut.';
+    var loseCopy = document.getElementById('lose-copy');
+    if (loseCopy) loseCopy.textContent = line;
     loseSheet.hidden = false;
-    say('Health is gone. The listening post is still ahead.');
+    say('Game over. ' + line);
   }
 
   function renderHud() {

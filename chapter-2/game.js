@@ -153,6 +153,8 @@ function announce(message){run.notice=message;run.noticeUntil=run.time+3.5;}
 function show(next,title,copy,label){
  mode=next;keys.clear();releaseStick();
  ui.title.textContent=title;ui.copy.textContent=copy;ui.start.textContent=label;ui.panel.hidden=false;sync();
+ const steps=ui.copy.parentElement;
+ if(steps)Array.prototype.forEach.call(steps.children,item=>{if(item!==ui.copy)item.hidden=next==='lost';});
  const restart=document.getElementById('restart-sequence');
  if(restart)restart.hidden=next!=='paused'&&next!=='lost';
 }
@@ -466,7 +468,12 @@ function update(dt){
   guard.stride+=traveled;
   if(!guard.fleeing&&distance(guard,p)<29&&p.shield<=run.time){
    p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
-   if(!p.hull){show('lost','Return to sender','The inspectors impounded Trent for unauthorized festivity.','Try again');return;}
+   if(!p.hull){
+    const farewell=freight?'The inspectors took Trent. The Intel stayed under the wagons, and Buddy’s name never left the manifest.'
+     :stable?'The inspectors shut the stall. Rudolph lifted his head once, and the red light behind the slats went out.'
+     :'The inspectors impounded Trent. The dispatches never reached the hatch, and Buddy stayed missing.';
+    show('lost','Game over',farewell,'Restart level');return;
+   }
   }
  }
  if(spotted&&!enteredSpotlight)announce('An inspector spotted you');

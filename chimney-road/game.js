@@ -569,21 +569,18 @@
     if (window.TrentSfx) window.TrentSfx.play('snow');
     if (!reduceMotion()) shake = 8;
     if (falls >= 3) {
-      if (levelParams.has('sequence')) {
-        state = 'lost';
-        loseSheet.hidden = false;
-        say('Three falls. The route was not cleared.');
-        renderHud();
-        return;
-      }
-      objectives.forEach(function (item) { item.taken = false; });
-      PLATFORMS.forEach(function (roof) { roof.destroyed = false; });
-      fallingBomb = null; roofBlasts = []; bombNext = played + 3;
-      tutorialReachedTop = tutorialAttempt = tutorialDoubleJumpHint = tutorialPassed = false;
-      falls = 0;
-      placeOn(0, FALL_INVINCIBILITY);
-      cp = 0;
-      say('Three falls. The road starts again.');
+      var line = eaves
+        ? 'Trent fell from the gutter. The lantern kept glowing on the ledge, and nobody climbed down for it.'
+        : flags
+          ? 'Trent missed the ridge. One flag kept flying over an empty walk until the snow took it.'
+          : 'Trent fell between the roofs. The sleigh’s light stayed on for a team that never came home.';
+      var loseCopy = document.getElementById('lose-copy');
+      if (loseCopy) loseCopy.textContent = line;
+      state = 'lost';
+      loseSheet.hidden = false;
+      say('Game over. ' + line);
+      renderHud();
+      return;
     } else {
       placeOn(cp, FALL_INVINCIBILITY);
       say(reason || 'Back on the roof.');

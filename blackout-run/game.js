@@ -124,6 +124,12 @@
   }
 
   function gameOver() {
+    const lines = [
+      'The warning froze on the mountain. Rudolph was made into hamburgers.',
+      'The lanterns went out one by one. Rudolph was made into hamburgers.',
+      'The runway went dark, and the hangar never opened. Rudolph was made into hamburgers.'
+    ];
+    el('gameover-copy').textContent = lines[selected] || lines[2];
     show('gameover');
   }
 

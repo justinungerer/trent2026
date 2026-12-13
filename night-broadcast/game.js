@@ -811,8 +811,16 @@
       if (remaining <= 0) {
         state = 'battery-out';
         lockHeld = false;
+        var batteryLines = {
+          'the-broken-dispatch': 'The battery died mid-warning. The valley went dark, and the bombers came in with nobody left to name them.',
+          'lights-across-the-valley': 'The lamp went out before the operators heard him. They held their lanterns until the storm took the last one.',
+          'find-the-carrier': 'The battery died before the carrier came through. Nobody on the mountain heard that Santa was already gone.',
+          'confirm-the-dispatch': 'The second call sign never answered. The dispatch sat in the snow until the ink ran and the names were gone.'
+        };
+        var batteryLine = batteryLines[variant] || 'The radio died on the ridge. The hangar stayed shut, and the war sleigh waited in the dark for a pilot who never came.';
+        document.getElementById('battery-copy').textContent = batteryLine;
         batterySheet.hidden = false;
-        say('Battery drained. Restart this stage.');
+        say('Game over. ' + batteryLine);
       } else updateTuning(dt);
     }
     renderHud();

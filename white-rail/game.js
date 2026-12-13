@@ -438,11 +438,12 @@
   }
 
   function failLine() {
-    showLose(
-      'Game over',
-      'The handcar took ' + slipLimit + ' hits and is back at the start of the line.',
-      'Game over. The handcar took ' + slipLimit + ' hits.'
-    );
+    var line = siding
+      ? 'The handcar left the rails and vanished in the drift. The pennants froze unread, and the safe way in was lost with them.'
+      : loadingSpur
+        ? 'The handcar ran off the spur. Buddy’s freight sat under the lantern until the snow buried the name on the crate.'
+        : 'The handcar broke apart in the cutting. Rudolph stayed in the yard, and the race to save him ended in the snow.';
+    showLose('Game over', line, 'Game over. ' + line);
   }
 
   function doPump() {

@@ -379,9 +379,13 @@
     if (state === 'win' || state === 'lose') return;
     state = 'lose';
     loseSheet.hidden = false;
-    var message = misses + ' trains lost. The puzzle starts over.';
+    var message = inspection
+      ? 'The routes stayed iced shut. The yard never moved again, and the worker’s card froze to the lamp.'
+      : rescue
+        ? 'The rescue train never left the spur. They kept a seat empty until the snow filled the carriage.'
+        : 'The trains were sent back into the snow. Buddy waited at a depot the tower never reached.';
     document.getElementById('lose-copy').textContent = message;
-    say(message);
+    say('Game over. ' + message);
   }
 
   function boomAt(x, y) {

@@ -155,6 +155,12 @@ function overlay(next, title, brief, label) {
   ui.action.textContent = label;
   const restart = document.getElementById('restart-sequence');
   if (restart) restart.hidden = next !== 'paused' && next !== 'lost';
+  const steps = ui.brief.parentElement;
+  if (steps) {
+    Array.prototype.forEach.call(steps.children, function (item) {
+      if (item !== ui.brief) item.hidden = next === 'lost';
+    });
+  }
   ui.sheet.hidden = false;
 }
 ui.action.onclick = () => {
@@ -430,9 +436,12 @@ function hit() {
     if (bossesCleared) {
       clearFlight('Santa’s last broadcast is recovered.');
     } else {
-      const remaining = intercept && bossAt === null ? 'Destroy a marked target and the stage boss to advance.'
-        : 'Defeat the remaining boss to advance.';
-      overlay('lost', 'SLEIGH DOWN', remaining + ' Score: ' + score + '.', 'Retry level');
+      const farewell = scouts
+        ? 'The sleigh came apart in the searchlights. The scouts flew on, and the workshop never saw them coming.'
+        : workshop
+          ? 'Trent went down over the roofs. One by one, every lit window below went out.'
+          : 'The sleigh fell into the snow. Santa’s last broadcast ended in static, and the workshop burned with nobody left to see it.';
+      overlay('lost', 'Game over', farewell, 'Restart level');
     }
   }
 }

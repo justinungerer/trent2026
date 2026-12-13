@@ -229,18 +229,32 @@
     say('Move the bow. Reach ' + NEED + ' points before time runs out.');
   }
 
+  function farewell(reason) {
+    var time = reason === 'time';
+    if (sorting) {
+      return time
+        ? 'The belt stopped on a crushed carton. The children woke to a morning with no presents at all.'
+        : reason === 'bows'
+          ? 'The last bow missed. The three stacks never started, and Christmas morning had nothing under the tree.'
+          : 'A crushed carton took the last life. The three stacks never started, and Christmas morning had nothing under the tree.';
+    }
+    if (loading) {
+      return time
+        ? 'The belt stopped before the sleigh was full. Christmas came, and the bay was still full of presents that never flew.'
+        : reason === 'bows'
+          ? 'The last bow was spent on empty air. The sleigh left with a seat still waiting and a blanket nobody used.'
+          : 'The last gift never made the load. One seat on the sleigh stayed empty, and a blanket nobody used went cold.';
+    }
+    return time
+      ? 'The timer ran out on the line. The sleigh left with blank paper where the gifts should have been.'
+      : reason === 'bows'
+        ? 'The bows ran out before the line was wrapped. The children woke to stockings that stayed empty.'
+        : 'A damaged present took the last life. The sleigh left empty, and the children woke to bare stockings.';
+  }
+
   function restartRound() {
     if (state !== 'play') return;
-    if (sorting || loading) {
-      endRun('Time expired', 'The belt stopped before you reached ' + NEED + ' points.');
-      return;
-    }
-    resetBelt(true);
-    lastWord = 'Time';
-    lastKind = 'bad';
-    if (!reduceMotion()) shake = 6;
-    say('Time. The round starts over.');
-    renderHud();
+    endRun('time');
   }
 
   function openPause() {
@@ -291,14 +305,15 @@
     }
   }
 
-  function endRun(title, copy) {
+  function endRun(reason) {
+    var line = farewell(reason);
     state = 'over';
     clearMovement();
     hintEl.hidden = true;
-    outSheet.querySelector('h1').textContent = title || 'Out of lives';
-    outSheet.querySelector('p:not(.kicker)').textContent = copy || 'A damaged present took the last life. The line was not cleared.';
+    outSheet.querySelector('h1').textContent = 'Game over';
+    outSheet.querySelector('p').textContent = line;
     outSheet.hidden = false;
-    say((title || 'Out of lives') + '. The line was not cleared.');
+    say('Game over. ' + line);
   }
 
   function meetPresent(parcel) {
@@ -325,7 +340,7 @@
     if (lives < 0) lives = 0;
     renderHud();
     if (lives <= 0) {
-      endRun();
+      endRun('lives');
       return;
     }
     say(parcel.type.name + ' present. ' + points + ' points. ' + lives + (lives === 1 ? ' life left.' : ' lives left.'));
@@ -355,7 +370,7 @@
       renderHud();
     }
     if (bowsLeft === 0 && state === 'play') {
-      endRun('Out of bows', 'You ran out of bows before reaching ' + NEED + ' points.');
+      endRun('bows');
     }
   }
 
