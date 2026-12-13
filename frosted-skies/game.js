@@ -109,7 +109,12 @@ const keys = new Set();
 let state = 'intro', player, enemies, shots, bolts, sparks, parcels, time, score, wave, bossSpawned, flagshipAt, aim, drag, wraps, recoil, shake, kills;
 let nextWave, nextTarget, bossAt, bossesCleared, aimReleased;
 let finalSpawned, clearAt;
-let regularSpawnCount, eliteWarningUntil;
+let regularSpawnCount, eliteWarningUntil, huntMarked, minisAlive, finaleAt;
+let miniQueue;
+// Level 2 used to reach the flagship about 100s in. Stretch that flight by a quarter.
+// Level 3 used to reach it about 81s in. Each mini boss adds another quarter.
+const workshopFinale = 100 * 1.25;
+const valleyFinale = 81 * (1 + 0.25 * 2);
 const stageTitle = scouts ? 'The Scout Screen' : 'Workshop Approach';
 const stageBrief = scouts
   ? 'Destroy a marked recon plane before it escapes. Then defeat the commander and final boss.'
@@ -123,7 +128,19 @@ function reset() {
   regularSpawnCount = 0;
   eliteWarningUntil = 0;
   clearAt = null;
-  bossAt = intercept ? null : 51;
+  bossAt = null;
+  huntMarked = intercept;
+  minisAlive = 0;
+  if (workshop) {
+    finaleAt = workshopFinale;
+    miniQueue = [finaleAt * 0.75];
+  } else if (!intercept) {
+    finaleAt = valleyFinale;
+    miniQueue = [finaleAt * 0.5, finaleAt * 0.75];
+  } else {
+    finaleAt = null;
+    miniQueue = [];
+  }
   aimReleased = false;
   player = { x: W / 2, y: 625, hull: MAX_HULL, bank: 0, shield: 0, stack: ['laser'], cool: [0] };
   enemies = []; shots = []; bolts = []; sparks = []; parcels = [];
@@ -284,7 +301,6 @@ function spawn() {
   const cols = Math.min(6, count);
   const span = (W - 80) / (cols - 1);
   for (let i = 0; i < count; i++) {
-    if (workshop && (next * count + i + 1) % 5 === 0) continue;
     const col = i % cols;
     const row = Math.floor(i / cols);
     const x = 40 + col * span;
@@ -320,6 +336,7 @@ function spawnBoss(kind) {
     nextWave = Infinity;
     eliteWarningUntil = time + 2;
   }
+  if (kind === 'boss') eliteWarningUntil = time + 2;
   const hp = kind === 'flagship' && intercept ? CRAFT.flagship.hp / 2 : CRAFT[kind].hp;
   enemies.push({ kind, x: W / 2, y: -110, age: 0, fire: 2.5, hp, maxHp: hp, mode: 0, weaponDrops: 0 });
   ui.phase.textContent = kind === 'flagship' ? (scouts ? 'FINAL RECON COMMAND AIRCRAFT' : workshop ? 'FINAL WORKSHOP SIEGE BOMBER' : 'FINAL FLAGSHIP') :
@@ -478,14 +495,22 @@ function fell(enemy) {
     rollHealthDrop(dropsWeapon || enemy.objective ? healthX : enemy.x, enemy.y, HEALTH_DROP_RATIO / KILLS_PER_DROP);
   }
   if (enemy.objective) {
-    bossAt = time + bossDelay;
+    huntMarked = false;
+    if (scouts) bossAt = time + bossDelay;
     parcels.push({ x: enemy.x, y: enemy.y, kind: scouts ? 'laser' : 'homing' });
     rollHealthDrop(enemy.x, enemy.y + 44, HEALTH_DROP_RATIO);
-    ui.phase.textContent = targetName.toUpperCase() + ' DOWN · COMMANDER INBOUND';
+    ui.phase.textContent = scouts
+      ? targetName.toUpperCase() + ' DOWN · COMMANDER INBOUND'
+      : targetName.toUpperCase() + ' DOWN';
   }
   if (enemy.kind === 'boss') {
-    flagshipAt = time + 30;
-    ui.phase.textContent = 'COMMANDER DOWN · PUSH THROUGH THE FINAL PATROLS';
+    if (finaleAt !== null) {
+      minisAlive = Math.max(0, minisAlive - 1);
+      ui.phase.textContent = 'ELITE DOWN';
+    } else {
+      flagshipAt = time + 30;
+      ui.phase.textContent = 'COMMANDER DOWN · PUSH THROUGH THE FINAL PATROLS';
+    }
   }
   if (enemy.kind === 'flagship') {
     bossesCleared = true;
@@ -640,13 +665,22 @@ function update(dt) {
     spawn();
     nextWave = time + (bossesCleared ? 5.5 : bossSpawned ? 9 : workshop ? 6 : 5.15);
   }
-  if (!finalSpawned && intercept && bossAt === null && time >= nextTarget) {
+  if (!finalSpawned && intercept && huntMarked && bossAt === null && time >= nextTarget) {
     spawnTarget();
     nextTarget += 38;
+  }
+  if (miniQueue.length && time >= miniQueue[0]) {
+    miniQueue.shift();
+    minisAlive++;
+    huntMarked = false;
+    spawnBoss('boss');
   }
   if (!bossSpawned && bossAt !== null && time >= bossAt) {
     bossSpawned = true;
     spawnBoss('boss');
+  }
+  if (finaleAt !== null && flagshipAt === null && !finalSpawned && time >= finaleAt && minisAlive === 0 && !miniQueue.length) {
+    flagshipAt = time;
   }
   if (flagshipAt !== null && time >= flagshipAt) {
     flagshipAt = null;
