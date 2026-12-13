@@ -5,7 +5,7 @@
   var aliases = {
     right: 'stamp', wrong: 'knock', action: 'punch', elf: 'bell', rifle: 'gunfire'
   };
-  // Music sits around 0.35. Effects sit above that so the new foley is easy to hear.
+  // Music stays at 0.35. Effects play at half, the Chapter 2 balance, so the soundtrack leads.
   var level = 0.55;
   var volume = {
     whistle: level * 0.75, snow: level * 1.15, laser: level * 0.75 * 0.75,
@@ -26,8 +26,7 @@
     'camp-punch': 70, 'camp-punch-b': 70, 'camp-hit': 120, 'camp-hit-b': 120,
     grunt: 220, 'grunt-b': 220
   };
-  var game = document.documentElement.getAttribute('data-game');
-  var scale = game === 'frosted-skies' || game === 'wrapping-line' ? 0.5 : 1;
+  var scale = 0.5;
   var last = {};
   var active = 0;
   var unlocked = false;
