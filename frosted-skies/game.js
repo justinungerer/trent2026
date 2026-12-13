@@ -295,13 +295,11 @@ function flameOrigin(index) {
 function workshopPressure() {
   if (!workshop) return null;
   const added = Math.max(0, player.stack.length - 1);
-  if (!added) return { count: 6, interval: 6, armed: false };
-  // A sweeping sleigh clears a six-plane wave in a few seconds once a second
-  // weapon is aboard, and faster as the stack grows. Match that pace.
+  // More guns cut the sky down. The next flight is already arriving, so it never goes clear.
   return {
-    count: Math.min(36, 8 + added * 4),
-    interval: Math.max(2.2, 4.6 - added * 0.28),
-    armed: true
+    count: Math.min(8, 6 + Math.floor(added / 2)),
+    interval: Math.max(1.25, 1.65 - added * 0.05),
+    armed: false
   };
 }
 function workshopArmed() {
@@ -312,6 +310,7 @@ function spawn() {
   const next = wave++;
   const pressure = workshopPressure();
   const armed = pressure ? pressure.armed : false;
+  const fill = workshop || armed;
   const count = pressure ? pressure.count : scouts ? Math.round((8 + next % 3) * 0.8) : 7 + Math.min(8, Math.floor(next * 1.05));
   const pool = ['drone', 'skiff'];
   if (next >= 1) pool.push('hauler');
@@ -326,7 +325,7 @@ function spawn() {
     const spec = CRAFT[kind];
     regularSpawnCount++;
     const strafe = regularSpawnCount % 5 === 0;
-    if (!strafe || armed) enemies.push({
+    if (!strafe || fill) enemies.push({
       x, y: -52 - row * 58 - (col % 3) * 14,
       base: x, age: 0,
       fire: spec.reload * (0.4 + (i % 4) * 0.18),
