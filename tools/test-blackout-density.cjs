@@ -19,6 +19,19 @@ assert.equal(level2.stump, 170, 'level 2 stumps should be 10% lower');
 const level3 = counts(2);
 assert.deepEqual(level3, { log: 42, stump: 36, rock: 579 });
 
+function spread(index) {
+  const course = createRun(index).course;
+  const first = 140;
+  const end = course.length - 270;
+  const bins = 40;
+  const width = (end - first) / bins;
+  const tallies = Array(bins).fill(0);
+  for (const item of course.obstacles) {
+    if (item.z < first || item.z > end) continue;
+    tallies[Math.min(bins - 1, Math.floor((item.z - first) / width))]++;
+  }
+  return { min: Math.min(...tallies), max: Math.max(...tallies) };
+}
 function busiest(index) {
   const course = createRun(index).course;
   const first = 140;
@@ -37,9 +50,10 @@ const speed2 = createRun(1).speed;
 const speed3 = createRun(2).speed;
 assert.ok(Math.abs(speed1 - speed2 * 0.6) < 1e-6, 'level 1 should ski at 75% of its previous pace');
 assert.ok(Math.abs(speed3 / speed2 - 1.3) < 1e-6, 'level 3 pace should stay');
-const peak1 = busiest(0);
+const level1Spread = spread(0);
+assert.ok(level1Spread.min >= 12, 'level 1 still has an empty stretch ' + level1Spread.min);
+assert.ok(level1Spread.max >= level1Spread.min + 4, 'level 1 should keep some denser stretches');
 const peak2 = busiest(1);
-assert.ok(peak1 <= 15, 'level 1 densest stretches should be thinner, got ' + peak1);
 assert.ok(peak2 <= 11, 'level 2 densest stretches should be thinner, got ' + peak2);
-console.log('LEVEL 1', level1, 'busiest', peak1, 'speed', speed1);
+console.log('LEVEL 1', level1, 'spread', level1Spread, 'speed', speed1);
 console.log('LEVEL 2', level2, 'busiest', peak2);

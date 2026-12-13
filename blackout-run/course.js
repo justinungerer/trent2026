@@ -609,6 +609,37 @@
     }
     if (index < 2) thinDense(['log', 'rock']);
     if (index === 1) thinDense(['log', 'rock', 'stump']);
+    if (index === 0) {
+      const bins = 40;
+      const first = 140;
+      const end = length - 270;
+      const width = (end - first) / bins;
+      const groups = Array.from({ length: bins }, () => []);
+      for (const item of obstacles) {
+        if (item.z < first || item.z > end) continue;
+        groups[Math.min(bins - 1, Math.floor((item.z - first) / width))].push(item);
+      }
+      const floor = 12;
+      const donor = 16;
+      for (let moved = 0; moved < 80; moved++) {
+        let low = -1;
+        let high = -1;
+        for (let bin = 0; bin < bins; bin++) {
+          if (groups[bin].length < floor && (low < 0 || groups[bin].length < groups[low].length)) low = bin;
+          if (groups[bin].length > donor && (high < 0 || groups[bin].length > groups[high].length)) high = bin;
+        }
+        if (low < 0 || high < 0) break;
+        const item = groups[high].pop();
+        const slot = groups[low].length + 1;
+        const z = first + (low + slot / (floor + 1)) * width;
+        const path = trails(index, z);
+        const lane = path[slot % path.length];
+        const reach = Math.max(0.4, lane.width - item.radius - 0.25);
+        item.z = z;
+        item.x = lane.x + (slot % 2 ? 1 : -1) * reach * 0.55;
+        groups[low].push(item);
+      }
+    }
     const finish = { type: index === 2 ? 'hangar' : 'cabin', z: length + 27, x: center(index, length) };
     const separateFromPickups = items => {
       for (const item of items) {
