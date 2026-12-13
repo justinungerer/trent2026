@@ -208,6 +208,28 @@
     ? 'Beat the Key Warden at the far right. Take his key back to the exit halfway along the passage.'
     : gateFight ? 'Clear each section of guards. Beat the Yard Enforcer at the gate.'
     : 'Clear the yard, then beat the Key Warden and Yard Enforcer together.';
+  var towerNote = document.getElementById('camp-towers');
+  if (towerNote) towerNote.hidden = cellPassage;
+
+  var LIGHT_R = 86;
+  var towers = [];
+  if (!cellPassage) {
+    var towerGap = VIEW_W * 1.2;
+    for (var towerX = START_X + towerGap * 0.5; towerX < START_X + WALK; towerX += towerGap) {
+      towers.push({
+        x: towerX,
+        aimX: towerX,
+        aimY: BAND_TOP + BAND_H * 0.5,
+        destX: towerX,
+        destY: BAND_TOP + BAND_H * 0.5,
+        wander: 0,
+        shotsLeft: 0,
+        shotIn: 0,
+        hold: false,
+        bolts: []
+      });
+    }
+  }
 
   var yardImg = new Image();
   var gateImg = new Image();
@@ -288,6 +310,8 @@
   }
 
   function sfx(kind) {
+    if (kind === 'camp-punch' && Math.random() < 0.5) kind = 'camp-punch-b';
+    if (kind === 'camp-hit' && Math.random() < 0.5) kind = 'camp-hit-b';
     if (window.TrentSfx) window.TrentSfx.play(kind);
   }
 
@@ -500,6 +524,7 @@
     shake = 0;
     cam = initialCamera();
     victorySent = false;
+    resetTowers();
     state = 'play';
     startSheet.hidden = true;
     pauseSheet.hidden = true;
@@ -642,7 +667,7 @@
     e.x = clamp(e.x + santa.face * 22, 40, WORLD_R);
     e.y = clamp(e.y + (e.y >= santa.y ? 10 : -10), BAND_TOP + 16, BAND_BOT - 8);
     if (!reduceMotion()) shake = dmg > 1 ? 7 : 4;
-    sfx('punch');
+    sfx('camp-punch');
     if (e.hp <= 0) {
       e.hp = 0;
       e.state = 'out';
@@ -687,7 +712,7 @@
     }
   }
 
-  function hurtSanta(from) {
+  function hurtSanta(from, reason) {
     if (santa.iframe > 0 || santa.down > 0) return;
     santa.hp -= 1;
     santa.iframe = 0.62;
@@ -697,14 +722,14 @@
     santa.face = from.x < santa.x ? -1 : 1;
     moveSanta(-santa.face * 34, santa.y < from.y ? -16 : 16);
     if (!reduceMotion()) shake = 7;
-    sfx('body');
+    sfx('camp-hit');
     if (santa.hp <= 0) {
       santa.hp = 0;
       santa.down = 1.2;
       santa.stun = 0;
       say('Santa sits down dizzy.');
     } else {
-      say('Santa staggers. ' + santa.hp + ' hit points left.');
+      say(reason || ('Santa staggers. ' + santa.hp + ' hit points left.'));
     }
   }
 
@@ -1031,10 +1056,156 @@
       foes[i].x = clamp(foes[i].x, 20, WORLD_R);
     }
     updatePickups();
+    updateTowers(dt);
     updateAreaWarning(mx > 0, dt);
     if (cellPassage) {
       if (keyTaken && Math.abs(santa.x - EXIT_X) < 58 && Math.abs(santa.y - EXIT_Y) < 62) win();
     } else if (allClear() && santa.x >= GATE_X - 18) win();
+  }
+
+  function retargetTower(tower) {
+    var reach = VIEW_W * 0.55;
+    tower.destX = clamp(tower.x + (Math.random() * 2 - 1) * reach, 80, WORLD_R - 40);
+    tower.destY = BAND_TOP + 28 + Math.random() * (BAND_H - 56);
+    tower.wander = 0.85 + Math.random() * 1.35;
+  }
+
+  function resetTowers() {
+    towers.forEach(function (tower) {
+      tower.aimX = tower.x;
+      tower.aimY = BAND_TOP + BAND_H * 0.45;
+      tower.shotsLeft = 0;
+      tower.shotIn = 0;
+      tower.hold = false;
+      tower.bolts = [];
+      retargetTower(tower);
+    });
+  }
+
+  function towerSees(tower) {
+    return Math.hypot(santa.x - tower.aimX, santa.y - tower.aimY) < LIGHT_R;
+  }
+
+  function fireTower(tower) {
+    sfx('gunfire');
+    if (!reduceMotion()) shake = 5;
+    tower.bolts.push({
+      x: tower.x,
+      y: 108,
+      tx: santa.x,
+      ty: santa.y - 36,
+      life: 0.16
+    });
+    hurtSanta({ x: tower.x, y: 108 }, 'Searchlight. ' + Math.max(0, santa.hp - 1) + ' hit points left.');
+  }
+
+  function updateTowers(dt) {
+    var i;
+    var tower;
+    var bolt;
+    for (i = 0; i < towers.length; i++) {
+      tower = towers[i];
+      tower.wander -= dt;
+      if (tower.wander <= 0) retargetTower(tower);
+      var step = Math.min(1, dt * 1.7);
+      tower.aimX += (tower.destX - tower.aimX) * step;
+      tower.aimY += (tower.destY - tower.aimY) * step;
+      var spotted = santa.down <= 0 && towerSees(tower);
+      if (tower.shotsLeft > 0) {
+        tower.shotIn -= dt;
+        if (tower.shotIn <= 0) {
+          fireTower(tower);
+          tower.shotsLeft -= 1;
+          if (tower.shotsLeft > 0) tower.shotIn = 1.5;
+          else tower.hold = true;
+        }
+      } else if (tower.hold) {
+        if (!spotted) tower.hold = false;
+      } else if (spotted) {
+        tower.shotsLeft = 1;
+        tower.shotIn = 1.5;
+        fireTower(tower);
+      }
+      for (bolt = tower.bolts.length - 1; bolt >= 0; bolt--) {
+        tower.bolts[bolt].life -= dt;
+        if (tower.bolts[bolt].life <= 0) tower.bolts.splice(bolt, 1);
+      }
+    }
+  }
+
+  function drawSearchlights() {
+    var i;
+    var tower;
+    var ox;
+    var oy;
+    var tx;
+    var ty;
+    var pool;
+    for (i = 0; i < towers.length; i++) {
+      tower = towers[i];
+      ox = tower.x - cam;
+      oy = 108;
+      tx = tower.aimX - cam;
+      ty = tower.aimY;
+      if (tx < -LIGHT_R && ox < -40) continue;
+      if (tx > VIEW_W + LIGHT_R && ox > VIEW_W + 40) continue;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 226, 150, 0.22)';
+      ctx.lineWidth = 26;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      pool = ctx.createRadialGradient(tx, ty, 10, tx, ty, LIGHT_R);
+      pool.addColorStop(0, 'rgba(255, 236, 176, 0.62)');
+      pool.addColorStop(1, 'rgba(255, 214, 110, 0)');
+      ctx.fillStyle = pool;
+      ctx.beginPath();
+      ctx.arc(tx, ty, LIGHT_R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawTowers() {
+    var i;
+    var tower;
+    var x;
+    var bolt;
+    for (i = 0; i < towers.length; i++) {
+      tower = towers[i];
+      x = tower.x - cam;
+      if (x > -70 && x < VIEW_W + 70) {
+        ctx.fillStyle = '#241c16';
+        ctx.fillRect(x - 7, 78, 14, 86);
+        ctx.fillStyle = '#5c4632';
+        ctx.fillRect(x - 30, 64, 60, 34);
+        ctx.fillStyle = '#3d2e22';
+        ctx.beginPath();
+        ctx.moveTo(x - 38, 66);
+        ctx.lineTo(x, 40);
+        ctx.lineTo(x + 38, 66);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#e6d7a4';
+        ctx.fillRect(x - 16, 70, 10, 12);
+        ctx.fillRect(x + 6, 70, 10, 12);
+        ctx.fillStyle = '#d8c27a';
+        ctx.beginPath();
+        ctx.arc(x, 112, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (bolt = 0; bolt < tower.bolts.length; bolt++) {
+        ctx.strokeStyle = '#fff1b0';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(tower.bolts[bolt].x - cam, tower.bolts[bolt].y);
+        ctx.lineTo(tower.bolts[bolt].tx - cam, tower.bolts[bolt].ty);
+        ctx.stroke();
+      }
+    }
   }
 
   function drawYard() {
@@ -1209,6 +1380,7 @@
       dpr * view.oy
     );
     drawYard();
+    drawSearchlights();
     drawGate();
     obstacles.forEach(function (crate) {
       if (Math.abs(crate.x - cam - VIEW_W / 2) < VIEW_W / 2 + 80) {
@@ -1273,6 +1445,7 @@
       );
     }
     if (!reduceMotion()) drawSnow();
+    drawTowers();
     if (state === 'play' && santa.areaWarning > 0) drawSantaNotice('Clear the area to move on');
     else if (santa.staminaWarning > 0) drawSantaNotice('Out of stamina');
   }
