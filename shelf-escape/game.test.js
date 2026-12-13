@@ -353,7 +353,7 @@ test('rifle guards shoot sooner and then at half their previous rate in every le
  }
 });
 
-test('rifles reacquire after an interrupted shot and chargers keep moving at patrol limits',()=>{
+test('rifles reacquire after an interrupted shot and chargers hold a committed run',()=>{
  for(const stage of ['out-of-the-cell','','the-last-dispatch']){
   const {run}=game('?stage='+stage);
   const result=JSON.parse(run(`start();player.x=405;
@@ -375,13 +375,13 @@ test('rifles reacquire after an interrupted shot and chargers keep moving at pat
    const before=charger.x;update(.1);
    const chase=charger.chasing&&charger.x-before===14;
    player.x=300;update(.1);
-   const follows=charger.chasing&&charger.x===before;
-   JSON.stringify({aimed,canceled,reacquired,fired,patrol,chase,follows})`));
-  assert.deepEqual(result,{aimed:true,canceled:true,reacquired:true,fired:true,patrol:true,chase:true,follows:true},stage);
+   const holdsRun=charger.chasing&&charger.x-before===28;
+   JSON.stringify({aimed,canceled,reacquired,fired,patrol,chase,holdsRun})`));
+  assert.deepEqual(result,{aimed:true,canceled:true,reacquired:true,fired:true,patrol:true,chase:true,holdsRun:true},stage);
  }
 });
 
-test('rifles spawn clear of cover and chargers resume after reaching melee range',()=>{
+test('rifles spawn clear of cover and chargers run past after reaching melee range',()=>{
  for(const stage of ['out-of-the-cell','','the-last-dispatch']){
   const {run}=game('?stage='+stage);
   const result=JSON.parse(run(`start();
@@ -392,13 +392,12 @@ test('rifles spawn clear of cover and chargers resume after reaching melee range
    const committedShot=rifle.hasFired;
    const charger={x:630,home:630,hp:1,kind:'charger',dir:-1,cooldown:0};
    guards=[charger];player.x=500;
-   for(let n=0;n<90;n++)update(.01);
-   const reach=charger.x-player.x;
-   const stopped=charger.chasing&&!charger.moving;
-   player.x=420;update(.1);
-   const resumes=charger.moving&&charger.x===518;
-   JSON.stringify({riflesClear,committedShot,reach,stopped,resumes})`));
-  assert.deepEqual(result,{riflesClear:true,committedShot:true,reach:32,stopped:true,resumes:true},stage);
+   for(let n=0;n<70;n++)update(.01);
+   const reach=Math.abs(charger.x-player.x-32)<.02&&charger.straight;
+   for(let n=0;n<40;n++)update(.01);
+   const ranPast=charger.x<player.x&&!charger.straight;
+   JSON.stringify({riflesClear,committedShot,reach,ranPast})`));
+  assert.deepEqual(result,{riflesClear:true,committedShot:true,reach:true,ranPast:true},stage);
  }
 });
 

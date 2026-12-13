@@ -323,10 +323,25 @@ function update(dt){
    const distance=player.x-guard.x,reach=Math.abs(distance);
    if(!player.hidden&&reach<chargerSight)guard.chasing=true;
    if(guard.chasing){
-    guard.dir=Math.sign(distance)||guard.dir;
-    const travel=Math.max(0,reach-chargerReach);
+    guard.commit=(guard.commit||0)-dt;
+    if(guard.commit<=0){
+     if(player.hidden||reach>=chargerSight){
+      guard.chasing=false;
+      guard.straight=false;
+     }else{
+      // Far off, close the gap. Up close, alternate a charge with a run past Buddy.
+      guard.commit=.7;
+      guard.straight=reach>150?true:!guard.straight;
+      guard.runTo=guard.straight?player.x:player.x+(Math.sign(distance)||guard.dir)*130;
+     }
+    }
+   }
+   if(guard.chasing){
+    const gap=(guard.runTo??player.x)-guard.x;
+    guard.dir=Math.sign(gap)||guard.dir;
+    const travel=guard.straight?Math.max(0,reach-chargerReach):Math.abs(gap);
     guard.moving=travel>.01;
-    guard.x+=guard.dir*Math.min(travel,chargerSpeed*dt);
+    if(guard.moving)guard.x+=guard.dir*Math.min(travel,chargerSpeed*dt);
     if(reach<50&&guard.cooldown<=0){
      guard.attack=.48;guard.cooldown=1.4;
      if(player.y<10)hurtBuddy();
