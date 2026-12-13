@@ -150,7 +150,7 @@
     var onwardWave = [0, 20, -16, 18, -22, 14, 10, -12];
     var onward = baseRoofs.map(function (src, index) {
       var edge = index === 0 || index === baseRoofs.length - 1;
-      return {
+      var roof = {
         x: src.x + WORLD_W,
         y: src.y + (edge ? 0 : onwardWave[index % onwardWave.length]),
         w: src.w,
@@ -159,6 +159,9 @@
         cap: src.cap || null,
         goal: false
       };
+      // Drop the coach house so its chimney cap is a jump below the gutter.
+      if (src.name === 'Coach house') roof.y += 28;
+      return roof;
     });
     var onwardGoal = onward.reduce(function (best, roof) {
       return roof.role === 'main' && roof.x + roof.w > best.x + best.w ? roof : best;
@@ -169,7 +172,7 @@
     var flagHost = onward.filter(function (roof) {
       return roof.role === 'main' && roof !== onwardGoal;
     })[2];
-    objectives.push({ x: flagHost.x + flagHost.w * 0.42, y: flagHost.y });
+    objectives.push({ x: flagHost.x + 52, y: flagHost.y });
     PLATFORMS = PLATFORMS.concat(onward);
     WORLD_W = Math.max.apply(null, PLATFORMS.map(function (roof) { return roof.x + roof.w; })) + 24;
   }
@@ -601,6 +604,26 @@
     if (!ICE_PATCHES.length) addIce(PLATFORMS.filter(function (roof) { return roof.w >= 160; })[2] || PLATFORMS[0]);
     if (!WIND_ZONES.length) addWind(PLATFORMS.filter(function (roof) { return roof.w >= 160; })[3] || PLATFORMS[0]);
     if (!SNOW_ROUTES.length) SNOW_ROUTES.push({ from: PLATFORMS[0], to: PLATFORMS[0] });
+    if (escapeMode) {
+      var windAndLantern = [];
+      LANTERNS.forEach(function (roof) {
+        if (windAndLantern.indexOf(roof) >= 0) return;
+        if (WIND_ZONES.some(function (zone) { return zone.roof === roof; })) windAndLantern.push(roof);
+      });
+      windAndLantern.slice(1).forEach(function (roof) {
+        var lanternIndex;
+        for (lanternIndex = LANTERNS.length - 1; lanternIndex >= 0; lanternIndex--) {
+          if (LANTERNS[lanternIndex] === roof) LANTERNS.splice(lanternIndex, 1);
+        }
+        var iceRoof = null;
+        ICE_PATCHES.some(function (patch) {
+          if (iceRoof || patch.roof === roof || LANTERNS.indexOf(patch.roof) >= 0) return;
+          if (WIND_ZONES.some(function (zone) { return zone.roof === patch.roof; })) return;
+          iceRoof = patch.roof;
+        });
+        if (iceRoof) LANTERNS.push(iceRoof);
+      });
+    }
   }
 
   function crateBox() {

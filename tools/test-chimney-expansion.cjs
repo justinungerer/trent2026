@@ -30,6 +30,21 @@ window.testExpansion=()=>{
   if(remaining.length!==1||remaining[0].x!==smoke[1].x)throw Error('Bombing one stack removed both');
  }
  if(flags&&(PLATFORMS.length!==expansion.authored.length+2||PLATFORMS.some(roof=>roof.permanent&&roof.w<250)))throw Error('Level 2 still contains narrow generated roofs');
+ if(flags){
+  for(const item of objectives){
+   const blocked=PLATFORMS.some(r=>{
+    if(!r.cap)return false;
+    const x=capX(r);
+    return item.x>x-10&&item.x<x+52&&item.y<=r.y+8&&item.y>r.y-r.chimneyHeight-8;
+   });
+   if(blocked)throw Error('A chimney blocks a flag');
+  }
+  const coach=PLATFORMS.find(r=>r.name==='Onward Coach house');
+  const capTop=coach.y-coach.chimneyHeight;
+  const above=PLATFORMS.filter(r=>r!==coach&&r.y<capTop&&r.x<capX(coach)+42&&r.x+r.w>capX(coach)).sort((a,b)=>b.y-a.y)[0];
+  const gap=capTop-above.y;
+  if(gap<70||gap>140)throw Error('Chimney step under the gutter is '+gap);
+ }
  if(escapeMode){
   if(PLATFORMS.some(roof=>roof.permanent&&roof.w<230))throw Error('Level 3 still contains narrow permanent platforms');
   if(PLATFORMS.filter(roof=>!roof.permanent).length<8)throw Error('Level 3 needs bombable roof sections');
@@ -41,6 +56,11 @@ window.testExpansion=()=>{
    if(!roof.destroyed)throw Error('Weak roof did not collapse');
   }
   if(PLATFORMS.some(r=>r.permanent&&r.destroyed))throw Error('Bomb destroyed permanent route');
+  const windLantern=[];
+  for(const roof of LANTERNS)if(WIND_ZONES.some(z=>z.roof===roof)&&!windLantern.includes(roof))windLantern.push(roof);
+  if(windLantern.length!==1)throw Error('Wind and a lantern share '+windLantern.length+' roofs');
+  const iceLanterns=LANTERNS.filter(r=>ICE_PATCHES.some(p=>p.roof===r)&&!WIND_ZONES.some(z=>z.roof===r));
+  if(iceLanterns.length<6)throw Error('Lanterns were not moved over ice');
   for(const point of expansion.route)if(point.roof.destroyed)throw Error('Route broken after every weak roof destroyed');
  }
  return {stage:stage||'escape',width:WORLD_W,height:WORLD_BOTTOM-WORLD_TOP,platforms:PLATFORMS.length,route:expansion.route.length};
