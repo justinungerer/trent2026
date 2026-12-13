@@ -113,7 +113,7 @@
   }
 
   function paceFor(index) {
-    const pace = index === 0 ? 1.25 : index === 1 ? 1.25 * 1.25 : 1.25 * 1.3;
+    const pace = index === 0 ? 1.25 * 0.75 : index === 1 ? 1.25 * 1.25 : 1.25 * 1.3;
     const tuned = pace * 1.25;
     return index === 2 ? tuned * 1.25 : tuned;
   }

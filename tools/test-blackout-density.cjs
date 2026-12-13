@@ -32,9 +32,14 @@ function busiest(index) {
   }
   return Math.max(...tallies);
 }
+const speed1 = createRun(0).speed;
+const speed2 = createRun(1).speed;
+const speed3 = createRun(2).speed;
+assert.ok(Math.abs(speed1 - speed2 * 0.6) < 1e-6, 'level 1 should ski at 75% of its previous pace');
+assert.ok(Math.abs(speed3 / speed2 - 1.3) < 1e-6, 'level 3 pace should stay');
 const peak1 = busiest(0);
 const peak2 = busiest(1);
 assert.ok(peak1 <= 15, 'level 1 densest stretches should be thinner, got ' + peak1);
 assert.ok(peak2 <= 11, 'level 2 densest stretches should be thinner, got ' + peak2);
-console.log('LEVEL 1', level1, 'busiest', peak1);
+console.log('LEVEL 1', level1, 'busiest', peak1, 'speed', speed1);
 console.log('LEVEL 2', level2, 'busiest', peak2);
