@@ -990,7 +990,7 @@
     if (absorbed) armor -= 1;
     else health = Math.max(0, health - 1);
     hurtT = 0.7;
-    if (window.TrentSfx) window.TrentSfx.play('body');
+    if (window.TrentSfx) window.TrentSfx.play(Math.random() < 0.5 ? 'grunt' : 'grunt-b');
     if (!reduceMotion()) shake = 8;
     if (health <= 0) {
       lose();
@@ -1108,7 +1108,8 @@
         continue;
       }
       if (e.cool <= 0 && e.aim >= 2 && dist <= kind.range && sees(e.x, e.y)) {
-        e.cool = kind.wait;
+        // The first shot still comes after the aim. Each shot after that waits twice as long.
+        e.cool = kind.wait * 2;
         if (dist < 0.62) hurt();
         else launchShot(e, kind);
         if (state !== 'play') return;

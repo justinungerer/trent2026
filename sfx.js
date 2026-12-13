@@ -15,14 +15,16 @@
     whiz: level * 0.95, zap: level * 1.05, block: level * 1.1,
     punch: level * 1.1, punch2: level * 1.1, body: level * 1.15,
     'camp-punch': level * 1.15, 'camp-punch-b': level * 1.15,
-    'camp-hit': level * 1.2, 'camp-hit-b': level * 1.2
+    'camp-hit': level * 1.2, 'camp-hit-b': level * 1.2,
+    grunt: level * 1.15, 'grunt-b': level * 1.15
   };
   var gap = {
     plane: 1600, whistle: 1400, blast: 520, rifle: 380, burst: 700, rail: 800,
     laser: 80, flame: 280, gunfire: 220, oof: 280,
     stamp: 120, knock: 140, miss: 160, paper: 180, life: 220, bell: 260,
     bow: 160, lever: 200, whiz: 140, zap: 220, block: 120, punch: 90, body: 140,
-    'camp-punch': 70, 'camp-punch-b': 70, 'camp-hit': 120, 'camp-hit-b': 120
+    'camp-punch': 70, 'camp-punch-b': 70, 'camp-hit': 120, 'camp-hit-b': 120,
+    grunt: 220, 'grunt-b': 220
   };
   var scale = document.documentElement.getAttribute('data-game') === 'frosted-skies' ? 0.5 : 1;
   var last = {};
