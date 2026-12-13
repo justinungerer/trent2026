@@ -13,9 +13,9 @@ assert.equal(level1.rock, 297, 'level 1 rocks should be 10% lower');
 assert.equal(level1.stump, 200, 'level 1 stumps should stay');
 
 const level2 = counts(1);
-assert.equal(level2.log, 189, 'level 2 logs should be 10% lower');
-assert.equal(level2.rock, 151, 'level 2 rocks should be 10% lower');
-assert.equal(level2.stump, 189, 'level 2 stumps should stay');
+assert.equal(level2.log, 170, 'level 2 logs should be another 10% lower');
+assert.equal(level2.rock, 136, 'level 2 rocks should be another 10% lower');
+assert.equal(level2.stump, 170, 'level 2 stumps should be 10% lower');
 const level3 = counts(2);
 assert.deepEqual(level3, { log: 42, stump: 36, rock: 579 });
 
