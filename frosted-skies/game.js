@@ -292,26 +292,22 @@ function enemyInFlame(enemy, ox, oy) {
 function flameOrigin(index) {
   return { x: player.x + stackShift(index), y: player.y - 28 };
 }
-function workshopPressure() {
-  if (!workshop) return null;
+function skyPressure() {
   const added = Math.max(0, player.stack.length - 1);
   // More guns cut the sky down. The next flight is already arriving, so it never goes clear.
-  return {
-    count: Math.min(8, 6 + Math.floor(added / 2)),
-    interval: Math.max(1.25, 1.65 - added * 0.05),
-    armed: false
-  };
+  if (scouts) return { count: added >= 4 ? 5 : 4, interval: 2.19 - added * 0.07, armed: false };
+  if (workshop) return { count: Math.min(8, 6 + Math.floor(added / 2)), interval: Math.max(1.25, 1.65 - added * 0.05), armed: false };
+  return { count: Math.min(10, 7 + added), interval: Math.max(1.2, 1.55 - added * 0.05), armed: false };
 }
 function workshopArmed() {
-  const pressure = workshopPressure();
-  return !!(pressure && pressure.armed);
+  return !!(workshop && skyPressure().armed);
 }
 function spawn() {
   const next = wave++;
-  const pressure = workshopPressure();
-  const armed = pressure ? pressure.armed : false;
-  const fill = workshop || armed;
-  const count = pressure ? pressure.count : scouts ? Math.round((8 + next % 3) * 0.8) : 7 + Math.min(8, Math.floor(next * 1.05));
+  const pressure = skyPressure();
+  const armed = pressure.armed;
+  const fill = true;
+  const count = pressure.count;
   const pool = ['drone', 'skiff'];
   if (next >= 1) pool.push('hauler');
   if (next >= 3) pool.push('wisp');
@@ -705,8 +701,8 @@ function update(dt) {
   if (state !== 'playing') return;
   if (!finalSpawned && time >= nextWave) {
     spawn();
-    const pressure = workshopPressure();
-    nextWave = time + (bossesCleared ? 5.5 : bossSpawned ? 9 : pressure ? pressure.interval : 5.15);
+    const pressure = skyPressure();
+    nextWave = time + (bossesCleared ? 5.5 : bossSpawned ? 9 : pressure.interval);
   }
   if (!finalSpawned && intercept && huntMarked && bossAt === null && time >= nextTarget) {
     spawnTarget();
