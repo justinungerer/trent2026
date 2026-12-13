@@ -43,7 +43,13 @@ Side view of a small mail locomotive and tender, facing right, transparent backg
 
 - Wheel-bottom anchor: (202, 242). That point sits on the near rail.
 
-## trent.webp
+## painted-trent-switch-atlas.webp
+
+Original painted artwork made with the built-in image generator, using the Wrapping Line Trent and old switch sprite as references. The prompt called for a right-facing young man in the same olive helmet, red scarf, and winter coat, with three walking poses and four lever-pull poses.
+
+The 1536 × 960 sheet contains eight transparent 384 × 480 frames in four columns and two rows. The sole anchor is (176, 470). The top row contains idle and the three walking poses. The bottom row contains reach, grip, pull, and settle.
+
+## Legacy trent.webp
 
 Horizontal strip of equal frames on a transparent background. The feet share one baseline. No horizontal rules or bars between frames. The frames were keyed and packed separately.
 

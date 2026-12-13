@@ -87,12 +87,12 @@
   /* Level 1 starts the train one second closer, so there is one second less to set the levers. */
   var TRAIN_START = -380 + (inspection ? APPROACH_SPEED : 0);
 
-  /* trent.webp: six equal frames. Idle, idle, then four pull frames.
-     Anchor is the sole point. */
-  var TRENT = { w: 360, h: 527, anchorX: 80, anchorY: 518, frames: 6 };
+  /* Trent atlas: idle and three walking poses, then four pull poses. */
+  var TRENT = { w: 384, h: 480, anchorX: 176, anchorY: 470, columns: 4 };
   var TRENT_H = 158;
-  var IDLE_MS = 450;
+  var TRENT_LEVER_OFFSET = 55;
   var PULL_MS = 480;
+  var WALK_FRAMES = [1, 2, 3, 2];
 
   /* lever.webp: left, then right. Anchor is the base on the snow. */
   var LEVER = { w: 340, h: 663, anchorX: 150, anchorY: 653 };
@@ -119,7 +119,7 @@
   boardImg.src = 'art/board.webp';
   leverImg.src = 'art/lever.webp';
   trainImg.src = 'art/train.webp';
-  trentImg.src = 'art/trent.webp';
+  trentImg.src = 'art/painted-trent-switch-atlas.webp';
 
   var state = 'title';
   var pausedState = 'approach';
@@ -134,7 +134,7 @@
   var blastParts = [];
   var trainX = -80;
   var switchGrace = 0;
-  var trentX = LEVER_X[0] - 74;
+  var trentX = LEVER_X[0] - TRENT_LEVER_OFFSET;
   var pullT = 1;
   var shake = 0;
   var visualTime = 0;
@@ -289,7 +289,7 @@
     blastParts = [];
     trainX = TRAIN_START;
     switchGrace = 0;
-    trentX = LEVER_X[0] - 74;
+    trentX = LEVER_X[0] - TRENT_LEVER_OFFSET;
     pullT = 1;
     shake = 0;
     soldiers = newSoldiers();
@@ -423,7 +423,7 @@
     levers[index] = levers[index] === 1 ? 0 : 1;
     activeLever = index;
     pullT = 0;
-    trentX = reduceMotion() ? (LEVER_X[index] - 74) : trentX;
+    if (reduceMotion()) trentX = LEVER_X[index] - TRENT_LEVER_OFFSET;
     switchGrace = Math.max(switchGrace, RECOVERY_TIME);
     refreshLevers();
     if (window.TrentSfx) window.TrentSfx.play('lever');
@@ -558,20 +558,16 @@
   }
 
   function updateTrent(dt) {
-    var target = LEVER_X[activeLever] - 74;
-    if (reduceMotion()) trentX = target;
+    var target = LEVER_X[activeLever] - TRENT_LEVER_OFFSET;
+    if (reduceMotion() || Math.abs(target - trentX) <= 12) trentX = target;
     else trentX += (target - trentX) * Math.min(1, dt * 8);
-    if (pullT < 1) pullT = Math.min(1, pullT + dt / (PULL_MS / 1000));
+    if (trentX === target && pullT < 1) pullT = Math.min(1, pullT + dt / (PULL_MS / 1000));
   }
 
-  function trentFrame() {
-    var frame;
-    if (pullT < 1) {
-      frame = Math.floor(pullT * 4);
-      if (frame > 3) frame = 3;
-      return 2 + frame;
-    }
-    return Math.floor(visualTime / (IDLE_MS / 1000)) % 2;
+  function trentFrame(walking) {
+    if (reduceMotion()) return pullT < 1 ? 6 : 0;
+    if (walking) return WALK_FRAMES[Math.floor(visualTime * 11) % WALK_FRAMES.length];
+    return pullT < 1 ? 4 + Math.floor(pullT * 4) : 0;
   }
 
   function drawImageFrame(img, sx, sy, sw, sh, dx, dy, dw, dh) {
@@ -689,21 +685,27 @@
   }
 
   function drawTrent() {
-    var frame = trentFrame();
+    var target = LEVER_X[activeLever] - TRENT_LEVER_OFFSET;
+    var walking = trentX !== target && !reduceMotion();
+    var frame = trentFrame(walking);
     var scale = TRENT_H / TRENT.h;
     var footY = GROUND_Y - 2;
     ctx.fillStyle = 'rgba(20, 32, 48, 0.25)';
     ctx.beginPath();
     ctx.ellipse(trentX, footY + 2, 22, 5, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.save();
+    ctx.translate(trentX, footY);
+    if (walking && target < trentX) ctx.scale(-1, 1);
     drawImageFrame(
       trentImg,
-      frame * TRENT.w, 0, TRENT.w, TRENT.h,
-      trentX - TRENT.anchorX * scale,
-      footY - TRENT.anchorY * scale,
+      frame % TRENT.columns * TRENT.w, Math.floor(frame / TRENT.columns) * TRENT.h, TRENT.w, TRENT.h,
+      -TRENT.anchorX * scale,
+      -TRENT.anchorY * scale,
       TRENT.w * scale,
       TRENT_H
     );
+    ctx.restore();
   }
 
   function drawBlast() {

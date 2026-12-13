@@ -107,13 +107,15 @@ const mineStunSeconds=2;
 const macRadius=11;
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set(), camera={x:0,y:0};
-const art=Object.fromEntries(['yard','elf','guard','shelf','mail','painted-mine','painted-mail-hatch',
+const art=Object.fromEntries(['yard','elf','guard','shelf','mail','painted-mail-hatch',
  'painted-heart','painted-mac','painted-mac-bone','painted-shock',
  'painted-trent-stride','painted-guard-stride','painted-mac-stride'].concat(stable?['rudolph','painted-stable-gate']:[]).map(name=>{
  const image=new Image();
  const file=name==='yard'?(stable?'stable-yard':freight?'inspection-yard':name):name;
  image.src='./art/'+file+'.webp';return [name,image];
 }));
+art.mine=new Image();
+art.mine.src='../prologue/art/mine.webp';
 const clamp=(n,low,high)=>Math.max(low,Math.min(high,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const radius=14;
@@ -589,7 +591,7 @@ function drawVision(guard){
  ctx.stroke();
 }
 function drawMine(mine){
- if(sprite('painted-mine',mine.x,mine.y,36,33))return;
+ if(sprite('mine',mine.x,mine.y,36,25))return;
  ctx.fillStyle='#24180f';ctx.beginPath();ctx.arc(mine.x,mine.y,11,0,7);ctx.fill();
  ctx.strokeStyle='#efbd52';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mine.x,mine.y,11,0,7);ctx.stroke();
  ctx.strokeStyle='#f3d48a';ctx.lineWidth=1.5;

@@ -30,7 +30,7 @@ const startingAmmo=params.get('weapon')==='locked'?0:params.get('charges')==='2'
 const damage=params.get('ribbon')==='plain'?1:2;
 const reload=params.get('reload')==='slow'?.57:.27;
 const art=Object.fromEntries(['elf-idle','elf-walk','elf-fire','elf-hurt','elf-die','guard-idle','guard-walk','guard-attack','guard-hurt'].map(name=>{const img=new Image();img.src='./art/animated/'+name+'.png';return [name,img]}));
-const props=Object.fromEntries(['alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','wrapped-guard','depot-wall','guard-types','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
+const props=Object.fromEntries(['alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','wrapped-guard','depot-wall','guard-types','painted-runner-atlas','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
 const stageScenery=new Image();
 stageScenery.src=cell?'./art/intake-rooms.webp':dispatch?'./art/sorting-annex-aligned.webp':'./art/freight-depot.webp';
 const rifleRate=1.25;
@@ -509,17 +509,20 @@ function drawPaintedGuard(guard,motion,facing,fold=0){
  const image=props['guard-types'];
  if(!image.complete||!image.naturalWidth)return false;
  const sw=image.naturalWidth/2,sh=image.naturalHeight/2;
- const running=guard.moving&&!fold;
  const charging=guard.kind==='charger';
- const frame=charging?(running&&Math.floor(motion*10)%2?3:1):(guard.windup||guard.attack?2:0);
- const stride=charging&&running&&motion?Math.sin(motion*20)*3:0;
+ const running=charging&&guard.moving&&!guard.stun&&!fold&&!reduceMotion.matches;
+ const frame=charging?1:(guard.windup||guard.attack?2:0);
  g.save();
- g.translate(guard.x,445+stride);
+ g.translate(guard.x,445);
  g.rotate(facing*fold*.95);
  const scale=1-fold*.48;
  g.scale(facing>0?-scale:scale,scale);
  g.globalAlpha=fold?1-fold:guard.stun?.65:1;
- g.drawImage(image,frame%2*sw,Math.floor(frame/2)*sh,sw,sh,-117,-152.5,234,154);
+ const runFrame=Math.floor(motion*12+guard.home/36)%6;
+ if(!running||!paintedFrame('painted-runner-atlas',runFrame,3,2,0,-77,154,154)){
+  const fallback=running&&Math.floor(motion*10)%2?3:frame;
+  g.drawImage(image,fallback%2*sw,Math.floor(fallback/2)*sh,sw,sh,-117,-152.5,234,154);
+ }
  g.restore();
  return true;
 }
