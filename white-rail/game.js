@@ -49,9 +49,31 @@
   var TANK_SHOTS = middleLevel ? 2 : 1;
   var TANK_SHOT_INTERVAL = 1.5;
   var SHELL_TIME = 1.25 * 1.5;
-  /* Level 3 is packed, so most bombs find no open rail. Top the misses up
-     until one bomb in ten breaks a track. */
-  var RAIL_BREAK_RATE = loadingSpur ? 0.10 : 0;
+  /* Level 3 keeps four broken stretches on every track, spread along the line.
+     The other planes still pass, but their bombs do not cut a rail. */
+  function railBreakPlan() {
+    var plan = [];
+    var i;
+    var lane;
+    var g;
+    var shift;
+    for (i = 0; i < BOMBER_COUNT; i++) plan.push(-1);
+    if (!loadingSpur) return plan;
+    shift = Math.max(1, Math.round(BOMBER_COUNT / (TRACK_COUNT * 4)));
+    for (lane = 0; lane < TRACK_COUNT; lane++) {
+      for (g = 0; g < 4; g++) {
+        var slot = Math.round(((g + 0.5) / 4) * (BOMBER_COUNT - 1) + lane * shift) % BOMBER_COUNT;
+        var guard = 0;
+        while (plan[slot] !== -1 && guard < BOMBER_COUNT) {
+          slot = (slot + 1) % BOMBER_COUNT;
+          guard++;
+        }
+        plan[slot] = lane;
+      }
+    }
+    return plan;
+  }
+  var railBreaksByPlane = railBreakPlan();
   var HIT_PROTECTION_SECONDS = 3;
   document.getElementById('rail-goal').textContent = 'Reach the end of the 1,560 m line on any of the ' + TRACK_COUNT + ' tracks.';
   document.getElementById('rail-gap-hits').textContent = GAP_HITS === 1 ? 'one' : 'two';
@@ -177,8 +199,6 @@
   var safeUntil = 0;
   var obstacles = makeObstacles();
   var bombs = [];
-  var bombDrops = 0;
-  var railBreaks = 0;
   var puffs = [];
   var tanks = makeTanks();
   var tankShots = [];
@@ -339,8 +359,6 @@
     safeUntil = 0;
     obstacles = makeObstacles();
     bombs = [];
-    bombDrops = 0;
-    railBreaks = 0;
     puffs = [];
     tanks = makeTanks();
     tankShots = [];
@@ -612,14 +630,11 @@
     var forced = false;
     var breaksRail = x >= 0;
     if (loadingSpur) {
-      bombDrops++;
-      breaksRail = Math.round(bombDrops * RAIL_BREAK_RATE) > railBreaks;
+      breaksRail = jet.breakLane >= 0;
       if (breaksRail) {
-        railBreaks++;
-        if (x < 0) {
-          forced = true;
-          x = Math.min(Math.max(distance + 8, distance + lead), FINISH - w - 4);
-        }
+        lane = jet.breakLane;
+        forced = true;
+        x = Math.min(Math.max(distance + 8, distance + lead), FINISH - w - 4);
       }
     }
     bombs.push({ x: x < 0 ? Math.min(distance + lead, FINISH - w) : x, lane: lane,
@@ -649,7 +664,12 @@
 
   function updateFlyovers(dt) {
     while (nextFlyover < BOMBER_COUNT && distance >= 12 + nextFlyover * (FINISH - 114) / (BOMBER_COUNT - 1)) {
-      flyovers.push({ x: VIEW_W + 55, y: 36 + (nextFlyover % 3) * 24, speed: 156 + (nextFlyover % 5) * 18 });
+      flyovers.push({
+        x: VIEW_W + 55,
+        y: 36 + (nextFlyover % 3) * 24,
+        speed: 156 + (nextFlyover % 5) * 18,
+        breakLane: railBreaksByPlane[nextFlyover]
+      });
       nextFlyover += 1;
     }
     flyovers.forEach(function (jet) {
