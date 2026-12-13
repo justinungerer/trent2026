@@ -1,5 +1,5 @@
 /* Chapter 5 — The Switch Tower.
-   Side view of a small snowy yard. Three or five levers set the route.
+   Side view of a small snowy yard. Four levers on level 1, five on the later levels.
    Four inspection trains, seven tower trains, or seven rescue trains, at 1.5x the original speed.
    The board shows that train's pattern.
    A wrong pattern explodes the train and costs a try, but only after one second from the last switch flip.
@@ -63,8 +63,8 @@
       : [[0, 1, 0, 0, 1], [1, 0, 1, 0, 0], [0, 0, 1, 1, 0],
          [1, 1, 0, 0, 1], [0, 1, 1, 0, 1], [1, 0, 0, 1, 0], [1, 1, 0, 1, 0]];
   }
-  var LEVER_X = inspection ? [300, 640, 980] : [210, 435, 640, 845, 1050];
-  if (inspection) PATTERNS = PATTERNS.map(function (pattern) { return pattern.slice(0, 3); });
+  var LEVER_X = inspection ? [300, 527, 753, 980] : [210, 435, 640, 845, 1050];
+  if (inspection) PATTERNS = PATTERNS.map(function (pattern) { return pattern.slice(0, 4); });
   leverBtns.forEach(function (button, index) { button.hidden = index >= LEVER_X.length; });
   document.getElementById('levers').style.gridTemplateColumns = 'repeat(' + LEVER_X.length + ', 1fr)';
   var GROUND_Y = 628;
@@ -84,7 +84,8 @@
   var SWITCH_X = 520;
   var APPROACH_SPEED = 58 * SPEED_MULT;
   var DEPART_SPEED = 260 * SPEED_MULT;
-  var TRAIN_START = -380;
+  /* Level 1 starts the train one second closer, so there is one second less to set the levers. */
+  var TRAIN_START = -380 + (inspection ? APPROACH_SPEED : 0);
 
   /* trent.webp: six equal frames. Idle, idle, then four pull frames.
      Anchor is the sole point. */
