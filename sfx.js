@@ -26,7 +26,8 @@
     'camp-punch': 70, 'camp-punch-b': 70, 'camp-hit': 120, 'camp-hit-b': 120,
     grunt: 220, 'grunt-b': 220
   };
-  var scale = document.documentElement.getAttribute('data-game') === 'frosted-skies' ? 0.5 : 1;
+  var game = document.documentElement.getAttribute('data-game');
+  var scale = game === 'frosted-skies' || game === 'wrapping-line' ? 0.5 : 1;
   var last = {};
   var active = 0;
   var unlocked = false;
