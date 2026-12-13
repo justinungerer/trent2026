@@ -1,7 +1,8 @@
 'use strict';
 
 (() => {
-  const { levels, DISTANCE, BOMB_RADIUS, bombFlight, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
+  const { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, bombFlight, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
+  const GUNNER_SIGHT = WARNING_DISTANCE * 2;
   const el = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const embedded = window.parent !== window && params.has('runId');
@@ -321,7 +322,8 @@
     const keyMessage = marker || object.objective || object.type === 'cabin' || hangar;
     const messageReach = marker ? 580 : 500;
     if (distance < -18 || (object.id !== undefined && run.collected.has(object.id))) return;
-    if (!hangar && distance > 395 && !(keyMessage && distance < messageReach)) return;
+    const sight = object.type === 'rifleman' ? GUNNER_SIGHT : 395;
+    if (!hangar && distance > sight && !(keyMessage && distance < messageReach)) return;
     const point = project(object.x, hangar ? Math.min(distance, 610) : distance, view);
     if (edgePadding) point.x = clamp(point.x, edgePadding, width - edgePadding);
     const dim = bounds[object.type];
@@ -416,7 +418,21 @@
     ctx.restore();
   }
 
+  function drawGunner(attack, view) {
+    drawObject({ type: 'rifleman', x: attack.shooterX, z: attack.z, flip: attack.side > 0 }, view, 18);
+  }
+
   function drawAttack(view) {
+    if (state === 'run' || state === 'paused') {
+      const firing = run.attack && run.attack.kind !== 'bomb' ? run.attack : null;
+      for (const gun of run.course.attacks) {
+        if (gun.kind !== 'gun') continue;
+        const distance = gun.z - run.z;
+        if (distance < -18 || distance > GUNNER_SIGHT) continue;
+        if (firing && firing.z === gun.z && firing.side === gun.side) continue;
+        drawGunner(gun, view);
+      }
+    }
     const attack = run.attack;
     if (attack && attack.kind !== 'bomb') {
       const distance = attack.z - run.z;
@@ -435,7 +451,7 @@
       ctx.stroke();
       ctx.restore();
       const padding = 18;
-      drawObject({ type: 'rifleman', x: attack.shooterX, z: attack.z, flip: attack.side > 0 }, view, padding);
+      drawGunner(attack, view);
       const muzzle = project(attack.shooterX, distance, view);
       muzzle.x = clamp(muzzle.x, padding, width - padding) - attack.side * muzzle.scale * 0.53 * GUNNER_SCALE;
       muzzle.y -= muzzle.scale * 1.9 * GUNNER_SCALE;
