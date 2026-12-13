@@ -316,14 +316,16 @@ function spawn() {
       x, y: -52 - row * 58 - (col % 3) * 14,
       base: x, age: 0,
       fire: spec.reload * (0.4 + (i % 4) * 0.18),
-      hp: spec.hp, kind, mode: (next + i) % 3, side: (i + next) % 2 ? 1 : -1
+      hp: spec.hp, kind, mode: (next + i) % 3, side: (i + next) % 2 ? 1 : -1,
+      armedExtra: armed && i >= 6, born: time
     });
     if (strafe) {
       const direction = (i + next) % 2 ? 1 : -1;
       enemies.push({
         kind, hp: spec.hp,
         x: direction > 0 ? -68 - i * 35 : W + 68 + i * 35,
-        y: H * (.1 + Math.random() * .2), direction, age: 0, fire: .45 + i * .2, passes: 0
+        y: H * (.1 + Math.random() * .2), direction, age: 0, fire: .45 + i * .2, passes: 0,
+        armedExtra: armed, born: time
       });
     }
   }
@@ -443,16 +445,25 @@ function fly(enemy, dt) {
 function paintHull() {
   ui.hull.textContent = '◆'.repeat(player.hull) + '◇'.repeat(MAX_HULL - player.hull);
 }
+function easeWorkshop() {
+  nextWave = Math.max(nextWave, time + 6);
+  for (const enemy of enemies) if (enemy.armedExtra) enemy.escaped = true;
+  const regulars = enemies.filter(enemy => enemy.hp > 0 && !enemy.escaped && !enemy.objective && !largeCraft(enemy.kind));
+  regulars.sort((a, b) => (b.born || 0) - (a.born || 0));
+  for (const enemy of regulars.slice(6)) enemy.escaped = true;
+}
 function hit() {
   if (player.shield > 0) return;
   shake = .28;
   player.hull--;
   player.shield = 2;
+  const wasArmed = workshopArmed();
   if (player.stack.length > 1) {
     player.stack = [player.stack[0]];
     player.cool = [player.cool[0] || 0];
     paintStack();
   }
+  if (wasArmed && !workshopArmed()) easeWorkshop();
   burst(player.x, player.y, colors.gold, 23);
   if (window.TrentSfx) window.TrentSfx.play('body');
   paintHull();
