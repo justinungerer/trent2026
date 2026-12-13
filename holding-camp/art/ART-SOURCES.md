@@ -209,7 +209,7 @@ A wooden gate with a wreath and a red bow, transparent background, 457 × 590. N
 
 ## brawl-cocoa.webp
 
-A blue mug of cocoa with cream and a candy cane, transparent background, 584 × 658. Two of these sit on the lane. Each is worth 1 hit point, and Santa cannot rise above 5.
+A blue mug of cocoa with cream and a candy cane, transparent background, 584 × 658. Originally used for health pickups in the holding camp.
 
 ## scene.webp
 

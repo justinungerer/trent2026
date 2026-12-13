@@ -233,7 +233,7 @@
 
   var yardImg = new Image();
   var gateImg = new Image();
-  var cocoaImg = new Image();
+  var heartImg = new Image();
   var crateImg = new Image();
   crateImg.src = cellPassage ? '../shelf-escape/art/props/wood-crate.webp' : '../white-rail/art/painted-crate.webp';
   var cookieImg = new Image();
@@ -247,7 +247,7 @@
   yardImg.src = cellPassage ? 'art/cell-passage.webp' :
     gateFight ? 'art/gatehouse.webp' : 'art/brawl-yard.webp';
   gateImg.src = 'art/brawl-gate.webp';
-  cocoaImg.src = 'art/brawl-cocoa.webp';
+  heartImg.src = '../chapter-2/art/painted-heart.webp';
 
   var images = {};
   var kindName;
@@ -666,7 +666,7 @@
     picks.push({ x: x, y: y, got: false, stamina: stamina, weapon: weapon });
     say(weapon === 'knuckles' ? 'A guard dropped brass knuckles.' :
       weapon === 'club' ? 'A guard dropped a billy club.' :
-      stamina ? 'A guard dropped a stamina cookie.' : 'A guard dropped cocoa.');
+      stamina ? 'A guard dropped a stamina cookie.' : 'A guard dropped a heart.');
   }
 
   function hurtFoe(e, dmg) {
@@ -912,16 +912,18 @@
       return;
     }
     dist = Math.sqrt(dx * dx + dy * dy) || 1;
+    var beforeX = e.x;
+    var beforeY = e.y;
     if (Math.abs(dx) > kind.reach * 0.5 || Math.abs(dy) > 34) {
       e.x += dx / dist * kind.speed * dt;
       e.y += dy / dist * kind.speed * 0.92 * dt;
-      e.anim = 'walk';
-    } else {
-      e.anim = 'idle';
     }
-    e.animT += dt;
     e.x = clamp(e.x, 20, WORLD_R);
     e.y = clamp(e.y, BAND_TOP + 16, BAND_BOT - 8);
+    var anim = Math.hypot(e.x - beforeX, e.y - beforeY) > 0.01 ? 'walk' : 'idle';
+    if (anim !== e.anim) e.animT = 0;
+    e.anim = anim;
+    e.animT += dt;
   }
 
   function separateFoes() {
@@ -983,7 +985,7 @@
         santa.hp += 1;
         p.got = true;
         sfx('life');
-        say('Warm cocoa. Santa has ' + santa.hp + ' hit points.');
+        say('Heart recovered. Santa has ' + santa.hp + ' hit points.');
       }
     }
   }
@@ -1317,7 +1319,7 @@
     var bob = reduceMotion() ? 0 : Math.sin(visualTime * 3 + p.x) * 3;
     var s = 46;
     var gh;
-    var art = p.weapon === 'club' ? clubImg : p.weapon === 'knuckles' ? knucklesImg : p.stamina ? cookieImg : cocoaImg;
+    var art = p.weapon === 'club' ? clubImg : p.weapon === 'knuckles' ? knucklesImg : p.stamina ? cookieImg : heartImg;
     if (!imageReady(art)) return;
     if (p.weapon) {
       gh = p.weapon === 'club' ? 66 : 39;
@@ -1422,7 +1424,10 @@
         h = SANTA_H * KIND[e.kind].h * depthMul(e.y);
         far = e.y < BAND_TOP + BAND_H * 0.45;
         shadow(e.x - cam, e.y, h * 0.22, far);
-        drawSheet(e.kind, e.anim, clipFrame(e.kind, e.anim, e.animT), e.x - cam, e.y, e.face, h, e.alpha);
+        var foeAnim = e.anim;
+        if (foeAnim === 'walk' && !imageReady(FR[e.kind].walk.img)) foeAnim = 'idle';
+        var foeFrame = foeAnim === 'walk' && reduceMotion() ? 0 : clipFrame(e.kind, foeAnim, e.animT);
+        drawSheet(e.kind, foeAnim, foeFrame, e.x - cam, e.y, e.face, h, e.alpha);
         if (KIND[e.kind].boss && e.state !== 'gone' && e.state !== 'out') {
           ctx.fillStyle = '#291a1a'; ctx.fillRect(e.x - cam - 60, e.y - h - 22, 120, 10);
           ctx.fillStyle = '#ef5247'; ctx.fillRect(e.x - cam - 60, e.y - h - 22, 120 * Math.max(0, e.hp) / KIND[e.kind].hp, 10);

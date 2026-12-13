@@ -345,7 +345,7 @@ var CHAPTERS = [
     number: 9,
     title: 'The Wrapping Line',
     kicker: 'Chapter 9',
-    line: 'Santa’s secret workshop is still standing after the Luftwaffe raid. Parcels ride a belt while Trent, Buddy, Rudolph, and Santa ready the flight home. Some parcels add points. Damaged ones take points away. Thirty points before the timer ends clears the line.',
+    line: 'Santa’s secret workshop is still standing after the Luftwaffe raid. Parcels ride a belt while Trent, Buddy, Rudolph, and Santa ready the flight home. Trent sorts the damaged crates, wraps the good gifts in three batches, and balances the loads before the sleigh can leave.',
     filmSeconds: 38,
     captionFrames: [0, 90, 207, 370, 578, 795],
     lines: [

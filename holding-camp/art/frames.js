@@ -20,12 +20,12 @@ var CAMP_FRAMES = {
   CAMP_FRAMES.santa[weapon] = clip([3, 4, 5, 6]);
 });
 
-// Painted four-pose boss atlases: idle, two walking poses, striking pose.
+// The boss action atlases supply idle and attack poses.
 ['warden', 'enforcer'].forEach(function (kind) {
   var src = 'art/boss-' + kind + '-painted.webp';
   function clip(frames) { return { src: src, n: frames.length, columns: 2, frames: frames }; }
   CAMP_FRAMES[kind] = { w: 627, h: 627, ax: 313.5, ay: 620,
-    idle: clip([0]), walk: clip([1, 2]), punch: clip([0, 0, 3, 3]),
+    idle: clip([0]), punch: clip([0, 0, 3, 3]),
     upper: clip([0, 0, 3, 3]), hit: clip([0]), defeat: clip([0]) };
 });
 
@@ -34,6 +34,14 @@ var CAMP_FRAMES = {
   var src = 'art/guard-' + kind + '-painted.webp';
   function clip(frames) { return { src: src, n: frames.length, columns: 3, frames: frames }; }
   CAMP_FRAMES[kind] = { w: 512, h: 512, ax: 256, ay: 504,
-    idle: clip([0]), walk: clip([1, 2]), punch: clip([0, 0, 3, 3]),
+    idle: clip([0]), punch: clip([0, 0, 3, 3]),
     upper: clip([0, 0, 3, 3]), hit: clip([4]), defeat: clip([5]) };
+});
+
+// Each enemy has its own painted heel-strike, weight-transfer and passing poses.
+['light', 'mid', 'heavy', 'warden', 'enforcer'].forEach(function (kind) {
+  CAMP_FRAMES[kind].walk = {
+    src: 'art/' + kind + '-walk-painted.webp',
+    n: 6, columns: 3, rows: 2, anchorX: 0.5, anchorY: 0.982
+  };
 });

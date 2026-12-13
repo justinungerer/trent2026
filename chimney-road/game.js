@@ -37,7 +37,6 @@
   var WORLD_W = 8580;
   var WORLD_TOP = -620;
   var WORLD_BOTTOM = 1120;
-  var TRENT = { w: 558, h: 578, ax: 210, ay: 568, n: 8 };
   /* Main path is a chain of roofs. role "end" is a dead end: the way on
      is back the way you came. A fall returns you to the last main roof. */
   var PLATFORMS = [
@@ -322,7 +321,6 @@
   });
   assignRoofHazards();
 
-  var trentVisibleBounds = [];
   var climbImg = new Image();
   var bombImg = new Image();
   bombImg.src = 'art/painted-bomb.webp';
@@ -336,8 +334,7 @@
   var crateImg = new Image();
   panoramaImg.src = 'art/panorama.webp';
   roofImg.src = 'art/roof.webp';
-  trentImg.onload = function () { trentVisibleBounds = spriteBounds(trentImg, TRENT.n, 1); };
-  trentImg.src = 'art/trent.webp';
+  trentImg.src = 'art/painted-trent-roof.webp';
   sleighImg.src = 'art/sleigh.webp';
   crateImg.src = 'art/crate.webp';
   var rooftopArt = {};
@@ -1044,28 +1041,6 @@
       slope: Math.sin(t / SEARCH_SWEEP * Math.PI * 2) * 0.65 };
   }
 
-  // Cache painted frame bounds once so transparent atlas margins do not count as Trent.
-  function spriteBounds(image, columns, rows) {
-    var canvas = document.createElement('canvas');
-    var width = image.naturalWidth / columns, height = image.naturalHeight / rows;
-    canvas.width = width; canvas.height = height;
-    var painter = canvas.getContext('2d', { willReadFrequently: true });
-    var frames = [];
-    for (var frame = 0; frame < columns * rows; frame++) {
-      painter.clearRect(0, 0, width, height);
-      painter.drawImage(image, frame % columns * width, Math.floor(frame / columns) * height, width, height, 0, 0, width, height);
-      var pixels = painter.getImageData(0, 0, width, height).data;
-      var left = width, right = 0, top = height, bottom = 0;
-      for (var y = 0; y < height; y++) for (var x = 0; x < width; x++) {
-        if (pixels[(y * width + x) * 4 + 3] <= 64) continue;
-        left = Math.min(left, x); right = Math.max(right, x + 1);
-        top = Math.min(top, y); bottom = Math.max(bottom, y + 1);
-      }
-      frames.push({ left: left, right: right, top: top, bottom: bottom });
-    }
-    return frames;
-  }
-
   function searchlightPolygon(light, beam) {
     var distance = light.y - light.top, tip = light.x + beam.slope * distance;
     return [{ x: light.x - 5, y: light.y }, { x: tip - distance * .075, y: light.top },
@@ -1706,7 +1681,6 @@
   function drawTrent() {
     var frame;
     var destH = 132;
-    var s;
     if (body.climbing && imageReady(climbImg)) {
       var climbFrame = reduceMotion() ? 0 : Math.floor(body.climbT * 8) % 4;
       var cw = climbImg.naturalWidth / 2, ch = climbImg.naturalHeight / 2;
@@ -1717,18 +1691,15 @@
     }
     if (!imageReady(trentImg)) return;
     frame = trentFrame();
-    s = destH / TRENT.h;
+    var frameW = trentImg.naturalWidth / 4;
+    var frameH = trentImg.naturalHeight / 2;
+    var paintedW = destH * frameW / frameH;
     ctx.save();
     ctx.translate(body.x - camX, body.y - camY);
     if (body.face < 0) ctx.scale(-1, 1);
-    ctx.drawImage(
-      trentImg,
-      frame * TRENT.w, 0, TRENT.w, TRENT.h,
-      -TRENT.ax * s,
-      -TRENT.ay * s,
-      TRENT.w * s,
-      destH
-    );
+    ctx.drawImage(trentImg,
+      frame % 4 * frameW, Math.floor(frame / 4) * frameH, frameW, frameH,
+      -paintedW / 2, -destH * 0.982, paintedW, destH);
     ctx.restore();
   }
 
