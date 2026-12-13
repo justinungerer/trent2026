@@ -579,6 +579,32 @@
         }
       });
     }
+    if (index === 0) {
+      const bins = 40;
+      const first = 140;
+      const end = length - 270;
+      const width = (end - first) / bins;
+      const binOf = item => Math.min(bins - 1, Math.floor((item.z - first) / width));
+      const tallies = Array.from({ length: bins }, () => ({ log: 0, rock: 0 }));
+      for (const item of obstacles) {
+        if (item.z < first || item.z > end || (item.type !== 'log' && item.type !== 'rock')) continue;
+        tallies[binOf(item)][item.type]++;
+      }
+      const ranked = tallies.map((tally, bin) => ({ bin, n: tally.log + tally.rock }))
+        .sort((a, b) => b.n - a.n || a.bin - b.bin);
+      const dense = new Set(ranked.slice(0, Math.ceil(bins * 0.25)).map(entry => entry.bin));
+      const drop = new Set();
+      for (const type of ['log', 'rock']) {
+        const all = obstacles.filter(item => item.type === type);
+        const removeCount = Math.round(all.length * 0.1);
+        const candidates = all.filter(item => item.z >= first && item.z <= end && dense.has(binOf(item)));
+        candidates.sort((a, b) => tallies[binOf(b)][type] - tallies[binOf(a)][type] || a.z - b.z);
+        candidates.slice(0, removeCount).forEach(item => drop.add(item));
+      }
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        if (drop.has(obstacles[i])) obstacles.splice(i, 1);
+      }
+    }
     const finish = { type: index === 2 ? 'hangar' : 'cabin', z: length + 27, x: center(index, length) };
     const separateFromPickups = items => {
       for (const item of items) {
