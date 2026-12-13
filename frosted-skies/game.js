@@ -292,13 +292,27 @@ function enemyInFlame(enemy, ox, oy) {
 function flameOrigin(index) {
   return { x: player.x + stackShift(index), y: player.y - 28 };
 }
+function workshopPressure() {
+  if (!workshop) return null;
+  const added = Math.max(0, player.stack.length - 1);
+  if (!added) return { count: 6, interval: 6, armed: false };
+  // A sweeping sleigh clears a six-plane wave in a few seconds once a second
+  // weapon is aboard, and faster as the stack grows. Match that pace.
+  return {
+    count: Math.min(36, 8 + added * 4),
+    interval: Math.max(2.2, 4.6 - added * 0.28),
+    armed: true
+  };
+}
 function workshopArmed() {
-  return workshop && player.stack.includes('homing');
+  const pressure = workshopPressure();
+  return !!(pressure && pressure.armed);
 }
 function spawn() {
   const next = wave++;
-  const armed = workshopArmed();
-  const count = workshop ? (armed ? 8 : 6) : scouts ? Math.round((8 + next % 3) * 0.8) : 7 + Math.min(8, Math.floor(next * 1.05));
+  const pressure = workshopPressure();
+  const armed = pressure ? pressure.armed : false;
+  const count = pressure ? pressure.count : scouts ? Math.round((8 + next % 3) * 0.8) : 7 + Math.min(8, Math.floor(next * 1.05));
   const pool = ['drone', 'skiff'];
   if (next >= 1) pool.push('hauler');
   if (next >= 3) pool.push('wisp');
@@ -681,7 +695,8 @@ function update(dt) {
   if (state !== 'playing') return;
   if (!finalSpawned && time >= nextWave) {
     spawn();
-    nextWave = time + (bossesCleared ? 5.5 : bossSpawned ? 9 : workshop ? (workshopArmed() ? 4.8 : 6) : 5.15);
+    const pressure = workshopPressure();
+    nextWave = time + (bossesCleared ? 5.5 : bossSpawned ? 9 : pressure ? pressure.interval : 5.15);
   }
   if (!finalSpawned && intercept && huntMarked && bossAt === null && time >= nextTarget) {
     spawnTarget();
