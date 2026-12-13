@@ -28,7 +28,7 @@
   var last = {};
   var active = 0;
   var unlocked = false;
-  var cacheTag = 'main-foley';
+  var cacheTag = 'camp-smack';
 
   function unlock() {
     if (unlocked) return;

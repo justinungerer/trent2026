@@ -599,7 +599,6 @@ body {
 
 .chapter-level {
   grid-column: 1 / -1;
-  grid-row: 2;
   min-width: 0;
   width: 100%;
   min-height: 48px;
@@ -611,19 +610,39 @@ body {
   font: inherit;
 }
 
-/* Sit on the game, under the in-game Pause control, instead of reserving a bar that shortens the frame. */
+/* Sit on the game, under the in-game Pause control, instead of a full-width bar whose label reads as centered. */
 #mission-menu:not([hidden]) {
-  position: absolute;
+  position: fixed;
   z-index: 6;
   top: calc(max(8px, env(safe-area-inset-top)) + 64px);
   right: max(10px, env(safe-area-inset-right));
   left: auto;
   display: block;
-  width: auto;
+  width: max-content;
   max-width: calc(100% - 24px);
   margin: 0;
+  transform: none;
   padding: 8px 14px;
   min-height: 44px;
+}
+
+#mission-level:not([hidden]) {
+  position: fixed;
+  z-index: 6;
+  top: calc(max(8px, env(safe-area-inset-top)) + 116px);
+  right: max(10px, env(safe-area-inset-right));
+  left: auto;
+  width: max-content;
+  max-width: min(240px, calc(100% - 24px));
+  margin: 0;
+  transform: none;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #71614f;
+  border-radius: 10px;
+  background: #211d1a;
+  color: #fff4df;
+  font: inherit;
 }
 
 #mission.final-fight #mission-menu:not([hidden]) {

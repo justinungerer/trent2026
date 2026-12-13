@@ -486,6 +486,8 @@ function closeMission() {
   menuButton.onclick = null;
   menuButton.style.top = '';
   menuButton.style.right = '';
+  var levelPicker = document.getElementById('mission-level');
+  if (levelPicker) levelPicker.hidden = true;
   var frame = document.getElementById('game');
   if (frame && frame.hasAttribute('src')) {
     // Replacing the frame keeps a queued blank navigation from racing the next level.
@@ -645,7 +647,7 @@ function showChapterMenu(lastChapter, complete, canTest, quizAssist) {
         finalFightOption.textContent = 'Final fight · Hitler guards the sleigh';
         levelPicker.appendChild(finalFightOption);
       }
-      row.insertBefore(levelPicker, gameButton);
+      row.appendChild(levelPicker);
       var update = function () {
         levelPicker.hidden = !testMode;
         if (quizButton) quizButton.hidden = !testMode;
@@ -970,9 +972,54 @@ function placeMissionMenu() {
   var rect = pause.getBoundingClientRect();
   var frameRect = frame.getBoundingClientRect();
   var top = frameRect.top + rect.bottom + 8;
-  var right = Math.max(8, window.innerWidth - (frameRect.left + rect.right));
+  var pauseRight = frameRect.left + rect.right;
+  menu.style.position = 'fixed';
+  menu.style.width = 'max-content';
+  menu.style.maxWidth = 'calc(100% - 24px)';
+  menu.style.margin = '0';
+  menu.style.transform = 'none';
   menu.style.top = top + 'px';
-  menu.style.right = right + 'px';
+  menu.style.left = 'auto';
+  menu.style.right = Math.max(8, window.innerWidth - pauseRight) + 'px';
+  var levelPicker = document.getElementById('mission-level');
+  if (levelPicker && !levelPicker.hidden) {
+    var menuBox = menu.getBoundingClientRect();
+    levelPicker.style.position = 'fixed';
+    levelPicker.style.width = 'max-content';
+    levelPicker.style.maxWidth = 'min(240px, calc(100% - 24px))';
+    levelPicker.style.margin = '0';
+    levelPicker.style.transform = 'none';
+    levelPicker.style.left = 'auto';
+    levelPicker.style.right = menu.style.right;
+    levelPicker.style.top = (menuBox.bottom + 8) + 'px';
+  }
+}
+
+function syncMissionLevel() {
+  var picker = document.getElementById('mission-level');
+  if (!picker) return;
+  var show = !!(testMode && active && active.returnToMenu && active.chapter);
+  picker.hidden = !show;
+  if (!show) return;
+  var chapter = active.chapter;
+  if (picker.dataset.chapter !== chapter.id) {
+    picker.replaceChildren();
+    (window.TrentLevels[chapter.id] || []).forEach(function (level, index) {
+      var option = document.createElement('option');
+      option.value = String(index);
+      option.textContent = 'Level ' + (index + 1) + ' · ' + (level ? level.title : chapter.title);
+      picker.appendChild(option);
+    });
+    if (chapter.id === 'chimney') {
+      var fight = document.createElement('option');
+      fight.value = 'final-fight';
+      fight.textContent = 'Final fight';
+      picker.appendChild(fight);
+    }
+    picker.dataset.chapter = chapter.id;
+  }
+  var value = active.finalFight ? 'final-fight' : String(active.levelIndex || 0);
+  if (picker.value !== value) picker.value = value;
 }
 
 function openMissionFrame(url, title) {
@@ -998,6 +1045,8 @@ function openMissionFrame(url, title) {
   var frame = document.getElementById('game');
   frame.removeEventListener('load', placeMissionMenu);
   frame.addEventListener('load', placeMissionMenu);
+  syncMissionLevel();
+  placeMissionMenu();
   syncTurn();
 }
 
@@ -1528,6 +1577,17 @@ window.TrentOrientation.acceptMissionInstructions = function (source) {
 };
 window.TrentOrientation.subscribe(syncTurn);
 document.addEventListener('visibilitychange', syncTurn);
+document.getElementById('mission-level').addEventListener('change', function () {
+  if (!active || !active.chapter || !testMode || !active.returnToMenu) return;
+  var value = this.value;
+  var current = active.finalFight ? 'final-fight' : String(active.levelIndex || 0);
+  if (value === current) return;
+  var chapter = active.chapter;
+  var back = active.returnToMenu;
+  var score = active.score || 0;
+  if (value === 'final-fight') launchFinalFight(chapter, back);
+  else launchGame(chapter, score, { returnToMenu: back, selectedLevel: Number(value) });
+});
 window.addEventListener('resize', placeMissionMenu);
 setInterval(function () {
   if (!document.getElementById('mission').hidden) placeMissionMenu();
