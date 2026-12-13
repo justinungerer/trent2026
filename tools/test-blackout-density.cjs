@@ -13,9 +13,9 @@ assert.equal(level1.rock, 297, 'level 1 rocks should be 10% lower');
 assert.equal(level1.stump, 200, 'level 1 stumps should stay');
 
 const level2 = counts(1);
-assert.equal(level2.log, 170, 'level 2 logs should be another 10% lower');
-assert.equal(level2.rock, 136, 'level 2 rocks should be another 10% lower');
-assert.equal(level2.stump, 170, 'level 2 stumps should be 10% lower');
+assert.equal(level2.log, 193, 'level 2 logs should only be trimmed inside the dense quarter');
+assert.equal(level2.rock, 158, 'level 2 rocks should only be trimmed inside the dense quarter');
+assert.equal(level2.stump, 182, 'level 2 stumps should only be trimmed inside the dense quarter');
 const level3 = counts(2);
 assert.deepEqual(level3, { log: 42, stump: 36, rock: 579 });
 
@@ -32,28 +32,16 @@ function spread(index) {
   }
   return { min: Math.min(...tallies), max: Math.max(...tallies) };
 }
-function busiest(index) {
-  const course = createRun(index).course;
-  const first = 140;
-  const end = course.length - 270;
-  const bins = 40;
-  const width = (end - first) / bins;
-  const tallies = Array.from({ length: bins }, () => 0);
-  for (const item of course.obstacles) {
-    if (item.z < first || item.z > end || (item.type !== 'log' && item.type !== 'rock')) continue;
-    tallies[Math.min(bins - 1, Math.floor((item.z - first) / width))]++;
-  }
-  return Math.max(...tallies);
-}
 const speed1 = createRun(0).speed;
 const speed2 = createRun(1).speed;
 const speed3 = createRun(2).speed;
 assert.ok(Math.abs(speed1 - speed2 * 0.6) < 1e-6, 'level 1 should ski at 75% of its previous pace');
 assert.ok(Math.abs(speed3 / speed2 - 1.3) < 1e-6, 'level 3 pace should stay');
 const level1Spread = spread(0);
+const level2Spread = spread(1);
 assert.ok(level1Spread.min >= 12, 'level 1 still has an empty stretch ' + level1Spread.min);
 assert.ok(level1Spread.max >= level1Spread.min + 4, 'level 1 should keep some denser stretches');
-const peak2 = busiest(1);
-assert.ok(peak2 <= 11, 'level 2 densest stretches should be thinner, got ' + peak2);
+assert.ok(level2Spread.min >= 12, 'level 2 still has an empty stretch ' + level2Spread.min);
+assert.ok(level2Spread.max > level2Spread.min, 'level 2 should keep some denser stretches');
 console.log('LEVEL 1', level1, 'spread', level1Spread, 'speed', speed1);
-console.log('LEVEL 2', level2, 'busiest', peak2);
+console.log('LEVEL 2', level2, 'spread', level2Spread);

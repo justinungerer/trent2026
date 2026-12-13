@@ -579,7 +579,7 @@
         }
       });
     }
-    function thinDense(types) {
+    function thinDense(types, fromDenseOnly) {
       const bins = 40;
       const first = 140;
       const end = length - 270;
@@ -598,8 +598,22 @@
       const drop = new Set();
       for (const type of types) {
         const all = obstacles.filter(item => item.type === type);
-        const removeCount = Math.round(all.length * 0.1);
         const candidates = all.filter(item => item.z >= first && item.z <= end && dense.has(binOf(item)));
+        if (fromDenseOnly) {
+          const byBin = new Map();
+          candidates.forEach(item => {
+            const bin = binOf(item);
+            if (!byBin.has(bin)) byBin.set(bin, []);
+            byBin.get(bin).push(item);
+          });
+          byBin.forEach(items => {
+            items.sort((a, b) => a.z - b.z);
+            items.slice(0, Math.round(items.length * 0.1)).forEach(item => drop.add(item));
+          });
+          continue;
+        }
+        // Level 1 still drops a tenth of the whole course, then the gaps are refilled below.
+        const removeCount = Math.round(all.length * 0.1);
         candidates.sort((a, b) => tallies[binOf(b)][type] - tallies[binOf(a)][type] || a.z - b.z);
         candidates.slice(0, removeCount).forEach(item => drop.add(item));
       }
@@ -607,8 +621,11 @@
         if (drop.has(obstacles[i])) obstacles.splice(i, 1);
       }
     }
-    if (index < 2) thinDense(['log', 'rock']);
-    if (index === 1) thinDense(['log', 'rock', 'stump']);
+    if (index === 0) thinDense(['log', 'rock'], false);
+    if (index === 1) {
+      thinDense(['log', 'rock'], true);
+      thinDense(['log', 'rock', 'stump'], true);
+    }
     if (index === 0) {
       const bins = 40;
       const first = 140;
