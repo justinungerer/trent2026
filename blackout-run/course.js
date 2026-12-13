@@ -662,6 +662,37 @@
         item.x = lane.x + (slot % 2 ? 1 : -1) * reach * 0.55;
         groups[low].push(item);
       }
+      const opening = CRUISE * paceFor(0) * 2;
+      const spanAt = z => {
+        const path = trails(index, z);
+        return Math.max(...path.map(lane => lane.x + lane.width)) - Math.min(...path.map(lane => lane.x - lane.width));
+      };
+      const wideSparse = [];
+      for (let bin = 0; bin < bins; bin++) {
+        const z = first + (bin + 0.5) * width;
+        if (spanAt(z) >= 70 && groups[bin].length <= 12) wideSparse.push(bin);
+      }
+      function settle(item, bin) {
+        const slot = groups[bin].length + 1;
+        const z = first + (bin + slot / (groups[bin].length + 3)) * width;
+        const path = trails(index, z);
+        const lane = path[slot % path.length];
+        if (item.type === 'log') item.radius = Math.max(1.4, lane.width * 0.22);
+        const reach = Math.max(0.4, lane.width - item.radius - 0.25);
+        item.z = z;
+        item.x = lane.x + (slot % 2 ? 1 : -1) * reach * 0.55;
+        groups[bin].push(item);
+      }
+      if (wideSparse.length) {
+        obstacles.filter(item => item.z < opening + 12).forEach((item, i) => {
+          settle(item, wideSparse[i % wideSparse.length]);
+        });
+        for (let extra = 0; extra < 3; extra++) {
+          const log = { type: 'log', art: extra % 2 ? 'log-alt' : 'log', scale: 0.95, radius: 1.4, z: 0, x: 0 };
+          obstacles.push(log);
+          settle(log, wideSparse[extra % wideSparse.length]);
+        }
+      }
     }
     const finish = { type: index === 2 ? 'hangar' : 'cabin', z: length + 27, x: center(index, length) };
     const separateFromPickups = items => {

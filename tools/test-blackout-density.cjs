@@ -8,7 +8,10 @@ function counts(index) {
 }
 
 const level1 = counts(0);
-assert.equal(level1.log, 140, 'level 1 logs should be 10% lower');
+assert.equal(level1.log, 143, 'level 1 should keep its logs plus a few in the wide gaps');
+const opening = createRun(0).speed * 2;
+const early = createRun(0).course.obstacles.filter(item => item.z < opening);
+assert.equal(early.length, 0, 'the first two seconds should have no obstacles');
 assert.equal(level1.rock, 297, 'level 1 rocks should be 10% lower');
 assert.equal(level1.stump, 200, 'level 1 stumps should stay');
 
