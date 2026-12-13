@@ -277,7 +277,7 @@ function flameOrigin(index) {
 }
 function spawn() {
   const next = wave++;
-  const count = workshop ? 6 : scouts ? 8 + next % 3 : 7 + Math.min(8, Math.floor(next * 1.05));
+  const count = workshop ? 6 : scouts ? Math.round((8 + next % 3) * 0.8) : 7 + Math.min(8, Math.floor(next * 1.05));
   const pool = ['drone', 'skiff'];
   if (next >= 1) pool.push('hauler');
   if (next >= 3) pool.push('wisp');
