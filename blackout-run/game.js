@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const { levels, DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
+  const { levels, DISTANCE, BOMB_RADIUS, bombFlight, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
   const el = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const embedded = window.parent !== window && params.has('runId');
@@ -368,7 +368,7 @@
   }
 
   function drawAirRaid(attack, view) {
-    const progress = clamp((run.elapsed - attack.startedAt) / BOMB_FLIGHT, 0, 1);
+    const progress = clamp((run.elapsed - attack.startedAt) / bombFlight(run.index), 0, 1);
     const planeWidth = width * 0.32;
     const span = width + planeWidth;
     const along = -planeWidth * 0.5 + progress * span;
@@ -466,7 +466,7 @@
       }
     }
     for (const bomb of run.course.attacks) {
-      if (bomb.kind !== 'bomb' || !bomb.startedAt || run.elapsed - bomb.startedAt > BOMB_FLIGHT) continue;
+      if (bomb.kind !== 'bomb' || !bomb.startedAt || run.elapsed - bomb.startedAt > bombFlight(run.index)) continue;
       if (!bomb.resolved && bomb.z >= run.z - 8) {
         const distance = bomb.z - run.z;
         const target = project(bomb.x, Math.max(0, distance), view);

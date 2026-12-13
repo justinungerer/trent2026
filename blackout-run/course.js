@@ -118,6 +118,12 @@
     return index === 2 ? tuned * 1.25 : tuned;
   }
 
+  function bombFlight(index) {
+    // 3.6s was timed for level 1 before that run was slowed by a quarter.
+    const tunedFor = 1.25 * 1.25;
+    return index === 0 ? BOMB_FLIGHT * tunedFor / paceFor(index) : BOMB_FLIGHT;
+  }
+
   function trails(levelIndex, z) {
     const main = center(levelIndex, z);
     const mainWidth = levelIndex === 2 ? MAIN_WIDTH * 1.5 : MAIN_WIDTH;
@@ -913,5 +919,5 @@
     if (!falling && !run.failed && run.z >= run.course.length && run.collected.size === run.level.markers.length) run.finished = true;
   }
 
-  return { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, trails, treeLine, createRun, retryCheckpoint, step };
+  return { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, bombFlight, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, trails, treeLine, createRun, retryCheckpoint, step };
 });

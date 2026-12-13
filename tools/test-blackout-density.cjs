@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { createRun } = require('../blackout-run/course.js');
+const { createRun, BOMB_FLIGHT, bombFlight } = require('../blackout-run/course.js');
 
 function counts(index) {
   const tally = {};
@@ -36,6 +36,9 @@ const speed1 = createRun(0).speed;
 const speed2 = createRun(1).speed;
 const speed3 = createRun(2).speed;
 assert.ok(Math.abs(speed1 - speed2 * 0.6) < 1e-6, 'level 1 should ski at 75% of its previous pace');
+assert.ok(Math.abs(speed1 * bombFlight(0) - (speed1 / 0.75) * BOMB_FLIGHT) < 1e-6, 'level 1 bombs should land as the skier arrives');
+assert.equal(bombFlight(1), BOMB_FLIGHT);
+assert.equal(bombFlight(2), BOMB_FLIGHT);
 assert.ok(Math.abs(speed3 / speed2 - 1.3) < 1e-6, 'level 3 pace should stay');
 const level1Spread = spread(0);
 const level2Spread = spread(1);
