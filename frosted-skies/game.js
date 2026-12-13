@@ -112,9 +112,9 @@ let finalSpawned, clearAt;
 let regularSpawnCount, eliteWarningUntil, huntMarked, minisAlive, finaleAt;
 let miniQueue;
 // Level 2 used to reach the flagship about 100s in. Stretch that flight by a quarter.
-// Level 3 used to reach it about 81s in. Each mini boss adds another quarter.
+// Level 3 used to reach it about 81s in, then a quarter for each elite, then another 30%.
 const workshopFinale = 100 * 1.25;
-const valleyFinale = 81 * (1 + 0.25 * 2);
+const valleyFinale = 81 * (1 + 0.25 * 2) * 1.3;
 const stageTitle = scouts ? 'The Scout Screen' : 'Workshop Approach';
 const stageBrief = scouts
   ? 'Destroy a marked recon plane before it escapes. Then defeat the commander and final boss.'
