@@ -76,9 +76,9 @@
   }
 
   var KINDS = [
-    { name: 'Soldier', move: 1.05, range: 6.4, wait: 1.55, shot: 4.6, hold: 2.5, h: 0.86, hp: 1, art: 'rifleman' },
-    { name: 'Runner', move: 1.65, range: 4.8, wait: 1.05, shot: 5.5, hold: 1.15, h: 0.76, hp: 1, art: 'runner' },
-    { name: 'Heavy guard', move: 0.55, range: 9.4, wait: 2.1, shot: 5.8, hold: 5.4, h: 0.96, hp: 2, art: 'heavy' }
+    { name: 'Soldier', move: 1.05, range: 6.4, wait: 1.55, shot: 4.6, hold: 2.5, h: 0.86 * 1.3, hp: 1, art: 'rifleman' },
+    { name: 'Runner', move: 1.65, range: 4.8, wait: 1.05, shot: 5.5, hold: 1.15, h: 0.76 * 1.3, hp: 1, art: 'runner' },
+    { name: 'Heavy guard', move: 0.55, range: 9.4, wait: 2.1, shot: 5.8, hold: 5.4, h: 0.96 * 1.3, hp: 2, art: 'heavy' }
   ];
 
   var MAP;

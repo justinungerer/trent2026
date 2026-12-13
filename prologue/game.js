@@ -197,6 +197,7 @@
   /* soldier.webp: 10 equal frames, feet on one baseline.
      walk 4, fire 2, hit 2, wrap 2. Anchor is the feet. */
   var SOLDIER = { w: 516, h: 552, anchorX: 206, anchorY: 539 };
+  var SOLDIER_DRAW = 112 * 1.3;
   /* Painted bounds of each soldier frame, left top right bottom.
      Used only when the bitmap itself cannot be read. */
   var SOLDIER_BOX = [
@@ -961,7 +962,7 @@
   }
 
   function soldierPixel(s, wx, wy) {
-    var destH = 112 * unit();
+    var destH = SOLDIER_DRAW * unit();
     var sc = destH / SOLDIER.h;
     var face = s.facing < 0 ? -1 : 1;
     var lift = 14 * unit();
@@ -1762,7 +1763,7 @@
     y = worldToY(s.y);
     if (x < -180 || x > cssW + 180) return;
     index = soldierIndex(s);
-    destH = 112 * unit();
+    destH = SOLDIER_DRAW * unit();
     destW = destH * (SOLDIER.w / SOLDIER.h);
     sc = destH / SOLDIER.h;
     if (s.mode === 'back' && s.t >= 0.24) face = s.away < 0 ? -1 : 1;

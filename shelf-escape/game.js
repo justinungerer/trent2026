@@ -466,7 +466,8 @@ function drawPaintedGuard(guard,motion,facing,fold=0){
  const scale=1-fold*.48;
  g.scale(facing>0?-scale:scale,scale);
  g.globalAlpha=fold?1-fold:guard.stun?.65:1;
- g.drawImage(image,frame%2*sw,Math.floor(frame/2)*sh,sw,sh,-117,-152.5,234,154);
+ const grow=guard.kind==='rifleman'?1.3:1;
+ g.drawImage(image,frame%2*sw,Math.floor(frame/2)*sh,sw,sh,-117*grow,-152.5*grow,234*grow,154*grow);
  g.restore();
  return true;
 }
@@ -675,15 +676,16 @@ function render(){
  if(!alternate&&!painted('mail-hatch',14108,318,58,84)){g.fillStyle=transmit>=4&&locks.every(l=>l.done)?'#2f6a52':'#243e40';g.beginPath();g.arc(14108,300,26,Math.PI,0);g.fill();g.fillRect(14082,300,52,64)}
  for(const guard of guards){
   if(guard.hp<=0)continue;
-  g.fillStyle='#071a1a77';g.beginPath();g.ellipse(guard.x,447,32,8,0,0,7);g.fill();
+  const grow=guard.kind==='rifleman'?1.3:1;
+  g.fillStyle='#071a1a77';g.beginPath();g.ellipse(guard.x,447,32*grow,8,0,0,7);g.fill();
   const facing=guardFacing(guard);
   if(!drawPaintedGuard(guard,motion,facing)){
    const anim=guard.stun?'hurt':guard.attack?'attack':guard.moving?'walk':'idle';
    const frame=guard.stun?(.35-guard.stun)*25:guard.attack?(.48-guard.attack)*20:motion*(guard.moving?9:5);
-   sprite('guard-'+anim,guard.x,445,frame,facing<0,.82);
+   sprite('guard-'+anim,guard.x,445,frame,facing<0,.82*grow);
   }
   if(guard.attack>.39&&guard.shotHeight){
-   const flashX=guard.x+guard.shotFacing*22;
+   const flashX=guard.x+guard.shotFacing*22*grow;
    glow(flashX,guard.shotHeight,21,'#ffd887dd');
    g.fillStyle='#fff1bf';g.beginPath();g.ellipse(flashX,guard.shotHeight,7,3,0,0,7);g.fill();
   }
