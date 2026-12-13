@@ -592,7 +592,7 @@
 
   function drawBow() {
     if (!imageReady(targetingBowImg)) return;
-    var width = 78;
+    var width = 78 * 0.65;
     var height = width * targetingBowImg.naturalHeight / targetingBowImg.naturalWidth;
     ctx.save();
     ctx.globalAlpha = 0.8;
