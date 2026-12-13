@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2a160e">
   <title>The Wrapping Line</title>
-  <link rel="stylesheet" href="style.css?v=taller-wrap-button">
+  <link rel="stylesheet" href="style.css?v=three-workshop-jobs">
 </head>
 <body>
   <main class="stage">
@@ -42,7 +42,18 @@
       <button type="button" id="mark-down" aria-label="Move down">▼</button>
     </div>
 
-    <button type="button" id="wrap-box">Wrap</button>
+    <p id="belt-message" class="belt-message" hidden></p>
+    <div class="belt-controls">
+      <div id="cargo-bays" class="cargo-bays" role="group" aria-label="Sleigh cargo bays" hidden>
+        <button type="button" id="cargo-left" aria-pressed="true">Left <strong id="left-load">0/8</strong></button>
+        <button type="button" id="cargo-right" aria-pressed="false">Right <strong id="right-load">0/8</strong></button>
+      </div>
+      <button type="button" id="clear-jam" hidden>Clear jam</button>
+      <div class="sorting-controls">
+        <button type="button" id="reject-box" hidden>Reject</button>
+        <button type="button" id="wrap-box">Wrap</button>
+      </div>
+    </div>
 
     <div id="start-sheet" class="sheet">
       <div class="card">
@@ -50,8 +61,8 @@
         <h1 id="wrap-stage-title">The wrapping line</h1>
         <ul class="game-steps">
           <li id="wrap-goal">Reach 75 points before time runs out.</li>
-          <li>Use the arrows to line up the bow. Tap Wrap when a good box lines up.</li>
-          <li>Every tap uses a bow. Let damaged boxes pass or lose 5 points and a life.</li>
+          <li id="wrap-how">Use the arrows to line up the bow. Tap Wrap when a good box lines up.</li>
+          <li id="wrap-tip">Time a wrap at the center for a bonus. Let damaged boxes pass.</li>
         </ul>
         <button type="button" id="start">Start the belt</button>
       </div>
@@ -78,7 +89,7 @@
       <div class="card">
         <p class="kicker">The wrapping line</p>
         <h1 id="wrap-win-title">Target reached</h1>
-        <p>The line is wrapped.</p>
+        <p id="wrap-win-copy">The line is wrapped.</p>
         <p id="win-time">Wrapped in 0 seconds.</p>
         <button type="button" id="retry">Run the line again</button>
       </div>
@@ -93,7 +104,7 @@
     <p id="status" class="sr" role="status"></p>
   </main>
   <script src="../orientation.js?v=brief-bullets"></script>
-<script src="../mission-bonus.js?v=film2"></script><script src="game.js?v=sad-over"></script>
+<script src="../mission-bonus.js?v=film2"></script><script src="game.js?v=painted-trent"></script>
 <script src="../level-retry.js"></script>
 <script src="../playlist.js?v=chapter-level-music"></script><script src="../sfx.js?v=main-foley"></script><script src="../game-audio.js?v=foley"></script></body>
 </html>

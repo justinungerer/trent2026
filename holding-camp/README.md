@@ -38,7 +38,7 @@ Santa starts with 5 hit points. The lane he can walk up and down is three quarte
 
 Guards come in three sizes. The slim runner falls to 1 damage, the plump warden takes 2, and the big coat takes 3. One uppercut drops any of them. They walk in from the left or the right and punch back for 1 hit point.
 
-Two mugs of cocoa sit along the lane. Each gives 1 hit point back, and neither raises Santa above 5. A mug stays put until he needs it.
+Painted hearts restore 1 hit point, up to Santa’s current maximum. A heart stays put until Santa needs it.
 
 Santa cannot pass a group until that group has vanished. When the yard is clear he walks through the wreath gate. There is no time limit. If his hit points run out he sits, and the walk starts over. That sit-down does not open the gate.
 

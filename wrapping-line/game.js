@@ -1,6 +1,5 @@
 /* Chapter 9 — The Wrapping Line.
-   A slow conveyor with room between every box.
-   Wrap intact boxes, avoid damaged boxes, and fill the level objective.
+   Sort incoming crates, wrap workshop batches, and load the sleigh.
    Painted sprites live in art/. */
 'use strict';
 
@@ -22,6 +21,16 @@
   var portraitEl = document.getElementById('portrait');
   var statusEl = document.getElementById('status');
   var wrapButton = document.getElementById('wrap-box');
+  var rejectButton = document.getElementById('reject-box');
+  var clearJamButton = document.getElementById('clear-jam');
+  var cargoBays = document.getElementById('cargo-bays');
+  var beltMessage = document.getElementById('belt-message');
+  var cargoButtons = [
+    document.getElementById('cargo-left'), document.getElementById('cargo-right')
+  ];
+  var cargoLabels = [
+    document.getElementById('left-load'), document.getElementById('right-load')
+  ];
   var upButton = document.getElementById('mark-up');
   var downButton = document.getElementById('mark-down');
 
@@ -30,15 +39,22 @@
   var stage = new URLSearchParams(location.search).get('stage');
   var sorting = stage === 'sort-the-first-crates';
   var loading = stage === 'load-the-sleigh';
-  /* trent.webp: idle 2, then three bow frames. */
-  var TRENT = { w: 302, h: 676, ax: 127, ay: 666, n: 5 };
-  var NEED = sorting ? 54 : loading ? 113 : 75;
+  var NEED = 75;
+  var SORT_GOAL = 18;
+  var BAY_CAPACITY = 8;
+  var BONUS_WINDOW = 22;
+  var FINAL_WINDOW = 132;
+  var SCRAP_X = 345;
+  var SCRAP_Y = 347;
+  var FINAL_SECONDS = 15;
+  var DEPARTURE_SECONDS = 1.7;
+  var LOAD_SECONDS = 0.44;
   var SPAWN_X = 920;
   var TARGET = 456;
   var MEET = 26;
   var HIT_HALF_WIDTH = 94;
   var SPEED = (232 / 0.3) * 0.25 * (loading ? 1.2 : 1);
-  var INTERVAL = 0.8 * 0.3 * 3;
+  var INTERVAL = 0.72;
   var FIRST_SPAWN = 0.4 * 0.3;
   var LANES = [150, 206, 262, 318];
   var MARK_MIN = 150;
@@ -51,11 +67,26 @@
     { id: 'torn', name: 'Torn', points: -5, weight: 2, src: 'art/present-torn.webp' },
     { id: 'crushed', name: 'Crushed', points: -5, weight: 1, src: 'art/present-crushed.webp' }
   ];
-  document.getElementById('wrap-goal').textContent =
-    'Reach ' + NEED + ' points before time runs out.';
+  var objective = sorting ? 'Sort 18 crates out of 24.'
+    : loading ? 'Load 8 good gifts in each bay, then wrap the last gift.'
+      : 'Reach 75 points across three batches.';
+  document.getElementById('wrap-goal').textContent = objective;
   if (sorting || loading) {
     document.getElementById('wrap-stage-title').textContent = sorting ? 'Sort the First Crates' : 'Load the Sleigh';
-    document.getElementById('wrap-win-title').textContent = sorting ? 'First crates wrapped' : 'The sleigh is loaded';
+    document.getElementById('wrap-win-title').textContent = sorting ? 'Shipment sorted' : 'The sleigh is loaded';
+    document.getElementById('wrap-win-copy').textContent = sorting
+      ? 'The good crates are ready for the wrapping line.'
+      : 'The gifts are on their way to the children.';
+    document.getElementById('wrap-how').textContent = sorting
+      ? 'Line up the bow. Wrap good crates and Reject damaged ones.'
+      : 'Select Left or Right, then line up and wrap any good box.';
+    document.getElementById('wrap-tip').textContent = sorting
+      ? 'Missed crates cost no lives. Wrapping damaged ones costs a life.'
+      : 'A full bay holds no more. Switch to the other bay before wrapping.';
+    document.getElementById('wrap-score-label').textContent = sorting ? 'Sorted' : 'Loaded';
+  } else {
+    document.getElementById('wrap-tip').textContent =
+      'Center wraps earn +1. Damaged boxes cost 5 points and a life. Tap Clear jam when the belt stops.';
   }
 
   var sceneImg = new Image();
@@ -63,7 +94,7 @@
   sceneImg.src = sorting ? 'art/freight-intake.webp' : loading ? 'art/loading-bay.webp' : 'art/scene.webp';
   var beltImg = new Image();
   beltImg.src = 'art/painted-belt.webp';
-  trentImg.src = 'art/trent.webp';
+  trentImg.src = 'art/painted-trent-wrap.webp';
   var goodBoxImg = new Image();
   var damagedBoxImg = new Image();
   var targetingBowImg = new Image();
@@ -90,7 +121,15 @@
   var score = 0;
   var timeLeft = 0;
   var lives = readLives();
-  var spawnIn = FIRST_SPAWN;
+  var beltTime = 0;
+  var deadline = 0;
+  var jammed = null;
+  var batch = 0;
+  var sorted = 0;
+  var cargo = [[], []];
+  var selectedBay = 0;
+  var finalDispatch = false;
+  var departure = 0;
   var spawned = 0;
   var parcels = [];
   var bag = [];
@@ -136,12 +175,34 @@
   function renderHud() {
     var shown = Math.ceil(timeLeft);
     if (shown < 0) shown = 0;
-    runEl.textContent = score + ' / ' + NEED;
+    runEl.textContent = sorting ? sorted + ' / ' + SORT_GOAL
+      : loading ? (cargo[0].length + cargo[1].length) + ' / ' + BAY_CAPACITY * 2
+        : score + ' / ' + NEED;
     timeEl.textContent = String(shown);
     livesEl.textContent = String(lives);
     bowsEl.textContent = String(bowsLeft);
     lastEl.textContent = lastWord;
     lastEl.className = lastKind;
+    rejectButton.hidden = !sorting;
+    clearJamButton.hidden = !jammed;
+    wrapButton.disabled = Boolean(jammed || departure || state === 'play' && !bowsLeft);
+    cargoBays.hidden = !loading || finalDispatch;
+    if (loading && !finalDispatch) {
+      cargoButtons.forEach(function (button, i) {
+        button.setAttribute('aria-pressed', String(i === selectedBay));
+        button.classList.toggle('full', cargo[i].length === BAY_CAPACITY);
+        cargoLabels[i].textContent = cargo[i].length + '/' + BAY_CAPACITY;
+      });
+    }
+    var message = '';
+    if (departure) message = 'The last gifts are headed to the sleigh.';
+    else if (finalDispatch) message = 'Final dispatch · Wrap the oversized gift';
+    else if (jammed) message = 'Belt jam · Clear it to continue';
+    else if (loading && cargo[selectedBay].length === BAY_CAPACITY) {
+      message = selectedBay === 0 ? 'Left bay full · Choose Right' : 'Right bay full · Choose Left';
+    } else if (batch) message = 'Batch ' + batch + ' / 3';
+    beltMessage.hidden = !message || state !== 'play';
+    if (beltMessage.textContent !== message) beltMessage.textContent = message;
   }
 
   function moveMark(distance) {
@@ -184,27 +245,73 @@
     return bag.pop();
   }
 
-  function planRound() {
-    bag = [];
-    roundDeck = [];
-    var intactPoints = 0;
-    var pointBudget = Math.ceil(NEED * 3 / 2);
-    while (intactPoints < pointBudget) {
-      var type = nextType(roundDeck.length);
-      roundDeck.push(type);
-      intactPoints += Math.max(0, type.points);
-    }
-    var finalSpawn = FIRST_SPAWN + (roundDeck.length - 1) * INTERVAL;
-    var timeToPassBow = (SPAWN_X - TARGET + HIT_HALF_WIDTH) / SPEED;
-    return Math.ceil(finalSpawn + timeToPassBow);
+  function travelTime(speed, windowWidth) {
+    return (SPAWN_X - TARGET + windowWidth) / speed;
   }
 
-  function resetBelt(keepLives) {
+  function planRound() {
+    bag = [];
+    var deck = [];
+    var next = FIRST_SPAWN;
+    var speed = SPEED;
+    function add(type, lane, number, jam) {
+      deck.push({ at: next, y: LANES[lane], speed: speed, batch: number, type: type, jam: jam,
+        smallTear: sorting && deck.length >= 4 && type.id === 'torn' });
+    }
+    if (sorting || loading) {
+      var count = sorting ? 24 : 32;
+      for (var i = 0; i < count; i++) {
+        if (sorting && i === 4) next += (SPAWN_X - TARGET) * (1 / speed - 1 / SPEED);
+        speed = sorting && i < 4 ? SPEED * 0.72 : SPEED;
+        add(nextType(i), sorting && i < 4 ? 2 : i * 3 % LANES.length);
+        next += sorting && i < 4 ? 1.15 : INTERVAL;
+      }
+    } else {
+      var rates = [0.94, 1, 1.24];
+      for (var number = 1; number <= 3; number++) {
+        speed = SPEED * rates[number - 1];
+        var value = 0;
+        var index = 0;
+        while (value < 40) {
+          var paired = (number === 2 && index === 4) || (number === 3 && index === 5);
+          if (paired) {
+            // Leave clear vertical space between simultaneous boxes.
+            add(PRESENT_TYPES[1], 2, number);
+            add(PRESENT_TYPES[2], 0, number);
+            value += 8;
+          } else {
+            var type = nextType(index);
+            add(type, number === 1 ? [1, 2, 1, 2, 3, 2][index % 6] : index * 3 % 4, number);
+            value += Math.max(0, type.points);
+          }
+          index++;
+          next += number === 1 ? 0.92 : number === 2 ? 0.75 : 0.65;
+        }
+        if (number < 3) {
+          add(PRESENT_TYPES[4], 2, number, true);
+          next += (SPAWN_X - TARGET) / speed + 1.25;
+        }
+      }
+    }
+    roundDeck = deck;
+    var last = deck[deck.length - 1];
+    return last.at + travelTime(last.speed, HIT_HALF_WIDTH) + 0.12;
+  }
+
+  function resetBelt() {
     score = 0;
-    timeLeft = planRound();
-    bowsLeft = roundDeck.length;
+    sorted = 0;
+    cargo = [[], []];
+    selectedBay = 0;
+    jammed = null;
+    batch = 0;
+    finalDispatch = false;
+    departure = 0;
+    beltTime = 0;
+    deadline = planRound();
+    timeLeft = deadline;
+    bowsLeft = roundDeck.filter(function (entry) { return !entry.jam; }).length;
     played = 0;
-    spawnIn = FIRST_SPAWN;
     spawned = 0;
     parcels = [];
     bowT = 0;
@@ -212,12 +319,12 @@
     markY = 262;
     lastWord = 'Wait';
     lastKind = '';
-    if (!keepLives) lives = readLives();
+    lives = readLives();
   }
 
   function beginRun() {
     clearMovement();
-    resetBelt(false);
+    resetBelt();
     victorySent = false;
     state = 'play';
     startSheet.hidden = true;
@@ -226,35 +333,7 @@
     outSheet.hidden = true;
     hintEl.hidden = false;
     renderHud();
-    say('Move the bow. Reach ' + NEED + ' points before time runs out.');
-  }
-
-  function farewell(reason) {
-    var time = reason === 'time';
-    if (sorting) {
-      return time
-        ? 'The belt stopped on a crushed carton. The children woke to a morning with no presents at all.'
-        : reason === 'bows'
-          ? 'The last bow missed. The three stacks never started, and Christmas morning had nothing under the tree.'
-          : 'A crushed carton took the last life. The three stacks never started, and Christmas morning had nothing under the tree.';
-    }
-    if (loading) {
-      return time
-        ? 'The belt stopped before the sleigh was full. Christmas came, and the bay was still full of presents that never flew.'
-        : reason === 'bows'
-          ? 'The last bow was spent on empty air. The sleigh left with a seat still waiting and a blanket nobody used.'
-          : 'The last gift never made the load. One seat on the sleigh stayed empty, and a blanket nobody used went cold.';
-    }
-    return time
-      ? 'The timer ran out on the line. The sleigh left with blank paper where the gifts should have been.'
-      : reason === 'bows'
-        ? 'The bows ran out before the line was wrapped. The children woke to stockings that stayed empty.'
-        : 'A damaged present took the last life. The sleigh left empty, and the children woke to bare stockings.';
-  }
-
-  function restartRound() {
-    if (state !== 'play') return;
-    endRun('time');
+    say(objective);
   }
 
   function openPause() {
@@ -286,9 +365,9 @@
     seconds = Math.max(0, Math.round(played));
     state = 'win';
     clearMovement();
-    winTimeEl.textContent = 'Wrapped in ' + seconds + ' seconds.';
+    winTimeEl.textContent = 'Finished in ' + seconds + ' seconds.';
     winSheet.hidden = false;
-    say(NEED + ' points reached in ' + seconds + ' seconds.');
+    say('Level cleared in ' + seconds + ' seconds.');
     if (!victorySent) {
       victorySent = true;
       window.dispatchEvent(new CustomEvent('wrapping-line:complete', {
@@ -306,59 +385,109 @@
   }
 
   function endRun(reason) {
-    var line = farewell(reason);
+    var line;
+    if (reason === 'lives') line = 'A damaged box took the last life. The sleigh left empty.';
+    else if (reason === 'bows') line = 'The last bow was spent. The children woke to empty stockings.';
+    else if (sorting) line = 'Too few crates made it through sorting. The workshop ran out of gifts.';
+    else if (loading) line = 'The belt stopped before Trent finished loading. The gifts never flew.';
+    else line = 'Time ran out before the line was wrapped. The sleigh left with gifts still waiting.';
     state = 'over';
     clearMovement();
     hintEl.hidden = true;
-    outSheet.querySelector('h1').textContent = 'Game over';
     outSheet.querySelector('p').textContent = line;
     outSheet.hidden = false;
     say('Game over. ' + line);
   }
 
+  function startFinalDispatch() {
+    finalDispatch = true;
+    parcels = parcels.filter(function (parcel) { return parcel.loadedAt !== undefined; });
+    roundDeck = [{
+      at: beltTime + 0.35, y: LANES[2], speed: SPEED * 0.65, type: PRESENT_TYPES[2], final: true
+    }];
+    spawned = 0;
+    bowsLeft = 1;
+    deadline = beltTime + FINAL_SECONDS;
+    lastWord = 'Ready';
+    say('Both bays are full. Wrap the oversized gift when it reaches the bow.');
+  }
+
   function meetPresent(parcel) {
-    var points;
-    if (state !== 'play') return;
+    var points = parcel.type.points;
     parcel.hit = true;
-    points = parcel.type.points;
-    score += points;
-    lastWord = (points > 0 ? '+' : '') + points;
-    lastKind = points > 0 ? 'good' : 'bad';
-    if (points > 0) {
-      bowT = 0.36;
-      if (window.TrentSfx) window.TrentSfx.play(parcel.type.points > 1 ? 'bell' : 'bow');
-      say(parcel.type.name + ' present. ' + score + (score === 1 ? ' point.' : ' points.'));
-      renderHud();
-      if (score >= NEED) win();
+    if (parcel.final) {
+      bowsLeft = 0;
+      departure = DEPARTURE_SECONDS;
+      lastWord = 'Loaded';
+      lastKind = 'good';
+      if (window.TrentSfx) window.TrentSfx.play('bell');
+      say('Final gift loaded. The sleigh is away!');
       return;
     }
+    if (points > 0) {
+      bowT = 0.36;
+      lastKind = 'good';
+      if (window.TrentSfx) window.TrentSfx.play(points > 1 ? 'bell' : 'bow');
+      if (sorting) {
+        sorted++;
+        lastWord = 'Kept';
+        say('Good crate kept. ' + sorted + ' sorted.');
+        if (sorted >= SORT_GOAL) win();
+      } else if (loading) {
+        parcel.loadedAt = visualTime;
+        parcel.bay = selectedBay;
+        parcel.slot = cargo[selectedBay].length;
+        cargo[selectedBay].push(parcel.type);
+        lastWord = 'Loaded';
+        say((selectedBay === 0 ? 'Left' : 'Right') + ' bay: ' + cargo[selectedBay].length + ' of ' + BAY_CAPACITY + '.');
+        if (cargo.every(function (bay) { return bay.length === BAY_CAPACITY; })) startFinalDispatch();
+      } else {
+        var centered = Math.abs(parcel.x - TARGET) <= BONUS_WINDOW;
+        score += points + Number(centered);
+        lastWord = centered ? '+' + (points + 1) + ' ★' : '+' + points;
+        say((centered ? 'Center wrap. ' : '') + score + ' points.');
+      }
+      return;
+    }
+    if (!sorting && !loading) score += points;
+    lastWord = sorting || loading ? 'Damaged' : '-5';
+    lastKind = 'bad';
     parcel.explodedAt = visualTime;
     parcel.explodedX = parcel.x;
     if (!reduceMotion()) shake = 6;
     lives -= 1;
     if (window.TrentSfx) window.TrentSfx.play('knock');
-    if (lives < 0) lives = 0;
-    renderHud();
-    if (lives <= 0) {
-      endRun('lives');
-      return;
-    }
-    say(parcel.type.name + ' present. ' + points + ' points. ' + lives + (lives === 1 ? ' life left.' : ' lives left.'));
+    if (lives <= 0) endRun('lives');
+    else say('Damaged box. ' + lives + (lives === 1 ? ' life left.' : ' lives left.'));
   }
 
-  function tryWrap() {
-    if (state !== 'play' || bowsLeft === 0) return;
-    bowsLeft--;
+  function selectedParcel() {
+    var closest = finalDispatch ? FINAL_WINDOW : HIT_HALF_WIDTH;
     var box = null;
-    var closest = HIT_HALF_WIDTH;
     for (var i = 0; i < parcels.length; i++) {
       var candidate = parcels[i];
       var gap = Math.abs(candidate.x - TARGET);
-      if (!candidate.judged && gap < closest && Math.abs(candidate.y - markY) <= MEET) {
+      if (!candidate.judged && !candidate.jam && gap <= closest &&
+          Math.abs(candidate.y - markY) <= (candidate.final ? 39 : MEET)) {
         box = candidate;
         closest = gap;
       }
     }
+    return box;
+  }
+
+  function tryWrap() {
+    if (state !== 'play' || bowsLeft === 0 || jammed || departure) return;
+    hintEl.hidden = true;
+    var box = selectedParcel();
+    if (loading && !finalDispatch && box && box.type.points > 0 &&
+        cargo[selectedBay].length === BAY_CAPACITY) {
+      lastWord = 'Bay full';
+      lastKind = 'bad';
+      say('That bay is full. Select the other bay and try again.');
+      return;
+    }
+    if (!finalDispatch) bowsLeft--;
     if (box) {
       box.judged = true;
       meetPresent(box);
@@ -366,53 +495,107 @@
       lastWord = 'Miss';
       lastKind = 'bad';
       if (window.TrentSfx) window.TrentSfx.play('miss');
-      say('Miss. ' + bowsLeft + (bowsLeft === 1 ? ' bow left.' : ' bows left.'));
-      renderHud();
+      say(finalDispatch ? 'Line up with the final gift and try again.'
+        : 'Miss. ' + bowsLeft + (bowsLeft === 1 ? ' bow left.' : ' bows left.'));
     }
-    if (bowsLeft === 0 && state === 'play') {
+    if (!sorting && !finalDispatch && !bowsLeft && state === 'play' && (loading || score < NEED)) {
       endRun('bows');
     }
   }
 
+  function tryReject() {
+    if (!sorting || state !== 'play') return;
+    var box = selectedParcel();
+    if (!box) return;
+    hintEl.hidden = true;
+    box.rejectedAt = visualTime;
+    box.judged = true;
+    var damaged = box.type.points < 0;
+    lastWord = damaged ? 'Rejected' : 'Good crate';
+    lastKind = damaged ? 'good' : 'bad';
+    if (damaged) {
+      sorted++;
+      say('Damaged crate sent to scrap. ' + sorted + ' sorted.');
+      if (window.TrentSfx) window.TrentSfx.play('paper');
+      if (sorted >= SORT_GOAL) win();
+    } else {
+      say('That crate was intact. Wrap the next good one.');
+    }
+  }
+
   wrapButton.addEventListener('click', tryWrap);
+  rejectButton.addEventListener('click', tryReject);
+  cargoButtons.forEach(function (button, i) {
+    button.addEventListener('click', function () {
+      if (state === 'play' && !finalDispatch) selectedBay = i;
+    });
+  });
+  clearJamButton.addEventListener('click', function () {
+    if (state !== 'play' || !jammed) return;
+    jammed.rejectedAt = visualTime;
+    jammed = null;
+    lastWord = 'Cleared';
+    lastKind = 'good';
+    say('Jam cleared. Get ready for the next batch.');
+  });
 
   function update(dt) {
-    var i;
-    var parcel;
     if (bowT > 0) bowT -= dt;
-    if (state === 'win' || state === 'over') return;
-    if (state === 'play') {
-      var direction = Number(holding(controls[1])) - Number(holding(controls[0]));
-      if (direction) moveMark(direction * MARK_SPEED * dt);
+    if (departure) {
+      departure = Math.max(0, departure - dt);
+      if (!departure) win();
+      return;
     }
-    timeLeft -= dt;
-    spawnIn -= dt;
-    if (spawnIn <= 0 && spawned < roundDeck.length) {
-      parcels.push({
-        x: SPAWN_X,
-        y: LANES[(spawned * 3) % LANES.length],
-        judged: false,
-        hit: false,
-        type: roundDeck[spawned]
-      });
-      spawned += 1;
-      spawnIn += INTERVAL;
+    if (jammed) return;
+    var direction = Number(holding(controls[1])) - Number(holding(controls[0]));
+    if (direction) moveMark(direction * MARK_SPEED * dt);
+    beltTime += dt;
+    timeLeft = deadline - beltTime;
+    while (spawned < roundDeck.length && roundDeck[spawned].at <= beltTime) {
+      var entry = roundDeck[spawned++];
+      parcels.push(Object.assign({ x: SPAWN_X, judged: false, hit: false }, entry));
+      if (entry.batch && entry.batch !== batch) {
+        batch = entry.batch;
+        say('Batch ' + batch + ' of 3.');
+      }
     }
-    for (i = parcels.length - 1; i >= 0; i--) {
-      if (state !== 'play') break;
-      parcel = parcels[i];
-      parcel.x -= SPEED * dt;
+    for (var i = parcels.length - 1; i >= 0; i--) {
+      var parcel = parcels[i];
+      if (parcel.loadedAt !== undefined) {
+        if (visualTime - parcel.loadedAt >= LOAD_SECONDS) parcels.splice(i, 1);
+        continue;
+      }
+      if (parcel.rejectedAt !== undefined) {
+        if (visualTime - parcel.rejectedAt > 0.5) parcels.splice(i, 1);
+        continue;
+      }
+      parcel.x -= parcel.speed * dt;
+      if (parcel.jam && parcel.x <= TARGET) {
+        parcel.x = TARGET;
+        jammed = parcel;
+        lastWord = 'Jammed';
+        lastKind = 'bad';
+        if (window.TrentSfx) window.TrentSfx.play('knock');
+        say('Belt jam. Tap Clear jam to continue.');
+        return;
+      }
+      if (parcel.final && parcel.x < TARGET - FINAL_WINDOW) {
+        parcel.x = SPAWN_X;
+        say('The oversized gift is coming around again.');
+      }
       if (parcel.x < -90) parcels.splice(i, 1);
     }
-    if (state === 'play' && timeLeft <= 0) restartRound();
+    if (timeLeft <= 0) {
+      if (!sorting && !loading && score >= NEED) win();
+      else endRun('time');
+    }
   }
 
   function trentFrame() {
     var step;
     if (bowT > 0) {
-      step = Math.floor((0.36 - bowT) / 0.12);
-      if (step < 0) step = 0;
-      if (step > 2) step = 2;
+      step = Math.floor((0.36 - bowT) / 0.09);
+      step = Math.max(0, Math.min(3, step));
       return 2 + step;
     }
     if (reduceMotion()) return 0;
@@ -435,13 +618,28 @@
     var accent = damaged ? '#9a3538' : ({ plain: '#eee1bf', ribbon: '#44886f', gilt: '#e7b745' })[parcel.type.id];
     ctx.save();
     ctx.translate(parcel.x, parcel.y);
-    ctx.scale(0.75, 0.75);
-    if (damaged) ctx.rotate(parcel.type.id === 'crushed' ? -.17 : .12);
-    var art = damaged ? damagedBoxImg : goodBoxImg;
+    var scale = parcel.final ? 1.32 : 0.75;
+    ctx.scale(scale, scale);
+    if (damaged && !parcel.smallTear) ctx.rotate(parcel.type.id === 'crushed' ? -.17 : .12);
+    var art = damaged && !parcel.smallTear ? damagedBoxImg : goodBoxImg;
     if (imageReady(art)) {
       var h = 88 * art.naturalHeight / art.naturalWidth;
       ctx.drawImage(art, -44, -h * .5, 88, h);
-      if (!damaged) {
+      if (parcel.smallTear) {
+        ctx.fillStyle = '#4a2b20';
+        ctx.beginPath();
+        ctx.moveTo(31, -h * 0.29);
+        ctx.lineTo(16, -h * 0.14);
+        ctx.lineTo(24, -h * 0.05);
+        ctx.lineTo(10, h * 0.1);
+        ctx.lineTo(29, h * 0.035);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#f5d1a1';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      if (!damaged && !sorting && !loading) {
         ctx.fillStyle = accent;
         ctx.fillRect(-13, 0, 26, 15);
         ctx.fillStyle = '#21332c';
@@ -578,31 +776,81 @@
     ctx.fill();
   }
 
-  function drawParcels() {
-    var i;
-    var parcel;
-    var size = 84;
-    var dh = 78;
-    var img;
-    for (i = 0; i < parcels.length; i++) {
-      parcel = parcels[i];
-      if (parcel.explodedAt !== undefined) {
-        drawBoxBurst(parcel);
-        continue;
-      }
-      if (!parcel.hit) {
-        drawBox(parcel);
-        continue;
-      }
-      img = parcel.type.img;
-      if (imageReady(img)) {
-        dh = size * img.naturalHeight / img.naturalWidth;
-        ctx.drawImage(img, parcel.x - size / 2, parcel.y - dh / 2, size, dh);
-      } else {
-        paintFallback(parcel, size);
-        dh = size * 0.78;
-      }
+  function drawGift(type, x, y, size) {
+    var img = type.img;
+    if (imageReady(img)) {
+      var height = size * img.naturalHeight / img.naturalWidth;
+      ctx.drawImage(img, x - size / 2, y - height / 2, size, height);
+    } else {
+      paintFallback({ type: type, x: x, y: y }, size);
     }
+  }
+
+  function drawParcels() {
+    for (var i = 0; i < parcels.length; i++) {
+      var parcel = parcels[i];
+      if (parcel.loadedAt !== undefined) {
+        var progress = Math.min(1, (visualTime - parcel.loadedAt) / LOAD_SECONDS);
+        var spot = cargoSpot(parcel.bay, parcel.slot);
+        drawGift(parcel.type, parcel.x + (spot.x - parcel.x) * progress,
+          parcel.y + (spot.y - parcel.y) * progress, 84 - 65 * progress);
+      } else if (parcel.rejectedAt !== undefined) {
+        var fall = (visualTime - parcel.rejectedAt) / 0.5;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, (1 - fall) * 2.2));
+        drawBox(Object.assign({}, parcel, {
+          x: sorting ? parcel.x + (SCRAP_X - parcel.x) * fall : parcel.x - 85 * fall,
+          y: sorting ? parcel.y + (SCRAP_Y - parcel.y) * fall * fall : parcel.y + fall * fall * 95
+        }));
+        ctx.restore();
+      } else if (parcel.explodedAt !== undefined) drawBoxBurst(parcel);
+      else if (!parcel.hit) drawBox(parcel);
+      else drawGift(parcel.type, parcel.x, parcel.y, parcel.final ? 120 : 84);
+    }
+  }
+
+  function drawScrapChute() {
+    ctx.fillStyle = '#624436';
+    roundBox(SCRAP_X - 37, SCRAP_Y - 13, 74, 36);
+    ctx.fillStyle = '#211d16';
+    roundBox(SCRAP_X - 32, SCRAP_Y - 9, 64, 15);
+    ctx.fillStyle = '#fff1dc';
+    ctx.font = '700 11px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('SCRAP', SCRAP_X, SCRAP_Y + 17);
+  }
+
+  function cargoSpot(bay, slot) {
+    return { x: 274 + bay * 82 + slot % 4 * 18, y: 116 - Math.floor(slot / 4) * 13 };
+  }
+
+  function drawCargo() {
+    if (departure) {
+      var progress = reduceMotion() ? 1 : 1 - departure / DEPARTURE_SECONDS;
+      var x = 369 + progress * 245;
+      var y = 302 - progress * 142;
+      var depth = 1 - progress * 0.46;
+      cargo.flat().forEach(function (type, i) {
+        drawGift(type, x + (i % 4 - 1.5) * 28 * depth,
+          y - Math.floor(i / 4) * 14 * depth, 37 * depth);
+      });
+      drawGift(PRESENT_TYPES[2], x + 42 * depth, y - 18 * depth, 51 * depth);
+      return;
+    }
+    cargo.forEach(function (bay, index) {
+      var x = 264 + index * 82;
+      ctx.fillStyle = index === selectedBay ? '#355c3cee' : '#241912e8';
+      roundBox(x, 70, 76, 55);
+      ctx.font = '700 12px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff1dc';
+      ctx.fillText(index ? 'RIGHT' : 'LEFT', x + 38, 86);
+      bay.forEach(function (type, i) {
+        if (parcels.some(function (parcel) { return parcel.bay === index && parcel.slot === i; })) return;
+        var spot = cargoSpot(index, i);
+        drawGift(type, spot.x, spot.y, 19);
+      });
+    });
   }
 
   function drawBow() {
@@ -618,20 +866,16 @@
   function drawTrent() {
     var frame;
     var destH = 268;
-    var s;
     var footX = 214;
     var footY = 356;
     if (!imageReady(trentImg)) return;
     frame = trentFrame();
-    s = destH / TRENT.h;
-    ctx.drawImage(
-      trentImg,
-      frame * TRENT.w, 0, TRENT.w, TRENT.h,
-      footX - TRENT.ax * s,
-      footY - TRENT.ay * s,
-      TRENT.w * s,
-      destH
-    );
+    var frameW = trentImg.naturalWidth / 3;
+    var frameH = trentImg.naturalHeight / 2;
+    var width = destH * frameW / frameH;
+    ctx.drawImage(trentImg,
+      frame % 3 * frameW, Math.floor(frame / 3) * frameH, frameW, frameH,
+      footX - width / 2, footY - destH * 0.982, width, destH);
   }
 
   function render() {
@@ -645,9 +889,13 @@
     );
     drawCover(sceneImg);
     if (imageReady(beltImg)) ctx.drawImage(beltImg, 439, 320, 363, 64);
-    drawParcels();
-    drawBow();
-    drawTrent();
+    if (sorting) drawScrapChute();
+    if (loading) drawCargo();
+    if (!departure) {
+      drawParcels();
+      drawBow();
+      drawTrent();
+    }
   }
 
   function resize() {
