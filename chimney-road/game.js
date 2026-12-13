@@ -96,7 +96,7 @@
     document.getElementById('roof-win-title').textContent = eaves ? 'Sleigh boarded' : 'Junction roof reached';
     document.getElementById('roof-objective').textContent = eaves
       ? 'Follow the yellow arrow to the lantern, then board the sleigh.'
-      : 'Follow the yellow arrows to both flags, then reach the junction roof.';
+      : 'Follow the yellow arrows to all three flags, then reach the junction roof.';
     PLATFORMS = [
       { x: 0, y: 300, w: 386, name: 'First roof', role: 'main' },
       { x: 428, y: 372, w: 315, name: 'Lower gutter', role: 'main' },
@@ -146,6 +146,32 @@
     PLATFORMS = PLATFORMS.concat(extension);
     objectives[1].x += WORLD_W;
     WORLD_W *= 2;
+    var baseRoofs = PLATFORMS.slice(0, PLATFORMS.length / 2);
+    var onwardWave = [0, 20, -16, 18, -22, 14, 10, -12];
+    var onward = baseRoofs.map(function (src, index) {
+      var edge = index === 0 || index === baseRoofs.length - 1;
+      return {
+        x: src.x + WORLD_W,
+        y: src.y + (edge ? 0 : onwardWave[index % onwardWave.length]),
+        w: src.w,
+        name: 'Onward ' + src.name,
+        role: src.role,
+        cap: src.cap || null,
+        goal: false
+      };
+    });
+    var onwardGoal = onward.reduce(function (best, roof) {
+      return roof.role === 'main' && roof.x + roof.w > best.x + best.w ? roof : best;
+    }, onward[0]);
+    PLATFORMS.forEach(function (roof) { roof.goal = false; });
+    onwardGoal.goal = true;
+    onwardGoal.name = 'The far junction';
+    var flagHost = onward.filter(function (roof) {
+      return roof.role === 'main' && roof !== onwardGoal;
+    })[2];
+    objectives.push({ x: flagHost.x + flagHost.w * 0.42, y: flagHost.y });
+    PLATFORMS = PLATFORMS.concat(onward);
+    WORLD_W = Math.max.apply(null, PLATFORMS.map(function (roof) { return roof.x + roof.w; })) + 24;
   }
   var escapeMode = !eaves && !flags;
   var expansion = null;
@@ -214,12 +240,10 @@
   if (escapeMode) {
     document.getElementById('roof-objective').textContent = 'Cross the bombed roofs and beat the guard at the sleigh.';
   }
-  var ICE_PATCHES = eaves ? [roofStrip(8, .15, 194), roofStrip(12, .15, 190)]
-    : flags ? [roofStrip(11, .12, 150), roofStrip(16, .38, 160)]
-    : [roofStrip(5, .32, 135), roofStrip(17, .24, 170)];
-  var WIND_ZONES = eaves ? [roofStrip(10, .2, 212, 0), roofStrip(11, .26, 150, 1.3)]
-    : flags ? [roofStrip(9, .25, 170, 0), roofStrip(15, .29, 155, 1.3)]
-    : [roofStrip(15, .28, 184, 0), roofStrip(21, .25, 146, 1.3)];
+  var ICE_PATCHES = [];
+  var WIND_ZONES = [];
+  var LANTERNS = [];
+  var SNOW_ROUTES = [];
   var GRAV = 1480;
   var JUMP = -630;
   var HOP = -420;
@@ -236,6 +260,13 @@
     { roof: widestRoofSection(11), offset: 0.5, phase: 0 },
     { roof: widestRoofSection(18), offset: 0.5, phase: 1.9 }
   ];
+  if (escapeMode) {
+    ROOF_BLOCKS = [{
+      x: PLATFORMS[0].x + 48, y: PLATFORMS[0].y - 26, w: 26, h: 26,
+      bottom: PLATFORMS[0].y, roof: 0
+    }];
+  }
+  assignRoofHazards();
 
   var trentVisibleBounds = [];
   var climbImg = new Image();
@@ -368,8 +399,160 @@
     return { roof: roof, x: roof.x + left, y: roof.y, w: Math.min(width, roof.w - left - 14), phase: phase };
   }
 
+  function stripOn(roof, offset, width, phase) {
+    var left = Math.max(12, roof.w * offset);
+    var span = Math.min(width, roof.w - left - 14);
+    if (span < 36) {
+      left = 12;
+      span = roof.w - 26;
+    }
+    if (span < 36) return null;
+    return { roof: roof, x: roof.x + left, y: roof.y, w: span, phase: phase || 0 };
+  }
+
+  function sameRoofFamily(roof) {
+    return PLATFORMS.filter(function (other) { return other.name === roof.name; });
+  }
+
+  function assignRoofHazards() {
+    var occupied = [];
+    function mark(roof) {
+      if (roof && occupied.indexOf(roof) < 0) occupied.push(roof);
+    }
+    function open(roof) { return occupied.indexOf(roof) < 0; }
+    function addIce(roof) {
+      var patch = stripOn(roof, 0.18, Math.min(190, roof.w * 0.46), ICE_PATCHES.length * 0.7);
+      if (!patch) return false;
+      ICE_PATCHES.push(patch);
+      return true;
+    }
+    function addWind(roof) {
+      var zone = stripOn(roof, 0.22, Math.min(210, roof.w * 0.5), WIND_ZONES.length * 1.1);
+      if (!zone) return false;
+      WIND_ZONES.push(zone);
+      return true;
+    }
+    function addLantern(roof) {
+      if (LANTERNS.indexOf(roof) >= 0) return false;
+      LANTERNS.push(roof);
+      return true;
+    }
+    function dropBlocks(roof) {
+      ROOF_BLOCKS = ROOF_BLOCKS.filter(function (block) { return PLATFORMS[block.roof] !== roof; });
+    }
+
+    mark(PLATFORMS[0]);
+    if (eaves && PLATFORMS[1]) mark(PLATFORMS[1]);
+    smokeStacks.forEach(function (stack) {
+      sameRoofFamily(stack.roof).forEach(mark);
+    });
+    PLATFORMS.forEach(function (roof) {
+      if (!roof.permanent) mark(roof);
+    });
+    if (!escapeMode) {
+      mark(hazardRoof('crate'));
+      if (GOAL >= 0) mark(PLATFORMS[GOAL]);
+      PLATFORMS.forEach(function (roof) { if (roof.cap) mark(roof); });
+      objectives.forEach(function (item) {
+        PLATFORMS.forEach(function (roof) {
+          if (Math.abs(roof.y - item.y) < 1 && item.x >= roof.x && item.x <= roof.x + roof.w) mark(roof);
+        });
+      });
+    }
+
+    var snowPool = PLATFORMS.filter(function (roof) {
+      return open(roof) && roof.permanent !== false && roof.w >= 160;
+    }).sort(function (a, b) { return a.x - b.x; });
+    var snowUsed = [];
+    var snowPairs = [];
+    var snowIndex;
+    var partnerIndex;
+    for (snowIndex = 0; snowIndex < snowPool.length && snowPairs.length < 3; snowIndex++) {
+      if (snowUsed.indexOf(snowPool[snowIndex]) >= 0) continue;
+      var partner = null;
+      var bestGap = 1e9;
+      for (partnerIndex = 0; partnerIndex < snowPool.length; partnerIndex++) {
+        if (partnerIndex === snowIndex || snowUsed.indexOf(snowPool[partnerIndex]) >= 0) continue;
+        var gap = snowPool[partnerIndex].x - (snowPool[snowIndex].x + snowPool[snowIndex].w);
+        var rise = Math.abs(snowPool[partnerIndex].y - snowPool[snowIndex].y);
+        if (gap < -20 || gap > 900 || rise > 700) continue;
+        if (gap < bestGap) {
+          bestGap = gap;
+          partner = snowPool[partnerIndex];
+        }
+      }
+      if (!partner) continue;
+      snowPairs.push({ from: snowPool[snowIndex], to: partner });
+      snowUsed.push(snowPool[snowIndex], partner);
+    }
+    snowPool.forEach(function (roof) {
+      if (snowPairs.length >= 3 || snowUsed.indexOf(roof) >= 0) return;
+      snowPairs.push({ from: roof, to: roof });
+      snowUsed.push(roof);
+    });
+    snowPairs.slice(0, 3).forEach(function (pair) {
+      SNOW_ROUTES.push(pair);
+      mark(pair.from);
+      mark(pair.to);
+      dropBlocks(pair.from);
+      dropBlocks(pair.to);
+    });
+
+    if (escapeMode) {
+      var cycle = 0;
+      PLATFORMS.forEach(function (roof) {
+        if (!open(roof) || roof.w < 80) return;
+        var kind = cycle % 3;
+        var placed = kind === 0 ? addIce(roof) : kind === 1 ? addWind(roof) : addLantern(roof);
+        if (!placed) placed = addLantern(roof) || addWind(roof) || addIce(roof);
+        if (!placed) return;
+        cycle++;
+        if (cycle % 4 === 0) {
+          if (kind === 2) addWind(roof);
+          else addLantern(roof);
+        }
+        mark(roof);
+        dropBlocks(roof);
+      });
+    } else {
+      var fraction = eaves ? 0.3 : 0.5;
+      var candidates = PLATFORMS.filter(open);
+      var target = Math.round(PLATFORMS.length * fraction);
+      var picked = [];
+      var pick;
+      for (pick = 0; pick < target; pick++) {
+        var at = Math.floor((pick + 0.5) * candidates.length / Math.max(1, target));
+        while (at < candidates.length && picked.indexOf(candidates[at]) >= 0) at++;
+        if (at >= candidates.length) break;
+        picked.push(candidates[at]);
+      }
+      picked.forEach(function (roof, index) {
+        var placed = index % 2 ? addWind(roof) : addIce(roof);
+        if (!placed) placed = addIce(roof) || addWind(roof);
+        if (!placed) return;
+        mark(roof);
+        dropBlocks(roof);
+      });
+      var lanternRoof = PLATFORMS.filter(function (roof) {
+        return open(roof) && roof.w >= 180;
+      }).sort(function (a, b) { return b.w - a.w; })[0];
+      if (lanternRoof) {
+        addLantern(lanternRoof);
+        mark(lanternRoof);
+        dropBlocks(lanternRoof);
+      }
+    }
+    if (!LANTERNS.length) {
+      var fallback = PLATFORMS.filter(function (roof) { return roof.permanent !== false && roof.w >= 160; })[1] || PLATFORMS[0];
+      addLantern(fallback);
+    }
+    if (!ICE_PATCHES.length) addIce(PLATFORMS.filter(function (roof) { return roof.w >= 160; })[2] || PLATFORMS[0]);
+    if (!WIND_ZONES.length) addWind(PLATFORMS.filter(function (roof) { return roof.w >= 160; })[3] || PLATFORMS[0]);
+    if (!SNOW_ROUTES.length) SNOW_ROUTES.push({ from: PLATFORMS[0], to: PLATFORMS[0] });
+  }
+
   function crateBox() {
-    var roof = hazardRoof('crate');
+    var roof = escapeMode ? PLATFORMS[0] : hazardRoof('crate');
     if (roof.destroyed) return { x: -1000, y: -1000, w: 0, h: 0 };
     var w = 112;
     var h = 74;
@@ -378,15 +561,19 @@
   }
 
   function snowball() {
-    var roof = hazardRoof('snowball');
-    if (roof.destroyed) return { x: -1000, y: -1000, r: 0, roofY: -1000 };
-    var span = Math.min(120, roof.w * .6 - 22);
-    var travel = visualTime * 68;
-    var ping = travel % (span * 2);
-    if (ping < 0) ping += span * 2;
-    if (ping > span) ping = span * 2 - ping;
-    var r = 22;
-    return { x: roof.x + roof.w * .4 + ping, y: roof.y - r, r: r, roofY: roof.y };
+    if (!SNOW_ROUTES.length) return { x: -1000, y: -1000, r: 0, roofY: -1000 };
+    var span = 4.6;
+    var route = SNOW_ROUTES[Math.floor(visualTime / span) % SNOW_ROUTES.length];
+    var local = visualTime % span;
+    var roof = local < span / 2 ? route.from : route.to;
+    if (roof.destroyed) roof = route.from.destroyed ? route.to : route.from;
+    if (!roof || roof.destroyed) return { x: -1000, y: -1000, r: 0, roofY: -1000 };
+    var left = roof.x + 28;
+    var right = roof.x + roof.w - 28;
+    var room = Math.max(8, right - left);
+    var ping = (local * 70) % (room * 2);
+    if (ping > room) ping = room * 2 - ping;
+    return { x: left + ping, y: roof.y - 22, r: 22, roofY: roof.y };
   }
 
   function icicleAt(x, roofY, phase) {
@@ -406,20 +593,35 @@
     return { x: x, hang: tip - len, tip: tip, roofY: roofY, mode: mode, shake: mode === 'warn' };
   }
 
-  function lanternBob() {
-    var angle = Math.sin(visualTime * Math.PI * 2 / 3.15) * 0.85;
+  function bobOn(roof) {
+    if (!roof || roof.destroyed) return null;
+    var angle = Math.sin(visualTime * Math.PI * 2 / 3.15 + roof.x * 0.01) * 0.85;
     var len = 130;
-    var roof = hazardRoof('lantern');
-    if (roof.destroyed) return { px: -1000, py: -1000, x: -1000, y: -1000, r: 0 };
-    var pivotX = roof.x + roof.w * .35;
+    var pivotX = roof.x + roof.w * 0.35;
     var pivotY = roof.y - 150;
     return {
       px: pivotX,
       py: pivotY,
       x: pivotX + Math.sin(angle) * len,
       y: pivotY + Math.cos(angle) * len,
-      r: 16
+      r: 16,
+      roof: roof
     };
+  }
+
+  function lanternBobs() {
+    var list = [];
+    var i;
+    for (i = 0; i < LANTERNS.length; i++) {
+      var bob = bobOn(LANTERNS[i]);
+      if (bob) list.push(bob);
+    }
+    return list;
+  }
+
+  function lanternBob() {
+    var list = lanternBobs();
+    return list.length ? list[0] : { px: -1000, py: -1000, x: -1000, y: -1000, r: 0 };
   }
 
   function smokeList() {
@@ -968,8 +1170,11 @@
           if (ice.mode === 'fall' && overlapsBody(ice.x - 16, ice.hang, 32, ice.tip - ice.hang)) {
             drop('The icicle knocked you off.');
           } else {
-            bob = lanternBob();
-            if (hitsBob(bob)) drop('The lantern knocked you off.');
+            var lanternHit = false;
+            lanternBobs().forEach(function (swing) {
+              if (hitsBob(swing)) lanternHit = true;
+            });
+            if (lanternHit) drop('The lantern knocked you off.');
             else {
               puffs = smokeList();
               for (si = 0; si < puffs.length; si++) {
@@ -1226,20 +1431,21 @@
   }
 
   function drawLantern() {
-    var bob = lanternBob();
-    ctx.strokeStyle = '#cbb48a';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(bob.px - camX, bob.py - camY);
-    ctx.lineTo(bob.x - camX, bob.y - camY);
-    ctx.stroke();
-    if (paintedProp('lantern', bob.x - camX - 15, bob.y - camY - 17, 30, 39)) return;
-    ctx.fillStyle = '#f0d7a8';
-    ctx.beginPath();
-    ctx.arc(bob.x - camX, bob.y - camY, bob.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#8a6230';
-    ctx.fillRect(bob.x - camX - 7, bob.y - camY - 4, 14, 10);
+    lanternBobs().forEach(function (bob) {
+      ctx.strokeStyle = '#cbb48a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bob.px - camX, bob.py - camY);
+      ctx.lineTo(bob.x - camX, bob.y - camY);
+      ctx.stroke();
+      if (paintedProp('lantern', bob.x - camX - 15, bob.y - camY - 17, 30, 39)) return;
+      ctx.fillStyle = '#f0d7a8';
+      ctx.beginPath();
+      ctx.arc(bob.x - camX, bob.y - camY, bob.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#8a6230';
+      ctx.fillRect(bob.x - camX - 7, bob.y - camY - 4, 14, 10);
+    });
   }
 
   function drawPuffs() {
@@ -1325,7 +1531,7 @@
     if (state !== 'play' || (!eaves && !flags)) return;
     var remaining = objectives.filter(function (item) { return !item.taken; });
     remaining.forEach(function (item, index) {
-      var x = VIEW_W / 2 + (index - (remaining.length - 1) / 2) * 124;
+      var x = VIEW_W / 2 + (index - (remaining.length - 1) / 2) * (remaining.length > 2 ? 86 : 124);
       var label = eaves ? 'LANTERN' : 'FLAG ' + (objectives.indexOf(item) + 1);
       drawObjectiveArrow(item, label, x);
     });

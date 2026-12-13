@@ -353,7 +353,7 @@ window.testFlagGuides=()=>{
  ctx.fillText=(label,x,y)=>{if(label.startsWith('FLAG'))labels.push([label,x,y]);return draw(label,x,y);};
  try{
   drawObjectiveGuides();
-  if(labels.length!==2||labels[0][0]!=='FLAG 1'||labels[1][0]!=='FLAG 2'||labels[0][1]+labels[1][1]!==VIEW_W||labels.some(label=>label[2]!==VIEW_H-26))
+  if(labels.length!==3||labels[0][0]!=='FLAG 1'||labels[1][0]!=='FLAG 2'||labels[2][0]!=='FLAG 3'||labels[0][1]+labels[1][1]+labels[2][1]!==VIEW_W*1.5||labels.some(label=>label[2]!==VIEW_H-26))
    throw Error('Flag guides did not appear at the bottom center at start');
   const bounds=canvas.getBoundingClientRect();
   const controlBounds=['left','right','climb','jump'].map(id=>document.getElementById(id).getBoundingClientRect());
@@ -367,7 +367,7 @@ window.testFlagGuides=()=>{
   }
   const flag=objectives[0];body.x=flag.x;body.y=flag.y;body.ground=true;update(0);
   labels=[];drawObjectiveGuides();
-  if(labels.length!==1||labels[0][0]!=='FLAG 2'||(labels[0][1]!==VIEW_W/2||labels[0][2]!==VIEW_H-26))throw Error('Flag guides did not update after pickup');
+  if(labels.length!==2||labels[0][0]!=='FLAG 2'||labels[1][0]!=='FLAG 3'||labels[0][1]+labels[1][1]!==VIEW_W||labels.some(label=>label[2]!==VIEW_H-26))throw Error('Flag guides did not update after pickup');
   return true;
  }finally{ctx.fillText=draw;}
 };

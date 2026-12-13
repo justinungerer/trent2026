@@ -18,8 +18,9 @@
     });
   };
 
-  window.TrentAddBombHole = function (roofs, roof) {
-    var holeWidth = 112;
+  window.TrentAddBombHole = function (roofs, roof, holeWidth) {
+    holeWidth = holeWidth || 112;
+    if (!roof || holeWidth < 64 || holeWidth >= roof.w - 40) return false;
     var half = (roof.w - holeWidth) / 2;
     var holeX = roof.x + half;
     roofs.push(Object.assign({}, roof, { originalIndex: undefined, x: holeX, w: holeWidth,
@@ -29,6 +30,7 @@
     roof.w = half;
     roof.cap = roof.cap === 'left' ? 'left' : null;
     roof.section = roof.permanent = roof.permanentRoute = true;
+    return true;
   };
 
   window.TrentRoofExpansion = function (roofs, objectives, options) {
@@ -53,10 +55,20 @@
     if (options.flags) return expansion;
 
     var mainRoofs = authored.filter(function (roof) { return roof.role === 'main'; });
-    authored.forEach(function (roof, index) {
-      if (index === 0 || roof.goal || roof.w < 580) return;
-      window.TrentAddBombHole(roofs, roof);
+    var bombCandidates = authored.filter(function (roof, index) {
+      return index !== 0 && !roof.goal && roof.w >= 524;
     });
+    var bombWant = Math.max(8, Math.round(authored.length * 0.25));
+    var bombed = [];
+    for (var bombIndex = 0; bombIndex < bombWant && bombed.length < bombCandidates.length; bombIndex++) {
+      var bombRoof = bombCandidates[Math.min(bombCandidates.length - 1, Math.floor(bombIndex * bombCandidates.length / bombWant))];
+      if (bombed.indexOf(bombRoof) >= 0) {
+        bombRoof = bombCandidates.filter(function (roof) { return bombed.indexOf(roof) < 0; })[0];
+      }
+      if (!bombRoof) break;
+      bombed.push(bombRoof);
+      window.TrentAddBombHole(roofs, bombRoof, Math.min(112, bombRoof.w - 460));
+    }
 
     function bridge(left, right) {
       var startX = left.x + left.w - 45;
