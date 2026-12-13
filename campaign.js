@@ -421,6 +421,7 @@ var PIN_TO_ID = {
 var COMPLETION_PIN = 'HOME2026';
 var TEST_PIN = '19820424';
 var testMode = false;
+var unlockedThrough = -1;
 var pinTimer = 0;
 
 function byId(id) {
@@ -477,7 +478,22 @@ function clearOpeningFilm() {
   }
 }
 
+function releaseChapterSelect() {
+  var picker = document.getElementById('mission-level');
+  var frame = document.getElementById('game');
+  if (!picker && frame) {
+    try { picker = frame.contentDocument && frame.contentDocument.getElementById('mission-level'); }
+    catch (error) { picker = null; }
+  }
+  if (!picker) return picker;
+  var mission = document.getElementById('mission');
+  if (mission && picker.parentElement !== mission) mission.insertBefore(picker, frame);
+  picker.hidden = true;
+  return picker;
+}
+
 function closeMission() {
+  releaseChapterSelect();
   if (window.TrentMusic) window.TrentMusic.endBoss();
   pendingMissionUrl = '';
   missionInstructionsAccepted = false;
@@ -511,6 +527,7 @@ function stopEndingVideo() {
 }
 
 function showChapterMenu(lastChapter, complete, canTest, quizAssist) {
+  unlockedThrough = lastChapter;
   if (!canTest) testMode = false;
   active = null;
   if (window.TrentTrivia) window.TrentTrivia.abort();
@@ -959,67 +976,103 @@ function syncTurn() {
   }
 }
 
+function pauseCard(doc) {
+  var nodes = doc.querySelectorAll('#pause-sheet, #paused, #sheet, #panel, #box-sheet');
+  var i;
+  var el;
+  var heading;
+  var button;
+  for (i = 0; i < nodes.length; i++) {
+    el = nodes[i];
+    if (el.hidden || !el.getClientRects().length) continue;
+    heading = el.querySelector('h1, h2');
+    button = el.querySelector('button');
+    var title = heading ? heading.textContent.trim() : '';
+    var action = button ? button.textContent.trim() : '';
+    if (!/^(paused|run paused|hold position)$/i.test(title) && !/^resume\b/i.test(action)) continue;
+    return el.querySelector('.card, .panel') || el;
+  }
+  return null;
+}
+
+function chapterSelectNode() {
+  var picker = document.getElementById('mission-level');
+  if (picker) return picker;
+  var frame = document.getElementById('game');
+  try { return frame && frame.contentDocument && frame.contentDocument.getElementById('mission-level'); }
+  catch (error) { return null; }
+}
+
 function placeMissionMenu() {
   var menu = document.getElementById('mission-menu');
   var frame = document.getElementById('game');
-  if (!menu || menu.hidden || !frame) return;
+  var levelPicker = chapterSelectNode();
+  if (!frame) return;
   var doc;
-  try { doc = frame.contentDocument; } catch (e) { return; }
-  if (!doc) return;
-  var pause = doc.getElementById('box-pause');
-  if (!pause || !pause.getClientRects().length) pause = doc.getElementById('pause');
-  if (!pause || !pause.getClientRects().length) return;
-  var rect = pause.getBoundingClientRect();
-  var frameRect = frame.getBoundingClientRect();
-  var top = frameRect.top + rect.bottom + 8;
-  var pauseRight = frameRect.left + rect.right;
-  menu.style.position = 'fixed';
-  menu.style.width = 'max-content';
-  menu.style.maxWidth = 'calc(100% - 24px)';
-  menu.style.margin = '0';
-  menu.style.transform = 'none';
-  menu.style.top = top + 'px';
-  menu.style.left = 'auto';
-  menu.style.right = Math.max(8, window.innerWidth - pauseRight) + 'px';
-  var levelPicker = document.getElementById('mission-level');
-  if (levelPicker && !levelPicker.hidden) {
-    var menuBox = menu.getBoundingClientRect();
-    levelPicker.style.position = 'fixed';
-    levelPicker.style.width = 'max-content';
-    levelPicker.style.maxWidth = 'min(240px, calc(100% - 24px))';
-    levelPicker.style.margin = '0';
-    levelPicker.style.transform = 'none';
-    levelPicker.style.left = 'auto';
-    levelPicker.style.right = menu.style.right;
-    levelPicker.style.top = (menuBox.bottom + 8) + 'px';
+  try { doc = frame.contentDocument; } catch (e) { doc = null; }
+  if (menu && !menu.hidden && doc) {
+    var pause = doc.getElementById('box-pause');
+    if (!pause || !pause.getClientRects().length) pause = doc.getElementById('pause');
+    if (pause && pause.getClientRects().length) {
+      var rect = pause.getBoundingClientRect();
+      var frameRect = frame.getBoundingClientRect();
+      var top = frameRect.top + rect.bottom + 8;
+      var pauseRight = frameRect.left + rect.right;
+      menu.style.position = 'fixed';
+      menu.style.width = 'max-content';
+      menu.style.maxWidth = 'calc(100% - 24px)';
+      menu.style.margin = '0';
+      menu.style.transform = 'none';
+      menu.style.top = top + 'px';
+      menu.style.left = 'auto';
+      menu.style.right = Math.max(8, window.innerWidth - pauseRight) + 'px';
+    }
   }
+  if (!levelPicker) return;
+  var allow = !!(testMode && active && active.returnToMenu && active.chapter);
+  var card = allow && doc ? pauseCard(doc) : null;
+  if (!card || levelPicker.dataset.hold === '1') {
+    if (!levelPicker.dataset.hold) releaseChapterSelect();
+    return;
+  }
+  syncMissionLevel();
+  var attached = levelPicker.parentElement === card;
+  if (!attached) card.appendChild(levelPicker);
+  levelPicker.hidden = false;
+  levelPicker.style.position = 'static';
+  levelPicker.style.zIndex = 'auto';
+  levelPicker.style.width = '100%';
+  levelPicker.style.maxWidth = 'none';
+  levelPicker.style.margin = '12px 0 0';
+  levelPicker.style.top = 'auto';
+  levelPicker.style.left = 'auto';
+  levelPicker.style.right = 'auto';
+  levelPicker.style.transform = 'none';
+  if (!attached && levelPicker.scrollIntoView) levelPicker.scrollIntoView({ block: 'nearest' });
 }
 
 function syncMissionLevel() {
   var picker = document.getElementById('mission-level');
   if (!picker) return;
   var show = !!(testMode && active && active.returnToMenu && active.chapter);
-  picker.hidden = !show;
-  if (!show) return;
-  var chapter = active.chapter;
-  if (picker.dataset.chapter !== chapter.id) {
+  if (!show) {
+    picker.hidden = true;
+    return;
+  }
+  var signature = String(unlockedThrough);
+  if (picker.dataset.unlock !== signature) {
     picker.replaceChildren();
-    (window.TrentLevels[chapter.id] || []).forEach(function (level, index) {
+    CHAPTERS.forEach(function (chapter) {
+      if (chapter.number > unlockedThrough) return;
       var option = document.createElement('option');
-      option.value = String(index);
-      option.textContent = 'Level ' + (index + 1) + ' · ' + (level ? level.title : chapter.title);
+      option.value = chapter.id;
+      option.textContent = chapter.kicker + ' · ' + chapter.title;
       picker.appendChild(option);
     });
-    if (chapter.id === 'chimney') {
-      var fight = document.createElement('option');
-      fight.value = 'final-fight';
-      fight.textContent = 'Final fight';
-      picker.appendChild(fight);
-    }
-    picker.dataset.chapter = chapter.id;
+    picker.dataset.unlock = signature;
   }
-  var value = active.finalFight ? 'final-fight' : String(active.levelIndex || 0);
-  if (picker.value !== value) picker.value = value;
+  picker.setAttribute('aria-label', 'Chapter');
+  if (picker.value !== active.chapter.id) picker.value = active.chapter.id;
 }
 
 function openMissionFrame(url, title) {
@@ -1045,6 +1098,8 @@ function openMissionFrame(url, title) {
   var frame = document.getElementById('game');
   frame.removeEventListener('load', placeMissionMenu);
   frame.addEventListener('load', placeMissionMenu);
+  var chapterSelect = document.getElementById('mission-level');
+  if (chapterSelect) delete chapterSelect.dataset.hold;
   syncMissionLevel();
   placeMissionMenu();
   syncTurn();
@@ -1579,14 +1634,16 @@ window.TrentOrientation.subscribe(syncTurn);
 document.addEventListener('visibilitychange', syncTurn);
 document.getElementById('mission-level').addEventListener('change', function () {
   if (!active || !active.chapter || !testMode || !active.returnToMenu) return;
-  var value = this.value;
-  var current = active.finalFight ? 'final-fight' : String(active.levelIndex || 0);
-  if (value === current) return;
-  var chapter = active.chapter;
+  var chapter = byId(this.value);
+  if (!chapter || chapter.number > unlockedThrough || chapter.id === active.chapter.id) {
+    if (active && active.chapter) this.value = active.chapter.id;
+    return;
+  }
   var back = active.returnToMenu;
   var score = active.score || 0;
-  if (value === 'final-fight') launchFinalFight(chapter, back);
-  else launchGame(chapter, score, { returnToMenu: back, selectedLevel: Number(value) });
+  this.dataset.hold = '1';
+  releaseChapterSelect();
+  launchGame(chapter, score, { returnToMenu: back, selectedLevel: 0 });
 });
 window.addEventListener('resize', placeMissionMenu);
 setInterval(function () {

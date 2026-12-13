@@ -628,14 +628,13 @@ body {
 
 #mission-level:not([hidden]) {
   position: fixed;
-  z-index: 6;
-  top: calc(max(8px, env(safe-area-inset-top)) + 116px);
-  right: max(10px, env(safe-area-inset-right));
-  left: auto;
-  width: max-content;
-  max-width: min(240px, calc(100% - 24px));
+  z-index: 30;
+  top: auto;
+  right: auto;
+  left: 50%;
+  width: min(280px, calc(100% - 16px));
   margin: 0;
-  transform: none;
+  transform: translateX(-50%);
   min-height: 44px;
   padding: 6px 10px;
   border: 1px solid #71614f;
