@@ -39,9 +39,11 @@
   var stage = new URLSearchParams(location.search).get('stage');
   var sorting = stage === 'sort-the-first-crates';
   var loading = stage === 'load-the-sleigh';
-  var NEED = 75;
-  var SORT_GOAL = 18;
-  var BAY_CAPACITY = 8;
+  var NEED = 125;
+  var SORT_GOAL = 36;
+  var SORT_CRATES = 48;
+  var BAY_CAPACITY = 16;
+  var LOAD_SHIPMENT = 64;
   var BONUS_WINDOW = 22;
   var FINAL_WINDOW = 132;
   var SCRAP_X = 345;
@@ -67,9 +69,9 @@
     { id: 'torn', name: 'Torn', points: -5, weight: 2, src: 'art/present-torn.webp' },
     { id: 'crushed', name: 'Crushed', points: -5, weight: 1, src: 'art/present-crushed.webp' }
   ];
-  var objective = sorting ? 'Sort 18 crates out of 24.'
-    : loading ? 'Load 8 good gifts in each bay, then wrap the last gift.'
-      : 'Reach 75 points across three batches.';
+  var objective = sorting ? 'Sort ' + SORT_GOAL + ' of ' + SORT_CRATES + ' incoming crates.'
+    : loading ? 'Load ' + BAY_CAPACITY + ' gifts into each bay, then load the oversized gift.'
+      : 'Reach ' + NEED + ' points across three batches.';
   document.getElementById('wrap-goal').textContent = objective;
   if (sorting || loading) {
     document.getElementById('wrap-stage-title').textContent = sorting ? 'Sort the First Crates' : 'Load the Sleigh';
@@ -79,14 +81,15 @@
       : 'The gifts are on their way to the children.';
     document.getElementById('wrap-how').textContent = sorting
       ? 'Line up the bow. Wrap good crates and Reject damaged ones.'
-      : 'Select Left or Right, then line up and wrap any good box.';
+      : 'Select a bay, follow the moving gift with the arrows, and tap Load.';
     document.getElementById('wrap-tip').textContent = sorting
       ? 'Missed crates cost no lives. Wrapping damaged ones costs a life.'
-      : 'A full bay holds no more. Switch to the other bay before wrapping.';
+      : 'Switch bays when one fills. Leave damaged gifts on the belt.';
     document.getElementById('wrap-score-label').textContent = sorting ? 'Sorted' : 'Loaded';
+    if (loading) wrapButton.textContent = 'Load';
   } else {
     document.getElementById('wrap-tip').textContent =
-      'Center wraps earn +1. Damaged boxes cost 5 points and a life. Tap Clear jam when the belt stops.';
+      'Every 3- or 5-point box comes with a 1-point box. Center wraps earn +1. Clear jams to keep going.';
   }
 
   var sceneImg = new Image();
@@ -196,7 +199,7 @@
     }
     var message = '';
     if (departure) message = 'The last gifts are headed to the sleigh.';
-    else if (finalDispatch) message = 'Final dispatch · Wrap the oversized gift';
+    else if (finalDispatch) message = 'Final dispatch · Load the oversized gift';
     else if (jammed) message = 'Belt jam · Clear it to continue';
     else if (loading && cargo[selectedBay].length === BAY_CAPACITY) {
       message = selectedBay === 0 ? 'Left bay full · Choose Right' : 'Right bay full · Choose Left';
@@ -259,7 +262,7 @@
         smallTear: sorting && deck.length >= 4 && type.id === 'torn' });
     }
     if (sorting || loading) {
-      var count = sorting ? 24 : 32;
+      var count = sorting ? SORT_CRATES : LOAD_SHIPMENT;
       for (var i = 0; i < count; i++) {
         if (sorting && i === 4) next += (SPAWN_X - TARGET) * (1 / speed - 1 / SPEED);
         speed = sorting && i < 4 ? SPEED * 0.72 : SPEED;
@@ -272,17 +275,15 @@
         speed = SPEED * rates[number - 1];
         var value = 0;
         var index = 0;
-        while (value < 40) {
-          var paired = (number === 2 && index === 4) || (number === 3 && index === 5);
-          if (paired) {
-            // Leave clear vertical space between simultaneous boxes.
-            add(PRESENT_TYPES[1], 2, number);
-            add(PRESENT_TYPES[2], 0, number);
-            value += 8;
-          } else {
-            var type = nextType(index);
-            add(type, number === 1 ? [1, 2, 1, 2, 3, 2][index % 6] : index * 3 % 4, number);
-            value += Math.max(0, type.points);
+        while (value < Math.ceil(NEED / 2)) {
+          var type = nextType(index);
+          var lane = number === 1 ? [1, 2, 1, 2, 3, 2][index % 6] : index * 3 % LANES.length;
+          add(type, lane, number);
+          value += Math.max(0, type.points);
+          if (type.points > 1) {
+            // A two-lane gap keeps both boxes readable at the same belt position.
+            add(PRESENT_TYPES[0], (lane + 2) % LANES.length, number);
+            value++;
           }
           index++;
           next += number === 1 ? 0.92 : number === 2 ? 0.75 : 0.65;
@@ -409,7 +410,7 @@
     bowsLeft = 1;
     deadline = beltTime + FINAL_SECONDS;
     lastWord = 'Ready';
-    say('Both bays are full. Wrap the oversized gift when it reaches the bow.');
+    say('Both bays are full. Load the oversized gift when it reaches the bow.');
   }
 
   function meetPresent(parcel) {
@@ -553,7 +554,7 @@
     timeLeft = deadline - beltTime;
     while (spawned < roundDeck.length && roundDeck[spawned].at <= beltTime) {
       var entry = roundDeck[spawned++];
-      parcels.push(Object.assign({ x: SPAWN_X, judged: false, hit: false }, entry));
+      parcels.push(Object.assign({ x: SPAWN_X, judged: false, hit: false, laneY: entry.y }, entry));
       if (entry.batch && entry.batch !== batch) {
         batch = entry.batch;
         say('Batch ' + batch + ' of 3.');
@@ -570,6 +571,12 @@
         continue;
       }
       parcel.x -= parcel.speed * dt;
+      if (loading) {
+        var center = (MARK_MIN + MARK_MAX) / 2;
+        var amplitude = parcel.final ? 46 : (MARK_MAX - MARK_MIN) / 2;
+        var phase = LANES.indexOf(parcel.laneY) * Math.PI / 2;
+        parcel.y = center + amplitude * Math.sin((SPAWN_X - parcel.x) / 96 + phase);
+      }
       if (parcel.jam && parcel.x <= TARGET) {
         parcel.x = TARGET;
         jammed = parcel;
@@ -793,7 +800,7 @@
         var progress = Math.min(1, (visualTime - parcel.loadedAt) / LOAD_SECONDS);
         var spot = cargoSpot(parcel.bay, parcel.slot);
         drawGift(parcel.type, parcel.x + (spot.x - parcel.x) * progress,
-          parcel.y + (spot.y - parcel.y) * progress, 84 - 65 * progress);
+          parcel.y + (spot.y - parcel.y) * progress, 84 - 68 * progress);
       } else if (parcel.rejectedAt !== undefined) {
         var fall = (visualTime - parcel.rejectedAt) / 0.5;
         ctx.save();
@@ -804,8 +811,8 @@
         }));
         ctx.restore();
       } else if (parcel.explodedAt !== undefined) drawBoxBurst(parcel);
-      else if (!parcel.hit) drawBox(parcel);
-      else drawGift(parcel.type, parcel.x, parcel.y, parcel.final ? 120 : 84);
+      else if (loading || parcel.hit) drawGift(parcel.type, parcel.x, parcel.y, parcel.final ? 120 : 84);
+      else drawBox(parcel);
     }
   }
 
@@ -821,7 +828,7 @@
   }
 
   function cargoSpot(bay, slot) {
-    return { x: 274 + bay * 82 + slot % 4 * 18, y: 116 - Math.floor(slot / 4) * 13 };
+    return { x: 274 + bay * 82 + slot % 4 * 18, y: 127 - Math.floor(slot / 4) * 11 };
   }
 
   function drawCargo() {
@@ -831,8 +838,8 @@
       var y = 302 - progress * 142;
       var depth = 1 - progress * 0.46;
       cargo.flat().forEach(function (type, i) {
-        drawGift(type, x + (i % 4 - 1.5) * 28 * depth,
-          y - Math.floor(i / 4) * 14 * depth, 37 * depth);
+        drawGift(type, x + (i % 8 - 3.5) * 18 * depth,
+          y - Math.floor(i / 8) * 13 * depth, 37 * depth);
       });
       drawGift(PRESENT_TYPES[2], x + 42 * depth, y - 18 * depth, 51 * depth);
       return;
@@ -840,7 +847,7 @@
     cargo.forEach(function (bay, index) {
       var x = 264 + index * 82;
       ctx.fillStyle = index === selectedBay ? '#355c3cee' : '#241912e8';
-      roundBox(x, 70, 76, 55);
+      roundBox(x, 70, 76, 66);
       ctx.font = '700 12px system-ui';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#fff1dc';
@@ -848,7 +855,7 @@
       bay.forEach(function (type, i) {
         if (parcels.some(function (parcel) { return parcel.bay === index && parcel.slot === i; })) return;
         var spot = cargoSpot(index, i);
-        drawGift(type, spot.x, spot.y, 19);
+        drawGift(type, spot.x, spot.y, 16);
       });
     });
   }
