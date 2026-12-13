@@ -292,9 +292,13 @@ function enemyInFlame(enemy, ox, oy) {
 function flameOrigin(index) {
   return { x: player.x + stackShift(index), y: player.y - 28 };
 }
+function workshopArmed() {
+  return workshop && player.stack.includes('homing');
+}
 function spawn() {
   const next = wave++;
-  const count = workshop ? 6 : scouts ? Math.round((8 + next % 3) * 0.8) : 7 + Math.min(8, Math.floor(next * 1.05));
+  const armed = workshopArmed();
+  const count = workshop ? (armed ? 8 : 6) : scouts ? Math.round((8 + next % 3) * 0.8) : 7 + Math.min(8, Math.floor(next * 1.05));
   const pool = ['drone', 'skiff'];
   if (next >= 1) pool.push('hauler');
   if (next >= 3) pool.push('wisp');
@@ -307,19 +311,21 @@ function spawn() {
     const kind = pool[(i + next) % pool.length];
     const spec = CRAFT[kind];
     regularSpawnCount++;
-    if (regularSpawnCount % 5 === 0) {
+    const strafe = regularSpawnCount % 5 === 0;
+    if (!strafe || armed) enemies.push({
+      x, y: -52 - row * 58 - (col % 3) * 14,
+      base: x, age: 0,
+      fire: spec.reload * (0.4 + (i % 4) * 0.18),
+      hp: spec.hp, kind, mode: (next + i) % 3, side: (i + next) % 2 ? 1 : -1
+    });
+    if (strafe) {
       const direction = (i + next) % 2 ? 1 : -1;
       enemies.push({
         kind, hp: spec.hp,
         x: direction > 0 ? -68 - i * 35 : W + 68 + i * 35,
         y: H * (.1 + Math.random() * .2), direction, age: 0, fire: .45 + i * .2, passes: 0
       });
-    } else enemies.push({
-      x, y: -52 - row * 58 - (col % 3) * 14,
-      base: x, age: 0,
-      fire: spec.reload * (0.4 + (i % 4) * 0.18),
-      hp: spec.hp, kind, mode: (next + i) % 3, side: (i + next) % 2 ? 1 : -1
-    });
+    }
   }
 }
 function spawnTarget() {
@@ -337,7 +343,8 @@ function spawnBoss(kind) {
     eliteWarningUntil = time + 2;
   }
   if (kind === 'boss') eliteWarningUntil = time + 2;
-  const hp = kind === 'flagship' && intercept ? CRAFT.flagship.hp / 2 : CRAFT[kind].hp;
+  const flagshipHp = intercept ? CRAFT.flagship.hp / 2 : CRAFT.flagship.hp;
+  const hp = kind === 'flagship' ? flagshipHp : flagshipHp * 0.25;
   enemies.push({ kind, x: W / 2, y: -110, age: 0, fire: 2.5, hp, maxHp: hp, mode: 0, weaponDrops: 0 });
   ui.phase.textContent = kind === 'flagship' ? (scouts ? 'FINAL RECON COMMAND AIRCRAFT' : workshop ? 'FINAL WORKSHOP SIEGE BOMBER' : 'FINAL FLAGSHIP') :
     scouts ? 'SCOUT COMMANDER' : workshop ? 'WORKSHOP COMMANDER' : 'CONVOY SIGNAL JAMMER';
@@ -663,7 +670,7 @@ function update(dt) {
   if (state !== 'playing') return;
   if (!finalSpawned && time >= nextWave) {
     spawn();
-    nextWave = time + (bossesCleared ? 5.5 : bossSpawned ? 9 : workshop ? 6 : 5.15);
+    nextWave = time + (bossesCleared ? 5.5 : bossSpawned ? 9 : workshop ? (workshopArmed() ? 4.8 : 6) : 5.15);
   }
   if (!finalSpawned && intercept && huntMarked && bossAt === null && time >= nextTarget) {
     spawnTarget();
