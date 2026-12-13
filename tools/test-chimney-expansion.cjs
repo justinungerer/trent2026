@@ -356,7 +356,7 @@ window.testFlagGuides=()=>{
   if(labels.length!==3||labels[0][0]!=='FLAG 1'||labels[1][0]!=='FLAG 2'||labels[2][0]!=='FLAG 3'||labels[0][1]+labels[1][1]+labels[2][1]!==VIEW_W*1.5||labels.some(label=>label[2]!==VIEW_H-26))
    throw Error('Flag guides did not appear at the bottom center at start');
   const bounds=canvas.getBoundingClientRect();
-  const controlBounds=['left','right','climb','jump'].map(id=>document.getElementById(id).getBoundingClientRect());
+  const controlBounds=['left','right','climb','down','jump'].map(id=>document.getElementById(id).getBoundingClientRect());
   for(const [,x,y] of labels){
    const left=bounds.left+view.ox+(x-57)*view.s;
    const right=bounds.left+view.ox+(x+57)*view.s;
@@ -397,6 +397,39 @@ window.testFallProtection=()=>{
  if(state!=='play'||falls!==0||hurt!==3)throw Error('Three falls did not grant protection on restart');
  return true;
 };
+window.testDownLook=()=>{
+ beginRun();
+ for(let i=0;i<20;i++) render(0.05);
+ const y=body.y, before=camY;
+ held.down=true; body.climbing=false;
+ for(let i=0;i<40;i++){ update(0.05); render(0.05); }
+ if(Math.abs(body.y-y)>2) throw Error('Looking down moved Trent');
+ if(camY<before+120) throw Error('Looking down did not scroll the view');
+ held.down=false;
+ for(let i=0;i<50;i++){ update(0.05); render(0.05); }
+ if(Math.abs(camY-before)>45) throw Error('The view stayed dropped after releasing down');
+ if(!document.getElementById('down')) throw Error('Down control missing');
+ const caps=PLATFORMS.filter(r=>r.cap);
+ if(caps.some(r=>{const x=capX(r); return x<r.x-1||x+42>r.x+r.w+1;})) throw Error('A chimney sits off its roof');
+ const mids=caps.filter(r=>{const x=capX(r); return x>r.x+70&&x+42<r.x+r.w-70;});
+ if(mids.length<4) throw Error('Expected chimneys in the middle of roofs');
+ return {mids:mids.length};
+};
+window.testClimbDown=()=>{
+ beginRun();
+ const roof=PLATFORMS.find(r=>r.cap&&r.w>180);
+ body.x=capX(roof)+21; body.y=roof.y; body.ground=true; body.vx=body.vy=0;
+ stood=PLATFORMS.indexOf(roof);
+ held.left=held.right=held.down=false; held.climb=true;
+ for(let i=0;i<16;i++){ update(0.05); render(0.05); }
+ const climbed=body.y;
+ if(climbed>roof.y-20) throw Error('Up did not climb the chimney');
+ held.climb=false; held.down=true;
+ for(let i=0;i<16;i++){ update(0.05); render(0.05); }
+ if(body.y<climbed+20) throw Error('Down did not climb down the chimney');
+ held.down=false;
+ return {climbed:Math.round(roof.y-climbed), dropped:Math.round(body.y-climbed)};
+};
 window.boxAssetsReady=()=>!fight||fight.ready();window.previewBoss=()=>{beginRun();state="boxing";fight.start();fight.begin();render(.02)};window.refreshPreview=()=>render(.02);
 `;
 (async()=>{const browser=await webkit.launch();try{
@@ -422,6 +455,8 @@ window.boxAssetsReady=()=>!fight||fight.ready();window.previewBoss=()=>{beginRun
    const right=await page.evaluate(()=>testTouchStep());
    assert.ok(left<start-10&&right>left+5,'quick on-screen taps must move Trent in either direction');
   }
+  console.log('DOWN LOOK',await page.evaluate(()=>testDownLook()));
+  console.log('CLIMB DOWN',await page.evaluate(()=>testClimbDown()));
   console.log('LANTERN GUIDE',await page.evaluate(()=>testLanternGuide()));
   console.log('FLAG GUIDES',await page.evaluate(()=>testFlagGuides()));
   console.log('FALL PROTECTION',await page.evaluate(()=>testFallProtection()));

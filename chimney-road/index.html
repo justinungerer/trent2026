@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071422">
   <title>The Chimney Road</title>
-  <link rel="stylesheet" href="style.css?v=no-gunfire">
+  <link rel="stylesheet" href="style.css?v=down-chimney">
 </head>
 <body>
   <main class="stage">
     <canvas id="roofs" width="844" height="390" aria-label="Trent running and jumping across a long road of snowy roofs toward a waiting sleigh"></canvas>
 
-    <p id="hint" class="hint" hidden>Hold ▲ to climb · Tap Jump twice to double-jump</p>
+    <p id="hint" class="hint" hidden>Hold ▲ to climb · Hold ▼ to look down, or climb down a chimney</p>
 
     <div class="hud">
       <div class="hud-block grow">
@@ -29,6 +29,7 @@
       <button type="button" id="climb" aria-label="Climb chimney">▲</button>
       <button type="button" id="left" aria-label="Run left">◀</button>
       <button type="button" id="right" aria-label="Run right">▶</button>
+      <button type="button" id="down" aria-label="Look down or climb down">▼</button>
     </div>
     <button type="button" id="jump">Jump</button>
 
@@ -38,7 +39,7 @@
         <h1 id="roof-stage-title">The chimney road</h1>
         <ul class="game-steps">
           <li id="roof-objective">Reach the sleigh.</li>
-          <li>Tap Left or Right to step. Hold to run. Hold ▲ beside a chimney to climb it.</li>
+          <li>Tap Left or Right to step. Hold to run. Hold ▲ beside a chimney to climb it. Hold ▼ to look below, or to climb down a chimney.</li>
           <li>Tap Jump twice for a double jump. Red arrows point to off-screen ledges.</li>
           <li>Jump over crates and bomb holes. Wait out wind and smoke.</li>
         </ul>
@@ -92,7 +93,7 @@
     <p id="status" class="sr" role="status"></p>
   </main>
   <script src="../orientation.js?v=brief-bullets"></script>
-<script src="level-expansion.js?v=roof-stretch"></script><script src="boxing.js?v=sad-over"></script><script src="../mission-bonus.js?v=film2"></script>
-<script src="../playlist.js?v=boss-soundtrack"></script><script src="../sfx.js?v=main-foley"></script><script src="../game-audio.js?v=foley"></script><script src="game.js?v=roof-stretch"></script>
+<script src="level-expansion.js?v=down-chimney"></script><script src="boxing.js?v=sad-over"></script><script src="../mission-bonus.js?v=film2"></script>
+<script src="../playlist.js?v=boss-soundtrack"></script><script src="../sfx.js?v=main-foley"></script><script src="../game-audio.js?v=foley"></script><script src="game.js?v=down-chimney"></script>
 <script src="../level-retry.js"></script></body>
 </html>

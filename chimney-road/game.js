@@ -173,6 +173,45 @@
     PLATFORMS = PLATFORMS.concat(onward);
     WORLD_W = Math.max.apply(null, PLATFORMS.map(function (roof) { return roof.x + roof.w; })) + 24;
   }
+  var extraChimneys = {
+    'Bellmaker’s roof': 0.46,
+    'Icy tiles': 0.58,
+    'The high shutters': 0.4,
+    'Windward roof': 0.66,
+    'The snow terrace': 0.5,
+    'The glass ridge': 0.36,
+    'Coach house': 0.5,
+    'Covered walkway': 0.62,
+    'Junction approach': 0.42,
+    'Bell tower step': 0.55,
+    'Dormer walk': 0.4,
+    'Lower lantern walk': 0.33,
+    'The lower eave': 0.62,
+    'The snow step': 0.44,
+    'The broken span': 0.7,
+    'The long roof': 0.78,
+    'The ridge': 0.36,
+    'The lantern roof': 0.58,
+    'The chimney row': 0.74,
+    'The snowball roof': 0.28,
+    'The low road': 0.66,
+    'The garden roof': 0.48,
+    'The coal shed': 0.52,
+    'The alley crossing': 0.4,
+    'The bakery eave': 0.57,
+    'The lantern walk': 0.45,
+    'The stable roofs': 0.6,
+    'The winter steps': 0.42,
+    'The branch roof': 0.5,
+    'The snowbound annex': 0.38,
+    'The upper run': 0.55
+  };
+  PLATFORMS.forEach(function (roof) {
+    if (roof.cap || roof.goal || roof.w < 150) return;
+    var base = roof.name.replace(/^Onward /, '').replace(/^Far /, '');
+    if (base === 'First roof' || base === 'The first roof' || base === 'The sleigh roof' || base === 'The sleigh approach' || base === 'The practice landing') return;
+    if (Object.prototype.hasOwnProperty.call(extraChimneys, base)) roof.cap = extraChimneys[base];
+  });
   var escapeMode = !eaves && !flags;
   var expansion = null;
   var tierAnchors = PLATFORMS.filter(function (roof) { return roof.role === 'main'; }).map(function (roof) {
@@ -266,6 +305,18 @@
       bottom: PLATFORMS[0].y, roof: 0
     }];
   }
+  PLATFORMS.forEach(function (roof) {
+    if (!roof.cap || roof.cap === 'left' || roof.cap === 'right') return;
+    var x = capX(roof);
+    var top = roof.y - roof.chimneyHeight;
+    var pierces = PLATFORMS.some(function (other) {
+      if (other === roof) return false;
+      var foot = x + 21;
+      if (foot < other.x + 10 || foot > other.x + other.w - 10) return false;
+      return other.y < roof.y - 6 && other.y > top + 6;
+    });
+    if (pierces) roof.cap = null;
+  });
   assignRoofHazards();
 
   var trentVisibleBounds = [];
@@ -325,7 +376,7 @@
   var body = { x: 96, y: 300, vx: 0, vy: 0, face: 1, ground: true, runT: 0, climbing: false, climbT: 0 };
   var climbRoof = null;
   var climbSide = -1;
-  var held = { left: false, right: false, climb: false };
+  var held = { left: false, right: false, climb: false, down: false };
   var stepDirection = 0;
   var stepTime = 0;
   var jumpQueued = 0;
@@ -336,6 +387,7 @@
   var hurt = 0;
   var camX = 0;
   var camY = 0;
+  var lookDown = 0;
   var camSnap = true;
   var cratePrev = 0;
   var onCrate = false;
@@ -448,11 +500,11 @@
     });
     PLATFORMS.forEach(function (roof) {
       if (!roof.permanent) mark(roof);
+      if (roof.cap) mark(roof);
     });
     if (!escapeMode) {
       mark(hazardRoof('crate'));
       if (GOAL >= 0) mark(PLATFORMS[GOAL]);
-      PLATFORMS.forEach(function (roof) { if (roof.cap) mark(roof); });
       objectives.forEach(function (item) {
         PLATFORMS.forEach(function (roof) {
           if (Math.abs(roof.y - item.y) < 1 && item.x >= roof.x && item.x <= roof.x + roof.w) mark(roof);
@@ -696,7 +748,8 @@
     tutorialReachedTop = tutorialAttempt = tutorialDoubleJumpHint = tutorialPassed = false;
     boardingSheet.hidden = true;
     boardingHint.hidden = true;
-    held.left = held.right = held.climb = false;
+    held.left = held.right = held.climb = held.down = false;
+    lookDown = 0;
     placeOn(0, retryingAfterFall ? FALL_INVINCIBILITY : undefined);
     cp = 0;
     state = 'play';
@@ -719,6 +772,7 @@
     held.left = false;
     held.right = false;
     held.climb = false;
+    held.down = false;
     pauseSheet.hidden = false;
   }
 
@@ -804,7 +858,7 @@
     if (escapeMode && !bossBeaten) {
       if (body.x >= GUARD_X - 42 && body.y >= roof.y - 178 && body.y <= roof.y + 25) {
         state = 'boxing'; fallingBomb = null;
-        held.left = held.right = held.climb = false; fight.start();
+        held.left = held.right = held.climb = held.down = false; fight.start();
       }
       return;
     }
@@ -822,7 +876,7 @@
         boardingWarned = true;
         state = 'boarding';
         stepTime = 0;
-        held.left = held.right = held.climb = false;
+        held.left = held.right = held.climb = held.down = false;
         boardingSheet.hidden = false;
         document.getElementById('close-boarding').focus();
       }
@@ -875,12 +929,57 @@
     });
   }
 
+  function chimneyUnderfoot() {
+    var found = null;
+    if (!body.ground) return null;
+    PLATFORMS.forEach(function (roof) {
+      if (found || roof.destroyed || !roof.cap) return;
+      var x = capX(roof);
+      var top = roof.y - roof.chimneyHeight;
+      if (Math.abs(body.y - top) < 3 && body.x >= x - 10 && body.x <= x + 52) found = roof;
+    });
+    return found;
+  }
+
+  function releaseClimb() {
+    if (climbRoof && body.climbing) body.x = capX(climbRoof) + (climbSide < 0 ? -14 : 56);
+    climbRoof = null;
+    body.climbing = false;
+  }
+
   function stepClimb(dt) {
     if (climbRoof && climbRoof.destroyed) { climbRoof = null; body.climbing = false; }
-    if (!held.climb) {
-      if (climbRoof) body.x = capX(climbRoof) + (climbSide < 0 ? -14 : 56);
-      climbRoof = null; body.climbing = false;
+    var cap = chimneyUnderfoot();
+    var descend = held.down && !held.climb && (body.climbing || cap);
+    if (!held.climb && !descend) {
+      if (body.climbing) releaseClimb();
       return false;
+    }
+    if (descend) {
+      if (!climbRoof) {
+        climbRoof = cap;
+        if (!climbRoof) return false;
+        climbSide = body.x < capX(climbRoof) + 21 ? -1 : 1;
+        body.climbT = 0;
+      }
+      body.x = capX(climbRoof) + 21;
+      body.y = Math.min(climbRoof.y, body.y + 180 * dt);
+      body.vx = body.vy = 0;
+      body.ground = false;
+      body.climbing = true;
+      body.climbT += dt;
+      jumpQueued = airBuffer = coyote = 0;
+      if (body.y >= climbRoof.y - 0.5) {
+        body.y = climbRoof.y;
+        body.ground = true;
+        body.climbing = false;
+        airJumps = 1;
+        body.x = capX(climbRoof) + (climbSide < 0 ? -18 : 60);
+        stood = PLATFORMS.indexOf(climbRoof);
+        if (climbRoof.permanent || (!escapeMode && climbRoof.role === 'main')) cp = stood;
+        climbRoof = null;
+      }
+      return true;
     }
     if (!climbRoof) {
       climbRoof = nearChimney();
@@ -1229,8 +1328,11 @@
 
   function followCamera(dt) {
     var look = body.face * 56;
+    var wantLook = state === 'play' && held.down && !body.climbing ? 300 : 0;
+    if (camSnap || reduceMotion()) lookDown = wantLook;
+    else lookDown += (wantLook - lookDown) * Math.min(1, dt * 6);
     var tx = clamp(body.x - 310 + look, 0, WORLD_W - VIEW_W);
-    var ty = clamp(body.y - 230, WORLD_TOP, WORLD_BOTTOM - VIEW_H);
+    var ty = clamp(body.y - 230 + lookDown, WORLD_TOP, WORLD_BOTTOM - VIEW_H);
     var k;
     if (camSnap || reduceMotion()) {
       camX = tx;
@@ -1290,7 +1392,11 @@
   }
 
   function capX(roof) {
-    return roof.cap === 'left' ? roof.x + 16 : roof.x + roof.w - 58;
+    var span = Math.max(0, roof.w - 74);
+    if (roof.cap === 'left') return roof.x + 16;
+    if (roof.cap === 'right') return roof.x + roof.w - 58;
+    var along = typeof roof.cap === 'number' ? roof.cap : 0.5;
+    return roof.x + 16 + span * Math.max(0, Math.min(1, along));
   }
 
   function drawCaps() {
@@ -1763,6 +1869,7 @@
   bindHold(document.getElementById('left'), 'left');
   bindHold(document.getElementById('right'), 'right');
   bindHold(document.getElementById('climb'), 'climb');
+  bindHold(document.getElementById('down'), 'down');
 
   document.getElementById('jump').addEventListener('pointerdown', function (event) {
     if (event.button !== 0) return;
@@ -1789,6 +1896,7 @@
     if (event.key === 'ArrowLeft') held.left = true;
     else if (event.key === 'ArrowRight') held.right = true;
     else if (event.key === 'ArrowUp') held.climb = true;
+    else if (event.key === 'ArrowDown') held.down = true;
     else if (event.key === ' ') { if (!event.repeat) requestJump(); }
     else return;
     event.preventDefault();
@@ -1799,6 +1907,7 @@
     if (event.key === 'ArrowLeft') held.left = false;
     if (event.key === 'ArrowRight') held.right = false;
     if (event.key === 'ArrowUp') held.climb = false;
+    if (event.key === 'ArrowDown') held.down = false;
   });
 
   window.addEventListener('blur', function () {
@@ -1806,6 +1915,7 @@
     held.left = false;
     held.right = false;
     held.climb = false;
+    held.down = false;
   });
 
   document.addEventListener('visibilitychange', function () {

@@ -18,9 +18,20 @@
     });
   };
 
+  function chimneyX(roof) {
+    if (!roof || !roof.cap) return null;
+    var span = Math.max(0, roof.w - 74);
+    if (roof.cap === 'left') return roof.x + 16;
+    if (roof.cap === 'right') return roof.x + roof.w - 58;
+    var along = typeof roof.cap === 'number' ? roof.cap : 0.5;
+    return roof.x + 16 + span * Math.max(0, Math.min(1, along));
+  }
+
   window.TrentAddBombHole = function (roofs, roof, holeWidth) {
     holeWidth = holeWidth || 112;
     if (!roof || holeWidth < 64 || holeWidth >= roof.w - 40) return false;
+    var savedCap = roof.cap;
+    var savedX = savedCap && savedCap !== 'left' && savedCap !== 'right' ? chimneyX(roof) : null;
     var half = (roof.w - holeWidth) / 2;
     var holeX = roof.x + half;
     roofs.push(Object.assign({}, roof, { originalIndex: undefined, x: holeX, w: holeWidth,
@@ -28,7 +39,17 @@
     roofs.push(Object.assign({}, roof, { originalIndex: undefined, x: holeX + holeWidth,
       w: half, cap: roof.cap === 'right' ? 'right' : null, section: true, permanent: true, permanentRoute: true }));
     roof.w = half;
-    roof.cap = roof.cap === 'left' ? 'left' : null;
+    roof.cap = savedCap === 'left' ? 'left' : null;
+    var rightPiece = roofs[roofs.length - 1];
+    if (savedCap === 'right') rightPiece.cap = 'right';
+    if (savedX != null) {
+      var host = null;
+      if (savedX >= roof.x && savedX <= roof.x + roof.w - 50) host = roof;
+      else if (savedX >= rightPiece.x && savedX <= rightPiece.x + rightPiece.w - 50) host = rightPiece;
+      else host = Math.abs(savedX - (roof.x + roof.w)) <= Math.abs(savedX - rightPiece.x) ? roof : rightPiece;
+      var span = Math.max(1, host.w - 74);
+      host.cap = Math.max(0, Math.min(1, (savedX - host.x - 16) / span));
+    }
     roof.section = roof.permanent = roof.permanentRoute = true;
     return true;
   };
