@@ -569,8 +569,19 @@ function finishFlight() {
     window.parent.postMessage(skyRelay, (location.protocol === 'http:' || location.protocol === 'https:') ? location.origin : '*');
   }
 }
+function exposed(enemy) {
+  const spec = CRAFT[enemy.kind];
+  const left = enemy.x - spec.hx;
+  const right = enemy.x + spec.hx;
+  const top = enemy.y - spec.hy;
+  const bottom = enemy.y + spec.hy;
+  const seenW = Math.min(right, W) - Math.max(left, 0);
+  const seenH = Math.min(bottom, H) - Math.max(top, 0);
+  if (seenW <= 0 || seenH <= 0) return false;
+  return seenW * seenH >= (right - left) * (bottom - top) * 0.05;
+}
 function harm(enemy, dmg, x, y) {
-  if (enemy.hp <= 0) return;
+  if (enemy.hp <= 0 || !exposed(enemy)) return;
   enemy.hp -= dmg;
   if (enemy.kind === 'flagship') {
     const quartersLost = Math.min(4, Math.floor((enemy.maxHp - Math.max(0, enemy.hp)) / (enemy.maxHp / 4)));
@@ -617,7 +628,7 @@ function guideMissile(shot, dt) {
   let target = null;
   let best = Infinity;
   for (const enemy of enemies) {
-    if (enemy.hp <= 0) continue;
+    if (enemy.hp <= 0 || !exposed(enemy)) continue;
     const d = Math.hypot(enemy.x - shot.x, enemy.y - shot.y);
     if (d < best) { best = d; target = enemy; }
   }
@@ -632,7 +643,7 @@ function guideMissile(shot, dt) {
 function scorch(index) {
   const origin = flameOrigin(index);
   for (const enemy of enemies) {
-    if (enemy.hp <= 0 || !enemyInFlame(enemy, origin.x, origin.y)) continue;
+    if (enemy.hp <= 0 || !exposed(enemy) || !enemyInFlame(enemy, origin.x, origin.y)) continue;
     harm(enemy, 1, enemy.x, enemy.y);
     if (state !== 'playing') return;
   }
@@ -737,7 +748,7 @@ function update(dt) {
     shot.y += shot.vy * dt;
     if (shot.dead) continue;
     for (const enemy of enemies) {
-      if (enemy.hp <= 0 || enemy.escaped) continue;
+      if (enemy.hp <= 0 || enemy.escaped || !exposed(enemy)) continue;
       const hitAt = segmentHit(shot, enemy, shot.kind === 'missile' || shot.kind === 'homing' ? 6 : 0);
       if (!hitAt) continue;
       if (shot.pierce) {
