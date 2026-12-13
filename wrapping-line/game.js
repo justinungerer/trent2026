@@ -49,6 +49,8 @@
   var SCRAP_X = 345;
   var SCRAP_Y = 347;
   var FINAL_SECONDS = 15;
+  var JAM_SECONDS = 3;
+  var JAM_TAPS = 8;
   var DEPARTURE_SECONDS = 1.7;
   var LOAD_SECONDS = 0.44;
   var SPAWN_X = 920;
@@ -62,6 +64,7 @@
   var MARK_MIN = 150;
   var MARK_MAX = 318;
   var MARK_SPEED = 460;
+  var GIFT_SWAY_RATE = 0.7 / 96;
   var PRESENT_TYPES = [
     { id: 'plain', name: 'Plain', points: 1, weight: 4, src: 'art/present-plain.webp' },
     { id: 'ribbon', name: 'Ribbon', points: 3, weight: 3, src: 'art/present-ribbon.webp' },
@@ -74,6 +77,7 @@
       : 'Reach ' + NEED + ' points across three batches.';
   document.getElementById('wrap-goal').textContent = objective;
   if (sorting || loading) {
+    document.getElementById('wrap-jam-tip').hidden = true;
     document.getElementById('wrap-stage-title').textContent = sorting ? 'Sort the First Crates' : 'Load the Sleigh';
     document.getElementById('wrap-win-title').textContent = sorting ? 'Shipment sorted' : 'The sleigh is loaded';
     document.getElementById('wrap-win-copy').textContent = sorting
@@ -89,7 +93,7 @@
     if (loading) wrapButton.textContent = 'Load';
   } else {
     document.getElementById('wrap-tip').textContent =
-      'Every 3- or 5-point box comes with a 1-point box. Center wraps earn +1. Clear jams to keep going.';
+      'Every 3- or 5-point box comes with a 1-point box. Center wraps earn +1.';
   }
 
   var sceneImg = new Image();
@@ -127,6 +131,8 @@
   var beltTime = 0;
   var deadline = 0;
   var jammed = null;
+  var jamTime = 0;
+  var jamTaps = 0;
   var batch = 0;
   var sorted = 0;
   var cargo = [[], []];
@@ -139,6 +145,7 @@
   var roundDeck = [];
   var bowsLeft = 0;
   var bowT = 0;
+  var missTime = 0;
   var markY = 262;
   var lastWord = 'Wait';
   var lastKind = '';
@@ -200,7 +207,9 @@
     var message = '';
     if (departure) message = 'The last gifts are headed to the sleigh.';
     else if (finalDispatch) message = 'Final dispatch · Load the oversized gift';
-    else if (jammed) message = 'Belt jam · Clear it to continue';
+    else if (jammed) {
+      message = 'Tap Clear jam rapidly · ' + jamTime.toFixed(1) + 's · ' + jamTaps + '/' + JAM_TAPS;
+    }
     else if (loading && cargo[selectedBay].length === BAY_CAPACITY) {
       message = selectedBay === 0 ? 'Left bay full · Choose Right' : 'Right bay full · Choose Left';
     } else if (batch) message = 'Batch ' + batch + ' / 3';
@@ -270,7 +279,7 @@
         next += sorting && i < 4 ? 1.15 : INTERVAL;
       }
     } else {
-      var rates = [0.94, 1, 1.24];
+      var rates = [0.84, 1.06, 1.3];
       for (var number = 1; number <= 3; number++) {
         speed = SPEED * rates[number - 1];
         var value = 0;
@@ -305,6 +314,8 @@
     cargo = [[], []];
     selectedBay = 0;
     jammed = null;
+    jamTime = 0;
+    jamTaps = 0;
     batch = 0;
     finalDispatch = false;
     departure = 0;
@@ -316,6 +327,7 @@
     spawned = 0;
     parcels = [];
     bowT = 0;
+    missTime = 0;
     shake = 0;
     markY = 262;
     lastWord = 'Wait';
@@ -389,6 +401,7 @@
     var line;
     if (reason === 'lives') line = 'A damaged box took the last life. The sleigh left empty.';
     else if (reason === 'bows') line = 'The last bow was spent. The children woke to empty stockings.';
+    else if (reason === 'jam') line = 'The belt jammed. Tap Clear jam 8 times within 3 seconds on your next try.';
     else if (sorting) line = 'Too few crates made it through sorting. The workshop ran out of gifts.';
     else if (loading) line = 'The belt stopped before Trent finished loading. The gifts never flew.';
     else line = 'Time ran out before the line was wrapped. The sleigh left with gifts still waiting.';
@@ -495,6 +508,7 @@
     } else {
       lastWord = 'Miss';
       lastKind = 'bad';
+      missTime = 0.85;
       if (window.TrentSfx) window.TrentSfx.play('miss');
       say(finalDispatch ? 'Line up with the final gift and try again.'
         : 'Miss. ' + bowsLeft + (bowsLeft === 1 ? ' bow left.' : ' bows left.'));
@@ -533,6 +547,8 @@
   });
   clearJamButton.addEventListener('click', function () {
     if (state !== 'play' || !jammed) return;
+    jamTaps++;
+    if (jamTaps < JAM_TAPS) return;
     jammed.rejectedAt = visualTime;
     jammed = null;
     lastWord = 'Cleared';
@@ -542,12 +558,17 @@
 
   function update(dt) {
     if (bowT > 0) bowT -= dt;
+    if (missTime > 0) missTime -= dt;
     if (departure) {
       departure = Math.max(0, departure - dt);
       if (!departure) win();
       return;
     }
-    if (jammed) return;
+    if (jammed) {
+      jamTime = Math.max(0, jamTime - dt);
+      if (jamTime === 0) endRun('jam');
+      return;
+    }
     var direction = Number(holding(controls[1])) - Number(holding(controls[0]));
     if (direction) moveMark(direction * MARK_SPEED * dt);
     beltTime += dt;
@@ -575,15 +596,17 @@
         var center = (MARK_MIN + MARK_MAX) / 2;
         var amplitude = parcel.final ? 46 : (MARK_MAX - MARK_MIN) / 2;
         var phase = LANES.indexOf(parcel.laneY) * Math.PI / 2;
-        parcel.y = center + amplitude * Math.sin((SPAWN_X - parcel.x) / 96 + phase);
+        parcel.y = center + amplitude * Math.sin((SPAWN_X - parcel.x) * GIFT_SWAY_RATE + phase);
       }
       if (parcel.jam && parcel.x <= TARGET) {
         parcel.x = TARGET;
         jammed = parcel;
+        jamTime = JAM_SECONDS;
+        jamTaps = 0;
         lastWord = 'Jammed';
         lastKind = 'bad';
         if (window.TrentSfx) window.TrentSfx.play('knock');
-        say('Belt jam. Tap Clear jam to continue.');
+        say('Belt jam. Tap Clear jam rapidly, 8 times within 3 seconds.');
         return;
       }
       if (parcel.final && parcel.x < TARGET - FINAL_WINDOW) {
@@ -885,6 +908,21 @@
       footX - width / 2, footY - destH * 0.982, width, destH);
   }
 
+  function drawMiss() {
+    if (missTime <= 0) return;
+    ctx.save();
+    ctx.font = '900 23px system-ui';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#2a1013';
+    ctx.fillStyle = '#ffb5ab';
+    ctx.strokeText('MISS', TARGET - 30, markY);
+    ctx.fillText('MISS', TARGET - 30, markY);
+    ctx.restore();
+  }
+
   function render() {
     var mag = reduceMotion() ? 0 : shake;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -902,6 +940,7 @@
       drawParcels();
       drawBow();
       drawTrent();
+      drawMiss();
     }
   }
 
