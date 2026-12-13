@@ -48,7 +48,7 @@
   var TANK_COUNT = siding ? 0 : Math.round(3 * TRACK_COUNT * (middleLevel ? 1.5 : 1));
   var TANK_SHOTS = middleLevel ? 2 : 1;
   var TANK_SHOT_INTERVAL = 1.5;
-  var SHELL_TIME = 1.25;
+  var SHELL_TIME = middleLevel ? 1.25 * 1.5 : 1.25;
   var HIT_PROTECTION_SECONDS = 3;
   document.getElementById('rail-goal').textContent = 'Reach the end of the 1,560 m line on any of the ' + TRACK_COUNT + ' tracks.';
   document.getElementById('rail-gap-hits').textContent = GAP_HITS === 1 ? 'one' : 'two';
@@ -664,6 +664,8 @@
       if (tank.shotsFired) {
         tank.followUpIn -= dt;
         if (tank.followUpIn > 1e-9) return;
+      } else if (middleLevel) {
+        if (tank.x < distance || tank.x > distance + VIEW_DEPTH + 40) return;
       } else {
         var point = tankPoint(tank);
         if (tank.x < distance || point.y - 80 * point.scale < VIEW_H * .2) return;
