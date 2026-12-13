@@ -13,21 +13,28 @@ assert.equal(level1.rock, 297, 'level 1 rocks should be 10% lower');
 assert.equal(level1.stump, 200, 'level 1 stumps should stay');
 
 const level2 = counts(1);
-assert.deepEqual(level2, { log: 210, stump: 189, rock: 168 });
+assert.equal(level2.log, 189, 'level 2 logs should be 10% lower');
+assert.equal(level2.rock, 151, 'level 2 rocks should be 10% lower');
+assert.equal(level2.stump, 189, 'level 2 stumps should stay');
 const level3 = counts(2);
 assert.deepEqual(level3, { log: 42, stump: 36, rock: 579 });
 
-const course = createRun(0).course;
-const first = 140;
-const end = course.length - 270;
-const bins = 40;
-const width = (end - first) / bins;
-const tallies = Array.from({ length: bins }, () => ({ log: 0, rock: 0 }));
-for (const item of course.obstacles) {
-  if (item.z < first || item.z > end || (item.type !== 'log' && item.type !== 'rock')) continue;
-  const bin = Math.min(bins - 1, Math.floor((item.z - first) / width));
-  tallies[bin][item.type]++;
+function busiest(index) {
+  const course = createRun(index).course;
+  const first = 140;
+  const end = course.length - 270;
+  const bins = 40;
+  const width = (end - first) / bins;
+  const tallies = Array.from({ length: bins }, () => 0);
+  for (const item of course.obstacles) {
+    if (item.z < first || item.z > end || (item.type !== 'log' && item.type !== 'rock')) continue;
+    tallies[Math.min(bins - 1, Math.floor((item.z - first) / width))]++;
+  }
+  return Math.max(...tallies);
 }
-const busiest = Math.max(...tallies.map(tally => tally.log + tally.rock));
-assert.ok(busiest <= 15, 'the densest stretches should be thinner, got ' + busiest);
-console.log('LEVEL 1', level1, 'busiest bin', busiest);
+const peak1 = busiest(0);
+const peak2 = busiest(1);
+assert.ok(peak1 <= 15, 'level 1 densest stretches should be thinner, got ' + peak1);
+assert.ok(peak2 <= 11, 'level 2 densest stretches should be thinner, got ' + peak2);
+console.log('LEVEL 1', level1, 'busiest', peak1);
+console.log('LEVEL 2', level2, 'busiest', peak2);

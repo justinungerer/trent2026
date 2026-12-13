@@ -579,7 +579,7 @@
         }
       });
     }
-    if (index === 0) {
+    if (index < 2) {
       const bins = 40;
       const first = 140;
       const end = length - 270;
