@@ -130,8 +130,8 @@ button:focus-visible {
   left: max(12px, env(safe-area-inset-left));
   bottom: max(12px, env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: repeat(2, 76px);
-  gap: 10px;
+  grid-template-columns: repeat(2, 54px);
+  gap: 6px;
 }
 
 #climb { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
@@ -154,8 +154,12 @@ button:focus-visible {
 }
 
 .move button {
+  width: 54px;
+  height: 54px;
+  border-width: 2px;
+  border-radius: 14px;
   color: #ff3030;
-  font-size: 56px;
+  font-size: 32px;
 }
 
 #jump {

@@ -409,6 +409,10 @@ window.testDownLook=()=>{
  for(let i=0;i<50;i++){ update(0.05); render(0.05); }
  if(Math.abs(camY-before)>45) throw Error('The view stayed dropped after releasing down');
  if(!document.getElementById('down')) throw Error('Down control missing');
+ const button=document.getElementById('left').getBoundingClientRect();
+ if(button.width>60||button.height>60) throw Error('Move buttons are still too large');
+ const cluster=document.querySelector('.move').getBoundingClientRect();
+ if(cluster.width>130||cluster.height>190) throw Error('Move controls are still spread out');
  const caps=PLATFORMS.filter(r=>r.cap);
  if(caps.some(r=>{const x=capX(r); return x<r.x-1||x+42>r.x+r.w+1;})) throw Error('A chimney sits off its roof');
  const mids=caps.filter(r=>{const x=capX(r); return x>r.x+70&&x+42<r.x+r.w-70;});

@@ -111,7 +111,7 @@
       hearts.push({ x: gateX + 460, y: gapY + 110, r: 18 });
     }
     if (rally || column % 3 === 1) packs.push({ x: gateX + 320, y: gapY + 103, r: 14 });
-    if (breach) obstacles.push({ kind: 'crater', x: gateX + 315, y: gapY > 400 ? 200 : 680, r: 45 });
+    addCrater(gateX + 315, gapY > 400 ? 200 : 680);
   }
   if (rally) dispatches = [{ x: 1940, y: 470 }, { x: 3890, y: 270 }, { x: 5970, y: 410 }];
   if (breach) dispatches = [{ x: 2400, y: 210 }, { x: 6400, y: 420 }, { x: 10500, y: 625 }];
@@ -122,6 +122,18 @@
     var extraMine = { x: START_X + 500 + mineIndex * (GOAL_X - START_X - 800) / mineCount, y: 180 + mineIndex % 4 * 150, r: 16 };
     if (!placePickup(extraMine, mines)) throw new Error('No open beach position for mine');
     mines.push(extraMine);
+  }
+  // Level 1 gets 10% more mines. Levels 2 and 3 get 20% more.
+  var mineBoost = rally || breach ? 0.2 : 0.1;
+  var boostedMines = Math.round(mines.length * (1 + mineBoost)) - mines.length;
+  for (var boostIndex = 0; boostIndex < boostedMines; boostIndex++) {
+    var boostedMine = {
+      x: START_X + 640 + boostIndex * (GOAL_X - START_X - 900) / Math.max(1, boostedMines),
+      y: 120 + boostIndex % 5 * 130,
+      r: 16
+    };
+    if (!placePickup(boostedMine, mines)) throw new Error('No open beach position for mine');
+    mines.push(boostedMine);
   }
   var placed = mines.slice();
   packs.concat(hearts, dispatches).forEach(function (item) {
@@ -378,6 +390,46 @@
 
   function blockingObstacle(x, y) {
     return obstacles.find(function (obstacle) { return hitsObstacle(obstacle, x, y); });
+  }
+
+  function craterFits(x, y) {
+    var i;
+    var ob;
+    var dx;
+    var dy;
+    var mine;
+    if (x < MIN_X + 80 || x > GOAL_X - 80 || y < 70 || y > BEACH_W - 70) return false;
+    for (i = 0; i < obstacles.length; i++) {
+      ob = obstacles[i];
+      if (ob.w !== undefined) {
+        dx = x - clamp(x, ob.x, ob.x + ob.w);
+        dy = y - clamp(y, ob.y, ob.y + ob.h);
+        if (dx * dx + dy * dy < 45 * 45) return false;
+      } else if (Math.hypot(x - ob.x, y - ob.y) < 45 + ob.r) return false;
+    }
+    for (i = 0; i < mines.length; i++) {
+      mine = mines[i];
+      if (Math.hypot(x - mine.x, y - mine.y) < 45 + mine.r) return false;
+    }
+    return true;
+  }
+
+  function addCrater(x, y) {
+    var step;
+    var ring;
+    var angle;
+    var cx;
+    var cy;
+    for (step = 0; step < 160; step++) {
+      ring = step ? 22 * Math.ceil(step / 10) : 0;
+      angle = step * Math.PI / 5;
+      cx = x + ring * Math.cos(angle);
+      cy = y + ring * Math.sin(angle);
+      if (!craterFits(cx, cy)) continue;
+      obstacles.push({ kind: 'crater', x: cx, y: cy, r: 45 });
+      return;
+    }
+    throw new Error('No open beach position for crater');
   }
 
   function placePickup(item, occupied) {
