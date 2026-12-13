@@ -484,6 +484,8 @@ function closeMission() {
   var menuButton = document.getElementById('mission-menu');
   menuButton.hidden = true;
   menuButton.onclick = null;
+  menuButton.style.top = '';
+  menuButton.style.right = '';
   var frame = document.getElementById('game');
   if (frame && frame.hasAttribute('src')) {
     // Replacing the frame keeps a queued blank navigation from racing the next level.
@@ -491,7 +493,9 @@ function closeMission() {
     emptyFrame.removeAttribute('src');
     frame.replaceWith(emptyFrame);
   }
-  document.getElementById('mission').hidden = true;
+  var mission = document.getElementById('mission');
+  mission.classList.remove('final-fight');
+  mission.hidden = true;
   document.body.classList.remove('playing');
   syncTurn();
 }
@@ -953,6 +957,24 @@ function syncTurn() {
   }
 }
 
+function placeMissionMenu() {
+  var menu = document.getElementById('mission-menu');
+  var frame = document.getElementById('game');
+  if (!menu || menu.hidden || !frame) return;
+  var doc;
+  try { doc = frame.contentDocument; } catch (e) { return; }
+  if (!doc) return;
+  var pause = doc.getElementById('box-pause');
+  if (!pause || !pause.getClientRects().length) pause = doc.getElementById('pause');
+  if (!pause || !pause.getClientRects().length) return;
+  var rect = pause.getBoundingClientRect();
+  var frameRect = frame.getBoundingClientRect();
+  var top = frameRect.top + rect.bottom + 8;
+  var right = Math.max(8, window.innerWidth - (frameRect.left + rect.right));
+  menu.style.top = top + 'px';
+  menu.style.right = right + 'px';
+}
+
 function openMissionFrame(url, title) {
   document.getElementById('game').title = title;
   var menuButton = document.getElementById('mission-menu');
@@ -961,6 +983,7 @@ function openMissionFrame(url, title) {
   menuButton.hidden = !returnToMenu;
   menuButton.onclick = returnToMenu || null;
   var address = new URL(url, location.href);
+  document.getElementById('mission').classList.toggle('final-fight', address.searchParams.get('stage') === 'final-fight');
   address.searchParams.set('layout', 'painted-obstacles');
   address.searchParams.set('briefing', 'portrait-start');
   var game = address.pathname.split('/').filter(Boolean).pop();
@@ -972,6 +995,9 @@ function openMissionFrame(url, title) {
   ending.hidden = true;
   document.getElementById('mission').hidden = false;
   document.body.classList.add('playing');
+  var frame = document.getElementById('game');
+  frame.removeEventListener('load', placeMissionMenu);
+  frame.addEventListener('load', placeMissionMenu);
   syncTurn();
 }
 
@@ -1502,6 +1528,10 @@ window.TrentOrientation.acceptMissionInstructions = function (source) {
 };
 window.TrentOrientation.subscribe(syncTurn);
 document.addEventListener('visibilitychange', syncTurn);
+window.addEventListener('resize', placeMissionMenu);
+setInterval(function () {
+  if (!document.getElementById('mission').hidden) placeMissionMenu();
+}, 300);
 document.getElementById('ending-play').onclick = playEnding;
 document.getElementById('ending-skip').onclick = showRestored;
 document.getElementById('ending-home').onclick = showStart;
