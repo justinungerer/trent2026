@@ -44,15 +44,14 @@
   var CENTER_LANE = (TRACK_COUNT - 1) / 2;
   var FINISH = 1560;
   var DENSITY_SCALE = FINISH / 1200 * TRACK_COUNT / 3;
-  var BOMBER_COUNT = Math.round((siding ? 16 : loadingSpur ? 36 : 26) * DENSITY_SCALE);
+  var BOMBER_COUNT = Math.round((siding ? 16 : loadingSpur ? 36 * 0.5 : 26) * DENSITY_SCALE);
   var TANK_COUNT = siding ? 0 : Math.round(3 * TRACK_COUNT * (middleLevel ? 1.5 : 1));
   var TANK_SHOTS = middleLevel ? 2 : 1;
   var TANK_SHOT_INTERVAL = 1.5;
   var SHELL_TIME = 1.25 * 1.5;
-  /* Level 3 is packed, so about one bomb in twenty finds open rail.
-     Salvage a share of the misses so a break is 20% more likely. */
-  var RAIL_BREAK_RATE = 0.05;
-  var EXTRA_RAIL_BREAK = loadingSpur ? (0.2 * RAIL_BREAK_RATE) / (1 - RAIL_BREAK_RATE) : 0;
+  /* Level 3 is packed, so most bombs find no open rail. Top the misses up
+     until one bomb in ten breaks a track. */
+  var RAIL_BREAK_RATE = loadingSpur ? 0.10 : 0;
   var HIT_PROTECTION_SECONDS = 3;
   document.getElementById('rail-goal').textContent = 'Reach the end of the 1,560 m line on any of the ' + TRACK_COUNT + ' tracks.';
   document.getElementById('rail-gap-hits').textContent = GAP_HITS === 1 ? 'one' : 'two';
@@ -178,6 +177,8 @@
   var safeUntil = 0;
   var obstacles = makeObstacles();
   var bombs = [];
+  var bombDrops = 0;
+  var railBreaks = 0;
   var puffs = [];
   var tanks = makeTanks();
   var tankShots = [];
@@ -338,6 +339,8 @@
     safeUntil = 0;
     obstacles = makeObstacles();
     bombs = [];
+    bombDrops = 0;
+    railBreaks = 0;
     puffs = [];
     tanks = makeTanks();
     tankShots = [];
@@ -607,12 +610,20 @@
     var lead = 23 + speed;
     var x = placeGapX(distance + lead, w);
     var forced = false;
-    if (x < 0 && EXTRA_RAIL_BREAK && Math.random() < EXTRA_RAIL_BREAK) {
-      forced = true;
-      x = Math.min(Math.max(distance + 8, distance + lead), FINISH - w - 4);
+    var breaksRail = x >= 0;
+    if (loadingSpur) {
+      bombDrops++;
+      breaksRail = Math.round(bombDrops * RAIL_BREAK_RATE) > railBreaks;
+      if (breaksRail) {
+        railBreaks++;
+        if (x < 0) {
+          forced = true;
+          x = Math.min(Math.max(distance + 8, distance + lead), FINISH - w - 4);
+        }
+      }
     }
     bombs.push({ x: x < 0 ? Math.min(distance + lead, FINISH - w) : x, lane: lane,
-      w: w, fromX: jet.x, fromY: jet.y, fall: 0, damagesTrack: x >= 0, forced: forced });
+      w: w, fromX: jet.x, fromY: jet.y, fall: 0, damagesTrack: breaksRail, forced: forced });
   }
 
   function updateBombs(dt) {
