@@ -1080,7 +1080,7 @@
     frame = trentFrame();
     var frameW = trentImg.naturalWidth / 3;
     var frameH = trentImg.naturalHeight / 2;
-    var height = 113;
+    var height = 113 * 1.15;
     var width = height * frameW / frameH;
     ctx.drawImage(trentImg,
       frame % 3 * frameW, Math.floor(frame / 3) * frameH, frameW, frameH,
