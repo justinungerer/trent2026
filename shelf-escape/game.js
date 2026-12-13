@@ -46,15 +46,50 @@ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const snow=Array.from({length:80},(_,i)=>({x:(i*197.37)%W,y:(i*113.91)%H,size:0.6+i%3*.45,speed:14+i%4*11,depth:i%2?.28:.65}));
 const endWall=worldEnd-36, crates=alternate?[405,890,1510,2150,2670,3050,3850,4450,5050,5750,6150].filter(x=>x<routeEnd):[420,1000,1600,2300,3000,3500,4200,5000,5750,6300,7000,7800,8500,9200,9800,10400,11200,12200,13200,13800];
 const lowCover=[...crates.map(x=>({x,half:35})),...hurdles];
-/* Half the old box density: every 500 px, then keep every third candidate. */
-const supplies=Array.from({length:Math.floor((routeEnd-450)/500)+1},(_,index)=>{
- let x=300+index*500;
- while(crates.some(box=>Math.abs(box-x)<72)||hurdles.some(box=>Math.abs(box.x-x)<72))x+=84;
- return x;
-}).filter(x=>x<routeEnd-60)
- .filter((_,index,original)=>index%3===0&&index/3<Math.round(original.length/3));
+/* Spaced ammo boxes, then half of them. Keep a box ahead of each hurdle when it fits. */
+const supplies=(()=>{
+ const spaced=Array.from({length:Math.floor((routeEnd-450)/500)+1},(_,index)=>{
+  let x=300+index*500;
+  while(crates.some(box=>Math.abs(box-x)<72)||hurdles.some(box=>Math.abs(box.x-x)<72))x+=84;
+  return x;
+ }).filter(x=>x<routeEnd-60)
+  .filter((_,index,original)=>index%3===0&&index/3<Math.round(original.length/3));
+ const keep=Math.round(spaced.length/2);
+ if(keep<=0)return [];
+ if(keep>=spaced.length)return spaced;
+ const anchors=[];
+ for(const hurdle of hurdles){
+  let prior;
+  for(const x of spaced)if(x<hurdle.x&&hurdle.x-x<=1000)prior=x;
+  if(prior!==undefined&&!anchors.includes(prior))anchors.push(prior);
+ }
+ const chosen=[];
+ if(spaced.length)chosen.push(spaced[0]);
+ if(keep>1&&spaced.length>1)chosen.push(spaced[spaced.length-1]);
+ for(const x of anchors)if(!chosen.includes(x))chosen.push(x);
+ while(chosen.length<keep){
+  let best,bestDist=-1;
+  for(const x of spaced){
+   if(chosen.includes(x))continue;
+   const dist=Math.min(...chosen.map(c=>Math.abs(c-x)));
+   if(dist>bestDist){bestDist=dist;best=x;}
+  }
+  if(best===undefined)break;
+  chosen.push(best);
+ }
+ const pinned=new Set([spaced[0],keep>1?spaced[spaced.length-1]:spaced[0]]);
+ while(chosen.length>keep){
+  let dropAt=chosen.findIndex(x=>!pinned.has(x)&&!anchors.includes(x));
+  if(dropAt<0)dropAt=chosen.findIndex(x=>!pinned.has(x));
+  if(dropAt<0)break;
+  chosen.splice(dropAt,1);
+ }
+ chosen.sort((a,b)=>a-b);
+ return chosen;
+})();
+const guardDropAmmo=2;
 const parcels=[{x:1880,y:292,need:52,found:false},{x:4680,y:276,need:64,found:false},{x:7420,y:300,need:48,found:false},{x:11920,y:284,need:58,found:false}];
-let state='intro',player,guards,shots,guardShots,particles,wraps,ammoDrops,relays,documents,gates,locks,terminal,elapsed,camera,ammo,shotsUsed,nextShot,transmit,finished,session,collectedSupplies,alarmNotice,fireQueued=false,spaceWasDown=false,jumpQueued=false,pendingFire=null;
+let state='intro',player,guards,shots,guardShots,particles,wraps,ammoDrops,relays,documents,gates,locks,terminal,elapsed,camera,ammo,shotsUsed,nextShot,transmit,finished,session,collectedSupplies=new Set(),alarmNotice,fireQueued=false,spaceWasDown=false,jumpQueued=false,pendingFire=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const addAmmo=amount=>{ammo=Math.min(maxAmmo,ammo+amount);};
 const origin=params.get('parentOrigin');
@@ -294,7 +329,7 @@ function update(dt){
  if(!alternate&&count===3&&transmit===4&&locks.every(l=>l.done)
   &&tryEscape('MESSAGE RECEIVED','Buddy slips out with Santa’s orders and a stolen stapler. Command calls that a successful extraction.'))return;
  supplies.forEach((x,index)=>{
-  if(collectedSupplies.has(index)||Math.abs(player.x-x)>=28)return;
+  if(collectedSupplies.has(index)||Math.abs(player.x-x)>=36)return;
   collectedSupplies.add(index);
   if(window.TrentSfx)window.TrentSfx.play('paper');
   addAmmo(2);
@@ -312,7 +347,7 @@ function update(dt){
  }
  for(const shot of shots){
   shot.x+=shot.vx*dt;
-  for(const guard of guards)if(guard.hp>0&&Math.abs(shot.x-guard.x)<23&&shot.y>340&&shot.y<450){guard.hp-=damage;guard.stun=.35;guard.attack=0;guard.windup=0;shot.y=-100;if(guard.hp<=0){wraps.push({guard,x:guard.x,age:0,facing:guardFacing(guard)});ammoDrops.push({x:guard.x,age:0});}burst(guard.x,380,guard.hp<=0?'#f8cb7b':'#9aeaf0',guard.hp<=0?24:7);break}
+  for(const guard of guards)if(guard.hp>0&&Math.abs(shot.x-guard.x)<23&&shot.y>340&&shot.y<450){guard.hp-=damage;guard.stun=.35;guard.attack=0;guard.windup=0;shot.y=-100;if(guard.hp<=0){wraps.push({guard,x:guard.x,age:0,facing:guardFacing(guard)});ammoDrops.push({x:guard.x,age:0,rounds:guardDropAmmo});}burst(guard.x,380,guard.hp<=0?'#f8cb7b':'#9aeaf0',guard.hp<=0?24:7);break}
   const lock=locks.find((lock,index)=>lockReady(index)&&!lock.done&&Math.abs(shot.x-lock.x)<23&&shot.y>365&&shot.y<425);if(lock){lock.done=true;shot.y=-100;interact(lock.x,394,'#ffd895',20)}
  }
  shots=shots.filter(s=>s.y>0&&s.y<H&&s.x>0&&s.x<worldEnd);
@@ -376,8 +411,11 @@ function update(dt){
  }
  ammoDrops=ammoDrops.filter(drop=>{
   drop.age+=dt;
-  if(drop.age<ammoDropTime||player.y>36||Math.abs(player.x-drop.x)>=28)return true;
-  addAmmo(2);
+  if(drop.picked||drop.age<ammoDropTime||player.y>36||Math.abs(player.x-drop.x)>=28){
+   return !drop.picked;
+  }
+  drop.picked=true;
+  addAmmo(drop.rounds||guardDropAmmo);
   burst(drop.x,418,'#c7e9ae',8);
   return false;
  });
@@ -659,10 +697,13 @@ function render(){
  }if(!marker.hideMarker&&marker.x!==terminal.x&&marker.x!==14100){const markerX=marker.action==='shoot'?locks.find(l=>!l.done).x:marker.x;const markerTop=marker.hint==='ALARM RELAY'?bellY-58:305;glow(markerX,markerTop,50,'#ffe29166');g.fillStyle='#ff3030';g.beginPath();g.moveTo(markerX,markerTop+29);g.lineTo(markerX-20,markerTop-7);g.lineTo(markerX+20,markerTop-7);g.closePath();g.fill()}
  for(const [supplyIndex,x] of supplies.entries()){if(collectedSupplies.has(supplyIndex))continue;pickupGlow(x,418,38,'#c7e9ae');if(!painted('ammo-box',x,418,62,46)){g.fillStyle='#6d5a32';g.fillRect(x-24,404,48,30);g.strokeStyle='#d7b15a';g.lineWidth=2;g.strokeRect(x-24,404,48,30);g.strokeStyle='#c4453a';g.beginPath();g.moveTo(x-14,412);g.quadraticCurveTo(x,424,x+14,412);g.stroke()}}
  for(const drop of ammoDrops){
+  if(drop.picked)continue;
   const fall=Math.min(1,drop.age/ammoDropTime);
   const y=382+36*fall*fall;
   pickupGlow(drop.x,y,31,'#c7e9ae');
-  painted('ammo-box',drop.x,y,40,34);
+  if(!painted('ammo-box',drop.x,y,40,34)){
+   g.fillStyle='#6d5a32';g.fillRect(drop.x-16,y-12,32,24);
+  }
  }
  for(const parcel of parcels)if(!parcel.found){pickupGlow(parcel.x,parcel.y,40);if(!painted('gift-parcel',parcel.x,parcel.y,36,36)){g.fillStyle='#f7e7c2';g.fillRect(parcel.x-12,parcel.y-14,24,24);g.fillStyle='#d4534c';g.fillRect(parcel.x-12,parcel.y-4,24,5);g.fillRect(parcel.x-3,parcel.y-14,6,24)}}
  for(const box of hurdles){if(!painted('wood-crate',box.x,445-box.clear/2,box.half*2+22,box.clear+10)){g.fillStyle='#8c5c3b';g.fillRect(box.x-box.half,445-box.clear,box.half*2,box.clear);g.strokeStyle='#3d2a22';g.strokeRect(box.x-box.half,445-box.clear,box.half*2,box.clear)}}
