@@ -5,14 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071422">
   <title>The Chimney Road</title>
-  <link rel="stylesheet" href="style.css?v=held-defense">
+  <link rel="stylesheet" href="style.css?v=no-gunfire">
 </head>
 <body>
   <main class="stage">
     <canvas id="roofs" width="844" height="390" aria-label="Trent running and jumping across a long road of snowy roofs toward a waiting sleigh"></canvas>
 
     <p id="hint" class="hint" hidden>Hold ▲ to climb · Tap Jump twice to double-jump</p>
-    <p id="gunfire-warning" class="gunfire-warning" role="status" hidden>Spotted! Dodge incoming fire.</p>
 
     <div class="hud">
       <div class="hud-block grow">
@@ -41,7 +40,7 @@
           <li id="roof-objective">Reach the sleigh.</li>
           <li>Tap Left or Right to step. Hold to run. Hold ▲ beside a chimney to climb it.</li>
           <li>Tap Jump twice for a double jump. Red arrows point to off-screen ledges.</li>
-          <li>Jump over crates and bomb holes. Wait out wind and smoke. If spotted, dodge gunfire and leave the screen.</li>
+          <li>Jump over crates and bomb holes. Wait out wind and smoke.</li>
         </ul>
         <button type="button" id="start">Step onto the roof</button>
       </div>
@@ -94,6 +93,6 @@
   </main>
   <script src="../orientation.js?v=brief-bullets"></script>
 <script src="level-expansion.js?v=shared-roof-hazards"></script><script src="boxing.js?v=brief-bullets"></script><script src="../mission-bonus.js?v=film2"></script>
-<script src="../playlist.js?v=boss-soundtrack"></script><script src="../sfx.js?v=main-foley"></script><script src="../game-audio.js?v=foley"></script><script src="game.js?v=fall-protection-flags"></script>
+<script src="../playlist.js?v=boss-soundtrack"></script><script src="../sfx.js?v=main-foley"></script><script src="../game-audio.js?v=foley"></script><script src="game.js?v=no-gunfire"></script>
 <script src="../level-retry.js"></script></body>
 </html>

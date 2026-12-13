@@ -52,13 +52,6 @@ window.testTierAndTracer=()=>{
  for(const a of PLATFORMS)for(const b of PLATFORMS)
    if(a!==b&&Math.abs(a.y-b.y)<.001&&Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>.001)
      throw Error('Overlapping roof surfaces '+a.name+' / '+b.name);
- const roof=PLATFORMS[0];
- gunfire=null;hurt=999;
- hostileShots=[{x:roof.x+25,y:roof.y+25,vx:0,vy:-265,age:0}];
- updateGunfire(.2);
- if(hostileShots.length!==1||hostileShots[0].y>=roof.y)throw Error('Tracer did not penetrate roof');
- fireHostileShot({fired:0,light:{x:body.x,y:body.y+120,left:body.x-50,right:body.x+50}});
- if(Math.abs(Math.hypot(hostileShots[1].vx,hostileShots[1].vy)-265)>.01)throw Error('Tracer speed');
  {
    const gap=PLATFORMS.find(r=>r.section&&!r.permanent&&r.w>72&&PLATFORMS.some(other=>other.permanentRoute&&other.y===r.y&&Math.abs(other.x-r.x-r.w)<.001));
    if(!gap)throw Error('No hole between surviving roof sections');
@@ -69,29 +62,20 @@ window.testTierAndTracer=()=>{
    for(let i=0;i<5;i++)update(.02);
    if(!gap.destroyed||body.y<=gap.y||falls)throw Error('Bomb hole did not allow Trent to fall through');
  }
- return {terraces:terraces.length,tracerSpeed:265};
+ return {terraces:terraces.length,bombHole:true};
 };
 window.testSearchlightContact=()=>{
- beginRun();gunfire=null;hostileShots=[];shotSerial=0;
- const light=SEARCHLIGHTS[0];played=(8-light.phase%8)%8;light.spottedCycle=-1;
- body.x=light.x;body.y=light.labelY+78;body.vx=body.vy=0;body.ground=false;hurt=999;
- camX=body.x-200;camY=body.y-250;
- if(!inSearchlight(light))throw Error('Visible character not detected by beam');
- update(0);
- if(!gunfire||shotSerial!==1)throw Error('Touching searchlight did not fire immediately');
+ beginRun();
+ if(document.getElementById('gunfire-warning'))throw Error('Gunfire warning is still on the page');
+ hurt=999;bombNext=Infinity;fallingBomb=null;
+ const before=falls;
+ for(let i=0;i<40;i++)update(.05);
+ if(falls!==before)throw Error('A searchlight caused a fall');
+ const light=SEARCHLIGHTS[0];played=(8-light.phase%8)%8;
+ if(!searchlightState(light).active)throw Error('Searchlight did not start its sweep');
  played+=3;
  for(let i=0;i<50;i++){if(searchlightState(light).active)throw Error('Searchlight break shorter than five seconds');played+=.0999;}
- return {touchStartsFire:true,firstShotImmediate:true,fiveSecondBreak:true};
-};
-window.testPersistentGunfire=()=>{
- beginRun();gunfire=null;hostileShots=[];shotSerial=0;hurt=999;
- const light=SEARCHLIGHTS[0];light.spottedCycle=-1;body.x=light.x;body.y=light.labelY+78;camX=body.x-200;camY=body.y-250;
- startGunfire(light);const start=played;
- for(let second=0;second<=9;second++){played=start+second;updateGunfire(0);}
- if(shotSerial!==5||!gunfire)throw Error('Expected one immediate shot and a shot every two seconds');
- body.x=gunfire.screen.right+200;updateGunfire(0);
- if(gunfire||shotSerial!==5)throw Error('Soldiers kept firing after leaving screen');
- return {stage:stage||'escape',shotsWhileVisible:5,stopsOutside:true};
+ return {noGunfire:true,fiveSecondBreak:true};
 };
 window.testPermanentRoutePhysics=()=>{
  if(!escapeMode)return;
@@ -104,7 +88,7 @@ window.testPermanentRoutePhysics=()=>{
   for(const candidate of candidates){
    const target=candidate.r;
    for(const variant of [0,1]){
-    trials++;state='play';falls=0;placeOn(queue[q]);hurt=999;gunfire=null;hostileShots=[];bombNext=Infinity;fallingBomb=null;
+    trials++;state='play';falls=0;placeOn(queue[q]);hurt=999;bombNext=Infinity;fallingBomb=null;
     let center=target.x+target.w/2;
     const downOverlap=target.y>source.y&&target.x<source.x+source.w&&target.x+target.w>source.x;
     const outward=variant?1:target.x+target.w>source.x+source.w?1:-1;
@@ -274,7 +258,7 @@ window.testTouchStep=(reset)=>{
 };
 window.testTerrainHazards=()=>{
  const sample=(zone,time)=>{
-  beginRun();hurt=999;gunfire=null;hostileShots=[];bombNext=Infinity;
+  beginRun();hurt=999;bombNext=Infinity;
   body.x=zone.x+zone.w/2;body.y=zone.y;body.vx=body.vy=0;body.ground=true;
   stood=PLATFORMS.indexOf(zone.roof);visualTime=time;held.right=true;update(.04);
   return body.vx;
@@ -304,7 +288,7 @@ window.testMarkerRoutePhysics=()=>{
   for(const candidate of candidates){
    const target=candidate.r;
    for(const variant of [0,1]){
-    trials++;state='play';falls=0;placeOn(queue[q]);hurt=999;gunfire=null;hostileShots=[];bombNext=Infinity;fallingBomb=null;
+    trials++;state='play';falls=0;placeOn(queue[q]);hurt=999;bombNext=Infinity;fallingBomb=null;
     let center=target.x+target.w/2;
     const downOverlap=target.y>source.y&&target.x<source.x+source.w&&target.x+target.w>source.x;
     const outward=variant?1:target.x+target.w>source.x+source.w?1:-1;
@@ -391,16 +375,21 @@ window.testFallProtection=()=>{
  beginRun();
  body.y=WORLD_BOTTOM;body.ground=false;update(0);
  if(falls!==1||hurt!==3)throw Error('A missed roof did not activate three seconds of protection');
+ bombNext=Infinity;fallingBomb=null;
  for(let i=0;i<59;i++)update(0.05);
- const fireAtTrent=()=>{
-  hostileShots=[{x:body.x,y:body.y-30,vx:0,vy:0,age:0}];
-  updateGunfire(0);
+ const standInSnow=()=>{
+  const ball=snowball();
+  if(!(ball.r>0))throw Error('Snowball is not available');
+  body.x=ball.x;body.y=ball.roofY-8;body.vx=body.vy=0;body.ground=true;
+  update(0.02);
  };
- fireAtTrent();
- if(!(hurt>0&&hurt<0.06)||falls!==1)throw Error('A bullet landed before three seconds elapsed');
- hostileShots=[];
- update(0.06);
- fireAtTrent();
+ standInSnow();
+ if(!(hurt>0&&hurt<0.06)||falls!==1)throw Error('A hazard landed before three seconds elapsed');
+ const home=PLATFORMS[0];
+ body.x=home.x+Math.min(40,home.w/2);body.y=home.y;body.vx=body.vy=0;body.ground=true;
+ update(hurt+0.01);
+ if(falls!==1||hurt!==0)throw Error('Protection did not expire clear of the snowball');
+ standInSnow();
  if(falls!==2||hurt!==3)throw Error('A hit after three seconds did not fall and renew protection');
  body.y=WORLD_BOTTOM;body.ground=false;update(0);
  if(levelParams.has('sequence')){
@@ -441,7 +430,6 @@ window.boxAssetsReady=()=>!fight||fight.ready();window.previewBoss=()=>{beginRun
   console.log('MAP',await page.evaluate(()=>testExpansion()));
   console.log('TIERS',await page.evaluate(()=>testTierAndTracer()));
   console.log('CONTACT',await page.evaluate(()=>testSearchlightContact()));
-  console.log('FIRE',await page.evaluate(()=>testPersistentGunfire()));
   console.log('TERRAIN',await page.evaluate(()=>testTerrainHazards()));
   console.log('STARTING ROOF',await page.evaluate(()=>testWideRoofStart()));
   console.log('MARKER ROUTE',await page.evaluate(()=>testMarkerRoutePhysics()));

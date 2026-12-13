@@ -283,13 +283,6 @@ button:focus-visible {
 
 .rotate-mark{width:120px;height:180px;margin:0 auto 16px;border:8px solid #f7f4ec;border-radius:18px;transform:rotate(90deg)}
 
-.gunfire-warning {
-  position: absolute; z-index: 6; top: max(68px, calc(env(safe-area-inset-top) + 60px));
-  left: 50%; transform: translateX(-50%); margin: 0; padding: 8px 14px;
-  max-width: 60%; border: 2px solid #ffba6b; border-radius: 10px;
-  background: #591b16ed; color: #fff4d8; font-weight: 800; font-size: 16px; text-align: center; pointer-events: none;
-}
-
 .boxing-ui { position:absolute;inset:0;z-index:10;pointer-events:none;color:#fff0d6; }
 .boxing-ui button { pointer-events:auto;min-width:70px;min-height:48px;touch-action:manipulation;border:2px solid #e6c98a;border-radius:12px;background:#142e42ed;color:#fff0d6;font-weight:800;padding:8px 12px; }
 .boxing-hud { position:absolute;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:800;text-shadow:0 2px 3px #000; }

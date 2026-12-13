@@ -178,7 +178,6 @@
   if (eaves) PLATFORMS[0].chimneyHeight = 324;
   var SEARCH_SWEEP = 3;
   var SEARCH_BREAK = 5;
-  var GUNFIRE_INTERVAL = 2;
   var SEARCHLIGHTS = [];
   var mainRoofs = tierAnchors.slice().sort(function (a, b) { return a.x - b.x; });
   var openingIndex = 0;
@@ -239,12 +238,10 @@
   ];
 
   var trentVisibleBounds = [];
-  var climbVisibleBounds = [];
   var climbImg = new Image();
   var bombImg = new Image();
   bombImg.src = 'art/painted-bomb.webp';
   var projectorImg = new Image();
-  climbImg.onload = function () { climbVisibleBounds = spriteBounds(climbImg, 2, 2); };
   climbImg.src = 'art/trent-climbing-painted.webp';
   projectorImg.src = 'art/painted-searchlight.webp';
   var panoramaImg = new Image();
@@ -295,10 +292,6 @@
   var cp = 0;
   var stood = 0;
   var body = { x: 96, y: 300, vx: 0, vy: 0, face: 1, ground: true, runT: 0, climbing: false, climbT: 0 };
-  var gunfire = null;
-  var hostileShots = [];
-  var shotSerial = 0;
-  var gunfireWarning = document.getElementById('gunfire-warning');
   var climbRoof = null;
   var climbSide = -1;
   var held = { left: false, right: false, climb: false };
@@ -452,15 +445,11 @@
       : objectives.length ? PLATFORMS[stood].name + ' · ' + objectives.filter(function (item) { return item.taken; }).length + '/' + objectives.length
       : PLATFORMS[stood].name;
     fallsEl.textContent = falls + ' / 3';
-    gunfireWarning.hidden = !gunfire && !hostileShots.length;
-    gunfireWarning.textContent = gunfire ? 'Spotted! Leave this screen to escape the gunfire' : 'Dodge the incoming bullets!';
     fallsEl.className = falls ? 'warn' : '';
   }
 
   function placeOn(index, protection = 0.45) {
     var roof = PLATFORMS[index];
-    gunfire = null;
-    hostileShots = [];
     climbRoof = null;
     body.climbing = false;
     body.climbT = 0;
@@ -492,8 +481,6 @@
     objectives.forEach(function (item) { item.taken = false; });
     falls = 0;
     played = 0;
-    shotSerial = 0;
-    SEARCHLIGHTS.forEach(function (light) { light.spottedCycle = -1; });
     PLATFORMS.forEach(function (roof) { roof.destroyed = false; });
     fallingBomb = null; roofBlasts = []; bombNext = 3; bossBeaten = false;
     if (fight) fight.stop();
@@ -517,10 +504,10 @@
     loseSheet.hidden = true;
     hintEl.hidden = true;
     renderHud();
-    say(eaves ? 'Recover the lantern from the lower roof.' : escapeMode ? 'Spotted! Escape the bombing and reach the final sleigh.' : 'The sleigh is at the end of the road.');
+    say(eaves ? 'Recover the lantern from the lower roof.' : escapeMode ? 'Escape the bombing and reach the final sleigh.' : 'The sleigh is at the end of the road.');
     if (finalFightOnly) {
       placeOn(GOAL); body.x = GUARD_X; checkBoarding();
-    } else if (escapeMode) startGunfire({ x: body.x, y: body.y + 220, left: body.x - 110, right: body.x + 110, phase: 0, spottedCycle: -1 });
+    }
   }
 
   function openPause() {
@@ -617,7 +604,7 @@
     var roof = PLATFORMS[GOAL];
     if (escapeMode && !bossBeaten) {
       if (body.x >= GUARD_X - 42 && body.y >= roof.y - 178 && body.y <= roof.y + 25) {
-        state = 'boxing'; gunfire = null; hostileShots = []; fallingBomb = null;
+        state = 'boxing'; fallingBomb = null;
         held.left = held.right = held.climb = false; fight.start();
       }
       return;
@@ -758,121 +745,10 @@
     return frames;
   }
 
-  function trentSearchlightBounds() {
-    var scale, bounds, left, right, top, bottom;
-    if (body.climbing && imageReady(climbImg)) {
-      var frame = reduceMotion() ? 0 : Math.floor(body.climbT * 8) % 4;
-      var width = climbImg.naturalWidth / 2, height = climbImg.naturalHeight / 2;
-      scale = 132 / height; bounds = climbVisibleBounds[frame];
-      if (bounds) {
-        left = (bounds.left - width / 2) * scale; right = (bounds.right - width / 2) * scale;
-        top = (bounds.top - height) * scale; bottom = (bounds.bottom - height) * scale;
-      }
-    } else {
-      scale = 132 / TRENT.h; bounds = trentVisibleBounds[trentFrame()];
-      if (bounds) {
-        left = (bounds.left - TRENT.ax) * scale; right = (bounds.right - TRENT.ax) * scale;
-        if (body.face < 0) { var oldLeft = left; left = -right; right = -oldLeft; }
-        top = (bounds.top - TRENT.ay) * scale; bottom = (bounds.bottom - TRENT.ay) * scale;
-      }
-    }
-    if (!bounds) return { left: body.x - 34, right: body.x + 34, top: body.y - 132, bottom: body.y };
-    return { left: body.x + left, right: body.x + right, top: body.y + top, bottom: body.y + bottom };
-  }
-
   function searchlightPolygon(light, beam) {
     var distance = light.y - light.top, tip = light.x + beam.slope * distance;
     return [{ x: light.x - 5, y: light.y }, { x: tip - distance * .075, y: light.top },
       { x: tip + distance * .075, y: light.top }, { x: light.x + 5, y: light.y }];
-  }
-
-  function polygonsTouch(a, b) {
-    var shapes = [a, b];
-    for (var shape = 0; shape < shapes.length; shape++) {
-      var polygon = shapes[shape];
-      for (var edge = 0; edge < polygon.length; edge++) {
-        var next = polygon[(edge + 1) % polygon.length];
-        var nx = next.y - polygon[edge].y, ny = polygon[edge].x - next.x;
-        var minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
-        a.forEach(function (point) { var dot = point.x * nx + point.y * ny; minA = Math.min(minA, dot); maxA = Math.max(maxA, dot); });
-        b.forEach(function (point) { var dot = point.x * nx + point.y * ny; minB = Math.min(minB, dot); maxB = Math.max(maxB, dot); });
-        if (maxA < minB || maxB < minA) return false;
-      }
-    }
-    return true;
-  }
-
-  function inSearchlight(light) {
-    var beam = searchlightState(light);
-    if (!beam.active) return false;
-    var bounds = trentSearchlightBounds();
-    return polygonsTouch(searchlightPolygon(light, beam), [
-      { x: bounds.left, y: bounds.top }, { x: bounds.right, y: bounds.top },
-      { x: bounds.right, y: bounds.bottom }, { x: bounds.left, y: bounds.bottom }
-    ]);
-  }
-
-  function startGunfire(light) {
-    var cycle = Math.floor((played + light.phase) / (SEARCH_SWEEP + SEARCH_BREAK));
-    if (gunfire || light.spottedCycle === cycle) return;
-    light.spottedCycle = cycle;
-    gunfire = { light: light, next: played, fired: 0, screen: { left: camX, right: camX + VIEW_W, top: camY, bottom: camY + VIEW_H } };
-    say('Spotted! Soldiers keep firing once every two seconds until you leave this screen. Keep moving. Bullets pass through roofs.');
-  }
-
-  function fireHostileShot(burst) {
-    var side = burst.fired % 2 ? -1 : 1;
-    var x = burst.light.x + side * Math.min(90, (burst.light.right - burst.light.left) * .4);
-    var y = Math.max(burst.light.y, body.y + 120);
-    var dx = body.x - x, dy = body.y - 24 - y;
-    var length = Math.hypot(dx, dy) || 1;
-    hostileShots.push({ x: x, y: y, oldX: x, oldY: y, vx: dx / length * 265, vy: dy / length * 265, age: 0 });
-    if (window.TrentSfx) window.TrentSfx.play('rifle');
-    shotSerial++;
-  }
-
-  function segmentHitsRect(ax, ay, bx, by, x, y, w, h) {
-    var enter = 0, exit = 1;
-    var axes = [[ax, bx - ax, x, x + w], [ay, by - ay, y, y + h]];
-    for (var i = 0; i < axes.length; i++) {
-      var line = axes[i];
-      if (Math.abs(line[1]) < .00001) { if (line[0] < line[2] || line[0] > line[3]) return false; }
-      else {
-        var a = (line[2] - line[0]) / line[1], b = (line[3] - line[0]) / line[1];
-        enter = Math.max(enter, Math.min(a, b)); exit = Math.min(exit, Math.max(a, b));
-        if (enter > exit) return false;
-      }
-    }
-    return true;
-  }
-
-  function updateGunfire(dt) {
-    if (gunfire) {
-      var visible = trentSearchlightBounds(), screen = gunfire.screen;
-      if (visible.right < screen.left || visible.left > screen.right || visible.bottom < screen.top || visible.top > screen.bottom) gunfire = null;
-      else while (played >= gunfire.next) { fireHostileShot(gunfire); gunfire.fired++; gunfire.next += GUNFIRE_INTERVAL; }
-    }
-    for (var i = hostileShots.length - 1; i >= 0; i--) {
-      var shot = hostileShots[i];
-      shot.oldX = shot.x; shot.oldY = shot.y;
-      shot.x += shot.vx * dt; shot.y += shot.vy * dt; shot.age += dt;
-      if (shot.age > 3) { hostileShots.splice(i, 1); continue; }
-      if (hurt <= 0 && segmentHitsRect(shot.oldX, shot.oldY, shot.x, shot.y, body.x - 16, body.y - 51, 32, 54)) {
-        drop('A bullet hit Trent. Dodge the next volley. Bullets pass through roofs.');
-        return;
-      }
-    }
-  }
-
-  function drawHostileShots() {
-    hostileShots.forEach(function (shot) {
-      var speed = Math.hypot(shot.vx, shot.vy) || 1;
-      var x = shot.x - camX, y = shot.y - camY;
-      ctx.strokeStyle = '#ff5938'; ctx.lineWidth = 10; ctx.lineCap = 'round';
-      ctx.beginPath();ctx.moveTo(x - shot.vx / speed * 35, y - shot.vy / speed * 35);ctx.lineTo(x, y);ctx.stroke();
-      ctx.strokeStyle = '#fff5ac'; ctx.lineWidth = 5;
-      ctx.beginPath();ctx.moveTo(x - shot.vx / speed * 23, y - shot.vy / speed * 23);ctx.lineTo(x, y);ctx.stroke();
-    });
   }
 
   function updateBombing(dt) {
@@ -1112,12 +988,7 @@
         }
       }
     }
-    if (state === 'play') {
-      var spottingLight = SEARCHLIGHTS.find(inSearchlight);
-      if (spottingLight) startGunfire(spottingLight);
-      updateGunfire(dt);
-      if (state === 'play') updateBombing(dt);
-    }
+    if (state === 'play') updateBombing(dt);
     if (escapeMode && state === 'play' && body.ground) {
       PLATFORMS.forEach(function (roof, index) { if (roof.permanent && Math.abs(body.y - roof.y) < 1 && body.x >= roof.x + 10 && body.x <= roof.x + roof.w - 10) cp = index; });
     }
@@ -1582,7 +1453,6 @@
       paintedProp(flags ? 'flag' : 'lantern', x - 19, y - 58, 38, 54);
     });
     drawTrent();
-    drawHostileShots();
     drawSearchlightCues();
     drawLedgeCues();
     drawSnow();

@@ -17,7 +17,7 @@ const hooks = fs.readFileSync(path.join(__dirname, 'test-chimney-expansion.cjs')
       const file = path.join(root, pathname.endsWith('/') ? pathname + 'index.html' : pathname);
       if (pathname.endsWith('/chimney-road/game.js')) return route.fulfill({
         contentType: 'application/javascript',
-        body: fs.readFileSync(file, 'utf8').replace(/\}\)\(\);\s*$/, hooks + '\nwindow.menuFightState=()=>({state,mode:fight.state().mode,gunfire:!!gunfire});' +
+        body: fs.readFileSync(file, 'utf8').replace(/\}\)\(\);\s*$/, hooks + '\nwindow.menuFightState=()=>({state,mode:fight.state().mode,gunfireWarning:!!document.getElementById("gunfire-warning")});' +
           'window.prepareWarning=(late)=>{fight.start();fight.begin();const b=fight.state();if(late)b.enemy=100;b.timer=.02;fight.update(.02);};' +
           'window.stepWarning=(dt)=>{fight.update(dt);return fight.state();};' +
           'window.fighterBrightness=()=>{render(0);return ctx.getImageData(canvas.width/2-4,canvas.height*.31,8,8).data.reduce((sum,v,i)=>sum+(i%4===3?0:v),0);};' +
@@ -116,7 +116,7 @@ const hooks = fs.readFileSync(path.join(__dirname, 'test-chimney-expansion.cjs')
     assert.match(await page.locator('#soundtrack').getAttribute('src'), /\/metallica-enter-sandman\.mp3$/);
     assert.equal(await frame.locator('#box-title').textContent(), 'Hitler guards the sleigh');
     assert.equal(await frame.locator('#start-sheet').isVisible(), false);
-    assert.deepEqual(await page.frames().find(f => f.url().includes('stage=final-fight')).evaluate(() => menuFightState()), { state: 'boxing', mode: 'intro', gunfire: false });
+    assert.deepEqual(await page.frames().find(f => f.url().includes('stage=final-fight')).evaluate(() => menuFightState()), { state: 'boxing', mode: 'intro', gunfireWarning: false });
     assert.equal(await page.evaluate(() => active.practice && active.finalFight), true);
     const fightFrame = page.frames().find(f => f.url().includes('stage=final-fight'));
     await frame.locator('#box-start').click();
@@ -361,7 +361,7 @@ const hooks = fs.readFileSync(path.join(__dirname, 'test-chimney-expansion.cjs')
     await page.waitForURL('**/chimney-road/#final-fight');
     await page.locator('#box-start').waitFor();
     assert.equal(await page.locator('#start-sheet').isHidden(), true);
-    assert.deepEqual(await page.evaluate(() => menuFightState()), { state: 'boxing', mode: 'intro', gunfire: false });
+    assert.deepEqual(await page.evaluate(() => menuFightState()), { state: 'boxing', mode: 'intro', gunfireWarning: false });
     console.log('PASS: path-only links for all 11 quiz-free replays, the required quiz, and the direct final boss.');
     assert.deepEqual(errors, []);
     console.log('PASS: touch starts across all 33 minigame levels, normalized URLs, missed rotation events, and standalone links.');
