@@ -32,7 +32,7 @@
     { name: 'ski-slide', until: 0.70, height: 0.53 },
     { name: 'ski-rise', until: 1, height: 0.82 }
   ];
-  const GUNNER_SCALE = 1.3;
+  const GUNNER_SCALE = 1.3 * 1.25;
   const bounds = {
     pine: [4.4, 6.4], rock: [1.95, 0.95], sign: [2.55, 3.5],
     satchel: [1.33, 1.1], post: [3.4, 4.5], cabin: [6.1, 4.7], hangar: [9, 4.9],
