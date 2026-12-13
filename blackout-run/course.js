@@ -148,6 +148,12 @@
     };
   }
 
+  function gunnerX(index, z, side) {
+    const edge = treeLine(index, z);
+    const margin = 3.2;
+    return side < 0 ? edge.left + margin : edge.right - margin;
+  }
+
   function courseRandom(index) {
     let state = 18391 + index * 9173;
     return function () {
@@ -174,7 +180,7 @@
       const offRoad = index === 2 && !gun && id % 5 === 0;
       const runway = index === 2 && !gun && !offRoad;
       const edge = treeLine(index, z);
-      const shooterX = side < 0 ? edge.left - 4.8 : edge.right + 4.8;
+      const shooterX = gun ? gunnerX(index, z, side) : side < 0 ? edge.left - 4.8 : edge.right + 4.8;
       return { kind: gun ? 'gun' : 'bomb', z, side, runway, offRoad, shooterX };
     });
     if (index === 2 && attackCount > 1) {
@@ -192,7 +198,7 @@
           side,
           runway: !gun && !offRoad,
           offRoad,
-          shooterX: side < 0 ? edge.left - 4.8 : edge.right + 4.8
+          shooterX: gun ? gunnerX(index, z, side) : side < 0 ? edge.left - 4.8 : edge.right + 4.8
         });
       }
     }
@@ -573,14 +579,13 @@
         for (let g = 0; g < guns; g++) {
           const z = z0 + width * (g + 1) / (guns + 1);
           const side = (g + area.bin) % 2 ? 1 : -1;
-          const edge = treeLine(index, z);
           attacks.push({
             kind: 'gun',
             z,
             side,
             runway: false,
             offRoad: false,
-            shooterX: side < 0 ? edge.left - 4.8 : edge.right + 4.8
+            shooterX: gunnerX(index, z, side)
           });
         }
       });

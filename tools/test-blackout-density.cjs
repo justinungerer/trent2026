@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { createRun, BOMB_FLIGHT, bombFlight } = require('../blackout-run/course.js');
+const { createRun, BOMB_FLIGHT, bombFlight, treeLine } = require('../blackout-run/course.js');
 
 function counts(index) {
   const tally = {};
@@ -49,5 +49,14 @@ assert.ok(level1Spread.min >= 12, 'level 1 still has an empty stretch ' + level1
 assert.ok(level1Spread.max >= level1Spread.min + 4, 'level 1 should keep some denser stretches');
 assert.ok(level2Spread.min >= 12, 'level 2 still has an empty stretch ' + level2Spread.min);
 assert.ok(level2Spread.max > level2Spread.min, 'level 2 should keep some denser stretches');
+for (const index of [0, 1, 2]) {
+  const guns = createRun(index).course.attacks.filter(attack => attack.kind === 'gun');
+  assert.ok(guns.length > 0, 'level ' + (index + 1) + ' should have gunners');
+  for (const gun of guns) {
+    const edge = treeLine(index, gun.z);
+    const inset = gun.side < 0 ? gun.shooterX - edge.left : edge.right - gun.shooterX;
+    assert.ok(inset > 1 && inset < 6, 'gunner should stand on the snow edge, inset ' + inset);
+  }
+}
 console.log('LEVEL 1', level1, 'spread', level1Spread, 'speed', speed1);
 console.log('LEVEL 2', level2, 'spread', level2Spread);
