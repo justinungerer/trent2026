@@ -1209,19 +1209,37 @@
         ctx.fillStyle = '#e6d7a4';
         ctx.fillRect(x - 16, 70, 10, 12);
         ctx.fillRect(x + 6, 70, 10, 12);
-        ctx.fillStyle = '#d8c27a';
-        ctx.beginPath();
-        ctx.arc(x, 112, 8, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.save();
+        ctx.translate(x, 112);
+        ctx.rotate(Math.atan2(tower.aimY - 112, tower.aimX - tower.x));
+        ctx.fillStyle = '#584b36';
+        ctx.fillRect(-8, -7, 20, 14);
+        ctx.fillStyle = tower.shotsLeft > 0 ? '#ffe4a4' : '#d8c27a';
+        ctx.fillRect(9, -5, 5, 10);
+        ctx.restore();
       }
       for (bolt = 0; bolt < tower.bolts.length; bolt++) {
+        var shot = tower.bolts[bolt];
+        var fade = Math.max(0, shot.life / .16);
+        ctx.save();
+        ctx.globalAlpha = fade;
         ctx.strokeStyle = '#fff1b0';
         ctx.lineWidth = 5;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(tower.bolts[bolt].x - cam, tower.bolts[bolt].y);
-        ctx.lineTo(tower.bolts[bolt].tx - cam, tower.bolts[bolt].ty);
+        ctx.moveTo(shot.x - cam, shot.y);
+        ctx.lineTo(shot.tx - cam, shot.ty);
         ctx.stroke();
+        if (!reduceMotion()) {
+          ctx.fillStyle = '#d2c4b0';
+          for (var mote = -2; mote <= 2; mote++) {
+            ctx.beginPath();
+            ctx.ellipse(shot.tx - cam + mote * (2 + (1 - fade) * 9),
+              shot.ty - (1 - fade) * (8 + Math.abs(mote) * 3), 3, 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
       }
     }
   }
