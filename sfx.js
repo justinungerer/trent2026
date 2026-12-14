@@ -56,9 +56,11 @@
   function play(kind) {
     unlock();
     kind = aliases[kind] || kind;
+    if (kind === 'snow-step') kind = Math.random() < 0.5 ? 'snow-step-a' : 'snow-step-b';
     if (kind === 'punch' && Math.random() < 0.5) kind = 'punch2';
     var now = performance.now();
-    if (last[kind] && now - last[kind] < (gap[kind] || 110)) return;
+    var rateKey = kind.indexOf('snow-step-') === 0 ? 'snow-step' : kind;
+    if (last[rateKey] && now - last[rateKey] < (gap[rateKey] || 110)) return;
     if (active.length >= 3) {
       if (!important[kind]) return;
       var replace = active.find(function (entry) { return !important[entry.kind]; });
@@ -66,7 +68,7 @@
       replace.clip.pause();
       replace.done();
     }
-    last[kind] = now;
+    last[rateKey] = now;
     var clip = new Audio(root + kind + '.wav?v=' + cacheTag);
     clip.volume = Math.min(1, (volume[kind] || level) * scale);
     var entry = { kind: kind, clip: clip };
