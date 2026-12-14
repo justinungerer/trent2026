@@ -751,8 +751,30 @@ function render(){
  if(run.noticeUntil>run.time){
   const css=canvas.getBoundingClientRect();
   const headerBottom=document.querySelector('header').getBoundingClientRect().bottom-css.top;
-  const viewY=clamp((headerBottom/Math.max(css.height,1))*vh+16,20,vh-20);
-  ctx.setTransform(zoom,0,0,zoom,0,0);label(run.notice,vw/2,viewY);
+  const dpr=width/Math.max(css.width,1);
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.font='bold '+(15*dpr)+'px system-ui';
+  ctx.textAlign='center';
+  ctx.textBaseline='top';
+  ctx.lineWidth=4*dpr;
+  ctx.strokeStyle='#151c2c';
+  ctx.fillStyle='#ffe8bf';
+  const maxW=Math.max(40,width-28*dpr);
+  const words=run.notice.split(' ');
+  const lines=[];
+  let line='';
+  for(const word of words){
+   const next=line?line+' '+word:word;
+   if(line&&ctx.measureText(next).width>maxW){lines.push(line);line=word;}
+   else line=next;
+  }
+  if(line)lines.push(line);
+  let textY=headerBottom*dpr+8*dpr;
+  for(const text of lines){
+   ctx.strokeText(text,width/2,textY);
+   ctx.fillText(text,width/2,textY);
+   textY+=20*dpr;
+  }
  }
 }
 function resize(){

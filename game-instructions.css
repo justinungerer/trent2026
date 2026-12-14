@@ -3,6 +3,35 @@
   touch-action: pan-y;
 }
 
+/* Landscape HUDs are built for a wide screen. In the portrait briefing they
+   collide and run off the edges, so only the instruction card stays up. */
+.reading-game-instructions :is(.hud, .hint, header, .thumbs, .track-pad, .move-pad, .attacks, .stick, .pad, #pump, #brake, #send-mac, #tank-warning) {
+  visibility: hidden;
+}
+
+/* The turn prompt was stretched down the screen, so its heading crossed the
+   instruction card and the last line sat under the controls. */
+#portrait.sheet {
+  z-index: 80;
+  align-content: center;
+  justify-items: center;
+  background: #0c171e;
+  color: #f8ecd4;
+}
+
+#portrait.sheet h1,
+#portrait.sheet p {
+  max-width: min(18em, calc(100% - 32px));
+  margin: 0;
+  color: #f8ecd4;
+  text-align: center;
+}
+
+#portrait.sheet h1 {
+  font-size: clamp(1.5rem, 6vw, 2.2rem);
+  line-height: 1.05;
+}
+
 .reading-game-instructions body > main {
   width: 100%;
   max-width: none;
