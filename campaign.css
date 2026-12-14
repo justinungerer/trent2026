@@ -648,13 +648,24 @@ body {
   font: inherit;
 }
 
-/* Reserve the menu row so height-based cameras keep their original framing. */
+/* Sit on the game, under the in-game Pause control, instead of reserving a bar. */
 #mission-menu:not([hidden]) {
-  flex: none;
-  align-self: center;
-  width: fit-content;
-  padding-block: 8px;
-  margin: 8px 12px;
+  position: fixed;
+  z-index: 6;
+  top: calc(max(8px, env(safe-area-inset-top)) + 64px);
+  right: max(10px, env(safe-area-inset-right));
+  left: auto;
+  display: block;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  transform: none;
+  padding: 8px 14px;
+  min-height: 44px;
+}
+
+#mission.final-fight #mission-menu:not([hidden]) {
+  top: calc(max(36px, calc(env(safe-area-inset-top) + 28px)) + 56px);
 }
 
 #mission-level:not([hidden]) {
@@ -677,7 +688,6 @@ body {
 
 @media (pointer: coarse) and (orientation: landscape) {
   #mission-menu:not([hidden]) {
-    margin-block: 0;
     min-height: 44px;
     font-size: 14px;
     padding-block: 6px;
@@ -685,8 +695,17 @@ body {
 }
 
 @media not all and (pointer: coarse) {
-  #mission-menu[hidden] ~ #game {
+  /* The fixed music button must not cover the game's own pause button. */
+  #game {
     margin-top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+  }
+
+  #mission-menu:not([hidden]) {
+    top: calc(max(12px, env(safe-area-inset-top)) + 48px + 64px);
+  }
+
+  #mission.final-fight #mission-menu:not([hidden]) {
+    top: calc(max(12px, env(safe-area-inset-top)) + 48px + max(36px, calc(env(safe-area-inset-top) + 28px)) + 56px);
   }
 }
 

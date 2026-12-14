@@ -653,8 +653,8 @@ function render(){
  const width=canvas.width,height=canvas.height;
  // The yard is LEVEL_SCALE times bigger. Pull the camera back by the same
  // amount so Trent stays the size he was before the yard grew. The title
- // sits on the field, so size that camera from the area below the title.
- // Using the full canvas would zoom the yard in to fill the old banner.
+ // sits on the field, and the Chapter button no longer reserves a bar, so
+ // the camera ignores that title and button. Counting them would zoom in.
  const zoom=YARD_ZOOM*Math.max(Math.min(width/370,playHeight/460),playHeight/yardSize.h,width/yardSize.w)/LEVEL_SCALE;
  const vw=width/zoom,vh=height/zoom;
  const mac=run.mac;
@@ -787,7 +787,14 @@ function resize(){
  canvas.width=Math.max(1,Math.round(b.width*dpr));canvas.height=Math.max(1,Math.round(b.height*dpr));
  const bar=document.querySelector('header');
  const barPx=bar?bar.getBoundingClientRect().height:0;
- playHeight=Math.max(1,canvas.height-Math.round(barPx*(canvas.height/Math.max(1,b.height))));
+ const scale=canvas.height/Math.max(1,b.height);
+ let chrome=0;
+ try {
+  const frame=window.frameElement;
+  const menu=frame&&frame.ownerDocument.getElementById('mission-menu');
+  if(menu&&!menu.hidden)chrome=menu.getBoundingClientRect().height;
+ } catch(error) {}
+ playHeight=Math.max(1,canvas.height-Math.round((barPx+chrome)*scale));
 }
 window.addEventListener('resize',resize);
 function frame(now){

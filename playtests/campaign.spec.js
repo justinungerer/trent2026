@@ -334,12 +334,14 @@ for (const [chapter, [name, control, key]] of games.entries()) {
         const portrait = chapter === 1 || chapter === 2;
         const frame = await page.locator('#game').boundingBox();
         const menu = await page.locator('#mission-menu').boundingBox();
-        expect(menu.y + menu.height).toBeLessThanOrEqual(frame.y);
+        const pauseBox = await pause.boundingBox();
+        expect(Math.round(menu.y)).toBe(Math.round(pauseBox.y + pauseBox.height + 8));
+        expect(Math.abs((menu.x + menu.width) - (pauseBox.x + pauseBox.width))).toBeLessThanOrEqual(1);
         expect(frame).toEqual(portrait
-          ? { x: 0, y: 64, width: 390, height: 780 }
-          : { x: 0, y: 44, width: 844, height: 346 });
+          ? { x: 0, y: 0, width: 390, height: 844 }
+          : { x: 0, y: 0, width: 844, height: 390 });
         if (chapter === 4) {
-          await expect(game.locator('canvas')).toHaveCSS('height', '346px');
+          await expect(game.locator('canvas')).toHaveCSS('height', '390px');
         }
         await expect(action).toBeVisible();
         await expectInsideViewport(action);
