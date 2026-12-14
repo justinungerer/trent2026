@@ -114,7 +114,7 @@ let state = 'intro', player, enemies, shots, bolts, sparks, parcels, time, score
 let nextWave, nextTarget, bossAt, bossesCleared, aimReleased;
 let finalSpawned, clearAt;
 let regularSpawnCount, eliteWarningUntil, huntMarked, minisAlive, finaleAt, shieldDrops;
-let workshopDenseFlights;
+let workshopDenseFlights, valleyFlights;
 let miniQueue;
 // Level 2 used to reach the flagship about 100s in. Stretch that flight by a quarter.
 // Level 3 used to reach it about 81s in, then a quarter for each elite, then another 30%.
@@ -132,6 +132,7 @@ function reset() {
   finalSpawned = false;
   regularSpawnCount = 0;
   workshopDenseFlights = 0;
+  valleyFlights = 0;
   eliteWarningUntil = 0;
   clearAt = null;
   bossAt = null;
@@ -318,6 +319,13 @@ function thinDenseFlight(full) {
   const index = workshopDenseFlights++;
   return Math.floor(scaled * (index + 1)) - Math.floor(scaled * index);
 }
+function thinValleyFlight(full) {
+  // Level 3 keeps a quarter fewer planes in every flight. The leftover
+  // fraction is paid out as a whole plane so the average stays exact.
+  const scaled = full * 0.75;
+  const index = valleyFlights++;
+  return Math.floor(scaled * (index + 1)) - Math.floor(scaled * index);
+}
 function skyPressure() {
   const added = Math.max(0, player.stack.length - 1);
   // More guns cut the sky down. The next flight is already arriving, so it never goes clear.
@@ -333,7 +341,9 @@ function spawn() {
   const pressure = skyPressure();
   const armed = pressure.armed;
   const fill = true;
-  const count = workshop && pressure.count > 6 ? thinDenseFlight(pressure.count) : pressure.count;
+  const count = workshop && pressure.count > 6 ? thinDenseFlight(pressure.count)
+    : !intercept ? thinValleyFlight(pressure.count)
+    : pressure.count;
   const pool = ['drone', 'skiff'];
   if (next >= 1) pool.push('hauler');
   if (next >= 3) pool.push('wisp');
