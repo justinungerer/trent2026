@@ -30,6 +30,6 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 - **Chapter 3, 3a-3e:** Published changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Tank shots now have a recoil effect, muzzle smoke, and their own report. Passing aircraft play the existing engine cue. Dedicated painted rider, handcar, turret, rail damage, and foreground frames remain.
 
-- **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Painted motion and impact frames, runway lighting, and distinct wind remain.
+- **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Runway hangar lamps now pulse, dispatch and relay pickups have different cues, and the bomb cue matches the painted release. Dedicated motion and impact frames and distinct wind remain.
 
-- **Prologue, 0a-0f:** Published changes add breaker, surf contact, and ammo cues with existing clips. Dedicated action and surf frames, landing craft and breach effects, obstacle art, and recorded beach layers remain.
+- **Prologue, 0a-0f:** Published changes add breaker, surf contact, and ammo cues with existing clips. Surf now sheds foam along the existing crest and Trent leans into it when bracing. Dedicated action and surf frames, landing craft and breach effects, obstacle art, and recorded beach layers remain.

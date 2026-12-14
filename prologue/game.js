@@ -1548,6 +1548,19 @@
         ctx.clip();
         ctx.drawImage(texture, worldToX(head - SURF_ART_CREST_OFFSET), worldToY(shape.mid - shape.amp),
           texture.width * scale / SURF_TEXTURE_SCALE, 2 * shape.amp * scale);
+        if (!reduceMotion()) {
+          var foamAge = seaTime - wave.born;
+          ctx.fillStyle = 'rgba(235,249,249,.36)';
+          for (var fleck = 0; fleck < 12; fleck++) {
+            var phase = (foamAge * .86 + fleck * .37) % 1;
+            var edge = crestPoint(head, shape.mid, shape.amp, (fleck + .5) / 12);
+            ctx.globalAlpha = 1 - phase;
+            ctx.beginPath();
+            ctx.ellipse(worldToX(edge.x + 6 + phase * 34), worldToY(edge.y),
+              Math.max(1, (2 + phase * 8) * scale), Math.max(.6, 2 * scale), 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         ctx.restore();
         continue;
       }
@@ -1694,6 +1707,9 @@
     ctx.fill();
     ctx.translate(worldToX(player.x), worldToY(player.y));
     ctx.scale(face * depth, depth);
+    if (!reduceMotion() && pose === 'play' && isBracing()) {
+      ctx.rotate(-.075 + Math.sin(visualTime * 13) * (surfHold >= 0 ? .04 : .016));
+    }
     if (imageReady(painted)) {
       var frame = walking ? (reduceMotion() ? 0 : Math.floor(player.step * 8 / 8.1) % 8)
         : (index >= 8 ? index - 6 : index);
