@@ -1,5 +1,7 @@
 # Sound sources
 
+- `rudolph-snort.wav` uses [Horse(snort)_2.wav](https://freesound.org/people/o_ciz/sounds/475479/) by o_ciz, released under CC0. The public preview was high-pass filtered, loudness matched, faded, and exported as mono 44.1 kHz WAV. The horse recording stands in for Rudolph.
+
 - `mac-return.wav` is a 1.55-second excerpt from [Dog Panting.wav](https://freesound.org/people/Angellu16/sounds/533825/) by Angellu16, released under CC0. The public preview was high-pass filtered, loudness matched, faded, and exported as mono 44.1 kHz WAV.
 
 - `train-derail.wav` is a short excerpt from [Train Wheels Ringing Around Bend.wav](https://freesound.org/people/JotrainG/sounds/700035/) by JotrainG, released under CC0. The public preview was high-pass filtered, loudness matched, faded, and exported as mono 44.1 kHz WAV.

@@ -878,7 +878,9 @@ function frame(now){
  if(mode==='play'&&!window.TrentGameOrientation?.blocked())update(dt);
  if(mode==='escape'&&!window.TrentGameOrientation?.blocked()){
   const hoofBefore=Math.floor(escapeTime*6);
+  const previousEscapeTime=escapeTime;
   escapeTime+=dt;
+  if(window.TrentSfx&&previousEscapeTime<.38&&escapeTime>=.38)window.TrentSfx.play('rudolph-snort',.8);
   if(window.TrentSfx&&Math.floor(escapeTime*6)>hoofBefore)window.TrentSfx.play('snow-step');
   if(escapeTime>=2)finishDelivery();
  }

@@ -1316,7 +1316,7 @@
     cellOpenedAt = played;
     if (window.TrentSfx) {
       window.TrentSfx.play('foley-metal-b');
-      window.TrentSfx.play('snow-step');
+      window.TrentSfx.play('rudolph-snort', .8);
     }
     showToast('Rudolph is free! Head to the green exit.');
   }
