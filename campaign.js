@@ -7,6 +7,53 @@
 
 var PIN_KEY = 'trent-campaign-pin';
 var FILM_VERSION = 'trent-blonde-intro-1';
+var CONTINUITY_FILM_VERSION = 'continuity-portrait-1';
+var CONTINUITY_FILM_SECONDS = {
+  'above-the-lanterns': 53,
+  'beat-the-blackout': 51,
+  'camp': 78,
+  'chimney': 65,
+  'clear-the-points': 50,
+  'corridor-route': 53,
+  'defend-the-workshop': 52,
+  'depot-orders': 52,
+  'escape-the-camp': 49,
+  'freight-gate': 51,
+  'frost': 71,
+  'gatehouse-code': 54,
+  'hold-the-gate': 53,
+  'lights-across-the-valley': 50,
+  'load-the-sleigh': 53,
+  'night': 67,
+  'normandy-crossing': 51,
+  'out-of-the-cell': 54,
+  'packing-line': 52,
+  'prologue': 63,
+  'rail': 82,
+  'ramp-and-rally': 48,
+  'ride-to-the-yard': 55,
+  'road-to-the-sleigh': 53,
+  'send-the-rescue-train': 51,
+  'shelf': 82,
+  'siding-signals': 50,
+  'sort-the-first-crates': 52,
+  'the-broken-dispatch': 50,
+  'the-cell-passage': 52,
+  'the-eaves': 54,
+  'the-last-dispatch': 53,
+  'the-listening-post': 57,
+  'the-loading-spur': 49,
+  'the-scout-screen': 50,
+  'the-stable-escape': 50,
+  'through-the-seawall': 49,
+  'tower-routes': 49,
+  'tower': 68,
+  'wire': 71,
+  'workshop-approach': 51,
+  'wrap': 72,
+  'yard-dispatches': 53,
+  'yard': 78
+};
 var campaignRoot = document.getElementById('app');
 var cinema = document.getElementById('cinema');
 var ending = document.getElementById('ending');
@@ -1171,7 +1218,7 @@ function prepareIntroVideo(chapter, getElapsed, resetClock) {
     } else {
       if (!video.hasAttribute('src')) {
         var path = chapter.videoPath || './assets/intro-video/' + chapter.id + '.mp4';
-        video.src = path + '?v=' + (chapter.videoVersion || FILM_VERSION);
+        video.src = path + '?v=' + CONTINUITY_FILM_VERSION;
       }
       video.play().catch(function (error) {
         if (requested && error.name !== 'AbortError') {
@@ -1215,7 +1262,8 @@ function prepareIntroVideo(chapter, getElapsed, resetClock) {
 function playIntro(chapter, done) {
   var canvas = document.getElementById('intro-canvas');
   var ctx = canvas.getContext('2d');
-  var duration = chapter.filmSeconds * 1000;
+  var filmId = chapter.videoPath ? chapter.videoPath.split('/').pop().slice(0, -4) : chapter.id;
+  var duration = (CONTINUITY_FILM_SECONDS[filmId] || chapter.filmSeconds) * 1000;
   var progress = document.getElementById('intro-progress');
   var started = performance.now();
   var elapsed = 0;
@@ -1265,10 +1313,10 @@ function playIntro(chapter, done) {
     if (updateVideo.useFallback()) {
       fitCanvas(canvas);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawFallbackIntroCaption(ctx, chapter, elapsed);
+      drawFallbackIntroCaption(ctx, chapter, elapsed * chapter.filmSeconds * 1000 / duration);
     }
     progress.style.transform = 'scaleX(' + Math.min(1, elapsed / duration) + ')';
-    if (elapsed >= duration) {
+    if (elapsed >= duration + (updateVideo.useFallback() ? 0 : 12000)) {
       introDone();
       return;
     }

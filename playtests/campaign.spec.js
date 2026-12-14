@@ -109,6 +109,13 @@ async function playLevel(page, touch, chapter, level) {
   await press(row.locator('.chapter-minigame'), touch);
   if (!boss) {
     await expect(page.locator('#intro-kicker')).toContainText(`Level ${level}`);
+    const expectedId = await page.evaluate(
+      ({ chapterId, level }) => window.TrentLevels[chapterId][level - 1].id,
+      { chapterId: chapterFilms[chapter], level }
+    );
+    const movie = page.locator('#intro-video');
+    await expect(movie).toHaveAttribute('src', `./assets/level-video/${expectedId}.mp4?v=continuity-portrait-1`);
+    await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(46);
     await press(page.locator('#intro-skip'), touch);
   }
   const game = page.frameLocator('#game');
@@ -258,6 +265,7 @@ for (const [chapter, film] of chapterFilms.entries()) {
     const movie = page.locator('#intro-video');
     const skip = page.locator('#intro-skip');
     await expect(movie).toHaveAttribute('src', new RegExp('/intro-video/' + film + '\\.mp4'));
+    await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(60);
     await expect.poll(() => movie.evaluate(video => video.currentTime), { timeout: 12000 }).toBeGreaterThan(.1);
     for (const size of [smallPhone, { width: 390, height: 690 }, upright]) {
       await page.setViewportSize(size);
