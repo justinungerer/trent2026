@@ -666,11 +666,11 @@ function render(){
  drawYard();
  for(const s of shelves){
   ctx.fillStyle='#10162475';ctx.fillRect(s.x+4*LEVEL_SCALE,s.y+9*LEVEL_SCALE,s.w,s.h);
-  if(!sprite('shelf',s.x+s.w/2,s.y+s.h/2,s.w,s.h)){ctx.fillStyle='#774b34';ctx.fillRect(s.x,s.y,s.w,s.h);}
+  if(!sprite('shelf',s.x+s.w/2,s.y+s.h/2,s.w/LEVEL_SCALE,s.h/LEVEL_SCALE)){ctx.fillStyle='#774b34';ctx.fillRect(s.x,s.y,s.w,s.h);}
  }
  for(const mine of run.mines)if(!mine.spent)drawMine(mine);
  for(const light of run.lights){
-  glow(light.x,light.y,light.r,'#fff1b8aa');
+  glow(light.x,light.y,light.r/LEVEL_SCALE,'#fff1b8aa');
   ctx.strokeStyle='#fff6c888';ctx.lineWidth=2*LEVEL_SCALE;ctx.beginPath();ctx.arc(light.x,light.y,light.r,0,7);ctx.stroke();
  }
  const exitReady=run.count===caches.length;
