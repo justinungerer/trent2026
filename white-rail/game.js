@@ -49,8 +49,9 @@
   var TANK_SHOTS = middleLevel ? 2 : 1;
   var TANK_SHOT_INTERVAL = 1.5;
   var SHELL_TIME = 1.25 * 1.5;
-  /* Level 3 keeps four broken stretches on every track, spread along the line.
+  /* Level 3 bombers cut 1.5× the old four stretches on every track.
      The other planes still pass, but their bombs do not cut a rail. */
+  var BREAKS_PER_TRACK = 4 * 1.5;
   function railBreakPlan() {
     var plan = [];
     var i;
@@ -59,10 +60,10 @@
     var shift;
     for (i = 0; i < BOMBER_COUNT; i++) plan.push(-1);
     if (!loadingSpur) return plan;
-    shift = Math.max(1, Math.round(BOMBER_COUNT / (TRACK_COUNT * 4)));
+    shift = Math.max(1, Math.round(BOMBER_COUNT / (TRACK_COUNT * BREAKS_PER_TRACK)));
     for (lane = 0; lane < TRACK_COUNT; lane++) {
-      for (g = 0; g < 4; g++) {
-        var slot = Math.round(((g + 0.5) / 4) * (BOMBER_COUNT - 1) + lane * shift) % BOMBER_COUNT;
+      for (g = 0; g < BREAKS_PER_TRACK; g++) {
+        var slot = Math.round(((g + 0.5) / BREAKS_PER_TRACK) * (BOMBER_COUNT - 1) + lane * shift) % BOMBER_COUNT;
         var guard = 0;
         while (plan[slot] !== -1 && guard < BOMBER_COUNT) {
           slot = (slot + 1) % BOMBER_COUNT;
