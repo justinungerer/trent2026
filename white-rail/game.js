@@ -675,6 +675,7 @@
         breakLane: railBreaksByPlane[nextFlyover]
       });
       nextFlyover += 1;
+      if (window.TrentSfx) window.TrentSfx.play('plane', .7);
     }
     flyovers.forEach(function (jet) {
       jet.x -= jet.speed * dt;
@@ -727,7 +728,7 @@
       tank.placeTries = 0;
       tank.followUpIn = TANK_SHOT_INTERVAL;
       tankShots.push({ x: impactX, w: .2, lane: lane, tank: tank, t: 0, evaded: false, damagesTrack: impactX >= 0 });
-      if (window.TrentSfx) window.TrentSfx.play('whistle');
+      if (window.TrentSfx) window.TrentSfx.play('gunfire');
     });
     for (var index = tankShots.length - 1; index >= 0; index--) {
       var shot = tankShots[index];
@@ -750,7 +751,20 @@
       if (!imageReady(image)) return;
       var width = 190 * point.scale;
       var height = width * image.naturalHeight / image.naturalWidth;
-      ctx.drawImage(image, point.x - width / 2, point.y - height, width, height);
+      var firing = tankShots.find(function (shot) { return shot.tank === tank && shot.t < .23; });
+      var recoil = firing && !reduceMotion() ? Math.max(0, 1 - firing.t / .1) * 5 * point.scale : 0;
+      ctx.drawImage(image, point.x - width / 2 + recoil, point.y - height, width, height);
+      if (firing && !reduceMotion()) {
+        var age = firing.t / .23;
+        ctx.save();
+        ctx.globalAlpha = (1 - age) * .64;
+        ctx.fillStyle = age < .23 ? '#ffe4a7' : '#b8b4aa';
+        ctx.beginPath();
+        ctx.arc(point.x, point.y - (8 + age * 15) * point.scale,
+          Math.max(1, (6 + age * 12) * point.scale), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     });
     tankShots.forEach(function (shot) {
       var source = tankPoint(shot.tank);

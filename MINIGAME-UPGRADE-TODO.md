@@ -26,9 +26,9 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 
 
-- **Chapter 4, 4a-4e:** Published changes add nearby Mac pawsteps and a return cue, a guard alert whistle, a rotating lamp, an opening stable gate, and separate bone and exit cues. All three levels passed phone campaign smoke tests. Dedicated character poses, recorded dog and reindeer cues, and mine click remain.
+- **Chapter 4, 4a-4e:** Published changes add nearby Mac pawsteps and a return cue, a guard alert whistle, a rotating lamp, an opening stable gate, and separate bone and exit cues. All three levels passed phone campaign smoke tests. The mine now pairs a recorded metal click with its shock cue. Dedicated character poses and recorded dog and reindeer cues remain.
 
-- **Chapter 3, 3a-3e:** Published changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Dedicated painted rider and handcar frames, rail damage and foreground art, tank recoil, and aircraft audio remain.
+- **Chapter 3, 3a-3e:** Published changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Tank shots now have a recoil effect, muzzle smoke, and their own report. Passing aircraft play the existing engine cue. Dedicated painted rider, handcar, turret, rail damage, and foreground frames remain.
 
 - **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Painted motion and impact frames, runway lighting, and distinct wind remain.
 
