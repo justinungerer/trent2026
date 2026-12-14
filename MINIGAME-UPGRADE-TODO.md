@@ -6,14 +6,13 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 ## Open deliverables
 
-**29 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**28 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
 | Final fight | 2 | Full-body contact poses and painted face damage states |
 | Shared | 1 | Physical-phone speaker mix check |
 | Chapter 10 | 2 | Climb hand-placement sheet and roof-break sheet |
-| Chapter 9 | 1 | Trent work poses |
 | Chapter 8 | 3 | Reaction poses, attack poses, and recorded fight ambience |
 | Chapter 7 | 2 | Weapon frames and directional guard frames |
 | Chapter 6 | 1 | Character frames |
@@ -31,7 +30,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 - **Chapter 10, 10a–10c and 10e:** Climb and landing cues, distinct objective sounds, and rolling painted snowballs are implemented. Painted icicles now scatter into non-damaging shards after landing. Objective flags pivot from their bases and the sleigh has a glint. The climb now eases into the existing painted sheet and reverses its cycle on descent. Roof breaks split the painted roof texture into falling pieces across the destroyed span. Dedicated hand-placement and roof-break sprite sheets remain.
 
-- **Chapter 9, 9a–9e:** Published changes add a wrap reveal, jam compression and belt motion, a crushed-carton collapse, cargo settling, and sounds for wrapping, loading, damage, and jam clearing. The wrapping reveal now has a moving fold edge and Trent leans into the wrap. The wrap now plays dedicated painted folding and bow-tying frames. Dedicated Trent work poses remain.
+- **Chapter 9, 9a–9e:** Published changes add a wrap reveal, jam compression and belt motion, a crushed-carton collapse, cargo settling, and sounds for wrapping, loading, damage, and jam clearing. The wrapping reveal now has a moving fold edge and Trent leans into the wrap. The wrap now plays dedicated painted folding and bow-tying frames. Trent now has dedicated reaching, pressing, ribbon pulling, and recovery poses during wrapping. Chapter 9 is complete on this checklist.
 
 - **Chapter 8, 8a–8e:** Published changes add a guard wind-up lean, an opening animation for the cell door, and distinct sounds for misses, attacks, club breakage, and the cell key. Tower lamps now track their aim, with fading tracers and dust. The watchtower and expanding shot-impact dust now use dedicated painted assets. Reaction and attack frames and recorded fight ambience remain.
 

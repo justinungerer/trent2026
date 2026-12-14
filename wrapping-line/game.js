@@ -105,6 +105,9 @@
   var beltImg = new Image();
   beltImg.src = 'art/painted-belt.webp';
   trentImg.src = 'art/painted-trent-wrap.webp';
+  var trentWorkImg = new Image();
+  trentWorkImg.src = 'art/painted-trent-work.webp';
+  var workBootAnchors = [[.36, .94], [.30, .94], [.50, .95], [.46, .96]];
   var goodBoxImg = new Image();
   var tornBoxImg = new Image();
   var tornFlamesImg = new Image();
@@ -969,6 +972,18 @@
     var footY = 356;
     if (!imageReady(trentImg)) return;
     frame = trentFrame();
+    if (!loading && !sorting && bowT > 0 && !reduceMotion() && imageReady(trentWorkImg)) {
+      var workFrame = frame - 2;
+      var anchor = workBootAnchors[workFrame];
+      var cellW = trentWorkImg.naturalWidth / 2;
+      var cellH = trentWorkImg.naturalHeight / 2;
+      var workHeight = destH * .93;
+      var workWidth = workHeight * cellW / cellH;
+      ctx.drawImage(trentWorkImg, workFrame % 2 * cellW, Math.floor(workFrame / 2) * cellH,
+        cellW, cellH, footX + 21 - anchor[0] * workWidth, footY - anchor[1] * workHeight,
+        workWidth, workHeight);
+      return;
+    }
     var frameW = trentImg.naturalWidth / 3;
     var frameH = trentImg.naturalHeight / 2;
     var width = destH * frameW / frameH;
