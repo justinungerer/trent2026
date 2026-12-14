@@ -32,7 +32,8 @@ const WEAPONS = {
 const ENEMY_FIRE_SCALE = 0.75;
 // Workshop Approach (level 2) still fills the sky. Half the shots on that level only.
 // Frosted Skies (level 3) keeps the same plane density as level 2, with 20% fewer shots.
-const STAGE_FIRE_SCALE = ENEMY_FIRE_SCALE * (workshop ? 0.5 : !intercept ? 0.8 : 1);
+// Every Chapter 2 stage then fires another 15% less often.
+const STAGE_FIRE_SCALE = ENEMY_FIRE_SCALE * (workshop ? 0.5 : !intercept ? 0.8 : 1) * 0.85;
 const SHIELD_TIME = 7;
 const KILLS_PER_DROP = 9;
 const HEALTH_DROP_RATIO = .25 * (workshop ? 1.25 : 1);
@@ -150,8 +151,8 @@ function reset() {
   }
   aimReleased = false;
   player = { x: W / 2, y: 625, hull: MAX_HULL, bank: 0, shield: 0, guard: 0, stack: ['laser'], cool: [0] };
-  shieldDrops = (scouts ? [25, 50] : [finaleAt * 0.28, finaleAt * 0.62]).map((at, index) => ({
-    at, x: index ? 340 : 140, sent: false
+  shieldDrops = (scouts ? [5, 25, 50] : [5, finaleAt * 0.28, finaleAt * 0.62]).map((at, index) => ({
+    at, x: index % 2 ? 340 : 140, sent: false
   }));
   enemies = []; shots = []; bolts = []; sparks = []; parcels = [];
   wraps = []; recoil = 0; shake = 0; time = 0; score = 0; wave = 0; bossSpawned = false; flagshipAt = null; aim = null; drag = null; kills = 0;
