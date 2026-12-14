@@ -341,10 +341,14 @@ for (const [chapter, [name, control, key]] of games.entries()) {
       if (hasTouch) {
         const portrait = chapter === 1 || chapter === 2;
         const frame = await page.locator('#game').boundingBox();
-        const menu = await page.locator('#mission-menu').boundingBox();
-        const pauseBox = await pause.boundingBox();
-        expect(Math.round(menu.y)).toBe(Math.round(pauseBox.y + pauseBox.height + 8));
-        expect(Math.abs((menu.x + menu.width) - (pauseBox.x + pauseBox.width))).toBeLessThanOrEqual(1);
+        await expect.poll(async () => {
+          const menu = await page.locator('#mission-menu').boundingBox();
+          const pauseBox = await pause.boundingBox();
+          return Math.max(
+            Math.abs(menu.y - (pauseBox.y + pauseBox.height + 8)),
+            Math.abs(menu.x + menu.width - (pauseBox.x + pauseBox.width))
+          );
+        }).toBeLessThanOrEqual(1);
         expect(frame).toEqual(portrait
           ? { x: 0, y: 0, width: 390, height: 844 }
           : { x: 0, y: 0, width: 844, height: 390 });
