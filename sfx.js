@@ -5,8 +5,12 @@
   var aliases = {
     right: 'stamp', wrong: 'knock', action: 'punch', elf: 'bell', rifle: 'gunfire'
   };
-  // Music stays at 0.35. Effects play at half, the Chapter 2 balance, so the soundtrack leads.
-  var level = 0.55;
+  // Music stays at 0.35. The shared level was raised from 0.32 to 0.55 so the
+  // foley would sit above the songs, then only halved, which put it back near
+  // the old full mix. 0.32 with the half scale is the quieter Frosted Skies
+  // balance, under the soundtrack. Camp punches and hits are mastered about
+  // 12 dB hotter than the other clips, so their multipliers stay lower.
+  var level = 0.32;
   var volume = {
     whistle: level * 0.75, snow: level * 1.15, laser: level * 0.75 * 0.75,
     gunfire: level * 1.05, oof: level * 1.1,
@@ -14,8 +18,8 @@
     life: level * 0.95, bell: level * 0.9, bow: level * 1.0, lever: level * 1.05,
     whiz: level * 0.95, zap: level * 1.05, block: level * 1.1,
     punch: level * 1.1, punch2: level * 1.1, body: level * 1.15,
-    'camp-punch': level * 1.15, 'camp-punch-b': level * 1.15,
-    'camp-hit': level * 1.2, 'camp-hit-b': level * 1.2,
+    'camp-punch': level * 0.22, 'camp-punch-b': level * 0.22,
+    'camp-hit': level * 0.22, 'camp-hit-b': level * 0.22,
     grunt: level * 1.15, 'grunt-b': level * 1.15
   };
   var gap = {
