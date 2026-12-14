@@ -9,7 +9,7 @@
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;display:flex;justify-content:center;width:100%;height:100vh;height:100dvh;margin:0;background:#241c23;color:var(--ink);font:700 15px system-ui;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 main{position:relative;display:flex;flex-direction:column;width:min(100%,calc(100dvh * 9 / 16));height:100%;height:100dvh;margin:0;background:var(--paper);overflow:hidden;border:0}
-header{position:relative;z-index:6;flex:none;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:#202638e0;border-bottom:3px solid}
+header{position:absolute;z-index:6;inset:0 0 auto;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:none;border:0;pointer-events:none;text-shadow:0 1px 2px #000,0 0 8px #000}header button{pointer-events:auto;text-shadow:none}
 small{display:block;font-size:10px;letter-spacing:.14em}
 button,#pad{-webkit-tap-highlight-color:transparent}button{font:900 14px system-ui;color:#1e2330;background:var(--mint);border:2px solid;box-shadow:3px 3px 0 var(--ink);min-width:48px;min-height:48px;padding:8px 12px;cursor:pointer;touch-action:manipulation}
 button:active{transform:translate(2px,2px);box-shadow:1px 1px}
@@ -63,4 +63,4 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
         <button id="start" type="button">Enter the freight yard</button></div></div>
 </main>
 <script src="../orientation.js?v=phone-layout"></script>
-<script src="../mission-bonus.js?v=film2"></script><script src="./game.js?v=yard-area"></script><script src="../level-retry.js"></script><script src="../playlist.js?v=chapter-level-music"></script><script src="../sfx.js?v=under-music"></script><script src="../game-audio.js?v=foley"></script></body></html>
+<script src="../mission-bonus.js?v=film2"></script><script src="./game.js?v=yard-banner"></script><script src="../level-retry.js"></script><script src="../playlist.js?v=chapter-level-music"></script><script src="../sfx.js?v=under-music"></script><script src="../game-audio.js?v=foley"></script></body></html>

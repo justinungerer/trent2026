@@ -6,13 +6,14 @@ Moving the Chapter menu out of the flex layout and positioning it over the
 game gave the iframe an extra 44 CSS pixels in landscape and 64 in portrait.
 Several games calculate camera scale from canvas height. The controls still
 passed visibility checks while the player could see less of the level ahead.
-Chapter 4 compounded the problem by moving its own 67-pixel header over
-the yard. Its canvas grew from 279 to 390 pixels tall on the reference phone.
+Keep the Chapter menu in the layout when visible. The test-mode level
+selector belongs in the pause card. Check both CSS and JavaScript for
+positioning overrides.
 
-Keep the Chapter menu in the layout when visible. Keep the Special Delivery
-header in the flex column in `chapter-2/index.html` (the folder name predates
-the chapter numbering). The test-mode level selector belongs in the pause
-card. Check both CSS and JavaScript for positioning overrides.
+The Special Delivery title, lives, and pause button sit on the yard. A
+separate banner above the canvas shrinks the play area. The camera in
+`chapter-2/game.js` uses the height below that title, so the taller canvas
+shows more of the yard instead of zooming in.
 
 These size changes were intentional and should survive layout fixes.
 
@@ -34,7 +35,7 @@ Let the live layout account for actual toolbar and safe-area sizes.
 | --- | --- | --- |
 | 390 × 844 | 390 × 780 | Portrait games start 64 px below the top |
 | 844 × 390 | 844 × 346 | Landscape games start 44 px below the top |
-| 844 × 390 in Chapter 4 | 844 × 346 | Yard canvas is 844 × 279 |
+| 844 × 390 in Chapter 4 | 844 × 346 | Yard canvas fills the frame, 844 × 346 |
 
 Check the visible world as well as button bounds. On a 320 × 568 phone,
 check Start, credits, and Skip. After rotation, check Pause, Resume, and

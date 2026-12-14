@@ -652,8 +652,10 @@ function drawYard(){
 function render(){
  const width=canvas.width,height=canvas.height;
  // The yard is LEVEL_SCALE times bigger. Pull the camera back by the same
- // amount so Trent stays the size he was before the yard grew.
- const zoom=YARD_ZOOM*Math.max(Math.min(width/370,height/460),height/yardSize.h,width/yardSize.w)/LEVEL_SCALE;
+ // amount so Trent stays the size he was before the yard grew. The title
+ // sits on the field, so size that camera from the area below the title.
+ // Using the full canvas would zoom the yard in to fill the old banner.
+ const zoom=YARD_ZOOM*Math.max(Math.min(width/370,playHeight/460),playHeight/yardSize.h,width/yardSize.w)/LEVEL_SCALE;
  const vw=width/zoom,vh=height/zoom;
  const mac=run.mac;
  const focusX=run.player.x+(mac?clamp((mac.x-run.player.x)*.5,-vw*.26,vw*.26):0);
@@ -779,9 +781,13 @@ function render(){
   }
  }
 }
+let playHeight=1;
 function resize(){
  const b=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
  canvas.width=Math.max(1,Math.round(b.width*dpr));canvas.height=Math.max(1,Math.round(b.height*dpr));
+ const bar=document.querySelector('header');
+ const barPx=bar?bar.getBoundingClientRect().height:0;
+ playHeight=Math.max(1,canvas.height-Math.round(barPx*(canvas.height/Math.max(1,b.height))));
 }
 window.addEventListener('resize',resize);
 function frame(now){

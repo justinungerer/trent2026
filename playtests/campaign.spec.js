@@ -339,7 +339,7 @@ for (const [chapter, [name, control, key]] of games.entries()) {
           ? { x: 0, y: 64, width: 390, height: 780 }
           : { x: 0, y: 44, width: 844, height: 346 });
         if (chapter === 4) {
-          await expect(game.locator('canvas')).toHaveCSS('height', '279px');
+          await expect(game.locator('canvas')).toHaveCSS('height', '346px');
         }
         await expect(action).toBeVisible();
         await expectInsideViewport(action);
