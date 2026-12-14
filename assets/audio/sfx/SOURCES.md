@@ -1,5 +1,7 @@
 # Sound sources
 
+- `train-derail.wav` is a short excerpt from [Train Wheels Ringing Around Bend.wav](https://freesound.org/people/JotrainG/sounds/700035/) by JotrainG, released under CC0. The public preview was high-pass filtered, loudness matched, faded, and exported as mono 44.1 kHz WAV.
+
 - `train-chuff.wav` uses the CC0 [single steam train chuff](https://freesound.org/people/birdOfTheNorth/sounds/623817/) by birdOfTheNorth, extracted from [Keith Peter’s field recording](https://freesound.org/people/keithpeter/sounds/125211/). The public preview was high-pass filtered, loudness matched, faded, and exported as mono 44.1 kHz WAV.
 
 - `foley-wind-b.wav` is a 3.4-second excerpt from [winter wind in trees.wav](https://freesound.org/people/lwdickens/sounds/261226/) by lwdickens, released under CC0. It uses the public high-quality preview.

@@ -4,6 +4,25 @@
 
 The requested changes are tracked here when an asset or verification needs another pass.
 
+## Open deliverables
+
+**38 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+
+| Section | Open | Deliverables |
+| --- | ---: | --- |
+| Final fight | 2 | Full-body contact poses and painted face damage states |
+| Shared | 1 | Physical-phone speaker mix check |
+| Chapter 10 | 2 | Climb hand-placement sheet and roof-break sheet |
+| Chapter 9 | 3 | Paper-fold frames, ribbon frames, and Trent work poses |
+| Chapter 8 | 5 | Painted tower, impact dust, reaction poses, attack poses, and recorded fight ambience |
+| Chapter 7 | 4 | Weapon frames, directional guard frames, landmark art, and Rudolph departure recording |
+| Chapter 6 | 2 | Character frames and recorded machinery cues |
+| Chapter 5 | 2 | Wheel and rod frames and distinct saboteur art |
+| Chapter 4 | 3 | Character poses, recorded dog cues, and recorded reindeer cues |
+| Chapter 3 | 5 | Rider, handcar, turret, rail damage, and foreground art |
+| Chapter 1 | 3 | Skier, gunner, and impact frames |
+| Prologue | 6 | Action frames, surf frames, craft effects, breach effects, obstacle art, and additional beach audio |
+
 
 
 - **Final fight, Fa and Fb:** The transparent forward glove is integrated, and contact targets now follow recoil without following an evading opponent. Dedicated full-body contact poses and painted damage states remain. The second pass adds a pre-swing weight shift keyed to the incoming punch. The phone campaign smoke test passed.
@@ -22,7 +41,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 
 
-- **Chapter 5, 5a–5e:** Published changes add engine steam, a brighter rescue-train lantern, and distinct sabotage and derailment sounds. The second pass adds lever travel for both player and saboteur flips. Movement now drives the train atlas and a recorded locomotive chuff that grows near the junction and fades as it leaves. Dedicated wheel and rod frames, distinct saboteur art, and a recorded derailment layer remain.
+- **Chapter 5, 5a–5e:** Published changes add engine steam, a brighter rescue-train lantern, and distinct sabotage and derailment sounds. The second pass adds lever travel for both player and saboteur flips. Movement now drives the train atlas and a recorded locomotive chuff that grows near the junction and fades as it leaves. Wrong routes now layer recorded rail squeal with the existing metal impact. Dedicated wheel and rod frames and distinct saboteur art remain.
 
 
 

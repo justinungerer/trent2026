@@ -525,7 +525,10 @@
           misses += 1;
           doomed = misses >= missLimit;
           state = 'blast';
-          if (window.TrentSfx) window.TrentSfx.play('foley-metal-a');
+          if (window.TrentSfx) {
+            window.TrentSfx.play('train-derail');
+            window.TrentSfx.play('foley-metal-a');
+          }
           mid = trainX + TRAIN_W * 0.5;
           if (!reduceMotion()) shake = 10;
           boomAt(mid, railY(mid) - 46);
