@@ -665,7 +665,25 @@
     paintTime += dt;
     if (state === 'run' && !waitingForPortrait && dt > 0) {
       const steering = Number(key.right) - Number(key.left);
+      const previousTime = run.elapsed;
+      const previousIntel = run.collected.size;
+      const previousAttack = run.attack;
       step(run, dt, { brake: false, steer: steering });
+      if (window.TrentSfx) {
+        if (run.collected.size > previousIntel) window.TrentSfx.play('paper');
+        if (run.attack && (run.attack !== previousAttack ||
+            Math.floor(run.elapsed * 2) > Math.floor(previousTime * 2))) {
+          window.TrentSfx.play('rifle');
+        }
+        for (const attack of run.course.attacks) {
+          if (attack.kind !== 'bomb' || !attack.startedAt) continue;
+          if (attack.startedAt > previousTime && !attack.resolved) window.TrentSfx.play('plane');
+          const release = attack.startedAt + bombFlight(run.index) * .55;
+          if (!attack.resolved && previousTime < release && run.elapsed >= release) {
+            window.TrentSfx.play('whistle');
+          }
+        }
+      }
       lean += (run.lateralVelocity - lean) * (1 - Math.exp(-dt * 7));
       brakeBlend += (Number(run.braking) - brakeBlend) * (1 - Math.exp(-dt * 8));
       motionPhase = (motionPhase + dt * (0.85 + run.speed / 85)) % 1;

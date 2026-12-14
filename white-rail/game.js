@@ -479,6 +479,7 @@
     gap = sincePump;
     pumpCool = PUMP_COOLDOWN;
     pumpAnim = 0;
+    if (window.TrentSfx) window.TrentSfx.play('lever');
     hintDismissed = true;
     sincePump = 0;
     if (gap > 4) return;
@@ -496,6 +497,7 @@
     fromLane = occupiedLane();
     toLane = next;
     laneT = 0;
+    if (window.TrentSfx) window.TrentSfx.play('foley-metal-b');
     hintDismissed = true;
     refreshTrackButtons();
   }
@@ -570,7 +572,9 @@
       laneT = Math.min(1, laneT + dt / SWITCH_TIME);
       if (laneT >= 1) fromLane = toLane;
     }
+    var previousJoint = Math.floor(distance / 24);
     distance += speed * dt;
+    if (window.TrentSfx && Math.floor(distance / 24) > previousJoint) window.TrentSfx.play('rail');
     if (distance < 0) distance = 0;
   }
 
@@ -1119,9 +1123,14 @@
     /* Another 25% on the earlier 15% player scale. */
     var height = 113 * 1.15 * 1.25;
     var width = height * frameW / frameH;
+    var lean = brakeHeld && speed > 0 && !reduceMotion() ? -.08 : 0;
+    ctx.save();
+    ctx.translate(footX, footY);
+    ctx.rotate(lean);
     ctx.drawImage(trentImg,
       frame % 3 * frameW, Math.floor(frame / 3) * frameH, frameW, frameH,
-      footX - width / 2, footY - height * 0.94, width, height);
+      -width / 2, -height * 0.94, width, height);
+    ctx.restore();
   }
 
   function drawHandcar() {
@@ -1335,6 +1344,7 @@
     if (event.button !== 0 || !playing()) return;
     event.preventDefault();
     brakeHeld = true;
+    if (speed > 0 && window.TrentSfx) window.TrentSfx.play('foley-metal-a');
     brakeId = event.pointerId;
     hintDismissed = true;
     if (brakeBtn.setPointerCapture) brakeBtn.setPointerCapture(event.pointerId);

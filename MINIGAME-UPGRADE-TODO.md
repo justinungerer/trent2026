@@ -1,0 +1,35 @@
+# Minigame upgrade second pass
+
+
+
+The requested changes are tracked here when an asset or verification needs another pass.
+
+
+
+- **Final fight, Fa and Fb:** The transparent forward glove is integrated locally, and contact targets now follow recoil without following an evading opponent. Dedicated full-body contact poses and painted damage states remain. The phone campaign smoke test passed.
+
+- **Shared, Sa and Sb:** Priority handling has an automated test and the recorded sound library has source attribution. Check the mix on a physical phone speaker. Add a second distinct recorded wind take.
+
+- **Chapter 10, 10aâ€“10c and 10e:** Climb and landing cues, distinct objective sounds, and rolling painted snowballs are implemented locally. Painted climb transitions, icicle states, roof break frames, lantern and flag animation, and sleigh gleam still need artwork and integration.
+
+- **Chapter 9, 9aâ€“9e:** Local changes add a wrap reveal, jam compression and belt motion, a crushed-carton collapse, cargo settling, and sounds for wrapping, loading, damage, and jam clearing. Dedicated paper-fold, ribbon, and Trent work poses remain.
+
+- **Chapter 8, 8aâ€“8e:** Local changes add a guard wind-up lean, an opening animation for the cell door, and distinct sounds for misses, attacks, club breakage, and the cell key. Dedicated reaction and attack frames, tower and dust effects, and the remaining fight ambience are outstanding.
+
+- **Chapter 7, 7aâ€“7e:** Local changes add corridor footsteps and rifle reflections, distinguish key, armor, and ammo pickups from paper and healing, and animate the cell texture opening. Dedicated weapon and directional guard frames, landmark art, guard footsteps, and Rudolph departure cues remain.
+
+- **Chapter 6, 6a–6e:** Local changes add guard and Buddy recoil, landing effects, objective and supply sounds, and stronger radio feedback. All three levels passed the phone campaign smoke test. Dedicated character frames, bell swing, shutter travel, and distinct recorded machinery cues remain.
+
+
+
+- **Chapter 5, 5a–5e:** Local changes add engine steam, a brighter rescue-train lantern, and distinct sabotage and derailment sounds. Painted wheel and rod motion, lever travel, distinct saboteur art, and recorded engine and derailment layers remain.
+
+
+
+- **Chapter 4, 4a-4e:** Local changes add nearby Mac pawsteps and a return cue, a guard alert whistle, a rotating lamp, an opening stable gate, and separate bone and exit cues. All three levels passed phone campaign smoke tests. Dedicated character poses, recorded dog and reindeer cues, and mine click remain.
+
+- **Chapter 3, 3a-3e:** Local changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Dedicated painted rider and handcar frames, rail damage and foreground art, tank recoil, and aircraft audio remain.
+
+- **Chapter 1, 1b-1e:** Local changes add gunner, plane, bomb, and Intel pickup cues. Painted motion and impact frames, runway lighting, and distinct wind remain.
+
+- **Prologue, 0a-0f:** Local changes add breaker, surf contact, and ammo cues with existing clips. Dedicated action and surf frames, landing craft and breach effects, obstacle art, and recorded beach layers remain.

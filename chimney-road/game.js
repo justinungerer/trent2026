@@ -1026,6 +1026,7 @@
     if (!climbRoof) {
       climbRoof = nearChimney();
       if (!climbRoof) { body.climbing = false; return false; }
+      if (window.TrentSfx) window.TrentSfx.play('foley-cloth-b');
       climbSide = body.x < capX(climbRoof) + 21 ? -1 : 1;
       body.climbT = 0;
     }
@@ -1070,7 +1071,13 @@
   }
 
   function updateBombing(dt) {
-    roofBlasts.forEach(function (blast) { blast.age += dt; });
+    roofBlasts.forEach(function (blast) {
+      var previousAge = blast.age;
+      blast.age += dt;
+      if (previousAge < .32 && blast.age >= .32 && window.TrentSfx) {
+        window.TrentSfx.play('foley-metal-a');
+      }
+    });
     roofBlasts = roofBlasts.filter(function (blast) { return blast.age < 1; });
     if (!fallingBomb && played >= bombNext) {
       var roof = PLATFORMS[stood];
@@ -1093,7 +1100,10 @@
       var target = fallingBomb;
       if (!target.roof.permanent) target.roof.destroyed = true;
       roofBlasts.push({ x: target.x, y: target.y, age: 0 });
-      if (window.TrentSfx) window.TrentSfx.play('blast');
+      if (window.TrentSfx) {
+        window.TrentSfx.play('blast');
+        window.TrentSfx.play('foley-impact-b');
+      }
       fallingBomb = null;
       if (!reduceMotion()) shake = 9;
     }
@@ -1115,7 +1125,12 @@
       ctx.fillStyle = fire;ctx.beginPath();ctx.arc(x, y - 20, radius, 0, Math.PI * 2);ctx.fill();
       if (imageReady(roofImg)) for (var i = 0; i < 6; i++) {
         var px = x + (i - 2.5) * blast.age * 95, py = y - Math.sin(i + 1) * blast.age * 120 + blast.age * blast.age * 190;
-        ctx.drawImage(roofImg, i * roofImg.naturalWidth / 6, 0, roofImg.naturalWidth / 6, roofImg.naturalHeight / 2, px, py, 32, 18);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.globalAlpha = 1 - blast.age;
+        if (!reduceMotion()) ctx.rotate((i - 2.5) * blast.age * 2.8);
+        ctx.drawImage(roofImg, i * roofImg.naturalWidth / 6, 0, roofImg.naturalWidth / 6, roofImg.naturalHeight / 2, -16, -9, 32, 18);
+        ctx.restore();
       }
     });
   }
@@ -1171,6 +1186,7 @@
       return !ice.roof.destroyed && Math.abs(body.y - ice.y) < 2 && body.x >= ice.x && body.x <= ice.x + ice.w;
     });
     var inGust = WIND_ZONES.some(inWind);
+    var wasGrounded = body.ground;
     if (held.left) dir -= 1;
     if (held.right) dir += 1;
     if (!held.left && !held.right && stepTime > 0) dir = stepDirection;
@@ -1247,6 +1263,9 @@
         }
       }
       if (best) {
+        if (!wasGrounded && body.vy > 150 && window.TrentSfx) {
+          window.TrentSfx.play('snow-step');
+        }
         body.y = best.top;
         body.vy = 0;
         body.ground = true;
@@ -1321,7 +1340,7 @@
       var pickupWidth = eaves ? 64 : 28;
       if (item.taken || Math.abs(item.x - body.x) > pickupWidth || Math.abs(item.y - body.y) > 40) return;
       item.taken = true;
-      if (window.TrentSfx) window.TrentSfx.play('paper');
+      if (window.TrentSfx) window.TrentSfx.play(eaves ? 'foley-metal-a' : 'foley-cloth-b');
       say(eaves ? 'Lantern recovered.' : 'Route marker collected.');
 
     });
@@ -1526,7 +1545,12 @@
       ctx.beginPath();
       ctx.ellipse(x, ball.roofY - camY + 2, ball.r * 0.85, 5, 0, 0, Math.PI * 2);
       ctx.fill();
-      if (paintedProp('snowball', x - ball.r, y - ball.r, ball.r * 2, ball.r * 2)) return;
+      ctx.save();
+      ctx.translate(x, y);
+      if (!reduceMotion()) ctx.rotate((ball.x / Math.max(1, ball.r)) % (Math.PI * 2));
+      var paintedBall = paintedProp('snowball', -ball.r, -ball.r, ball.r * 2, ball.r * 2);
+      ctx.restore();
+      if (paintedBall) return;
       ctx.fillStyle = '#f4f7fb';
       ctx.beginPath();
       ctx.arc(x, y, ball.r, 0, Math.PI * 2);
@@ -1548,7 +1572,18 @@
       ctx.ellipse(ice.x - camX, ice.roofY - camY + 2, 18, 4, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    if (paintedProp('icicle', x - 13, hang, 26, tip - hang)) return;
+    if (paintedProp('icicle', x - 13, hang, 26, tip - hang)) {
+      if (ice.mode === 'warn') {
+        ctx.strokeStyle = '#e9f8ff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x - 7, hang + 8);
+        ctx.lineTo(x + 2, hang + 15);
+        ctx.lineTo(x - 3, hang + 23);
+        ctx.stroke();
+      }
+      return;
+    }
     ctx.fillStyle = ice.mode === 'warn' ? '#d7ecf6' : '#e7f3f8';
     ctx.beginPath();
     ctx.moveTo(x - 12, hang);
@@ -1702,6 +1737,14 @@
     if (!imageReady(sleighImg)) return;
     h = w * sleighImg.naturalHeight / sleighImg.naturalWidth;
     ctx.drawImage(sleighImg, SLEIGH_X - camX, roof.y - camY - h + 10, w, h);
+    if (!reduceMotion()) {
+      var glint = (visualTime * 0.22) % 1;
+      ctx.save();
+      ctx.globalAlpha = Math.sin(glint * Math.PI) * .65;
+      ctx.fillStyle = '#fff3cb';
+      ctx.fillRect(SLEIGH_X - camX + w * (.18 + glint * .58), roof.y - camY - h * .25, 6, 2);
+      ctx.restore();
+    }
   }
 
   function drawTrent() {
@@ -1779,7 +1822,11 @@
         ctx.arc(x, y - 33, 36, 0, Math.PI * 2);
         ctx.fill();
       }
-      paintedProp(flags ? 'flag' : 'lantern', x - 19, y - 58, 38, 54);
+      ctx.save();
+      ctx.translate(x, y - 58);
+      if (!reduceMotion()) ctx.rotate(Math.sin(visualTime * 2 + item.x * .01) * (flags ? .06 : .09));
+      paintedProp(flags ? 'flag' : 'lantern', -19, 0, 38, 54);
+      ctx.restore();
     });
     drawTrent();
     drawSearchlightCues();

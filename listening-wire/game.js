@@ -46,6 +46,8 @@
   var dispatchesFound = 0;
   var hasCellKey = false;
   var rudolphFreed = false;
+  var cellOpenedAt = 0;
+  var nextFootstep = 0;
   var closedCellTex = null;
   var openCellTex = null;
   var armorImg = new Image();
@@ -811,6 +813,8 @@
     dispatchesFound = 0;
     hasCellKey = false;
     rudolphFreed = false;
+    cellOpenedAt = 0;
+    nextFootstep = 0;
     discovered.clear();
     mapSheet.hidden = true;
     resetPlayer();
@@ -1185,26 +1189,27 @@
       if (p.kind === 'key') {
         pickups.splice(i, 1);
         hasCellKey = true;
-        if (window.TrentSfx) window.TrentSfx.play('paper');
+        if (window.TrentSfx) window.TrentSfx.play('foley-metal-a');
         showToast('Cell key found. Follow the map marker to Rudolph.');
         continue;
       }
       if (p.kind === 'health') {
         if (health < MAX_HEALTH) {
           health += 1;
+          if (window.TrentSfx) window.TrentSfx.play('life');
           showToast('Health ' + health + '.');
         } else {
           if (armor >= MAX_ARMOR) continue;
           armor += 1;
+          if (window.TrentSfx) window.TrentSfx.play('foley-cloth-b');
           showToast('Body armor ' + armor + ' / ' + MAX_ARMOR + '.');
         }
-        if (window.TrentSfx) window.TrentSfx.play('life');
         pickups.splice(i, 1);
         continue;
       }
       ammo += p.n;
       pickups.splice(i, 1);
-      if (window.TrentSfx) window.TrentSfx.play('paper');
+      if (window.TrentSfx) window.TrentSfx.play('foley-metal-a');
       dryNoted = false;
       showToast(p.n === 1 ? 'One bullet.' : p.n + ' bullets.');
     }
@@ -1261,7 +1266,7 @@
     }
     dryNoted = false;
     ammo -= 1;
-    if (window.TrentSfx) window.TrentSfx.play('rifle');
+    if (window.TrentSfx) window.TrentSfx.play('corridor-shot');
     cool = 0.4;
     flash = 0.08;
     kick = 1;
@@ -1295,6 +1300,8 @@
       return;
     }
     rudolphFreed = true;
+    cellOpenedAt = played;
+    if (window.TrentSfx) window.TrentSfx.play('foley-metal-b');
     showToast('Rudolph is free! Head to the green exit.');
   }
 
@@ -1333,6 +1340,10 @@
     discoverTile();
     moving = walked ? 1 : 0;
     if (walked && !reduceMotion()) walk += dt * 9;
+    if (walked && played >= nextFootstep && window.TrentSfx) {
+      nextFootstep = played + .42;
+      window.TrentSfx.play('corridor-step');
+    }
     if (turned || walked) hintEl.hidden = true;
     if (!want('fire')) dryNoted = false;
     if (cool > 0) cool -= dt;
@@ -1498,7 +1509,9 @@
       if (cell && mapX === cell.wallX && mapY === cell.wallY &&
         mapX - (side === 0 ? stepXi : 0) === Math.floor(cell.x) &&
         mapY - (side === 1 ? stepYi : 0) === Math.floor(cell.y)) {
-        wall = (rudolphFreed ? openCellTex : closedCellTex) || wall;
+        var reveal = rudolphFreed ? Math.min(1, (played - cellOpenedAt) / .45) : 0;
+        if (rudolphFreed && reduceMotion()) reveal = 1;
+        wall = (wallX < reveal ? openCellTex : closedCellTex) || wall;
       }
       for (y = drawStart; y <= drawEnd; y++) {
         v = texPos;
@@ -1646,7 +1659,7 @@
 
   function drawGun() {
     var bob = reduceMotion() ? 0 : Math.sin(walk) * 7 * moving;
-    var lift = kick * 26;
+    var lift = kick * (reduceMotion() ? 10 : 26);
     if (rifleImg.naturalWidth) {
       var height = cssH * 0.39;
       var width = height * rifleImg.naturalWidth / rifleImg.naturalHeight;

@@ -29,7 +29,8 @@
   };
   function ready(image) { return image.complete && image.naturalWidth > 0; }
   window.TrentBoxing = { create: function (options) {
-    var enemy = new Image(), hero = new Image(), ring = new Image(), face = new Image();
+    var enemy = new Image(), hero = new Image(), ring = new Image(), face = new Image(), forwardGlove = new Image();
+    forwardGlove.src = 'art/trent-forward-glove.png';
     face.src = 'art/hitler-front-historical.jpg';
     enemy.src = 'art/hitler-boxing-painted.webp'; hero.src = 'art/trent-boxing-painted.webp'; ring.src = 'art/boxing-rooftop.webp';
     var host = document.createElement('div'); host.className = 'boxing-ui'; host.hidden = true;
@@ -181,7 +182,7 @@
       bout.flash = .20;
       bout.lastImpact = action.kind;
       if (window.TrentSfx) {
-        window.TrentSfx.play('punch');
+        window.TrentSfx.play(upper ? 'foley-impact-b' : 'foley-impact-a');
         if (upper) window.TrentSfx.play('body');
       }
       var hit = stunned ? 'Guard broken! He’s stunned.' : upper ? 'Uppercut lands!' : action.kind === 'left' ? 'Left lands!' : 'Right lands!';
@@ -198,7 +199,7 @@
       bout.attack = patterns[phase][bout.cycle % patterns[phase].length];bout.cycle++;
       bout.phase = 'tell';
       bout.timer = WINDUP_SECONDS;
-      if (window.TrentSfx) window.TrentSfx.play('whiz');
+      if (window.TrentSfx) window.TrentSfx.play('foley-cloth-b');
     }
     function strike() {
       var dodged = (bout.dodgeHeld || bout.dodgeTime > 0) && (bout.attack === 'left' ? bout.dodge > 0 : bout.attack === 'right' ? bout.dodge < 0 : true);
@@ -324,14 +325,14 @@
       var head = faceBox(frame, x, y, height);
       var dx = head.x, dy = head.y;
       ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(dx + head.w / 2, dy + head.h / 2, head.w / 2, head.h / 2, 0, 0, Math.PI * 2);
-      ctx.clip();
       if (headRecoil) {
         ctx.translate(dx + head.w / 2, dy + head.h * .85);
         ctx.rotate(headRecoil * .14);
         ctx.translate(-dx - head.w / 2, -dy - head.h * .85 - Math.abs(headRecoil) * head.h * .07);
       }
+      ctx.beginPath();
+      ctx.ellipse(dx + head.w / 2, dy + head.h / 2, head.w / 2, head.h / 2, 0, 0, Math.PI * 2);
+      ctx.clip();
       ctx.filter = warningFlash ? 'sepia(.35) brightness(1.75)' : 'sepia(.35)';
       ctx.drawImage(face, 174, 18, 116, 161, dx, dy, head.w, head.h);
       ctx.filter = 'none';
@@ -489,7 +490,7 @@
       var headRecoil = reduceMotion.matches ? 0 : recoil / 10;
       enemySprite(ctx, enemyFrame, enemyX, enemyBottom, 380 * scale,
         bout ? bout.enemy / MAX_ENEMY_HP : 1, warningFlash, headRecoil);
-      var head = faceBox(enemyFrame, center, 435 * scale, 380 * scale);
+      var head = faceBox(enemyFrame, enemyX, enemyBottom, 380 * scale);
       if (bout && bout.phase === 'stun' && bout.mode !== 'victory') {
         drawStunStars(ctx, enemyX, (enemyFrame === 5 ? 94 : 49) * scale, scale);
       }
@@ -523,11 +524,21 @@
       if (action && extension > .02 && ready(hero)) {
         var side = PUNCHES[action.kind].side;
         var shoulderX = heroX + side * 28 * scale, shoulderY = (246 - lunge) * scale;
-        var goalX = head.x + head.w * (action.kind === 'upper' ? .5 : .5 + side * .21);
+        var goalX = action.evaded ? center + side * 18 * scale :
+          head.x + head.w * (action.kind === 'upper' ? .5 : .5 + side * .21);
         var goalY = head.y + head.h * (action.kind === 'upper' ? .91 : .64);
         var gloveX = shoulderX + (goalX - shoulderX) * extension + side * 10 * scale * (1 - extension);
         var gloveY = shoulderY + (goalY - shoulderY) * extension - 22 * scale * (1 - extension);
         drawPunchArm(ctx, shoulderX, shoulderY, gloveX, gloveY, side < 0, scale);
+        if (ready(forwardGlove)) {
+          var gloveSize = (17 + 18 * extension) * scale;
+          ctx.save();
+          ctx.translate(gloveX, gloveY);
+          ctx.rotate(action.kind === 'upper' ? -.3 : side * .12);
+          ctx.scale(side, 1);
+          ctx.drawImage(forwardGlove, -gloveSize / 2, -gloveSize / 2, gloveSize, gloveSize);
+          ctx.restore();
+        }
       }
       if (bout && bout.flash > 0) {
         var impactSide = PUNCHES[bout.lastImpact].side;

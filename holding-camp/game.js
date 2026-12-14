@@ -29,6 +29,7 @@
   var cellPassage = stage === 'the-cell-passage';
   var gateFight = stage === 'hold-the-gate';
   var keyTaken = false;
+  var keyTurnAt = 0;
   var BAND_TOP = Math.round(VIEW_H * 0.22);
   var BAND_H = Math.round(VIEW_H * 0.75);
   var BAND_BOT = BAND_TOP + BAND_H;
@@ -711,9 +712,16 @@
         bestD = dx;
       }
     }
-    if (!best) return;
+    if (!best) {
+      sfx('whiz');
+      return;
+    }
     hurtFoe(best, clip.dmg);
+    if (santa.atk === 'upper') sfx('foley-impact-a');
+    if (santa.atk === 'club') sfx('foley-impact-b');
+    if (santa.atk === 'knuckles') sfx('foley-metal-a');
     if (santa.weapon && santa.atk === santa.weapon.kind && --santa.weapon.hits === 0) {
+      if (santa.weapon.kind === 'club') sfx('knock');
       say(santa.weapon.kind === 'club' ? 'The billy club broke.' : 'The brass knuckles broke.');
       santa.weapon = null;
     }
@@ -954,7 +962,8 @@
     if (cellPassage && !keyTaken && waveClear(waves[waves.length - 1]) && Math.abs(cellKey.x - santa.x) < 48 &&
         Math.abs(cellKey.y - santa.y) < 46) {
       keyTaken = true;
-      if (window.TrentSfx) window.TrentSfx.play('paper');
+      keyTurnAt = visualTime;
+      sfx('foley-metal-a');
       say('Key collected. Watch for returning guards on the way to the exit.');
     }
     var i;
@@ -1291,7 +1300,11 @@
       if (imageReady(gateImg)) {
         var doorHeight = VIEW_H * .33;
         var doorWidth = doorHeight * gateImg.naturalWidth / gateImg.naturalHeight;
-        ctx.drawImage(gateImg, doorX - doorWidth / 2, EXIT_Y - doorHeight, doorWidth, doorHeight);
+        var open = keyTaken ? (reduceMotion() ? 1 : clamp((visualTime - keyTurnAt) / .4, 0, 1)) : 0;
+        var left = doorX - doorWidth / 2;
+        ctx.fillStyle = '#161e28';
+        ctx.fillRect(left, EXIT_Y - doorHeight, doorWidth, doorHeight);
+        ctx.drawImage(gateImg, left, EXIT_Y - doorHeight, doorWidth * (1 - open * .72), doorHeight);
       }
       ctx.save();
       ctx.font = 'bold 24px system-ui';
@@ -1427,7 +1440,8 @@
         var foeAnim = e.anim;
         if (foeAnim === 'walk' && !imageReady(FR[e.kind].walk.img)) foeAnim = 'idle';
         var foeFrame = foeAnim === 'walk' && reduceMotion() ? 0 : clipFrame(e.kind, foeAnim, e.animT);
-        drawSheet(e.kind, foeAnim, foeFrame, e.x - cam, e.y, e.face, h, e.alpha);
+        var windLean = e.state === 'wind' && !reduceMotion() ? Math.min(8, e.t * 24) : 0;
+        drawSheet(e.kind, foeAnim, foeFrame, e.x - cam - e.face * windLean, e.y, e.face, h, e.alpha);
         if (KIND[e.kind].boss && e.state !== 'gone' && e.state !== 'out') {
           ctx.fillStyle = '#291a1a'; ctx.fillRect(e.x - cam - 60, e.y - h - 22, 120, 10);
           ctx.fillStyle = '#ef5247'; ctx.fillRect(e.x - cam - 60, e.y - h - 22, 120 * Math.max(0, e.hp) / KIND[e.kind].hp, 10);

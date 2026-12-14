@@ -367,6 +367,7 @@ function updateMac(player,dt){
  if(!mac.returning&&run.time+1e-9>=mac.chaseUntil){
   mac.returning=true;
   mac.waypoint=null;
+  if(window.TrentSfx)window.TrentSfx.play('foley-cloth-a');
   target.waypoint=null;
   announce('Mac is coming back.');
   sync();
@@ -375,7 +376,11 @@ function updateMac(player,dt){
  moveAlongPath(mac,mac.returning?player:target,MAC_SPEED,dt,macRadius,mac.returning?12:30);
  const traveled=distance(mac,before);
  mac.moving=traveled>.01;
+ const previousStep=Math.floor(mac.stride/(38*LEVEL_SCALE));
  mac.stride+=traveled;
+ if(window.TrentSfx&&distance(mac,player)<160*LEVEL_SCALE&&Math.floor(mac.stride/(38*LEVEL_SCALE))>previousStep){
+  window.TrentSfx.play('snow-step');
+ }
  if(mac.returning){
   if(distance(mac,player)>18*LEVEL_SCALE)return;
   run.mac=null;
@@ -549,7 +554,10 @@ function update(dt){
    }
   }
  }
- if(spotted&&!enteredSpotlight)announce('An inspector spotted you');
+ if(spotted||enteredSpotlight){
+  if(window.TrentSfx)window.TrentSfx.play('whistle');
+  if(!enteredSpotlight)announce('An inspector spotted you');
+ }
  for(const item of run.hearts){
   if(!item.taken&&p.hull<3&&distance(p,item)<25*LEVEL_SCALE){item.taken=true;p.hull++;announce('Heart recovered');if(window.TrentSfx)window.TrentSfx.play('life');sync();}
  }
@@ -557,7 +565,7 @@ function update(dt){
   if(bone.taken||distance(p,bone)>=25*LEVEL_SCALE)continue;
   bone.taken=true;
   run.macUses++;
-  announce('Dog bone found · +1 Mac attack');if(window.TrentSfx)window.TrentSfx.play('paper');
+  announce('Dog bone found · +1 Mac attack');if(window.TrentSfx)window.TrentSfx.play('knock');
   sync();
  }
  for(const item of run.mail){
@@ -572,6 +580,7 @@ function update(dt){
   }
  }
  if(distance(p,depot)<40*LEVEL_SCALE&&run.count===caches.length){
+  if(window.TrentSfx)window.TrentSfx.play('foley-metal-b');
   if(stable){
    mode='escape';escapeTime=0;keys.clear();releaseStick();sync();
   }else finishDelivery();
@@ -663,6 +672,15 @@ function drawVision(guard){
  ctx.strokeStyle=guard.chase?'rgba(255,150,70,0.95)':'rgba(255,226,130,0.9)';
  ctx.lineWidth=2*LEVEL_SCALE;
  ctx.stroke();
+ ctx.save();
+ ctx.translate(origin.x,origin.y);
+ ctx.rotate(guard.angle);
+ ctx.scale(LEVEL_SCALE,LEVEL_SCALE);
+ ctx.fillStyle='#3e3b33';
+ ctx.fillRect(-7,-3,12,6);
+ ctx.fillStyle='#fff0aa';
+ ctx.fillRect(3,-2,3,4);
+ ctx.restore();
 }
 function drawMine(mine){
  if(sprite('mine',mine.x,mine.y,36,25))return;
@@ -721,7 +739,14 @@ function render(){
  const exitReady=run.count===caches.length;
  const exitLabel=stable?'SERVICE GATE':freight?'FREIGHT OFFICE':'MAIL HATCH';
  glow(depot.x,depot.y,52,exitReady?'#72f7c8aa':'#cf903f84');
- if((!stable||mode!=='escape')&&!sprite(stable?'painted-stable-gate':'painted-mail-hatch',depot.x,depot.y,65,55)){ctx.fillStyle=exitReady?'#3c806b':'#5b4e44';ctx.fillRect(depot.x-24*LEVEL_SCALE,depot.y-18*LEVEL_SCALE,48*LEVEL_SCALE,36*LEVEL_SCALE);}
+ if(stable&&mode==='escape'){
+  const opening=reducedMotion.matches?1:Math.min(1,escapeTime/.35);
+  ctx.save();
+  ctx.translate(depot.x-30*LEVEL_SCALE,depot.y);
+  ctx.scale(1-opening*.85,1);
+  sprite('painted-stable-gate',30*LEVEL_SCALE,0,65,55);
+  ctx.restore();
+ }else if(!sprite(stable?'painted-stable-gate':'painted-mail-hatch',depot.x,depot.y,65,55)){ctx.fillStyle=exitReady?'#3c806b':'#5b4e44';ctx.fillRect(depot.x-24*LEVEL_SCALE,depot.y-18*LEVEL_SCALE,48*LEVEL_SCALE,36*LEVEL_SCALE);}
  label(exitLabel+(exitReady?(stable&&mode!=='escape'?' · READY':' OPEN'):' · LOCKED'),depot.x,depot.y-24*LEVEL_SCALE);
  for(const item of run.hearts){
   if(item.taken)continue;
@@ -844,7 +869,9 @@ function frame(now){
  const dt=last?Math.min((now-last)/1000,.04):0;last=now;
  if(mode==='play'&&!window.TrentGameOrientation?.blocked())update(dt);
  if(mode==='escape'&&!window.TrentGameOrientation?.blocked()){
+  const hoofBefore=Math.floor(escapeTime*6);
   escapeTime+=dt;
+  if(window.TrentSfx&&Math.floor(escapeTime*6)>hoofBefore)window.TrentSfx.play('snow-step');
   if(escapeTime>=2)finishDelivery();
  }
  render();requestAnimationFrame(frame);

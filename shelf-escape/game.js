@@ -250,10 +250,12 @@ function updateHud(){
 function tryEscape(title,copy){
  if(!exitKeyFound&&Math.abs(player.x-exitKeyX)<32){
   exitKeyFound=true;
+  if(window.TrentSfx)window.TrentSfx.play('foley-metal-a');
   interact(exitKeyX,376,'#f9d487',18);
  }
  const reachedExit=alternate?Math.abs(player.x-exitX)<32:player.x>=exitX-4;
  if(!exitKeyFound||!reachedExit)return false;
+ if(window.TrentSfx)window.TrentSfx.play('foley-metal-b');
  overlay('won',title,copy,session?'Continue the story':'Play again');
  return true;
 }
@@ -264,6 +266,7 @@ function updateDispatch(){
   for(const page of doc.pages){
    if(page.found||Math.abs(player.x-page.x)>=35)continue;
    page.found=true;
+   if(window.TrentSfx)window.TrentSfx.play('paper');
    interact(page.x,360,'#f9d487',16);
   }
   if(!doc.pages.every(page=>page.found))return false;
@@ -273,6 +276,7 @@ function updateDispatch(){
   }
   if(doc.diverted&&!doc.alarmCleared&&Math.abs(player.x-dispatchBellX)<34&&player.y>=108){
    doc.alarmCleared=true;
+   if(window.TrentSfx)window.TrentSfx.play('bell');
    interact(dispatchBellX,bellY,'#8feafa',24);
   }
   if(doc.alarmCleared&&!doc.stamped&&Math.abs(player.x-doc.ledgerX)<30){
@@ -291,6 +295,7 @@ function updateDispatch(){
  }
  if(transmit<4&&Math.abs(player.x-terminal.x)<28){
   transmit=4;
+  if(window.TrentSfx)window.TrentSfx.play('zap');
   interact(terminal.x,350,'#8feafa',20);
  }
  return transmit===4&&tryEscape('DISPATCH DELIVERED','The camp route is in Allied hands.');
@@ -302,7 +307,14 @@ function update(dt){
  const axis=(stickDown?0:sticks.move.x)+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
  player.moving=Math.abs(axis)>.1;
  if(Math.abs(axis)>.1){const before=player.x;let next=clamp(player.x+clamp(axis,-1,1)*playerSpeed*dt,35,endWall-16);for(let i=0;i<gates.length;i++)if(!relays[i].done&&before<gates[i]&&next>=gates[i]-20)next=gates[i]-20;for(let i=0;i<locks.length;i++){const barrier=locks[i].x+270;if(!locks[i].done&&before<barrier&&next>=barrier-20)next=barrier-20}for(const box of hurdles){const left=box.x-box.half-16,right=box.x+box.half+16;if(player.y<box.clear&&next>left&&next<right)next=before<box.x?Math.min(next,left):Math.max(next,right)}player.x=next;player.face=Math.sign(axis)}
- const up=jumpQueued||keys.has('w')||keys.has('arrowup');jumpQueued=false;if(player.y<=0){if(up)player.vy=760}else player.vy-=2300*dt;player.y+=player.vy*dt;if(player.y<=0){player.y=0;player.vy=0}
+ const airborne=player.y>0;
+ const up=jumpQueued||keys.has('w')||keys.has('arrowup');jumpQueued=false;if(player.y<=0){if(up)player.vy=760}else player.vy-=2300*dt;player.y+=player.vy*dt;if(player.y<=0){
+  if(airborne&&player.vy<-140){
+   if(window.TrentSfx)window.TrentSfx.play('snow-step');
+   burst(player.x,443,'#b8a797',5);
+  }
+  player.y=0;player.vy=0;
+ }
  for(const box of hurdles){const reach=box.half+16;if(player.y<box.clear&&Math.abs(player.x-box.x)<reach)player.x=player.x<box.x?box.x-reach:box.x+reach}
  const down=stickDown||keys.has('s')||keys.has('arrowdown');
  player.ducking=down&&player.y<=0;
@@ -323,15 +335,15 @@ function update(dt){
   else if(count===1&&doc.found&&doc.route<doc.routes.length&&Math.abs(player.x-doc.routes[doc.route])<30){interact(player.x,350,'#8feafa',12);doc.route++}
   else if(count===2&&doc.found&&doc.step<doc.power.length&&Math.abs(player.x-doc.power[doc.step])<30){interact(player.x,350,'#8feafa',12);doc.step++}
   const ready=doc.found&&(count!==1||doc.route===doc.routes.length)&&(count!==2||doc.step===doc.power.length);
-  if(ready&&!r.done&&Math.abs(player.x-r.x)<34&&player.y>=108){r.done=true;r.progress=1.2;interact(r.x,bellY,'#8feafa',24)}}
+  if(ready&&!r.done&&Math.abs(player.x-r.x)<34&&player.y>=108){r.done=true;r.progress=1.2;if(window.TrentSfx)window.TrentSfx.play('bell');interact(r.x,bellY,'#8feafa',24)}}
  if(!alternate&&count===3&&transmit<depotAerials.length&&Math.abs(player.x-depotAerials[transmit])<28){interact(player.x,350,'#8feafa',12);transmit++}
- if(!alternate&&count===3&&transmit===depotAerials.length&&Math.abs(player.x-terminal.x)<28){transmit=4;interact(player.x,350,'#8feafa',20)}
+ if(!alternate&&count===3&&transmit===depotAerials.length&&Math.abs(player.x-terminal.x)<28){transmit=4;if(window.TrentSfx)window.TrentSfx.play('zap');interact(player.x,350,'#8feafa',20)}
  if(!alternate&&count===3&&transmit===4&&locks.every(l=>l.done)
   &&tryEscape('MESSAGE RECEIVED','Buddy slips out with Santa’s orders and a stolen stapler. Command calls that a successful extraction.'))return;
  supplies.forEach((x,index)=>{
   if(collectedSupplies.has(index)||Math.abs(player.x-x)>=36)return;
   collectedSupplies.add(index);
-  if(window.TrentSfx)window.TrentSfx.play('paper');
+  if(window.TrentSfx)window.TrentSfx.play('foley-metal-a');
   addAmmo(2);
   if(player.hp<3)player.hp++;
   interact(x,390,'#c7e9ae',8);
@@ -348,7 +360,7 @@ function update(dt){
  for(const shot of shots){
   shot.x+=shot.vx*dt;
   for(const guard of guards)if(guard.hp>0&&Math.abs(shot.x-guard.x)<23&&shot.y>340&&shot.y<450){guard.hp-=damage;guard.stun=.35;guard.attack=0;guard.windup=0;shot.y=-100;if(guard.hp<=0){wraps.push({guard,x:guard.x,age:0,facing:guardFacing(guard)});ammoDrops.push({x:guard.x,age:0,rounds:guardDropAmmo});}burst(guard.x,380,guard.hp<=0?'#f8cb7b':'#9aeaf0',guard.hp<=0?24:7);break}
-  const lock=locks.find((lock,index)=>lockReady(index)&&!lock.done&&Math.abs(shot.x-lock.x)<23&&shot.y>365&&shot.y<425);if(lock){lock.done=true;shot.y=-100;interact(lock.x,394,'#ffd895',20)}
+  const lock=locks.find((lock,index)=>lockReady(index)&&!lock.done&&Math.abs(shot.x-lock.x)<23&&shot.y>365&&shot.y<425);if(lock){lock.done=true;if(window.TrentSfx)window.TrentSfx.play('foley-metal-b');shot.y=-100;interact(lock.x,394,'#ffd895',20)}
  }
  shots=shots.filter(s=>s.y>0&&s.y<H&&s.x>0&&s.x<worldEnd);
  for(const guard of guards){
@@ -514,6 +526,9 @@ function drawPaintedGuard(guard,motion,facing,fold=0){
  const frame=charging?1:(guard.windup||guard.attack?2:0);
  g.save();
  g.translate(guard.x,445);
+ if(!charging&&guard.attack>.39&&!reduceMotion.matches){
+  g.translate(-facing*5*(guard.attack-.39)/.09,0);
+ }
  g.rotate(facing*fold*.95);
  const scale=1-fold*.48;
  g.scale(facing>0?-scale:scale,scale);
@@ -543,7 +558,8 @@ function drawBuddy(motion){
  else if(player.moving&&!reduceMotion.matches)frame=[1,0,2,0][Math.floor(motion*12)%4];
  g.save();
  const bob=reduceMotion.matches?0:player.moving&&player.y===0?Math.sin(motion*24)*1.5:0;
- g.translate(player.x,445-player.y+bob);
+ const recoil=player.fire&&!reduceMotion.matches?Math.min(5,player.fire*16):0;
+ g.translate(player.x-player.face*recoil,445-player.y+bob);
  g.scale(player.face,1);
  const crouching=!player.dying&&player.y===0&&(player.ducking||player.duckPose>0);
  const duckFrame=reduceMotion.matches?2:Math.min(2,Math.floor(player.duckPose/.06));
@@ -715,7 +731,7 @@ function render(){
   if(paintedFrame('sorting-shutters',done?1:0,2,1,x,340,142,210))continue;
   g.fillStyle=done?'#5c8b74':'#9a4a4b';g.fillRect(x-7,250,14,done?140:195);g.fillStyle=done?'#97e4a4':'#f6b36a';g.beginPath();g.arc(x,249,10,0,7);g.fill();if(!done){g.strokeStyle='#e9aa81';g.lineWidth=5;g.beginPath();g.moveTo(x-60,370);g.lineTo(x+60,370);g.stroke()}
  }
- glow(terminal.x,348,70,'#87eadb55');if(!painted('field-radio',terminal.x,356,78,52)){g.fillStyle='#4e6840';g.fillRect(terminal.x-28,338,56,36);g.fillStyle='#1d2420';g.fillRect(terminal.x-18,346,18,16);g.fillStyle='#e6d3a4';g.beginPath();g.arc(terminal.x+12,354,8,0,7);g.fill()}
+ glow(terminal.x,348,70,transmit===4?'#87eadbaa':'#87eadb55');if(!painted('field-radio',terminal.x,356,78,52)){g.fillStyle='#4e6840';g.fillRect(terminal.x-28,338,56,36);g.fillStyle='#1d2420';g.fillRect(terminal.x-18,346,18,16);g.fillStyle='#e6d3a4';g.beginPath();g.arc(terminal.x+12,354,8,0,7);g.fill()}
  if(!alternate&&relays.every(r=>r.done)&&transmit<depotAerials.length){for(let i=0;i<depotAerials.length;i++){const x=depotAerials[i],active=transmit===i;if(active)glow(x,330,48,'#ffe29188');if(!painted('radio-aerial',x,318,36,86)){g.strokeStyle=active?'#ffe291':'#8aa9a5';g.lineWidth=4;g.beginPath();g.moveTo(x,360);g.lineTo(x,286);g.moveTo(x-12,304);g.lineTo(x+12,304);g.moveTo(x-9,292);g.lineTo(x+9,292);g.stroke()}}}
  if(cell&&!packageFound&&!paintedFrame('alternate-objectives',0,2,2,secretPackageX,305,58,55)){
   painted('gift-parcel',secretPackageX,305,46,48);

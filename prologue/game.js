@@ -1103,7 +1103,10 @@
     }
     if (state !== 'play') return;
     hit = crestTouchIndex();
-    if (hit >= 0) surfHold = hit;
+    if (hit >= 0) {
+      if (surfHold < 0 && window.TrentSfx) window.TrentSfx.play('snow');
+      surfHold = hit;
+    }
     if (!heldInZone()) {
       surfHold = -1;
       return;
@@ -1137,6 +1140,7 @@
       dy = player.y - s.y;
       if (dx * dx + dy * dy > 40 * 40) continue;
       ammo += AMMO_PER_PICKUP;
+      if (window.TrentSfx) window.TrentSfx.play('foley-metal-a');
       soldiers.splice(i, 1);
       say('Two more bullets.');
     }
@@ -1148,6 +1152,7 @@
       if (dx * dx + dy * dy > (pack.r + RADIUS) * (pack.r + RADIUS)) continue;
       pack.taken = true;
       ammo += AMMO_PER_PICKUP;
+      if (window.TrentSfx) window.TrentSfx.play('foley-metal-a');
       say('Two more bullets.');
     }
     return false;
@@ -1245,6 +1250,7 @@
       reach: reach, amp: [94, 134, 112, 120][waveLane % 4], push: 360,
       paint: crypto.getRandomValues(surfRandom)[0] % surfArt.length }];
     waveLane++;
+    if (window.TrentSfx) window.TrentSfx.play('foley-wind-a');
     nextWave = seaTime + cssW / scale / SURF_SPEED + 2;
   }
 

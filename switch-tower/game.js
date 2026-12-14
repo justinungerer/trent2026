@@ -461,6 +461,7 @@
     soldier.flipT = 0;
     switchGrace = Math.max(switchGrace, RECOVERY_TIME);
     refreshLevers();
+    if (window.TrentSfx) window.TrentSfx.play('foley-metal-b');
     say('A soldier threw lever ' + (index + 1) + '.');
   }
 
@@ -518,7 +519,7 @@
           misses += 1;
           doomed = misses >= missLimit;
           state = 'blast';
-          if (window.TrentSfx) window.TrentSfx.play('knock');
+          if (window.TrentSfx) window.TrentSfx.play('foley-metal-a');
           mid = trainX + TRAIN_W * 0.5;
           if (!reduceMotion()) shake = 10;
           boomAt(mid, railY(mid) - 46);
@@ -652,6 +653,7 @@
       dh = dw * sh / sw;
       ctx.drawImage(paintedTrain, frame % 2 * sw, Math.floor(frame / 2) * sh, sw, sh,
         mid - dw / 2, y - dh * .88, dw, dh);
+      drawEngineEffects(mid, y, dw, dh);
       return;
     }
     ctx.fillStyle = 'rgba(20, 32, 48, 0.28)';
@@ -665,6 +667,29 @@
       dw,
       dh
     );
+  }
+
+  function drawEngineEffects(mid, y, width, height) {
+    var lampX = mid + width * .38;
+    var lampY = y - height * .36;
+    var radius = rescue ? 35 : 26;
+    var glow = ctx.createRadialGradient(lampX, lampY, 1, lampX, lampY, radius);
+    glow.addColorStop(0, rescue ? 'rgba(255,234,161,.9)' : 'rgba(255,220,147,.74)');
+    glow.addColorStop(1, 'rgba(255,193,98,0)');
+    ctx.save();
+    ctx.fillStyle = glow;
+    ctx.fillRect(lampX - radius, lampY - radius, radius * 2, radius * 2);
+    if (!reduceMotion() && playingMotion()) {
+      for (var i = 0; i < 4; i++) {
+        var age = (visualTime * 1.6 + i / 4) % 1;
+        ctx.fillStyle = 'rgba(231,237,239,' + (.24 * (1 - age)) + ')';
+        ctx.beginPath();
+        ctx.ellipse(mid + width * .24 - age * 34, y - height * .71 - age * 40,
+          5 + age * 14, 4 + age * 9, -.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   function drawLever(index) {

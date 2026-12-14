@@ -439,6 +439,7 @@
   function meetPresent(parcel) {
     var points = parcel.type.points;
     parcel.hit = true;
+    parcel.wrappedAt = visualTime;
     if (parcel.final) {
       bowsLeft = 0;
       departure = DEPARTURE_SECONDS;
@@ -452,6 +453,9 @@
       bowT = 0.36;
       lastKind = 'good';
       if (window.TrentSfx) window.TrentSfx.play(points > 1 ? 'bell' : 'bow');
+      if (window.TrentSfx && !sorting) {
+        window.TrentSfx.play(loading ? (points > 1 ? 'foley-impact-b' : 'foley-impact-a') : 'paper');
+      }
       if (sorting) {
         sorted++;
         lastWord = 'Kept';
@@ -480,7 +484,7 @@
     parcel.explodedX = parcel.x;
     if (!reduceMotion()) shake = 6;
     lives -= 1;
-    if (window.TrentSfx) window.TrentSfx.play('knock');
+    if (window.TrentSfx) window.TrentSfx.play(parcel.type.id === 'torn' ? 'paper' : 'foley-impact-a');
     if (lives <= 0) endRun('lives');
     else say('Damaged box. ' + lives + (lives === 1 ? ' life left.' : ' lives left.'));
   }
@@ -558,9 +562,11 @@
   clearJamButton.addEventListener('click', function () {
     if (state !== 'play' || !jammed) return;
     jamTaps++;
+    if (window.TrentSfx) window.TrentSfx.play('lever');
     if (jamTaps < JAM_TAPS) return;
     jammed.rejectedAt = visualTime;
     jammed = null;
+    if (window.TrentSfx) window.TrentSfx.play('foley-metal-a');
     lastWord = 'Cleared';
     lastKind = 'good';
     say('Jam cleared. Get ready for the next batch.');
@@ -615,7 +621,7 @@
         jamTaps = 0;
         lastWord = 'Jammed';
         lastKind = 'bad';
-        if (window.TrentSfx) window.TrentSfx.play('knock');
+        if (window.TrentSfx) window.TrentSfx.play('foley-metal-b');
         say('Belt jam. Tap Clear jam rapidly, 8 times within 3 seconds.');
         return;
       }
@@ -668,7 +674,8 @@
     ctx.save();
     ctx.translate(parcel.x, parcel.y);
     var scale = parcel.final ? 1.32 : 0.75;
-    ctx.scale(scale, scale);
+    var jamPulse = parcel === jammed ? .92 + (reduceMotion() ? 0 : .04 * Math.sin(visualTime * 27)) : 1;
+    ctx.scale(scale, scale * jamPulse);
     var art = goodBoxImg;
     if (parcel.type.id === 'torn') art = tornBoxImg;
     if (parcel.type.id === 'crushed') {
@@ -718,6 +725,12 @@
     var count = reduceMotion() ? 5 : 15;
     ctx.save();
     ctx.globalAlpha = 1 - phase;
+    if (parcel.type.id === 'crushed' && imageReady(damagedBoxImg)) {
+      var spread = 24 * phase;
+      ctx.drawImage(damagedBoxImg, parcel.explodedX - 32 - spread, parcel.y - 16 + phase * 14, 64 + spread * 2, 32 * (1 - phase * .8));
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = '#ffc45d';
     for (var index = 0; index < count; index++) {
       var angle = index * Math.PI * 2 / count;
@@ -833,8 +846,9 @@
         var progress = Math.min(1, (visualTime - parcel.loadedAt) / LOAD_SECONDS);
         var spot = cargoSpot(parcel.bay, parcel.slot);
         var size = 84 * LOAD_GIFT_SCALE;
-        drawGift(parcel.type, parcel.x + (spot.x - parcel.x) * progress,
-          parcel.y + (spot.y - parcel.y) * progress, size + (16 - size) * progress);
+        var settle = 1 - Math.pow(1 - progress, 3);
+        drawGift(parcel.type, parcel.x + (spot.x - parcel.x) * settle,
+          parcel.y + (spot.y - parcel.y) * settle, size + (16 - size) * settle);
       } else if (parcel.rejectedAt !== undefined) {
         var fall = (visualTime - parcel.rejectedAt) / 0.5;
         ctx.save();
@@ -853,7 +867,16 @@
             giftSize * 0.56, parcel.at * 7);
         }
       }
-      else if (parcel.hit) drawGift(parcel.type, parcel.x, parcel.y, 84);
+      else if (parcel.hit) {
+        var wrap = reduceMotion() ? 1 : Math.min(1, (visualTime - parcel.wrappedAt) / .27);
+        if (wrap < 1) drawBox(parcel);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(parcel.x - 42, parcel.y - 42, 84 * wrap, 84);
+        ctx.clip();
+        drawGift(parcel.type, parcel.x, parcel.y, 84);
+        ctx.restore();
+      }
       else drawBox(parcel);
     }
   }
@@ -952,7 +975,10 @@
       dpr * view.oy
     );
     drawCover(sceneImg);
-    if (imageReady(beltImg)) ctx.drawImage(beltImg, 439, 320, 363, 64);
+    if (imageReady(beltImg)) {
+      var beltShake = jammed && !reduceMotion() ? Math.sin(visualTime * 32) * 2 : 0;
+      ctx.drawImage(beltImg, 439 + beltShake, 320, 363, 64);
+    }
     if (sorting) drawScrapChute();
     if (loading) drawCargo();
     if (!departure) {
