@@ -75,6 +75,9 @@
   }
   var railBreaksByPlane = railBreakPlan();
   var HIT_PROTECTION_SECONDS = 3;
+  // Brief slip animation before control returns. A fatal hit holds half again as long.
+  var SLIP_RECOVER = 0.42;
+  var FATAL_HOLD = SLIP_RECOVER * 1.5;
   document.getElementById('rail-goal').textContent = 'Reach the end of the 1,560 m line on any of the ' + TRACK_COUNT + ' tracks.';
   document.getElementById('rail-gap-hits').textContent = GAP_HITS === 1 ? 'one' : 'two';
   var tankHelp = document.getElementById('tank-help');
@@ -846,7 +849,7 @@
     if (slips >= slipLimit) {
       speed = 0;
       if (pumpAnim < 1) pumpAnim = Math.min(1, pumpAnim + dt / 0.32);
-      if (slipT >= 0.42) failLine();
+      if (slipT >= FATAL_HOLD) failLine();
       return;
     }
     integrate(dt);
@@ -857,7 +860,7 @@
     if (state !== 'slip') return;
     checkRailObjective();
     if (state !== 'slip') return;
-    if (slipT >= 0.42) state = 'play';
+    if (slipT >= SLIP_RECOVER) state = 'play';
   }
 
   function updateFlakes(dt) {
@@ -1105,7 +1108,7 @@
       if (reduceMotion()) return 0;
       return Math.sin(visualTime * 1.3) * 0.012;
     }
-    u = clamp(slipT / 0.42, 0, 1);
+    u = clamp(slipT / SLIP_RECOVER, 0, 1);
     kick = Math.sin(u * Math.PI);
     return kick * (reduceMotion() ? 0.05 : 0.2);
   }
@@ -1128,7 +1131,7 @@
     var v = visualLane();
     var point = project(distance, v);
     var sc = 0.455;
-    var kick = state === 'slip' ? Math.sin(clamp(slipT / 0.42, 0, 1) * Math.PI) : 0;
+    var kick = state === 'slip' ? Math.sin(clamp(slipT / SLIP_RECOVER, 0, 1) * Math.PI) : 0;
     var handW = 106;
     var footY = -12;
 
