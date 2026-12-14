@@ -6,9 +6,10 @@ const knob=document.getElementById('knob');
 const ui=Object.fromEntries(['status','panel','title','copy','start','pause','send-mac'].map(id=>[id,document.getElementById(id)]));
 const macButton=ui['send-mac'];
 const MAC_CHASE_SECONDS=5;
-const MAC_SPEED=205;
-const FLEE_RANGE=145;
-const GUARD_RADIUS=12;
+const LEVEL_SCALE=1.5;
+const MAC_SPEED=205*LEVEL_SCALE;
+const FLEE_RANGE=145*LEVEL_SCALE;
+const GUARD_RADIUS=12*LEVEL_SCALE;
 const stage=new URLSearchParams(location.search).get('stage');
 const freight=stage==='freight-gate';
 const stable=stage==='the-stable-escape';
@@ -95,16 +96,42 @@ const localBeams=[
  {route:[[280,600],[860,600]],r:52,speed:90}
 ];
 const beams=yardSections.flatMap(section=>localBeams.map(beam=>({...beam,route:routeInSection(beam.route,section)})));
-const trentSpeed=178;
+const extraCover=freight?[
+ {x:24,y:24,w:150,h:52},{x:24,y:250,w:70,h:90},
+ {x:800,y:620,w:150,h:55},{x:990,y:210,w:60,h:110}
+]:stable?[
+ {x:24,y:24,w:90,h:55},{x:980,y:20,w:70,h:55},
+ {x:400,y:24,w:180,h:50},{x:20,y:650,w:90,h:48}
+]:[
+ {x:24,y:28,w:150,h:58},{x:430,y:40,w:160,h:52},
+ {x:24,y:500,w:80,h:70},{x:470,y:640,w:150,h:52},
+ {x:990,y:450,w:70,h:80}
+];
+shelves.push(...inEachSection(extraCover));
+const scalePoint=p=>{p.x*=LEVEL_SCALE;p.y*=LEVEL_SCALE;return p;};
+yardSize.w*=LEVEL_SCALE;yardSize.h*=LEVEL_SCALE;
+world.w*=LEVEL_SCALE;world.h*=LEVEL_SCALE;
+scalePoint(depot);scalePoint(spawn);
+shelves.forEach(s=>{s.x*=LEVEL_SCALE;s.y*=LEVEL_SCALE;s.w*=LEVEL_SCALE;s.h*=LEVEL_SCALE;});
+mines.forEach(scalePoint);
+caches.forEach(scalePoint);
+hearts.forEach(scalePoint);
+macBones.forEach(scalePoint);
+patrols.forEach(route=>route.forEach(p=>{p[0]*=LEVEL_SCALE;p[1]*=LEVEL_SCALE;}));
+beams.forEach(beam=>{
+ beam.route.forEach(p=>{p[0]*=LEVEL_SCALE;p[1]*=LEVEL_SCALE;});
+ beam.r*=LEVEL_SCALE;beam.speed*=LEVEL_SCALE;
+});
+const trentSpeed=178*LEVEL_SCALE;
 const guardPace=freight?.9:stable?1.15:1;
 const guardSpeedRatio=0.75*guardPace;
-const sightRange=200;
+const sightRange=200*LEVEL_SCALE;
 const sightHalf=0.85*0.75;
 const sightDot=Math.cos(sightHalf);
-const lampOffset=21;
-const mineReach=26;
+const lampOffset=21*LEVEL_SCALE;
+const mineReach=26*LEVEL_SCALE;
 const mineStunSeconds=2;
-const macRadius=11;
+const macRadius=11*LEVEL_SCALE;
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set(), camera={x:0,y:0};
 const art=Object.fromEntries(['yard','elf','guard','shelf','mail','painted-mine','painted-mail-hatch',
@@ -116,7 +143,7 @@ const art=Object.fromEntries(['yard','elf','guard','shelf','mail','painted-mine'
 }));
 const clamp=(n,low,high)=>Math.max(low,Math.min(high,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const radius=14;
+const radius=14*LEVEL_SCALE;
 let mode='intro',run,stick,last=0;
 let escapeTime=0;
 const goal=freight?'Collect all three pieces of Intel and reach the freight office.'
@@ -207,7 +234,7 @@ function steer(actor,heading,speed,dt,bodyRadius){
  const step=speed*dt;
  for(const offset of [0,.55,-.55,1.05,-1.05,1.55,-1.55,2.1,-2.1]){
   const angle=heading+offset,dx=Math.cos(angle),dy=Math.sin(angle);
-  if(blocked(actor.x+dx*Math.max(step,13),actor.y+dy*Math.max(step,13),bodyRadius))continue;
+  if(blocked(actor.x+dx*Math.max(step,13*LEVEL_SCALE),actor.y+dy*Math.max(step,13*LEVEL_SCALE),bodyRadius))continue;
   actor.angle=angle;
   walk(actor,dx*step,dy*step,bodyRadius);
   return;
@@ -243,7 +270,7 @@ function clearPath(a,b,bodyRadius){
  const top=Math.min(a.y,b.y)-bodyRadius,bottom=Math.max(a.y,b.y)+bodyRadius;
  const nearby=shelves.filter(s=>s.x<right&&s.x+s.w>left&&s.y<bottom&&s.y+s.h>top);
  if(!nearby.length)return !blocked(b.x,b.y,bodyRadius,nearby);
- const steps=Math.max(1,Math.ceil(distance(a,b)/8));
+ const steps=Math.max(1,Math.ceil(distance(a,b)/(8*LEVEL_SCALE)));
  for(let i=1;i<=steps;i++){
   const t=i/steps;
   if(blocked(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,bodyRadius,nearby))return false;
@@ -252,7 +279,7 @@ function clearPath(a,b,bodyRadius){
 }
 
 function nextWaypoint(actor,target,bodyRadius){
- const pad=bodyRadius+4;
+ const pad=bodyRadius+4*LEVEL_SCALE;
  const nodes=[actor,target,...shelves.flatMap(({x,y,w,h})=>[
   {x:x-pad,y:y-pad},{x:x+w+pad,y:y-pad},
   {x:x-pad,y:y+h+pad},{x:x+w+pad,y:y+h+pad}
@@ -281,22 +308,23 @@ function retreatPoint(guard,player){
  const away=Math.atan2(guard.y-player.y,guard.x-player.x);
  const choices=guard.route.map(([x,y])=>({x,y}));
  for(const angle of [away,away+.8,away-.8,away+1.6,away-1.6]){
-  choices.push({x:clamp(guard.x+Math.cos(angle)*380,24,world.w-24),
-   y:clamp(guard.y+Math.sin(angle)*380,24,world.h-24)});
+  choices.push({x:clamp(guard.x+Math.cos(angle)*380*LEVEL_SCALE,24*LEVEL_SCALE,world.w-24*LEVEL_SCALE),
+   y:clamp(guard.y+Math.sin(angle)*380*LEVEL_SCALE,24*LEVEL_SCALE,world.h-24*LEVEL_SCALE)});
  }
  return choices.filter(point=>!blocked(point.x,point.y,GUARD_RADIUS))
   .sort((a,b)=>distance(b,player)-distance(a,player))[0];
 }
 
 function moveAlongPath(actor,target,speed,dt,bodyRadius,stopDistance=3){
+ stopDistance*=LEVEL_SCALE;
  if(clearPath(actor,target,bodyRadius))actor.waypoint=null;
- else if(!actor.waypoint||run.time>=actor.pathDue||distance(actor,actor.waypoint)<6){
+ else if(!actor.waypoint||run.time>=actor.pathDue||distance(actor,actor.waypoint)<6*LEVEL_SCALE){
   actor.waypoint=nextWaypoint(actor,target,bodyRadius);
   actor.pathDue=run.time+.25;
  }
  const aim=actor.waypoint||target;
  const gap=distance(actor,aim);
- if(gap<=(actor.waypoint?3:stopDistance))return;
+ if(gap<=(actor.waypoint?3*LEVEL_SCALE:stopDistance))return;
  const heading=Math.atan2(aim.y-actor.y,aim.x-actor.x);
  if(!clearPath(actor,aim,bodyRadius)){
   steer(actor,heading,speed,dt,bodyRadius);
@@ -324,7 +352,7 @@ function updateMac(player,dt){
  mac.moving=traveled>.01;
  mac.stride+=traveled;
  if(mac.returning){
-  if(distance(mac,player)>18)return;
+  if(distance(mac,player)>18*LEVEL_SCALE)return;
   run.mac=null;
   if(!mac.scared){
    run.macUses++;
@@ -409,9 +437,9 @@ function update(dt){
   const traveled=distance(before,p);
   p.moving=traveled>.01;
   p.stride+=traveled;
-  if(Math.floor(p.stride/16)!==Math.floor((p.stride-traveled)/16)){
-   const side=Math.floor(p.stride/16)%2?1:-1;
-   run.prints.push({x:p.x-p.dirY*side*5,y:p.y+p.dirX*side*5,angle:Math.atan2(p.dirY,p.dirX),until:run.time+3});
+  if(Math.floor(p.stride/(16*LEVEL_SCALE))!==Math.floor((p.stride-traveled)/(16*LEVEL_SCALE))){
+   const side=Math.floor(p.stride/(16*LEVEL_SCALE))%2?1:-1;
+   run.prints.push({x:p.x-p.dirY*side*5*LEVEL_SCALE,y:p.y+p.dirX*side*5*LEVEL_SCALE,angle:Math.atan2(p.dirY,p.dirX),until:run.time+3});
   }
  }
  const mine=p.stunnedUntil<=run.time&&run.mines.find(item=>!item.spent&&distance(p,item)<mineReach);
@@ -443,30 +471,30 @@ function update(dt){
   guard.fleeing=Boolean(mac&&guard===mac.target&&mac.scared&&!mac.returning);
   if(guard.fleeing){
    guard.chase=false;
-   if(mac.retreat&&distance(guard,mac.retreat)>9){
-    moveAlongPath(guard,mac.retreat,155*guardPace,dt,GUARD_RADIUS,9);
+   if(mac.retreat&&distance(guard,mac.retreat)>9*LEVEL_SCALE){
+    moveAlongPath(guard,mac.retreat,155*LEVEL_SCALE*guardPace,dt,GUARD_RADIUS,9);
    }else{
-    steer(guard,Math.atan2(guard.y-p.y,guard.x-p.x),155*guardPace,dt,GUARD_RADIUS);
+    steer(guard,Math.atan2(guard.y-p.y,guard.x-p.x),155*LEVEL_SCALE*guardPace,dt,GUARD_RADIUS);
    }
   }else if(guard.spotlightChase){
    guard.chase=true;
    moveAlongPath(guard,p,trentSpeed*guardSpeedRatio,dt,GUARD_RADIUS);
-   if(distance(guard,p)<29)guard.spotlightChase=false;
+   if(distance(guard,p)<29*LEVEL_SCALE)guard.spotlightChase=false;
   }else if(sees(guard,p)){
    if(!guard.chase)spotted=true;
    guard.chase=true;
    guard.aim=p;
-   along(guard,trentSpeed*guardSpeedRatio,dt,12);
+   along(guard,trentSpeed*guardSpeedRatio,dt,12*LEVEL_SCALE);
   }else{
    guard.chase=false;
    const [x,y]=guard.route[guard.index];
    guard.aim={x,y};
-   if(!along(guard,69*guardPace,dt,12))guard.index=(guard.index+1)%guard.route.length;
+   if(!along(guard,69*LEVEL_SCALE*guardPace,dt,12*LEVEL_SCALE))guard.index=(guard.index+1)%guard.route.length;
   }
   const traveled=Math.hypot(guard.x-beforeX,guard.y-beforeY);
   guard.moving=traveled>.01;
   guard.stride+=traveled;
-  if(!guard.fleeing&&distance(guard,p)<29&&p.shield<=run.time){
+  if(!guard.fleeing&&distance(guard,p)<29*LEVEL_SCALE&&p.shield<=run.time){
    p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
    if(!p.hull){
     const farewell=freight?'The inspectors took Trent. The Intel stayed under the wagons, and Buddy’s name never left the manifest.'
@@ -478,10 +506,10 @@ function update(dt){
  }
  if(spotted&&!enteredSpotlight)announce('An inspector spotted you');
  for(const item of run.hearts){
-  if(!item.taken&&p.hull<3&&distance(p,item)<25){item.taken=true;p.hull++;announce('Heart recovered');if(window.TrentSfx)window.TrentSfx.play('life');sync();}
+  if(!item.taken&&p.hull<3&&distance(p,item)<25*LEVEL_SCALE){item.taken=true;p.hull++;announce('Heart recovered');if(window.TrentSfx)window.TrentSfx.play('life');sync();}
  }
  for(const bone of run.bones){
-  if(bone.taken||distance(p,bone)>=25)continue;
+  if(bone.taken||distance(p,bone)>=25*LEVEL_SCALE)continue;
   bone.taken=true;
   run.macUses++;
   announce('Dog bone found · +1 Mac attack');if(window.TrentSfx)window.TrentSfx.play('paper');
@@ -489,7 +517,7 @@ function update(dt){
  }
  for(const item of run.mail){
   if(stable&&item===run.mail[1]&&!run.mail[0].taken)continue;
-  if(!item.taken&&distance(p,item)<30){
+  if(!item.taken&&distance(p,item)<30*LEVEL_SCALE){
    item.taken=true;run.count++;
    announce(stable?(item===run.mail[0]?'Rudolph is here. Find the gate key and supply parcels.':item===run.mail[1]?'Gate key found. Collect the remaining supplies.':'Supply parcel found · '+run.count+'/'+caches.length)
     :freight?(run.count===caches.length?'All Intel collected. Reach the freight office.':'Intel collected · '+run.count+'/'+caches.length)
@@ -498,7 +526,7 @@ function update(dt){
    sync();
   }
  }
- if(distance(p,depot)<40&&run.count===caches.length){
+ if(distance(p,depot)<40*LEVEL_SCALE&&run.count===caches.length){
   if(stable){
    mode='escape';escapeTime=0;keys.clear();releaseStick();sync();
   }else finishDelivery();
@@ -520,11 +548,13 @@ function finishDelivery(){
 function sprite(name,x,y,w,h,flip=false){
  const image=art[name];
  if(!image.complete||!image.naturalWidth)return false;
+ w*=LEVEL_SCALE;h*=LEVEL_SCALE;
  ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(image,-w/2,-h/2,w,h);ctx.restore();return true;
 }
 function paintedGait(name,actor,baseline,height,flip,running,strideLength){
  const image=art[name];
  if(!image.complete||!image.naturalWidth)return false;
+ height*=LEVEL_SCALE;strideLength*=LEVEL_SCALE;
  const moving=actor.moving&&!reducedMotion.matches;
  const phase=moving?Math.floor(actor.stride*4/strideLength)%4:0;
  const row=running&&moving?1:0;
@@ -537,11 +567,12 @@ function paintedGait(name,actor,baseline,height,flip,running,strideLength){
  return true;
 }
 function glow(x,y,r,color){
+ r*=LEVEL_SCALE;
  const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');
  ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
 }
 function label(text,x,y){
- ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#151c2c';ctx.strokeText(text,x,y);
+ ctx.font='bold '+(13*LEVEL_SCALE)+'px system-ui';ctx.textAlign='center';ctx.lineWidth=4*LEVEL_SCALE;ctx.strokeStyle='#151c2c';ctx.strokeText(text,x,y);
  ctx.fillStyle='#ffe8bf';ctx.fillText(text,x,y);
 }
 function visionReach(origin,angle){
@@ -565,7 +596,7 @@ function drawVision(guard){
  }
  ctx.closePath();
  ctx.clip();
- const beam=ctx.createRadialGradient(origin.x,origin.y,10,origin.x,origin.y,sightRange);
+ const beam=ctx.createRadialGradient(origin.x,origin.y,10*LEVEL_SCALE,origin.x,origin.y,sightRange);
  if(guard.chase){
   beam.addColorStop(0,'rgba(255,110,40,0.62)');
   beam.addColorStop(1,'rgba(255,70,20,0.08)');
@@ -585,15 +616,15 @@ function drawVision(guard){
  }
  ctx.closePath();
  ctx.strokeStyle=guard.chase?'rgba(255,150,70,0.95)':'rgba(255,226,130,0.9)';
- ctx.lineWidth=2;
+ ctx.lineWidth=2*LEVEL_SCALE;
  ctx.stroke();
 }
 function drawMine(mine){
  if(sprite('painted-mine',mine.x,mine.y,36,33))return;
- ctx.fillStyle='#24180f';ctx.beginPath();ctx.arc(mine.x,mine.y,11,0,7);ctx.fill();
- ctx.strokeStyle='#efbd52';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mine.x,mine.y,11,0,7);ctx.stroke();
- ctx.strokeStyle='#f3d48a';ctx.lineWidth=1.5;
- ctx.beginPath();ctx.moveTo(mine.x,mine.y-7);ctx.lineTo(mine.x,mine.y+7);ctx.moveTo(mine.x-7,mine.y);ctx.lineTo(mine.x+7,mine.y);ctx.stroke();
+ ctx.fillStyle='#24180f';ctx.beginPath();ctx.arc(mine.x,mine.y,11*LEVEL_SCALE,0,7);ctx.fill();
+ ctx.strokeStyle='#efbd52';ctx.lineWidth=2*LEVEL_SCALE;ctx.beginPath();ctx.arc(mine.x,mine.y,11*LEVEL_SCALE,0,7);ctx.stroke();
+ ctx.strokeStyle='#f3d48a';ctx.lineWidth=1.5*LEVEL_SCALE;
+ ctx.beginPath();ctx.moveTo(mine.x,mine.y-7*LEVEL_SCALE);ctx.lineTo(mine.x,mine.y+7*LEVEL_SCALE);ctx.moveTo(mine.x-7*LEVEL_SCALE,mine.y);ctx.lineTo(mine.x+7*LEVEL_SCALE,mine.y);ctx.stroke();
 }
 const snow=Array.from({length:60},(_,i)=>[i*137.7%world.w,i*97.3%world.h,1+i%3]);
 const yardEdges=freight?[.22,.77,.2,.73]:stable?[.18,.85,.25,.76]:[.08,.92,.15,.83];
@@ -630,23 +661,23 @@ function render(){
  ctx.setTransform(zoom,0,0,zoom,(offsetX-camera.x)*zoom,(offsetY-camera.y)*zoom);
  drawYard();
  for(const s of shelves){
-  ctx.fillStyle='#10162475';ctx.fillRect(s.x+4,s.y+9,s.w,s.h);
+  ctx.fillStyle='#10162475';ctx.fillRect(s.x+4*LEVEL_SCALE,s.y+9*LEVEL_SCALE,s.w,s.h);
   if(!sprite('shelf',s.x+s.w/2,s.y+s.h/2,s.w,s.h)){ctx.fillStyle='#774b34';ctx.fillRect(s.x,s.y,s.w,s.h);}
  }
  for(const mine of run.mines)if(!mine.spent)drawMine(mine);
  for(const light of run.lights){
   glow(light.x,light.y,light.r,'#fff1b8aa');
-  ctx.strokeStyle='#fff6c888';ctx.lineWidth=2;ctx.beginPath();ctx.arc(light.x,light.y,light.r,0,7);ctx.stroke();
+  ctx.strokeStyle='#fff6c888';ctx.lineWidth=2*LEVEL_SCALE;ctx.beginPath();ctx.arc(light.x,light.y,light.r,0,7);ctx.stroke();
  }
  const exitReady=run.count===caches.length;
  const exitLabel=stable?'SERVICE GATE':freight?'FREIGHT OFFICE':'MAIL HATCH';
  glow(depot.x,depot.y,52,exitReady?'#72f7c8aa':'#cf903f84');
- if((!stable||mode!=='escape')&&!sprite(stable?'painted-stable-gate':'painted-mail-hatch',depot.x,depot.y,65,55)){ctx.fillStyle=exitReady?'#3c806b':'#5b4e44';ctx.fillRect(depot.x-24,depot.y-18,48,36);}
- label(exitLabel+(exitReady?(stable&&mode!=='escape'?' · READY':' OPEN'):' · LOCKED'),depot.x,depot.y-24);
+ if((!stable||mode!=='escape')&&!sprite(stable?'painted-stable-gate':'painted-mail-hatch',depot.x,depot.y,65,55)){ctx.fillStyle=exitReady?'#3c806b':'#5b4e44';ctx.fillRect(depot.x-24*LEVEL_SCALE,depot.y-18*LEVEL_SCALE,48*LEVEL_SCALE,36*LEVEL_SCALE);}
+ label(exitLabel+(exitReady?(stable&&mode!=='escape'?' · READY':' OPEN'):' · LOCKED'),depot.x,depot.y-24*LEVEL_SCALE);
  for(const item of run.hearts){
   if(item.taken)continue;
   if(sprite('painted-heart',item.x,item.y,37,34))continue;
-  ctx.save();ctx.translate(item.x,item.y);
+  ctx.save();ctx.translate(item.x,item.y);ctx.scale(LEVEL_SCALE,LEVEL_SCALE);
   ctx.fillStyle='#f06471';ctx.strokeStyle='#761e3c';ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(0,10);ctx.bezierCurveTo(-26,-9,-8,-20,0,-9);
   ctx.bezierCurveTo(8,-20,26,-9,0,10);ctx.fill();ctx.stroke();ctx.restore();
@@ -659,21 +690,21 @@ function render(){
  for(const item of run.mail){
   if(item.taken)continue;
   if(stable&&item===run.mail[1]&&!run.mail[0].taken)continue;
-  const lift=Math.sin(run.time*5+item.x)*4;
+  const lift=Math.sin(run.time*5+item.x)*4*LEVEL_SCALE;
   glow(item.x,item.y,41,'#69fbd18a');
-  if(!sprite('mail',item.x,item.y+lift,36,29)){ctx.fillStyle='#96feda';ctx.fillRect(item.x-15,item.y-10,30,20);}
-  if(stable||freight)label(freight?'INTEL':item===run.mail[0]?'RUDOLPH’S STALL':item===run.mail[1]?'GATE KEY':'SUPPLY PARCEL',item.x,item.y-24);
+  if(!sprite('mail',item.x,item.y+lift,36,29)){ctx.fillStyle='#96feda';ctx.fillRect(item.x-15*LEVEL_SCALE,item.y-10*LEVEL_SCALE,30*LEVEL_SCALE,20*LEVEL_SCALE);}
+  if(stable||freight)label(freight?'INTEL':item===run.mail[0]?'RUDOLPH’S STALL':item===run.mail[1]?'GATE KEY':'SUPPLY PARCEL',item.x,item.y-24*LEVEL_SCALE);
  }
  if(run.mac){
   const mac=run.mac;
   const flip=Math.cos(mac.angle)<0;
-  ctx.fillStyle='#13192770';ctx.beginPath();ctx.ellipse(mac.x,mac.y+7,20,7,0,0,7);ctx.fill();
-  if(!paintedGait('painted-mac-stride',mac,mac.y+8,52,flip,!mac.returning,mac.returning?46:64)
-   &&!sprite('painted-mac',mac.x,mac.y-13,76,51,flip))label('MAC',mac.x,mac.y);
+  ctx.fillStyle='#13192770';ctx.beginPath();ctx.ellipse(mac.x,mac.y+7*LEVEL_SCALE,20*LEVEL_SCALE,7*LEVEL_SCALE,0,0,7);ctx.fill();
+  if(!paintedGait('painted-mac-stride',mac,mac.y+8*LEVEL_SCALE,52,flip,!mac.returning,mac.returning?46:64)
+   &&!sprite('painted-mac',mac.x,mac.y-13*LEVEL_SCALE,76,51,flip))label('MAC',mac.x,mac.y);
  }
  for(const print of run.prints){
   ctx.fillStyle='rgba(35,48,71,'+Math.min(.28,(print.until-run.time)*.12)+')';
-  ctx.beginPath();ctx.ellipse(print.x,print.y,5,2.8,print.angle,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(print.x,print.y,5*LEVEL_SCALE,2.8*LEVEL_SCALE,print.angle,0,7);ctx.fill();
  }
  const visibleGuards=run.guards.filter(g=>g.x>=camera.x-sightRange&&g.x<=camera.x+vw+sightRange
   &&g.y>=camera.y-sightRange&&g.y<=camera.y+vh+sightRange);
@@ -683,26 +714,26 @@ function render(){
   const beam=g.chase?'#ff8a3d99':'#ffc16b80';
   const flip=Math.cos(g.angle)<0;
   glow(lamp.x,lamp.y,16,beam);
-  if(!paintedGait('painted-guard-stride',g,g.y+10,59,flip,g.chase||g.fleeing,g.chase||g.fleeing?56:37)){
-   sprite('guard',g.x,g.y-11,49,55,flip);
+  if(!paintedGait('painted-guard-stride',g,g.y+10*LEVEL_SCALE,59,flip,g.chase||g.fleeing,g.chase||g.fleeing?56:37)){
+   sprite('guard',g.x,g.y-11*LEVEL_SCALE,49,55,flip);
   }
  }
  const p=run.player;
  if(mode==='escape'){
   const phase=escapeTime/2;
-  sprite('rudolph',depot.x-98+phase*150,depot.y-4-Math.abs(Math.sin(escapeTime*12))*8,100,67);
+  sprite('rudolph',depot.x-98*LEVEL_SCALE+phase*150*LEVEL_SCALE,depot.y-4*LEVEL_SCALE-Math.abs(Math.sin(escapeTime*12))*8*LEVEL_SCALE,100,67);
  }
  const stunned=p.stunnedUntil>run.time;
  if(stunned||p.shield<=run.time||reducedMotion.matches||Math.floor(run.time*12)%2===0){
-  ctx.fillStyle='#13192791';ctx.beginPath();ctx.ellipse(p.x,p.y+10,18,7,0,0,7);ctx.fill();
+  ctx.fillStyle='#13192791';ctx.beginPath();ctx.ellipse(p.x,p.y+10*LEVEL_SCALE,18*LEVEL_SCALE,7*LEVEL_SCALE,0,0,7);ctx.fill();
   const flip=p.dirX<0;
   if(stunned){
-   if(!sprite('painted-shock',p.x,p.y-18,59,68,flip))sprite('elf',p.x,p.y-14,68,45,flip);
-  }else if(!paintedGait('painted-trent-stride',p,p.y+10,59,flip,false,48)){
-   sprite('elf',p.x,p.y-14,68,45,flip);
+   if(!sprite('painted-shock',p.x,p.y-18*LEVEL_SCALE,59,68,flip))sprite('elf',p.x,p.y-14*LEVEL_SCALE,68,45,flip);
+  }else if(!paintedGait('painted-trent-stride',p,p.y+10*LEVEL_SCALE,59,flip,false,48)){
+   sprite('elf',p.x,p.y-14*LEVEL_SCALE,68,45,flip);
   }
   if(reducedMotion.matches&&p.shield>run.time){
-   ctx.strokeStyle='#ffce8b';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y+10,20,9,0,0,7);ctx.stroke();
+   ctx.strokeStyle='#ffce8b';ctx.lineWidth=2*LEVEL_SCALE;ctx.beginPath();ctx.ellipse(p.x,p.y+10*LEVEL_SCALE,20*LEVEL_SCALE,9*LEVEL_SCALE,0,0,7);ctx.stroke();
   }
  }
  for(const [x0,y0,r] of snow){
