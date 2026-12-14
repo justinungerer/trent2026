@@ -1,3 +1,5 @@
 # Sound sources
 
 - `snow-step-a.wav` and `snow-step-b.wav` come from **Walking on snow sound** by IgnasD, published under CC0 at https://opengameart.org/content/walking-on-snow-sound. The original files are `SnowWalk.ogg` and `SnowWalk2.ogg`. They were converted to mono 44.1 kHz WAV and loudness normalized to -20 LUFS with a -2 dB true peak target.
+- The `foley-*` recordings are by OwlishMedia, from **Sound Effects Pack**, released under CC0 at https://opengameart.org/content/sound-effects-pack. The originals are `Impacts/hit.wav`, `Impacts/slap2.wav`, `Impacts/clamour1.wav`, `Impacts/clamour2.wav`, `Paper/pageturn1.wav`, `Paper/pageturn2.wav`, and `Cloth, Rustle/320137__owlstorm__blanket-movement-1.wav` and `320138__owlstorm__blanket-movement-2.wav`. Converted to mono 44.1 kHz WAV and normalized to -20 LUFS with a -2 dB true peak target.
+- `foley-wind-a.wav` is **Short wind sound** by remaxim, released under CC0 at https://opengameart.org/content/short-wind-sound. Converted to mono 44.1 kHz WAV and normalized to -20 LUFS with a -2 dB true peak target.

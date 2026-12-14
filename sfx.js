@@ -35,7 +35,8 @@
   var active = [];
   var important = {
     block: true, life: true, paper: true, zap: true, body: true,
-    'camp-hit': true, 'camp-hit-b': true, whistle: true
+    'camp-hit': true, 'camp-hit-b': true, whistle: true,
+    'foley-paper-a': true, 'foley-paper-b': true
   };
   var unlocked = false;
   var cacheTag = 'camp-smack';
@@ -56,10 +57,12 @@
   function play(kind) {
     unlock();
     kind = aliases[kind] || kind;
+    if (kind === 'paper') kind = Math.random() < 0.5 ? 'foley-paper-a' : 'foley-paper-b';
     if (kind === 'snow-step') kind = Math.random() < 0.5 ? 'snow-step-a' : 'snow-step-b';
     if (kind === 'punch' && Math.random() < 0.5) kind = 'punch2';
     var now = performance.now();
-    var rateKey = kind.indexOf('snow-step-') === 0 ? 'snow-step' : kind;
+    var rateKey = kind.indexOf('snow-step-') === 0 ? 'snow-step' :
+      kind.indexOf('foley-paper-') === 0 ? 'paper' : kind;
     if (last[rateKey] && now - last[rateKey] < (gap[rateKey] || 110)) return;
     if (active.length >= 3) {
       if (!important[kind]) return;
