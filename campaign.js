@@ -919,6 +919,18 @@ function turnNeeded() {
   return window.TrentOrientation.blocked(wantsLandscape());
 }
 
+function fitFilmControls() {
+  var viewport = window.visualViewport;
+  if (!viewport) return;
+  var root = document.documentElement;
+  // Fixed controls are laid out against the layout viewport. The visible
+  // rectangle can be smaller or panned on phones.
+  var right = root.clientWidth - viewport.offsetLeft - viewport.width;
+  root.style.setProperty('--film-visible-top', Math.max(0, viewport.offsetTop) + 'px');
+  root.style.setProperty('--film-visible-right', Math.max(0, right) + 'px');
+  root.style.setProperty('--film-visible-width', viewport.width + 'px');
+}
+
 function schedulePortraitStep(done, duration) {
   var elapsed = 0;
   var last = performance.now();
@@ -1240,7 +1252,6 @@ function playIntro(chapter, done) {
   progress.style.transform = 'scaleX(0)';
   cinema.dataset.chapter = chapter.id;
   var skip = document.getElementById('intro-skip');
-  skip.hidden = !testMode && chapter.allowSkip === false;
   skip.textContent = testMode && chapter.videoPath ? 'Skip to gameplay' : 'Skip';
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   cinema.hidden = false;
@@ -1298,7 +1309,6 @@ function launchGame(chapter, score, options) {
     returnToMenu: options.returnToMenu,
     replayEnding: options.replayEnding,
     levels: levels,
-    seen: new Set(),
     levelIndex: practice ? selectedLevel : 0,
     practice: practice
   };
@@ -1308,7 +1318,7 @@ function launchGame(chapter, score, options) {
 function launchFinalFight(chapter, returnToMenu) {
   active = {
     chapter: chapter, score: 0, returnToMenu: returnToMenu,
-    levels: [null], seen: new Set(), levelIndex: 0, practice: true, finalFight: true
+    levels: [null], levelIndex: 0, practice: true, finalFight: true
   };
   openMissionLevel(active, 'final-fight');
 }
@@ -1330,10 +1340,8 @@ function launchMissionLevel(run) {
         return Math.floor(index * filmSeconds * 24 / level.lines.length);
       }),
       videoPath: './assets/level-video/' + level.id + '.mp4',
-      videoVersion: level.videoVersion,
-      allowSkip: run.seen.has(level.id)
+      videoVersion: level.videoVersion
     }, function () {
-      run.seen.add(level.id);
       openMissionLevel(run, level.original ? undefined : level.id);
     });
     return;
@@ -1631,6 +1639,12 @@ window.TrentOrientation.acceptMissionInstructions = function (source) {
   return true;
 };
 window.TrentOrientation.subscribe(syncTurn);
+if (window.visualViewport) {
+  fitFilmControls();
+  window.addEventListener('resize', fitFilmControls);
+  window.visualViewport.addEventListener('resize', fitFilmControls);
+  window.visualViewport.addEventListener('scroll', fitFilmControls);
+}
 document.addEventListener('visibilitychange', syncTurn);
 document.getElementById('mission-level').addEventListener('change', function () {
   if (!active || !active.chapter || !testMode || !active.returnToMenu) return;

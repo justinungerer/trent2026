@@ -340,19 +340,21 @@ body {
 }
 
 .overlay-skip {
-  position: absolute;
+  position: fixed;
   z-index: 2;
-  top: max(12px, env(safe-area-inset-top, 0px));
-  right: max(12px, env(safe-area-inset-right, 0px));
+  top: calc(var(--film-visible-top, 0px) + max(12px, env(safe-area-inset-top, 0px)));
+  right: calc(var(--film-visible-right, 0px) + max(12px, env(safe-area-inset-right, 0px)));
   min-width: 48px;
   min-height: 48px;
-  max-width: calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-width: calc(var(--film-visible-width, 100vw) - max(12px, env(safe-area-inset-left, 0px))
+                - max(12px, env(safe-area-inset-right, 0px)));
   padding: 12px 18px;
   border: 1px solid #eac88d;
   border-radius: 6px;
   background: #122831e6;
   color: #f8ecd4;
   font: 700 16px system-ui, sans-serif;
+  overflow-wrap: anywhere;
 }
 
 .ending-gate {

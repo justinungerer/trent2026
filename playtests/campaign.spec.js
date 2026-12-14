@@ -61,6 +61,45 @@ async function expectInsideViewport(locator) {
   expect(box.bottom).toBeLessThanOrEqual(bounds.bottom + 1);
 }
 
+async function expectReachableWithShiftedViewport(page, locator, activate = false) {
+  await page.evaluate(() => {
+    const viewport = window.visualViewport;
+    const changes = { offsetTop: 88, offsetLeft: 22, width: innerWidth - 116, height: innerHeight - 146 };
+    for (const [key, value] of Object.entries(changes)) {
+      Object.defineProperty(viewport, key, { configurable: true, value });
+    }
+    viewport.dispatchEvent(new Event('resize'));
+    viewport.dispatchEvent(new Event('scroll'));
+  });
+  try {
+    const geometry = await locator.evaluate(button => {
+      const box = button.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const target = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return {
+        top: box.top - viewport.offsetTop,
+        right: viewport.offsetLeft + viewport.width - box.right,
+        left: box.left - viewport.offsetLeft,
+        bottom: viewport.offsetTop + viewport.height - box.bottom,
+        hit: target === button || button.contains(target)
+      };
+    });
+    expect(geometry.top).toBeGreaterThanOrEqual(8);
+    expect(geometry.right).toBeGreaterThanOrEqual(8);
+    expect(geometry.left).toBeGreaterThanOrEqual(8);
+    expect(geometry.bottom).toBeGreaterThanOrEqual(8);
+    expect(geometry.hit).toBe(true);
+    if (activate) await locator.tap();
+  } finally {
+    await page.evaluate(() => {
+      const viewport = window.visualViewport;
+      for (const key of ['offsetTop', 'offsetLeft', 'width', 'height']) delete viewport[key];
+      viewport.dispatchEvent(new Event('resize'));
+      viewport.dispatchEvent(new Event('scroll'));
+    });
+  }
+}
+
 async function playLevel(page, touch, chapter, level) {
   const boss = chapter === 11;
   await enterCode(page, touch, '19820424');
@@ -122,7 +161,10 @@ test('chapter password, quiz, saved progress and level retries', async ({ page, 
   await expect(page.locator('.pin-code')).toHaveText('SIGNAL9');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   await press(page.locator('.pin-card .primary'), hasTouch);
-  await expect(page.locator('#intro-skip')).toBeHidden();
+  const levelSkip = page.locator('#intro-skip');
+  await expect(levelSkip).toBeVisible();
+  if (hasTouch) await expectReachableWithShiftedViewport(page, levelSkip, true);
+  else await press(levelSkip, false);
   const game = page.frameLocator('#game');
   await expect(game.locator('#start')).toBeVisible({ timeout: 35000 });
   await expect(page.locator('#game')).toHaveAttribute('src', /bonus=3/);
@@ -151,7 +193,9 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await page.goto('/');
   await press(page.locator('#campaign-start'), hasTouch);
   await expect.poll(() => page.locator('.opening-film video').evaluate(video => video.currentTime)).toBeGreaterThan(.1);
-  await press(page.locator('.opening-film button'), hasTouch);
+  const openingSkip = page.locator('.opening-film button');
+  if (hasTouch) await expectReachableWithShiftedViewport(page, openingSkip, true);
+  else await press(openingSkip, false);
   const track = page.locator('#soundtrack');
   await expect.poll(() => track.evaluate(audio => audio.currentTime)).toBeGreaterThan(.1);
   await press(page.locator('#music'), hasTouch);
@@ -168,6 +212,7 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await press(page.getByText('Ending video'), hasTouch);
   await press(page.locator('#ending-play'), hasTouch);
   await expect.poll(() => page.locator('#ending-video').evaluate(video => video.currentTime)).toBeGreaterThan(.1);
+  if (hasTouch) await expectReachableWithShiftedViewport(page, page.locator('#ending-skip'));
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -222,7 +267,7 @@ for (const [chapter, film] of chapterFilms.entries()) {
       await expectInsideViewport(skip);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
     }
-    await skip.tap();
+    await expectReachableWithShiftedViewport(page, skip, true);
     await expect(page.locator('#cinema')).toBeHidden();
   });
 }
