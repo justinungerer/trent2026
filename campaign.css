@@ -700,48 +700,36 @@ body {
 
 .chapter-final-fight { grid-column: 1 / -1; }
 
-/* Phone browsers cover the top and bottom of a full-viewport film with the
-   status bar, the address bar, and the home indicator. Keep the picture and
-   the skip control inside the part of the screen the player can see. */
+/* A phone film stays in the visible screen. Do not give the video its own
+   width or height: its pixel size is larger than the phone and would widen
+   the page, which makes the whole game look zoomed in. */
 @media (pointer: coarse) {
   #cinema,
   .opening-film,
   #ending {
-    top: var(--phone-top, 0px);
-    height: var(--phone-vh, 100svh);
-    min-height: 0;
-    max-height: var(--phone-vh, 100svh);
+    height: 100svh;
+    max-height: 100svh;
+    overflow: hidden;
   }
 
   #intro-video,
   #intro-canvas,
   #ending-video,
   .opening-film video {
-    top: calc(var(--phone-top, 0px) + max(54px, env(safe-area-inset-top, 0px)));
-    right: auto;
-    bottom: auto;
-    left: env(safe-area-inset-left, 0px);
-    width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-    height: calc(var(--phone-vh, 100svh) - max(54px, env(safe-area-inset-top, 0px)) - max(64px, env(safe-area-inset-bottom, 0px)));
+    inset: 0;
+    width: 100%;
+    height: 100%;
     min-width: 0;
     min-height: 0;
-    max-width: none;
-    max-height: none;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
   }
 
   .overlay-skip {
     position: fixed;
     z-index: 45;
-    top: calc(var(--phone-top, 0px) + max(54px, env(safe-area-inset-top, 0px) + 8px));
-    right: calc(env(safe-area-inset-right, 0px) + 12px);
-    max-width: calc(100vw - 24px);
-  }
-
-  .intro-heading {
-    top: calc(var(--phone-top, 0px) + max(54px, env(safe-area-inset-top, 0px)) + 64px);
-  }
-
-  .intro-progress {
-    bottom: max(72px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+    top: max(12px, env(safe-area-inset-top, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
   }
 }
