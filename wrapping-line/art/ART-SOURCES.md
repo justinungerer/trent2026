@@ -37,6 +37,12 @@ Five original paintings, one present each, on a transparent background. They wer
 
 If a picture has not loaded, the belt paints a matching stand-in: kraft, crimson with a green cross, gold with a red bow, a torn kraft box, or a flattened red box.
 
+## Unwrapped cartons
+
+The intact kraft carton (`box-good.webp`) and matching torn carton (`box-torn.webp`) are original painted sprites made with the built-in image generator. Both ship as 640 × 640 WebP images with transparent backgrounds. The crushed carton uses `box-damaged.webp`.
+
+`painted-torn-flames.webp` is a transparent six-frame flame overlay made with the built-in image generator. The prompt called for a small gouache fire with orange tips and a golden core, flickering around a fixed ignition point in a 3 × 2 grid. The game draws the flames on torn parcels and uses a still frame when reduced motion is enabled.
+
 ## Targeting bow
 
 The built-in image generator produced `targeting-bow.webp` from this prompt.

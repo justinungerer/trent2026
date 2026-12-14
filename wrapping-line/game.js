@@ -44,6 +44,8 @@
   var SORT_CRATES = 48;
   var BAY_CAPACITY = 16;
   var LOAD_SHIPMENT = 64;
+  var LOAD_BELT_RATE = 0.8;
+  var LOAD_GIFT_SCALE = 0.75;
   var BONUS_WINDOW = 22;
   var FINAL_WINDOW = 132;
   var SCRAP_X = 345;
@@ -57,14 +59,15 @@
   var TARGET = 456;
   var MEET = 26;
   var HIT_HALF_WIDTH = 94;
-  var SPEED = (232 / 0.3) * 0.25 * (loading ? 1.2 : 1);
+  var SPEED = (232 / 0.3) * 0.25 * (loading ? 1.2 * LOAD_BELT_RATE : 1);
   var INTERVAL = 0.72;
   var FIRST_SPAWN = 0.4 * 0.3;
   var LANES = [150, 206, 262, 318];
   var MARK_MIN = 150;
   var MARK_MAX = 318;
   var MARK_SPEED = 460;
-  var GIFT_SWAY_RATE = 0.7 / 96;
+  // Keep the vertical tempo when the belt's forward speed changes.
+  var GIFT_SWAY_RATE = 0.7 / (96 * LOAD_BELT_RATE);
   var PRESENT_TYPES = [
     { id: 'plain', name: 'Plain', points: 1, weight: 4, src: 'art/present-plain.webp' },
     { id: 'ribbon', name: 'Ribbon', points: 3, weight: 3, src: 'art/present-ribbon.webp' },
@@ -103,10 +106,14 @@
   beltImg.src = 'art/painted-belt.webp';
   trentImg.src = 'art/painted-trent-wrap.webp';
   var goodBoxImg = new Image();
+  var tornBoxImg = new Image();
+  var tornFlamesImg = new Image();
   var damagedBoxImg = new Image();
   var targetingBowImg = new Image();
   targetingBowImg.src = 'art/targeting-bow.webp';
-  goodBoxImg.src = 'art/box-good.webp';
+  goodBoxImg.src = 'art/box-good.webp?v=painted-hd';
+  tornBoxImg.src = 'art/box-torn.webp';
+  tornFlamesImg.src = 'art/painted-torn-flames.webp';
   damagedBoxImg.src = 'art/box-damaged.webp';
   var typeIndex;
   for (typeIndex = 0; typeIndex < PRESENT_TYPES.length; typeIndex++) {
@@ -266,22 +273,25 @@
     var deck = [];
     var next = FIRST_SPAWN;
     var speed = SPEED;
-    function add(type, lane, number, jam) {
+    function add(type, lane, number, jam, straight) {
       deck.push({ at: next, y: LANES[lane], speed: speed, batch: number, type: type, jam: jam,
-        smallTear: sorting && deck.length >= 4 && type.id === 'torn' });
+        straight: straight });
     }
     if (sorting || loading) {
       var count = sorting ? SORT_CRATES : LOAD_SHIPMENT;
       for (var i = 0; i < count; i++) {
         if (sorting && i === 4) next += (SPAWN_X - TARGET) * (1 / speed - 1 / SPEED);
         speed = sorting && i < 4 ? SPEED * 0.72 : SPEED;
-        add(nextType(i), sorting && i < 4 ? 2 : i * 3 % LANES.length);
+        var straight = loading && i % 4 === 3;
+        var lane = sorting && i < 4 ? 2 : i * 3 % LANES.length;
+        if (straight) lane = Math.floor(i / 4) % LANES.length;
+        add(nextType(i), lane, undefined, false, straight);
         next += sorting && i < 4 ? 1.15 : INTERVAL;
       }
     } else {
       var rates = [0.84, 1.06, 1.3];
       for (var number = 1; number <= 3; number++) {
-        speed = SPEED * rates[number - 1];
+        speed = SPEED * rates[number - 1] * 1.15;
         var value = 0;
         var index = 0;
         while (value < Math.ceil(NEED / 2)) {
@@ -592,7 +602,7 @@
         continue;
       }
       parcel.x -= parcel.speed * dt;
-      if (loading) {
+      if (loading && !parcel.straight) {
         var center = (MARK_MIN + MARK_MAX) / 2;
         var amplitude = parcel.final ? 46 : (MARK_MAX - MARK_MIN) / 2;
         var phase = LANES.indexOf(parcel.laneY) * Math.PI / 2;
@@ -643,6 +653,15 @@
     ctx.drawImage(img, (VIEW_W - dw) / 2, (VIEW_H - dh) / 2, dw, dh);
   }
 
+  function drawTornFlames(x, y, size, phase) {
+    if (!imageReady(tornFlamesImg)) return;
+    var frame = reduceMotion() ? 2 : Math.floor(visualTime * 12 + phase) % 6;
+    var sw = tornFlamesImg.naturalWidth / 3;
+    var sh = tornFlamesImg.naturalHeight / 2;
+    ctx.drawImage(tornFlamesImg, frame % 3 * sw, Math.floor(frame / 3) * sh, sw, sh,
+      x - size / 2, y - size * 0.87, size, size);
+  }
+
   function drawBox(parcel) {
     var damaged = parcel.type.points < 0;
     var accent = damaged ? '#9a3538' : ({ plain: '#eee1bf', ribbon: '#44886f', gilt: '#e7b745' })[parcel.type.id];
@@ -650,25 +669,16 @@
     ctx.translate(parcel.x, parcel.y);
     var scale = parcel.final ? 1.32 : 0.75;
     ctx.scale(scale, scale);
-    if (damaged && !parcel.smallTear) ctx.rotate(parcel.type.id === 'crushed' ? -.17 : .12);
-    var art = damaged && !parcel.smallTear ? damagedBoxImg : goodBoxImg;
+    var art = goodBoxImg;
+    if (parcel.type.id === 'torn') art = tornBoxImg;
+    if (parcel.type.id === 'crushed') {
+      art = damagedBoxImg;
+      ctx.rotate(-.17);
+    }
     if (imageReady(art)) {
       var h = 88 * art.naturalHeight / art.naturalWidth;
       ctx.drawImage(art, -44, -h * .5, 88, h);
-      if (parcel.smallTear) {
-        ctx.fillStyle = '#4a2b20';
-        ctx.beginPath();
-        ctx.moveTo(31, -h * 0.29);
-        ctx.lineTo(16, -h * 0.14);
-        ctx.lineTo(24, -h * 0.05);
-        ctx.lineTo(10, h * 0.1);
-        ctx.lineTo(29, h * 0.035);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#f5d1a1';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
+      if (parcel.type.id === 'torn') drawTornFlames(25, -h * 0.29, 49, parcel.at * 7);
       if (!damaged && !sorting && !loading) {
         ctx.fillStyle = accent;
         ctx.fillRect(-13, 0, 26, 15);
@@ -822,8 +832,9 @@
       if (parcel.loadedAt !== undefined) {
         var progress = Math.min(1, (visualTime - parcel.loadedAt) / LOAD_SECONDS);
         var spot = cargoSpot(parcel.bay, parcel.slot);
+        var size = 84 * LOAD_GIFT_SCALE;
         drawGift(parcel.type, parcel.x + (spot.x - parcel.x) * progress,
-          parcel.y + (spot.y - parcel.y) * progress, 84 - 68 * progress);
+          parcel.y + (spot.y - parcel.y) * progress, size + (16 - size) * progress);
       } else if (parcel.rejectedAt !== undefined) {
         var fall = (visualTime - parcel.rejectedAt) / 0.5;
         ctx.save();
@@ -834,7 +845,15 @@
         }));
         ctx.restore();
       } else if (parcel.explodedAt !== undefined) drawBoxBurst(parcel);
-      else if (loading || parcel.hit) drawGift(parcel.type, parcel.x, parcel.y, parcel.final ? 120 : 84);
+      else if (loading) {
+        var giftSize = (parcel.final ? 120 : 84) * LOAD_GIFT_SCALE;
+        drawGift(parcel.type, parcel.x, parcel.y, giftSize);
+        if (parcel.type.id === 'torn') {
+          drawTornFlames(parcel.x + giftSize * 0.27, parcel.y - giftSize * 0.30,
+            giftSize * 0.56, parcel.at * 7);
+        }
+      }
+      else if (parcel.hit) drawGift(parcel.type, parcel.x, parcel.y, 84);
       else drawBox(parcel);
     }
   }
