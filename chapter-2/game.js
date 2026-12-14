@@ -367,7 +367,6 @@ function updateMac(player,dt){
  if(!mac.returning&&run.time+1e-9>=mac.chaseUntil){
   mac.returning=true;
   mac.waypoint=null;
-  if(window.TrentSfx)window.TrentSfx.play('foley-cloth-a');
   target.waypoint=null;
   announce('Mac is coming back.');
   sync();
@@ -382,7 +381,12 @@ function updateMac(player,dt){
   window.TrentSfx.play('snow-step');
  }
  if(mac.returning){
-  if(distance(mac,player)>18*LEVEL_SCALE)return;
+  const returnDistance=distance(mac,player);
+  if(!mac.returnCuePlayed&&returnDistance<=90*LEVEL_SCALE){
+   mac.returnCuePlayed=true;
+   if(window.TrentSfx)window.TrentSfx.play('mac-return',.85);
+  }
+  if(returnDistance>18*LEVEL_SCALE)return;
   run.mac=null;
   if(!mac.scared){
    run.macUses++;

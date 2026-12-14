@@ -6,7 +6,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 ## Open deliverables
 
-**38 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**37 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
@@ -18,7 +18,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 | Chapter 7 | 4 | Weapon frames, directional guard frames, landmark art, and Rudolph departure recording |
 | Chapter 6 | 2 | Character frames and recorded machinery cues |
 | Chapter 5 | 2 | Wheel and rod frames and distinct saboteur art |
-| Chapter 4 | 3 | Character poses, recorded dog cues, and recorded reindeer cues |
+| Chapter 4 | 2 | Character poses and recorded reindeer cues |
 | Chapter 3 | 5 | Rider, handcar, turret, rail damage, and foreground art |
 | Chapter 1 | 3 | Skier, gunner, and impact frames |
 | Prologue | 6 | Action frames, surf frames, craft effects, breach effects, obstacle art, and additional beach audio |
@@ -45,7 +45,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 
 
-- **Chapter 4, 4a-4e:** Published changes add nearby Mac pawsteps and a return cue, a guard alert whistle, a rotating lamp, an opening stable gate, and separate bone and exit cues. All three levels passed phone campaign smoke tests. The mine now pairs a recorded metal click with its shock cue. Dedicated character poses and recorded dog and reindeer cues remain.
+- **Chapter 4, 4a-4e:** Published changes add nearby Mac pawsteps and a return cue, a guard alert whistle, a rotating lamp, an opening stable gate, and separate bone and exit cues. All three levels passed phone campaign smoke tests. The mine now pairs a recorded metal click with its shock cue. Mac now has a recorded pant that plays once as he approaches Trent on the return. Dedicated character poses and recorded reindeer cues remain.
 
 - **Chapter 3, 3a-3e:** Published changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Tank shots now have a recoil effect, muzzle smoke, and their own report. Passing aircraft play the existing engine cue. Dedicated painted rider, handcar, turret, rail damage, and foreground frames remain.
 
