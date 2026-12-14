@@ -876,6 +876,15 @@
         ctx.clip();
         drawGift(parcel.type, parcel.x, parcel.y, 84);
         ctx.restore();
+        if (wrap > 0 && wrap < 1) {
+          var foldX = parcel.x - 42 + wrap * 84;
+          var edge = ctx.createLinearGradient(foldX - 8, 0, foldX + 4, 0);
+          edge.addColorStop(0, 'rgba(255,246,219,0)');
+          edge.addColorStop(.65, 'rgba(255,246,219,.72)');
+          edge.addColorStop(1, 'rgba(50,31,20,.26)');
+          ctx.fillStyle = edge;
+          ctx.fillRect(foldX - 8, parcel.y - 35, 12, 70);
+        }
       }
       else drawBox(parcel);
     }
@@ -945,9 +954,14 @@
     var frameW = trentImg.naturalWidth / 3;
     var frameH = trentImg.naturalHeight / 2;
     var width = destH * frameW / frameH;
+    var lean = bowT > 0 && !reduceMotion() ? Math.sin(Math.PI * bowT / .36) * .058 : 0;
+    ctx.save();
+    ctx.translate(footX, footY);
+    ctx.rotate(lean);
     ctx.drawImage(trentImg,
       frame % 3 * frameW, Math.floor(frame / 3) * frameH, frameW, frameH,
-      footX - width / 2, footY - destH * 0.982, width, destH);
+      -width / 2, -destH * 0.982, width, destH);
+    ctx.restore();
   }
 
   function drawMiss() {
