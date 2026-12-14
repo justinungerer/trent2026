@@ -15,7 +15,6 @@
   var trackDownBtn = document.getElementById('track-down');
   var pumpBtn = document.getElementById('pump');
   var brakeBtn = document.getElementById('brake');
-  var tankWarning = document.getElementById('tank-warning');
   var hintEl = document.getElementById('hint');
   var startSheet = document.getElementById('start-sheet');
   var pauseSheet = document.getElementById('pause-sheet');
@@ -725,7 +724,6 @@
       tank.followUpIn = TANK_SHOT_INTERVAL;
       tankShots.push({ x: impactX, w: .2, lane: lane, tank: tank, t: 0, evaded: false, damagesTrack: impactX >= 0 });
       if (window.TrentSfx) window.TrentSfx.play('whistle');
-      say('Tank fired. Change tracks to dodge its shell.');
     });
     for (var index = tankShots.length - 1; index >= 0; index--) {
       var shot = tankShots[index];
@@ -1207,7 +1205,6 @@
   }
 
   function render() {
-    tankWarning.hidden = !playing() || !tankShots.some(function (shot) { return !shot.evaded; });
     var jog = shakeOffset();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#16345c';
