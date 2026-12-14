@@ -482,7 +482,11 @@ function update(dt){
   keys.clear();
   releaseStick();
   run.flash=.16;
-  announce('Mine shock. Stunned for two seconds.');if(window.TrentSfx)window.TrentSfx.play('zap');
+  announce('Mine shock. Stunned for two seconds.');
+  if(window.TrentSfx){
+   window.TrentSfx.play('foley-metal-a',.7);
+   window.TrentSfx.play('zap');
+  }
  }
  run.prints=run.prints.filter(print=>print.until>run.time);
  updateMac(p,dt);
