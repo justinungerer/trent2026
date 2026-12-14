@@ -100,6 +100,8 @@
   var zbuf = new Float32Array(BUF_W);
 
   var wallTex = null;
+  var landmarkTex = null;
+  var landmarkCells;
   var floorTex = null;
   var ceilTex = null;
   var doorImg = new Image();
@@ -142,6 +144,7 @@
       loadTex('art/' + textureTheme + '-floor-' + index + '.webp', function (tex) { floorTiles[index] = tex; });
     })(tile);
   }
+  loadTex('art/' + textureTheme + '-landmark.webp', function (tex) { landmarkTex = tex; });
   loadTex('art/wall.webp', function (tex) { wallTex = tex; });
   loadTex('art/floor.webp', function (tex) { floorTex = tex; });
   loadTex('art/ceiling.webp', function (tex) { ceilTex = tex; });
@@ -1522,10 +1525,12 @@
       texStep = 1 / lineH;
       texPos = (drawStart - horizon + lineH / 2) * texStep;
       var wall = wallTiles[tileVariant(mapX, mapY)] || wallTex;
+      var approachX = mapX - (side === 0 ? stepXi : 0);
+      var approachY = mapY - (side === 1 ? stepYi : 0);
+      if (landmarkTex && landmarkCells.has(approachY * MAP_W + approachX)) wall = landmarkTex;
       var cell = LEVEL.cell;
       if (cell && mapX === cell.wallX && mapY === cell.wallY &&
-        mapX - (side === 0 ? stepXi : 0) === Math.floor(cell.x) &&
-        mapY - (side === 1 ? stepYi : 0) === Math.floor(cell.y)) {
+        approachX === Math.floor(cell.x) && approachY === Math.floor(cell.y)) {
         var reveal = rudolphFreed ? Math.min(1, (played - cellOpenedAt) / .45) : 0;
         if (rudolphFreed && reduceMotion()) reveal = 1;
         wall = (wallX < reveal ? openCellTex : closedCellTex) || wall;
@@ -1900,6 +1905,12 @@
   MAP = LEVEL.map;
   EXIT_X = LEVEL.exitX;
   EXIT_Y = LEVEL.exitY;
+  landmarkCells = new Set([Math.floor(EXIT_Y) * MAP_W + Math.floor(EXIT_X)]);
+  LEVEL.pickups.forEach(function (pickup) {
+    if (pickup.kind === 'dispatch' || pickup.kind === 'key') {
+      landmarkCells.add(Math.floor(pickup.y) * MAP_W + Math.floor(pickup.x));
+    }
+  });
   enemies = freshEnemies();
   pickups = freshPickups();
   paintIntro();

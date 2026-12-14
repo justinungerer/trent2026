@@ -4,6 +4,8 @@ These paintings were generated for this repository. They are original artwork fo
 
 ## Corridor fight
 
+The three `*-landmark.webp` textures are original generated paintings for this game. The wall faces beside dispatches, the key, and the exit use a brass listening horn, an amber lamp and stripe, or a red gatehouse arch depending on the level.
+
 ### wall.webp
 
 Painted plaster corridor wall, opaque, 256 × 256 px. Sampled across each wall face by the raycaster.

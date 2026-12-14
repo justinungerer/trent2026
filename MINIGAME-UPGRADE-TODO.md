@@ -6,7 +6,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 ## Open deliverables
 
-**34 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**33 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
@@ -15,7 +15,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 | Chapter 10 | 2 | Climb hand-placement sheet and roof-break sheet |
 | Chapter 9 | 3 | Paper-fold frames, ribbon frames, and Trent work poses |
 | Chapter 8 | 5 | Painted tower, impact dust, reaction poses, attack poses, and recorded fight ambience |
-| Chapter 7 | 3 | Weapon frames, directional guard frames, and landmark art |
+| Chapter 7 | 2 | Weapon frames and directional guard frames |
 | Chapter 6 | 1 | Character frames |
 | Chapter 5 | 2 | Wheel and rod frames and distinct saboteur art |
 | Chapter 4 | 1 | Character poses |
@@ -35,7 +35,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 - **Chapter 8, 8a–8e:** Published changes add a guard wind-up lean, an opening animation for the cell door, and distinct sounds for misses, attacks, club breakage, and the cell key. Tower lamps now track their aim, with fading tracers and dust. Dedicated painted tower and dust assets, reaction and attack frames, and recorded fight ambience remain.
 
-- **Chapter 7, 7a–7e:** Published changes add corridor footsteps and rifle reflections, distinguish key, armor, and ammo pickups from paper and healing, and animate the cell texture opening. Nearby moving guards now have quieter footsteps, and Rudolph is briefly visible leaving the opened cell. Rudolph’s cell now has a recorded snort cue. Dedicated weapon and directional guard frames and landmark art remain.
+- **Chapter 7, 7a–7e:** Published changes add corridor footsteps and rifle reflections, distinguish key, armor, and ammo pickups from paper and healing, and animate the cell texture opening. Nearby moving guards now have quieter footsteps, and Rudolph is briefly visible leaving the opened cell. Rudolph’s cell now has a recorded snort cue. Each layout now has a distinct painted landmark on wall faces beside objectives and the exit. Dedicated weapon and directional guard frames remain.
 
 - **Chapter 6, 6a–6e:** Published changes add guard and Buddy recoil, landing effects, objective and supply sounds, and stronger radio feedback. All three levels passed the phone campaign smoke test. The second pass adds painted bell swing and shutter travel using the existing assets. Opening shutters now rattle and transmissions use recorded radio tuning. Dedicated character frames remain.
 
