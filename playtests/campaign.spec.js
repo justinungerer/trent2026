@@ -264,6 +264,8 @@ for (const [chapter, film] of chapterFilms.entries()) {
       await expect(movie).toBeVisible();
       await expect(movie).toHaveCSS('object-fit', 'contain');
       await expectInsideViewport(movie);
+      const heading = await page.locator('#intro-title').boundingBox();
+      expect(Math.abs(heading.x + heading.width / 2 - size.width / 2)).toBeLessThan(1);
       await expectInsideViewport(skip);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
     }
@@ -271,6 +273,18 @@ for (const [chapter, film] of chapterFilms.entries()) {
     await expect(page.locator('#cinema')).toBeHidden();
   });
 }
+
+test('small phone Start and credits fit and stay centered', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'Phone layout');
+  await page.setViewportSize(smallPhone);
+  await page.goto('/');
+  await expectInsideViewport(page.locator('#campaign-start'));
+  await page.locator('#campaign-start').tap();
+  await page.locator('.opening-film button').tap();
+  const title = await page.locator('.logo-title').boundingBox();
+  expect(Math.abs(title.x + title.width / 2 - smallPhone.width / 2)).toBeLessThan(1);
+  await expectInsideViewport(page.locator('#logo-begin'));
+});
 
 test('ski briefings fit on a short phone without hiding Start skiing', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'Phone layout');
@@ -317,6 +331,16 @@ for (const [chapter, [name, control, key]] of games.entries()) {
       const action = game.locator(control);
       const before = await action.getAttribute('aria-pressed');
       if (hasTouch) {
+        const portrait = chapter === 1 || chapter === 2;
+        const frame = await page.locator('#game').boundingBox();
+        const menu = await page.locator('#mission-menu').boundingBox();
+        expect(menu.y + menu.height).toBeLessThanOrEqual(frame.y);
+        expect(frame).toEqual(portrait
+          ? { x: 0, y: 64, width: 390, height: 780 }
+          : { x: 0, y: 44, width: 844, height: 346 });
+        if (chapter === 4) {
+          await expect(game.locator('canvas')).toHaveCSS('height', '279px');
+        }
         await expect(action).toBeVisible();
         await expectInsideViewport(action);
         await expectInsideViewport(pause);

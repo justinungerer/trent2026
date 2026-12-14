@@ -39,7 +39,7 @@ body {
 .start-home #pin-form {
   width: min(27rem, 100%);
   margin: auto 0 0;
-  padding-top: min(41dvh, 21rem);
+  padding-top: 0;
 }
 
 .start-home #campaign-start {
@@ -58,6 +58,7 @@ body {
 
 .logo-screen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(9rem, 1fr) auto;
   gap: clamp(12px, 2dvh, 22px);
   width: 100%;
@@ -68,8 +69,10 @@ body {
 
 .logo-screen h1 {
   max-width: 9ch;
+  justify-self: center;
+  text-align: center;
   margin: 0 0 8px;
-  font-size: clamp(3.6rem, 14vw, 7.5rem);
+  font-size: clamp(min(17vw, 3.6rem), 14vw, 7.5rem);
   line-height: 0.9;
   text-shadow: 0 2px 18px #061019;
 }
@@ -292,8 +295,8 @@ body {
 }
 
 .intro-heading {
-  top: max(clamp(22px, 7dvh, 76px), env(safe-area-inset-top));
-  right: max(calc(var(--intro-gutter) + 4.5rem), env(safe-area-inset-right));
+  top: calc(max(12px, env(safe-area-inset-top)) + 56px);
+  text-align: center;
   pointer-events: none;
 }
 
@@ -304,7 +307,7 @@ body {
 
 .intro-heading h1 {
   max-width: 17ch;
-  margin: 0;
+  margin: 0 auto;
   color: #fff4df;
   text-shadow: 0 2px 18px #03101b;
   font-size: clamp(1.8rem, 6.5vmin, 5rem);
@@ -612,20 +615,13 @@ body {
   font: inherit;
 }
 
-/* Sit on the game, under the in-game Pause control, instead of a full-width bar whose label reads as centered. */
+/* Reserve the menu row so height-based cameras keep their original framing. */
 #mission-menu:not([hidden]) {
-  position: fixed;
-  z-index: 6;
-  top: calc(max(8px, env(safe-area-inset-top)) + 64px);
-  right: max(10px, env(safe-area-inset-right));
-  left: auto;
-  display: block;
-  width: max-content;
-  max-width: calc(100% - 24px);
-  margin: 0;
-  transform: none;
-  padding: 8px 14px;
-  min-height: 44px;
+  flex: none;
+  align-self: flex-start;
+  width: fit-content;
+  padding-block: 8px;
+  margin: 8px 12px;
 }
 
 #mission-level:not([hidden]) {
@@ -646,12 +642,9 @@ body {
   font: inherit;
 }
 
-#mission.final-fight #mission-menu:not([hidden]) {
-  top: calc(max(36px, calc(env(safe-area-inset-top) + 28px)) + 56px);
-}
-
 @media (pointer: coarse) and (orientation: landscape) {
   #mission-menu:not([hidden]) {
+    margin-block: 0;
     min-height: 44px;
     font-size: 14px;
     padding-block: 6px;
@@ -659,17 +652,8 @@ body {
 }
 
 @media not all and (pointer: coarse) {
-  /* The fixed music button must not cover the game's own pause button. */
-  #game {
+  #mission-menu[hidden] ~ #game {
     margin-top: calc(max(12px, env(safe-area-inset-top)) + 48px);
-  }
-
-  #mission-menu:not([hidden]) {
-    top: calc(max(12px, env(safe-area-inset-top)) + 48px + 64px);
-  }
-
-  #mission.final-fight #mission-menu:not([hidden]) {
-    top: calc(max(12px, env(safe-area-inset-top)) + 48px + max(36px, calc(env(safe-area-inset-top) + 28px)) + 56px);
   }
 }
 

@@ -500,8 +500,6 @@ function closeMission() {
   var menuButton = document.getElementById('mission-menu');
   menuButton.hidden = true;
   menuButton.onclick = null;
-  menuButton.style.top = '';
-  menuButton.style.right = '';
   var levelPicker = document.getElementById('mission-level');
   if (levelPicker) levelPicker.hidden = true;
   var frame = document.getElementById('game');
@@ -1016,30 +1014,11 @@ function chapterSelectNode() {
 }
 
 function placeMissionMenu() {
-  var menu = document.getElementById('mission-menu');
   var frame = document.getElementById('game');
   var levelPicker = chapterSelectNode();
   if (!frame) return;
   var doc;
   try { doc = frame.contentDocument; } catch (e) { doc = null; }
-  if (menu && !menu.hidden && doc) {
-    var pause = doc.getElementById('box-pause');
-    if (!pause || !pause.getClientRects().length) pause = doc.getElementById('pause');
-    if (pause && pause.getClientRects().length) {
-      var rect = pause.getBoundingClientRect();
-      var frameRect = frame.getBoundingClientRect();
-      var top = frameRect.top + rect.bottom + 8;
-      var pauseRight = frameRect.left + rect.right;
-      menu.style.position = 'fixed';
-      menu.style.width = 'max-content';
-      menu.style.maxWidth = 'calc(100% - 24px)';
-      menu.style.margin = '0';
-      menu.style.transform = 'none';
-      menu.style.top = top + 'px';
-      menu.style.left = 'auto';
-      menu.style.right = Math.max(8, window.innerWidth - pauseRight) + 'px';
-    }
-  }
   if (!levelPicker) return;
   var allow = !!(testMode && active && active.returnToMenu && active.chapter);
   var card = allow && doc ? pauseCard(doc) : null;
@@ -1096,7 +1075,7 @@ function openMissionFrame(url, title) {
   menuButton.onclick = returnToMenu || null;
   var address = new URL(url, location.href);
   document.getElementById('mission').classList.toggle('final-fight', address.searchParams.get('stage') === 'final-fight');
-  address.searchParams.set('layout', 'painted-obstacles');
+  address.searchParams.set('layout', 'reserved-toolbar');
   address.searchParams.set('briefing', 'portrait-start');
   var game = address.pathname.split('/').filter(Boolean).pop();
   missionLandscape = window.TrentOrientation.gameUsesLandscape(game);
