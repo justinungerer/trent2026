@@ -1099,7 +1099,7 @@
     if (fallingBomb && played >= fallingBomb.due) {
       var target = fallingBomb;
       if (!target.roof.permanent) target.roof.destroyed = true;
-      roofBlasts.push({ x: target.x, y: target.y, age: 0 });
+      roofBlasts.push({ x: target.x, y: target.y, width: target.roof.w, depth: target.roof.drawDepth, age: 0 });
       if (window.TrentSfx) {
         window.TrentSfx.play('blast');
         window.TrentSfx.play('foley-impact-b');
@@ -1123,13 +1123,20 @@
       var fire = ctx.createRadialGradient(x, y - 20, 2, x, y - 20, radius);
       fire.addColorStop(0, 'rgba(255,245,176,' + (1 - blast.age) + ')');fire.addColorStop(.35, 'rgba(255,112,35,' + (1 - blast.age) + ')');fire.addColorStop(1, 'rgba(60,40,45,0)');
       ctx.fillStyle = fire;ctx.beginPath();ctx.arc(x, y - 20, radius, 0, Math.PI * 2);ctx.fill();
-      if (imageReady(roofImg)) for (var i = 0; i < 6; i++) {
-        var px = x + (i - 2.5) * blast.age * 95, py = y - Math.sin(i + 1) * blast.age * 120 + blast.age * blast.age * 190;
+      if (!imageReady(roofImg) || reduceMotion()) return;
+      var pieceW = blast.width / 6;
+      var pieceH = Math.min(blast.depth, blast.width * roofImg.naturalHeight / roofImg.naturalWidth);
+      var sourceW = roofImg.naturalWidth / 6;
+      for (var i = 0; i < 6; i++) {
+        var side = i - 2.5;
+        var px = x + side * (pieceW + blast.age * 65);
+        var py = y + pieceH / 2 - (55 + (i % 3) * 34) * blast.age + blast.age * blast.age * 290;
         ctx.save();
         ctx.translate(px, py);
-        ctx.globalAlpha = 1 - blast.age;
-        if (!reduceMotion()) ctx.rotate((i - 2.5) * blast.age * 2.8);
-        ctx.drawImage(roofImg, i * roofImg.naturalWidth / 6, 0, roofImg.naturalWidth / 6, roofImg.naturalHeight / 2, -16, -9, 32, 18);
+        ctx.globalAlpha = Math.min(1, (1 - blast.age) * 1.7);
+        ctx.rotate(side * blast.age * 2.1);
+        ctx.drawImage(roofImg, i * sourceW, 0, sourceW, roofImg.naturalHeight,
+          -pieceW / 2, -pieceH / 2, pieceW, pieceH);
         ctx.restore();
       }
     });
@@ -1765,11 +1772,19 @@
     var frame;
     var destH = 132;
     if (body.climbing && imageReady(climbImg)) {
-      var climbFrame = reduceMotion() ? 0 : Math.floor(body.climbT * 8) % 4;
+      var still = reduceMotion();
+      var descending = held.down && !held.climb;
+      var cycle = Math.floor(body.climbT * 8) % 4;
+      var climbFrame = still ? 0 : descending ? (4 - cycle) % 4 : cycle;
       var cw = climbImg.naturalWidth / 2, ch = climbImg.naturalHeight / 2;
       var width = destH * cw / ch;
+      var entry = still ? 0 : Math.max(0, 1 - body.climbT / .19);
+      ctx.save();
+      ctx.translate(body.x - camX + climbSide * 8 * entry, body.y - camY);
+      ctx.rotate(climbSide * entry * .095);
       ctx.drawImage(climbImg, climbFrame % 2 * cw, Math.floor(climbFrame / 2) * ch, cw, ch,
-        body.x - camX - width / 2, body.y - camY - destH, width, destH);
+        -width / 2, -destH, width, destH);
+      ctx.restore();
       return;
     }
     if (!imageReady(trentImg)) return;

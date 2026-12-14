@@ -10,7 +10,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 - **Shared, Sa and Sb:** Priority handling has an automated test and the recorded sound library has source attribution. Check the mix on a physical phone speaker. A second recorded wind take is integrated on the runway. Padded fight impacts now have priority over ambient clips.
 
-- **Chapter 10, 10a–10c and 10e:** Climb and landing cues, distinct objective sounds, and rolling painted snowballs are implemented. Painted icicles now scatter into non-damaging shards after landing. Objective flags pivot from their bases and the sleigh has a glint. Dedicated climb transitions and painted roof break frames remain.
+- **Chapter 10, 10a–10c and 10e:** Climb and landing cues, distinct objective sounds, and rolling painted snowballs are implemented. Painted icicles now scatter into non-damaging shards after landing. Objective flags pivot from their bases and the sleigh has a glint. The climb now eases into the existing painted sheet and reverses its cycle on descent. Roof breaks split the painted roof texture into falling pieces across the destroyed span. Dedicated hand-placement and roof-break sprite sheets remain.
 
 - **Chapter 9, 9a–9e:** Published changes add a wrap reveal, jam compression and belt motion, a crushed-carton collapse, cargo settling, and sounds for wrapping, loading, damage, and jam clearing. The wrapping reveal now has a moving fold edge and Trent leans into the wrap. Dedicated paper-fold, ribbon, and character frames remain.
 
