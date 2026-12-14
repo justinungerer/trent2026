@@ -684,7 +684,7 @@
       mode = 'down';
       tip = roofY - 8;
     }
-    return { x: x, hang: tip - len, tip: tip, roofY: roofY, mode: mode, shake: mode === 'warn' };
+    return { x: x, hang: tip - len, tip: tip, roofY: roofY, mode: mode, shake: mode === 'warn', impactAge: t - 1.42 };
   }
 
   function bobOn(roof) {
@@ -1566,6 +1566,20 @@
     var x = ice.x - camX + (ice.shake && !reduceMotion() ? Math.sin(visualTime * 46) * 3 : 0);
     var hang = ice.hang - camY;
     var tip = ice.tip - camY;
+    if (ice.mode === 'down') {
+      if (ice.impactAge === undefined || ice.impactAge > .32) return;
+      var scatter = reduceMotion() ? .8 : ice.impactAge / .32;
+      ctx.save();
+      ctx.globalAlpha = reduceMotion() ? .65 : 1 - scatter;
+      for (var shard = 0; shard < 5; shard++) {
+        var side = shard - 2;
+        var shardX = x + side * (5 + 12 * scatter);
+        var shardY = tip - Math.sin(scatter * Math.PI) * (10 + Math.abs(side) * 4);
+        paintedProp('icicle', shardX - 3, shardY - 8, 6, 9);
+      }
+      ctx.restore();
+      return;
+    }
     if (ice.mode === 'hang' || ice.mode === 'warn') {
       ctx.fillStyle = 'rgba(210, 224, 234, 0.45)';
       ctx.beginPath();
@@ -1823,9 +1837,9 @@
         ctx.fill();
       }
       ctx.save();
-      ctx.translate(x, y - 58);
+      ctx.translate(x, flags ? y - 4 : y - 58);
       if (!reduceMotion()) ctx.rotate(Math.sin(visualTime * 2 + item.x * .01) * (flags ? .06 : .09));
-      paintedProp(flags ? 'flag' : 'lantern', -19, 0, 38, 54);
+      paintedProp(flags ? 'flag' : 'lantern', -19, flags ? -54 : 0, 38, 54);
       ctx.restore();
     });
     drawTrent();

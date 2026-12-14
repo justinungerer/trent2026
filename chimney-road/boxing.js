@@ -488,9 +488,13 @@
       }
       var enemyBottom = (435 - Math.abs(recoil) * .6) * scale;
       var headRecoil = reduceMotion.matches ? 0 : recoil / 10;
-      enemySprite(ctx, enemyFrame, enemyX, enemyBottom, 380 * scale,
+      var preparing = bout && bout.mode === 'fight' && bout.phase === 'tell' && !reduceMotion.matches;
+      var attackSide = preparing ? Number(bout.attack === 'right') - Number(bout.attack === 'left') : 0;
+      var weightShift = attackSide * 4 * scale;
+      var crouch = preparing ? 5 * scale : 0;
+      enemySprite(ctx, enemyFrame, enemyX + weightShift, enemyBottom + crouch, 380 * scale,
         bout ? bout.enemy / MAX_ENEMY_HP : 1, warningFlash, headRecoil);
-      var head = faceBox(enemyFrame, enemyX, enemyBottom, 380 * scale);
+      var head = faceBox(enemyFrame, enemyX + weightShift, enemyBottom + crouch, 380 * scale);
       if (bout && bout.phase === 'stun' && bout.mode !== 'victory') {
         drawStunStars(ctx, enemyX, (enemyFrame === 5 ? 94 : 49) * scale, scale);
       }
