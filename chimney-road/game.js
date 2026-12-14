@@ -620,6 +620,29 @@
         });
         if (iceRoof) LANTERNS.push(iceRoof);
       });
+      // The tall stone-landing climb packs many swinging lanterns. Keep every
+      // other lantern and put wind over ice on the roofs in between.
+      var densest = [];
+      LANTERNS.forEach(function (seed) {
+        var group = LANTERNS.filter(function (roof) {
+          return Math.abs((roof.x + roof.w * 0.5) - (seed.x + seed.w * 0.5)) < 280;
+        }).sort(function (a, b) { return a.y - b.y; });
+        if (group.length < 4) return;
+        var gapTotal = 0;
+        var gap;
+        for (gap = 1; gap < group.length; gap++) gapTotal += group[gap].y - group[gap - 1].y;
+        if (gapTotal / (group.length - 1) > 280) return;
+        if (group.length > densest.length) densest = group;
+      });
+      densest.forEach(function (roof, index) {
+        if (index % 2 === 0) return;
+        var lanternIndex = LANTERNS.indexOf(roof);
+        if (lanternIndex >= 0) LANTERNS.splice(lanternIndex, 1);
+        ICE_PATCHES = ICE_PATCHES.filter(function (patch) { return patch.roof !== roof; });
+        WIND_ZONES = WIND_ZONES.filter(function (zone) { return zone.roof !== roof; });
+        addIce(roof);
+        addWind(roof);
+      });
     }
   }
 
@@ -632,20 +655,19 @@
     return { x: left, y: roof.y - h, w: w, h: h };
   }
 
-  function snowball() {
-    if (!SNOW_ROUTES.length) return { x: -1000, y: -1000, r: 0, roofY: -1000 };
-    var span = 4.6;
-    var route = SNOW_ROUTES[Math.floor(visualTime / span) % SNOW_ROUTES.length];
-    var local = visualTime % span;
-    var roof = local < span / 2 ? route.from : route.to;
-    if (roof.destroyed) roof = route.from.destroyed ? route.to : route.from;
-    if (!roof || roof.destroyed) return { x: -1000, y: -1000, r: 0, roofY: -1000 };
-    var left = roof.x + 28;
-    var right = roof.x + roof.w - 28;
-    var room = Math.max(8, right - left);
-    var ping = (local * 70) % (room * 2);
-    if (ping > room) ping = room * 2 - ping;
-    return { x: left + ping, y: roof.y - 22, r: 22, roofY: roof.y };
+  function snowballs() {
+    return SNOW_ROUTES.map(function (route, index) {
+      var roof = route.from;
+      if (!roof || roof.destroyed) roof = route.to;
+      if (!roof || roof.destroyed) return { x: -1000, y: -1000, r: 0, roofY: -1000 };
+      var left = roof.x + 28;
+      var right = roof.x + roof.w - 28;
+      var room = Math.max(8, right - left);
+      // Each ball keeps pacing its own roof instead of hopping between routes.
+      var ping = (visualTime * 70 + index * room * 0.55) % (room * 2);
+      if (ping > room) ping = room * 2 - ping;
+      return { x: left + ping, y: roof.y - 22, r: 22, roofY: roof.y };
+    });
   }
 
   function icicleAt(x, roofY, phase) {
@@ -1255,8 +1277,10 @@
     if (Math.abs(body.vx) > 30 && body.ground) body.runT += dt;
     hurt = Math.max(0, hurt - dt);
     if (hurt === 0) {
-      ball = snowball();
-      if (body.y > ball.roofY - 40 && body.y < ball.roofY + 24 && Math.abs(body.x - ball.x) < ball.r + 12) {
+      ball = snowballs().find(function (snow) {
+        return body.y > snow.roofY - 40 && body.y < snow.roofY + 24 && Math.abs(body.x - snow.x) < snow.r + 12;
+      });
+      if (ball) {
         drop('The snowball knocked you off.');
       } else {
         ice = firstIcicle();
@@ -1494,22 +1518,24 @@
   }
 
   function drawSnowball() {
-    var ball = snowball();
-    var x = ball.x - camX;
-    var y = ball.y - camY;
-    ctx.fillStyle = 'rgba(18, 28, 42, 0.35)';
-    ctx.beginPath();
-    ctx.ellipse(x, ball.roofY - camY + 2, ball.r * 0.85, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    if (paintedProp('snowball', x - ball.r, y - ball.r, ball.r * 2, ball.r * 2)) return;
-    ctx.fillStyle = '#f4f7fb';
-    ctx.beginPath();
-    ctx.arc(x, y, ball.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#d5e2ef';
-    ctx.beginPath();
-    ctx.arc(x - 6, y - 6, ball.r * 0.45, 0, Math.PI * 2);
-    ctx.fill();
+    snowballs().forEach(function (ball) {
+      if (ball.r <= 0) return;
+      var x = ball.x - camX;
+      var y = ball.y - camY;
+      ctx.fillStyle = 'rgba(18, 28, 42, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(x, ball.roofY - camY + 2, ball.r * 0.85, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (paintedProp('snowball', x - ball.r, y - ball.r, ball.r * 2, ball.r * 2)) return;
+      ctx.fillStyle = '#f4f7fb';
+      ctx.beginPath();
+      ctx.arc(x, y, ball.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d5e2ef';
+      ctx.beginPath();
+      ctx.arc(x - 6, y - 6, ball.r * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 
   function drawIcicle(ice) {
