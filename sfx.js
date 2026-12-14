@@ -32,7 +32,11 @@
   };
   var scale = 0.5;
   var last = {};
-  var active = 0;
+  var active = [];
+  var important = {
+    block: true, life: true, paper: true, zap: true, body: true,
+    'camp-hit': true, 'camp-hit-b': true, whistle: true
+  };
   var unlocked = false;
   var cacheTag = 'camp-smack';
 
@@ -55,13 +59,25 @@
     if (kind === 'punch' && Math.random() < 0.5) kind = 'punch2';
     var now = performance.now();
     if (last[kind] && now - last[kind] < (gap[kind] || 110)) return;
-    if (active >= 3) return;
+    if (active.length >= 3) {
+      if (!important[kind]) return;
+      var replace = active.find(function (entry) { return !important[entry.kind]; });
+      if (!replace) return;
+      replace.clip.pause();
+      replace.done();
+    }
     last[kind] = now;
     var clip = new Audio(root + kind + '.wav?v=' + cacheTag);
     clip.volume = Math.min(1, (volume[kind] || level) * scale);
-    active += 1;
-    var done = function () { active = Math.max(0, active - 1); };
+    var entry = { kind: kind, clip: clip };
+    var done = function () {
+      var index = active.indexOf(entry);
+      if (index !== -1) active.splice(index, 1);
+    };
+    entry.done = done;
+    active.push(entry);
     clip.addEventListener('ended', done, { once: true });
+    clip.addEventListener('error', done, { once: true });
     clip.play().catch(done);
   }
 
