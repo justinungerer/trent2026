@@ -180,7 +180,10 @@
       if (bout.phase === 'recover') bout.counterHits++;
       bout.flash = .20;
       bout.lastImpact = action.kind;
-      if (window.TrentSfx) window.TrentSfx.play('punch');
+      if (window.TrentSfx) {
+        window.TrentSfx.play('punch');
+        if (upper) window.TrentSfx.play('body');
+      }
       var hit = stunned ? 'Guard broken! He’s stunned.' : upper ? 'Uppercut lands!' : action.kind === 'left' ? 'Left lands!' : 'Right lands!';
       bout.cue = hit + (earnedStar ? ' +1 star.' : '');
       if (bout.enemy === 0) {
@@ -195,6 +198,7 @@
       bout.attack = patterns[phase][bout.cycle % patterns[phase].length];bout.cycle++;
       bout.phase = 'tell';
       bout.timer = WINDUP_SECONDS;
+      if (window.TrentSfx) window.TrentSfx.play('whiz');
     }
     function strike() {
       var dodged = (bout.dodgeHeld || bout.dodgeTime > 0) && (bout.attack === 'left' ? bout.dodge > 0 : bout.attack === 'right' ? bout.dodge < 0 : true);
@@ -217,6 +221,7 @@
         bout.cue = bout.punchStreak ? 'Hit! Streak reset.' : 'Hit! Watch the next wind-up.';
         bout.punchStreak = 0;
       } else {
+        if (dodged && window.TrentSfx) window.TrentSfx.play('snow-step');
         bout.cue = dodged ? 'Good dodge. Get ready to counter.' : 'Blocked. Get ready to counter.';
       }
       if (!bout.hp) { bout.mode = 'lost';modal('Game over', 'Hitler left Trent in the snow. The sleigh stayed guarded, and Christmas was cancelled with nobody left to tell the children why.', 'Restart level'); }
