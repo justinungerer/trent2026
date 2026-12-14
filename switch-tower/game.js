@@ -507,6 +507,7 @@
   }
 
   function updateTrain(dt) {
+    var previousX = trainX;
     var front;
     var mid;
     if (state === 'approach') {
@@ -557,6 +558,11 @@
           }
         }
       }
+    }
+    if (window.TrentSfx && (state === 'approach' || state === 'depart') &&
+        trainX > previousX && Math.floor(trainX / 84) > Math.floor(previousX / 84)) {
+      var proximity = clamp(1 - Math.abs(trainX + TRAIN_W * .5 - SWITCH_X) / VIEW_W, .12, 1);
+      window.TrentSfx.play('train-chuff', .24 + proximity * .65);
     }
   }
 
@@ -652,7 +658,7 @@
     dh = TRAIN.h * (dw / TRAIN.w);
     y = railY(mid);
     if (imageReady(paintedTrain)) {
-      var frame = reduceMotion() || !playingMotion() ? 0 : Math.floor(visualTime * 8) % 4;
+      var frame = reduceMotion() || !playingMotion() ? 0 : Math.floor(Math.max(0, trainX + 80) / 18) % 4;
       var sw = paintedTrain.naturalWidth / 2;
       var sh = paintedTrain.naturalHeight / 2;
       dh = dw * sh / sw;

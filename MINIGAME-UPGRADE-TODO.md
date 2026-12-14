@@ -22,7 +22,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 
 
-- **Chapter 5, 5a–5e:** Published changes add engine steam, a brighter rescue-train lantern, and distinct sabotage and derailment sounds. The second pass adds lever travel for both player and saboteur flips. Painted wheel and rod motion, distinct saboteur art, and recorded engine and derailment layers remain.
+- **Chapter 5, 5a–5e:** Published changes add engine steam, a brighter rescue-train lantern, and distinct sabotage and derailment sounds. The second pass adds lever travel for both player and saboteur flips. Movement now drives the train atlas and a recorded locomotive chuff that grows near the junction and fades as it leaves. Dedicated wheel and rod frames, distinct saboteur art, and a recorded derailment layer remain.
 
 
 

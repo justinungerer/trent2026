@@ -1,5 +1,7 @@
 # Sound sources
 
+- `train-chuff.wav` uses the CC0 [single steam train chuff](https://freesound.org/people/birdOfTheNorth/sounds/623817/) by birdOfTheNorth, extracted from [Keith Peter’s field recording](https://freesound.org/people/keithpeter/sounds/125211/). The public preview was high-pass filtered, loudness matched, faded, and exported as mono 44.1 kHz WAV.
+
 - `foley-wind-b.wav` is a 3.4-second excerpt from [winter wind in trees.wav](https://freesound.org/people/lwdickens/sounds/261226/) by lwdickens, released under CC0. It uses the public high-quality preview.
 - `beach-breaker.wav` is a 2.4-second excerpt from [Big waves hit land.wav](https://freesound.org/people/straget/sounds/412308/) by straget, released under CC0. It uses the public high-quality preview.
 - Both excerpts were high-pass filtered, loudness matched to the existing Foley, faded, and exported as mono 44.1 kHz WAV.
