@@ -39,8 +39,8 @@
   var FLIP_INTERVAL = (2.5 / 1.2) / (rescue ? 0.75 : 1);
   var FLIP_RATE_VARIATION = rescue ? 0.35 : 0.2;
   var SABOTEUR_MOVE_TIME = 0.42;
-  /* Hold at the junction for one second after the last flip before a wrong route crashes. */
-  var RECOVERY_TIME = 1;
+  /* Hold at the junction after the last flip before a wrong route crashes. */
+  var RECOVERY_TIME = 1.5;
   var SABOTEUR_AFTER = rescue ? 0 : 2;
   var PATTERNS = [
     [0, 1, 0, 1, 0],
