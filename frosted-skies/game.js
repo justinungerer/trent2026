@@ -38,7 +38,8 @@ const ENEMY_FIRE_SCALE = 0.75;
 const STAGE_FIRE_SCALE = ENEMY_FIRE_SCALE * (workshop ? 0.5 : !intercept ? 0.8 : 1) * 0.85;
 const SHIELD_TIME = 7;
 const KILLS_PER_DROP = 9;
-const HEALTH_DROP_RATIO = .25 * (workshop ? 1.25 : 1);
+// Workshop Approach and Frosted Skies both drop hearts a quarter more often.
+const HEALTH_DROP_RATIO = .25 * (workshop || !intercept ? 1.25 : 1);
 const MISSILE_BLAST_TIME = .42;
 const PODS = ['flame', 'missile', 'laser', 'homing'];
 const FLAME_REACH = 0.6 * H;
