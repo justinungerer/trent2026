@@ -128,7 +128,8 @@
   var patternIndex = 0;
   var departures = 0;
   var misses = 0;
-  var missLimit = (rescue ? 4 : 3) + (window.TrentMissionBonus || 0);
+  // Level 3 gets two more misses than the old four-miss rescue run.
+  var missLimit = (rescue ? 6 : 3) + (window.TrentMissionBonus || 0);
   var doomed = false;
   var blastT = 0;
   var blastParts = [];
