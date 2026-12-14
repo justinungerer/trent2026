@@ -1645,6 +1645,21 @@ document.getElementById('mission-level').addEventListener('change', function () 
   releaseChapterSelect();
   launchGame(chapter, score, { returnToMenu: back, selectedLevel: 0 });
 });
+function fitPhoneViewport() {
+  var viewport = window.visualViewport;
+  var height = viewport ? viewport.height : window.innerHeight;
+  var offset = viewport ? viewport.offsetTop : 0;
+  var root = document.documentElement;
+  root.style.setProperty('--phone-vh', Math.round(height) + 'px');
+  root.style.setProperty('--phone-top', Math.round(offset) + 'px');
+}
+fitPhoneViewport();
+window.addEventListener('resize', fitPhoneViewport);
+window.addEventListener('orientationchange', fitPhoneViewport);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', fitPhoneViewport);
+  window.visualViewport.addEventListener('scroll', fitPhoneViewport);
+}
 window.addEventListener('resize', placeMissionMenu);
 setInterval(function () {
   if (!document.getElementById('mission').hidden) placeMissionMenu();
