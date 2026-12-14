@@ -1250,7 +1250,7 @@
       reach: reach, amp: [94, 134, 112, 120][waveLane % 4], push: 360,
       paint: crypto.getRandomValues(surfRandom)[0] % surfArt.length }];
     waveLane++;
-    if (window.TrentSfx) window.TrentSfx.play('foley-wind-a');
+    if (window.TrentSfx) window.TrentSfx.play('beach-breaker', .7);
     nextWave = seaTime + cssW / scale / SURF_SPEED + 2;
   }
 

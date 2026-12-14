@@ -4,6 +4,7 @@
   const { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, bombFlight, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
   const GUNNER_SIGHT = WARNING_DISTANCE * 2;
   const BOMB_RELEASE = .42;
+  const RUNWAY_WIND_INTERVAL = 13;
   const el = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const embedded = window.parent !== window && params.has('runId');
@@ -684,6 +685,10 @@
       const previousAttack = run.attack;
       step(run, dt, { brake: false, steer: steering });
       if (window.TrentSfx) {
+        if (run.index === 2 && Math.floor(run.elapsed / RUNWAY_WIND_INTERVAL) >
+            Math.floor(previousTime / RUNWAY_WIND_INTERVAL)) {
+          window.TrentSfx.play('foley-wind-b', .5);
+        }
         if (run.collected.size > previousIntel) {
           window.TrentSfx.play(run.index === 1 ? 'foley-cloth-a' : 'paper');
         }

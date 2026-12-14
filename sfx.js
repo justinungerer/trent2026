@@ -35,6 +35,7 @@
   var active = [];
   var important = {
     block: true, life: true, paper: true, zap: true, body: true,
+    'foley-impact-a': true, 'foley-impact-b': true,
     'camp-hit': true, 'camp-hit-b': true, whistle: true,
     'foley-paper-a': true, 'foley-paper-b': true
   };

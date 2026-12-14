@@ -8,7 +8,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 - **Final fight, Fa and Fb:** The transparent forward glove is integrated, and contact targets now follow recoil without following an evading opponent. Dedicated full-body contact poses and painted damage states remain. The second pass adds a pre-swing weight shift keyed to the incoming punch. The phone campaign smoke test passed.
 
-- **Shared, Sa and Sb:** Priority handling has an automated test and the recorded sound library has source attribution. Check the mix on a physical phone speaker. Add a second distinct recorded wind take.
+- **Shared, Sa and Sb:** Priority handling has an automated test and the recorded sound library has source attribution. Check the mix on a physical phone speaker. A second recorded wind take is integrated on the runway. Padded fight impacts now have priority over ambient clips.
 
 - **Chapter 10, 10a–10c and 10e:** Climb and landing cues, distinct objective sounds, and rolling painted snowballs are implemented. Painted icicles now scatter into non-damaging shards after landing. Objective flags pivot from their bases and the sleigh has a glint. Dedicated climb transitions and painted roof break frames remain.
 
@@ -30,6 +30,6 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 - **Chapter 3, 3a-3e:** Published changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Tank shots now have a recoil effect, muzzle smoke, and their own report. Passing aircraft play the existing engine cue. Dedicated painted rider, handcar, turret, rail damage, and foreground frames remain.
 
-- **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Runway hangar lamps now pulse, dispatch and relay pickups have different cues, and the bomb cue matches the painted release. Dedicated motion and impact frames and distinct wind remain.
+- **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Runway hangar lamps now pulse, dispatch and relay pickups have different cues, and the bomb cue matches the painted release. Level 3 now uses a recorded winter wind. Dedicated skier, gunner, and impact frames remain.
 
-- **Prologue, 0a-0f:** Published changes add breaker, surf contact, and ammo cues with existing clips. Surf now sheds foam along the existing crest and Trent leans into it when bracing. Dedicated action and surf frames, landing craft and breach effects, obstacle art, and recorded beach layers remain.
+- **Prologue, 0a-0f:** Published changes add breaker, surf contact, and ammo cues with existing clips. Surf now sheds foam along the existing crest and Trent leans into it when bracing. The incoming breaker now uses a recorded sea wave. Dedicated action and surf frames, landing craft and breach effects, obstacle art, and additional beach audio layers remain.

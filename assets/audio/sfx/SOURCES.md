@@ -1,5 +1,9 @@
 # Sound sources
 
+- `foley-wind-b.wav` is a 3.4-second excerpt from [winter wind in trees.wav](https://freesound.org/people/lwdickens/sounds/261226/) by lwdickens, released under CC0. It uses the public high-quality preview.
+- `beach-breaker.wav` is a 2.4-second excerpt from [Big waves hit land.wav](https://freesound.org/people/straget/sounds/412308/) by straget, released under CC0. It uses the public high-quality preview.
+- Both excerpts were high-pass filtered, loudness matched to the existing Foley, faded, and exported as mono 44.1 kHz WAV.
+
 - `corridor-step.wav` uses `Footsteps/hard-footstep1.wav` by OwlishMedia from the CC0 pack linked below, with short echoes and a quieter mix. `corridor-shot.wav` adds short indoor reflections to the existing project `gunfire.wav`.
 
 - `snow-step-a.wav` and `snow-step-b.wav` come from **Walking on snow sound** by IgnasD, published under CC0 at https://opengameart.org/content/walking-on-snow-sound. The original files are `SnowWalk.ogg` and `SnowWalk2.ogg`. They were converted to mono 44.1 kHz WAV and loudness normalized to -20 LUFS with a -2 dB true peak target.
