@@ -18,11 +18,11 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 - **Chapter 7, 7aâ€“7e:** Local changes add corridor footsteps and rifle reflections, distinguish key, armor, and ammo pickups from paper and healing, and animate the cell texture opening. Dedicated weapon and directional guard frames, landmark art, guard footsteps, and Rudolph departure cues remain.
 
-- **Chapter 6, 6a–6e:** Local changes add guard and Buddy recoil, landing effects, objective and supply sounds, and stronger radio feedback. All three levels passed the phone campaign smoke test. Dedicated character frames, bell swing, shutter travel, and distinct recorded machinery cues remain.
+- **Chapter 6, 6a–6e:** Local changes add guard and Buddy recoil, landing effects, objective and supply sounds, and stronger radio feedback. All three levels passed the phone campaign smoke test. The second pass adds painted bell swing and shutter travel using the existing assets. Dedicated character frames and distinct recorded machinery cues remain.
 
 
 
-- **Chapter 5, 5a–5e:** Local changes add engine steam, a brighter rescue-train lantern, and distinct sabotage and derailment sounds. Painted wheel and rod motion, lever travel, distinct saboteur art, and recorded engine and derailment layers remain.
+- **Chapter 5, 5a–5e:** Local changes add engine steam, a brighter rescue-train lantern, and distinct sabotage and derailment sounds. The second pass adds lever travel for both player and saboteur flips. Painted wheel and rod motion, distinct saboteur art, and recorded engine and derailment layers remain.
 
 
 

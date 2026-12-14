@@ -139,6 +139,7 @@
   var pullT = 1;
   var shake = 0;
   var visualTime = 0;
+  var leverChangedAt = [];
   var flakes = buildFlakes();
   var cssW = 1280;
   var cssH = 720;
@@ -276,6 +277,7 @@
   }
 
   function resetPuzzle() {
+    leverChangedAt = [];
     patternIndex = 0;
     levers = rescue ? withOneOut() : LEVER_X.map(function () { return Math.random() < 0.5 ? 0 : 1; });
     if (!rescue && matches()) {
@@ -298,6 +300,7 @@
   }
 
   function armNextTrain() {
+    leverChangedAt = [];
     levers = rescue ? withOneOut() : LEVER_X.map(function () { return 1; });
     trainX = TRAIN_START;
     switchGrace = 0;
@@ -422,6 +425,7 @@
     if (!canThrow()) return;
     if (index < 0 || index >= levers.length) return;
     levers[index] = levers[index] === 1 ? 0 : 1;
+    leverChangedAt[index] = visualTime;
     activeLever = index;
     pullT = 0;
     if (reduceMotion()) trentX = LEVER_X[index] - TRENT_LEVER_OFFSET;
@@ -459,6 +463,7 @@
   function flipLever(soldier, index) {
     levers[index] = 1 - levers[index];
     soldier.flipT = 0;
+    leverChangedAt[index] = visualTime;
     switchGrace = Math.max(switchGrace, RECOVERY_TIME);
     refreshLevers();
     if (window.TrentSfx) window.TrentSfx.play('foley-metal-b');
@@ -700,14 +705,20 @@
     ctx.beginPath();
     ctx.ellipse(x, GROUND_Y + 4, 28, 6, 0, 0, Math.PI * 2);
     ctx.fill();
+    var transition = clamp((visualTime - (leverChangedAt[index] ?? -1)) / .16, 0, 1);
+    var angle = reduceMotion() ? 0 : (1 - transition) * (frame ? -.38 : .38);
+    ctx.save();
+    ctx.translate(x, GROUND_Y);
+    ctx.rotate(angle);
     drawImageFrame(
       leverImg,
       frame * LEVER.w, 0, LEVER.w, LEVER.h,
-      x - LEVER.anchorX * scale,
-      GROUND_Y - LEVER.anchorY * scale,
+      -LEVER.anchorX * scale,
+      -LEVER.anchorY * scale,
       LEVER.w * scale,
       LEVER_H
     );
+    ctx.restore();
   }
 
   function drawTrent() {
