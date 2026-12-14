@@ -5,7 +5,7 @@
 
 /* Landscape HUDs are built for a wide screen. In the portrait briefing they
    collide and run off the edges, so only the instruction card stays up. */
-.reading-game-instructions :is(.hud, .hint, header, .thumbs, .track-pad, .move-pad, .attacks, .stick, .pad, #pump, #brake, #send-mac, #tank-warning) {
+.reading-game-instructions :is(.hud, .hint, header, .thumbs, .track-pad, .move-pad, .attacks, .stick, .pad, .arms, .levers, .belt-controls, .boxing-left, .boxing-right, .boxing-pause, #pump, #brake, #send-mac, #tank-warning) {
   visibility: hidden;
 }
 
@@ -39,18 +39,33 @@
 
 .reading-game-instructions :is(#start-sheet, #sheet, #panel, #box-sheet) {
   z-index: 50;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
            max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   touch-action: pan-y;
 }
 
 .reading-game-instructions :is(#start-sheet, #sheet, #panel, #box-sheet) .card {
+  flex: none;
   width: min(100%, 420px);
   min-width: 0;
   max-height: none;
+  overflow: visible;
   margin: auto;
+}
+
+@media (max-height: 640px) {
+  .reading-game-instructions :is(#start-sheet, #sheet, #panel, #box-sheet) .card {
+    padding: 14px 16px;
+  }
+  .reading-game-instructions :is(#start-sheet, #sheet, #panel, #box-sheet) h1 {
+    font-size: clamp(1.65rem, 7vw, 2.35rem);
+  }
 }
 
 .briefing-turn {

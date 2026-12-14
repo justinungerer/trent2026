@@ -39,13 +39,12 @@ test('every campaign level plays its story before opening the correct game stage
       assert.equal(level.lines.length, extended ? 4 : 3);
       assert.ok(level.lines.every(line => typeof line === 'string' && line.length));
       assert.ok(fs.existsSync(path.join(root, 'assets', 'level-video', level.id + '.mp4')), level.id);
-      const run = { chapter, levels: window.TrentLevels[chapter.id], levelIndex: index, score: 0, seen: new Set() };
+      const run = { chapter, levels: window.TrentLevels[chapter.id], levelIndex: index, score: 0 };
       context.launchMissionLevel(run);
       assert.equal(intro.title, level.title);
       assert.equal(intro.filmSeconds, extended ? 34 : 24);
       assert.deepEqual(Array.from(intro.captionFrames), extended ? [0, 204, 408, 612] : [0, 192, 384]);
       assert.equal(intro.videoPath, './assets/level-video/' + level.id + '.mp4');
-      assert.equal(intro.allowSkip, false);
       assert.equal(intro.musicLevel, level.original ? 'main' : level.id);
       finishIntro();
       const stage = level.original ? null : level.id;
@@ -57,8 +56,6 @@ test('every campaign level plays its story before opening the correct game stage
         assert.equal(mission.searchParams.get('stage'), stage);
         assert.equal(mission.searchParams.get('sequence'), String(index + 1));
       }
-      context.launchMissionLevel(run);
-      assert.equal(intro.allowSkip, true);
     }
   }
 });

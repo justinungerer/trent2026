@@ -578,7 +578,7 @@
   function drawScene() {
     if (!imageReady(sceneImg)) {
       ctx.fillStyle = '#16385a';
-      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.fillRect(0, 0, VIEW_W, sceneY(VIEW_H));
       return;
     }
     ctx.drawImage(sceneImg, 0, 0, VIEW_W, sceneY(VIEW_H));
@@ -928,9 +928,8 @@
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
-    // Cover the phone width without stretching the painted figures. The backdrop
-    // and its rail coordinates fit the screen height separately.
-    s = Math.max(cssW / VIEW_W, cssH / VIEW_H);
+    // Switches and controls share one horizontal fit. The backdrop fits height separately.
+    s = cssW / VIEW_W;
     if (s < 0.01) s = 0.01;
     view.s = s;
     view.ox = (cssW - VIEW_W * s) / 2;
@@ -1048,6 +1047,9 @@
       resize();
       syncPortrait();
     });
+  }
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(resize).observe(canvas);
   }
 
   refreshLevers();
