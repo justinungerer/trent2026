@@ -1098,7 +1098,7 @@ function openMissionFrame(url, title) {
   menuButton.onclick = returnToMenu || null;
   var address = new URL(url, location.href);
   document.getElementById('mission').classList.toggle('final-fight', address.searchParams.get('stage') === 'final-fight');
-  address.searchParams.set('layout', 'elite-sky');
+  address.searchParams.set('layout', 'yard-beams');
   address.searchParams.set('briefing', 'portrait-start');
   var game = address.pathname.split('/').filter(Boolean).pop();
   missionLandscape = window.TrentOrientation.gameUsesLandscape(game);

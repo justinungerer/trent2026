@@ -98,7 +98,27 @@ const localBeams=[
  {route:[[700,180],[990,180],[990,360],[700,360]],r:58,speed:58},
  {route:[[280,600],[860,600]],r:52,speed:90}
 ];
-const beams=yardSections.flatMap(section=>localBeams.map(beam=>({...beam,route:routeInSection(beam.route,section)})));
+let beams=yardSections.flatMap(section=>localBeams.map(beam=>({
+ ...beam,route:routeInSection(beam.route,section)
+})));
+// Levels 2 and 3 keep half the searchlights. Their routes stretch farther at the
+// same speed so they still sweep the gaps the removed lights left behind.
+if(!freight){
+ beams=beams.filter((_,index)=>index%2===0).map(beam=>{
+  const xs=beam.route.map(point=>point[0]);
+  const ys=beam.route.map(point=>point[1]);
+  const cx=(Math.min(...xs)+Math.max(...xs))/2;
+  const cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const grow=Math.SQRT2;
+  return {
+   ...beam,
+   route:beam.route.map(([x,y])=>[
+    Math.max(0,Math.min(world.w,cx+(x-cx)*grow)),
+    Math.max(0,Math.min(world.h,cy+(y-cy)*grow))
+   ])
+  };
+ });
+}
 const extraCover=freight?[
  {x:24,y:24,w:150,h:52},{x:24,y:250,w:70,h:90},
  {x:800,y:620,w:150,h:55},{x:990,y:210,w:60,h:110}
