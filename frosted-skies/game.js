@@ -5,6 +5,8 @@ const W = 480, H = 760;
 const MAX_HULL = 3 + (window.TrentMissionBonus || 0);
 const params = new URLSearchParams(location.search);
 const stage = params.get('stage');
+const sequence = Number(params.get('sequence') || '0');
+const LOADOUT_KEY = 'trent-frost-loadout';
 const scouts = stage === 'the-scout-screen';
 const workshop = stage === 'workshop-approach';
 const intercept = scouts || workshop;
@@ -31,14 +33,36 @@ const WEAPONS = {
 };
 const ENEMY_FIRE_SCALE = 0.75;
 // Workshop Approach (level 2) still fills the sky. Half the shots on that level only.
-const STAGE_FIRE_SCALE = ENEMY_FIRE_SCALE * (workshop ? 0.5 : 1);
+// Frosted Skies (level 3) keeps the same plane density as level 2, with 20% fewer shots.
+// Every Chapter 2 stage then fires another 15% less often.
+const STAGE_FIRE_SCALE = ENEMY_FIRE_SCALE * (workshop ? 0.5 : !intercept ? 0.8 : 1) * 0.85;
 const SHIELD_TIME = 7;
 const KILLS_PER_DROP = 9;
-const HEALTH_DROP_RATIO = .25 * (workshop ? 1.25 : 1);
+// Workshop Approach and Frosted Skies both drop hearts a quarter more often.
+const HEALTH_DROP_RATIO = .25 * (workshop || !intercept ? 1.25 : 1);
 const MISSILE_BLAST_TIME = .42;
 const PODS = ['flame', 'missile', 'laser', 'homing'];
 const FLAME_REACH = 0.6 * H;
 const FLAME_HALF = 46;
+function clearCarriedLoadout() {
+  try { sessionStorage.removeItem(LOADOUT_KEY); } catch (error) {}
+}
+function readCarriedLoadout() {
+  if (!(sequence > 1)) return null;
+  try {
+    const list = JSON.parse(sessionStorage.getItem(LOADOUT_KEY) || 'null');
+    if (!Array.isArray(list) || !list.length) return null;
+    const stack = list.filter(name => WEAPONS[name]).slice(0, 5);
+    return stack.length ? stack : null;
+  } catch (error) {
+    return null;
+  }
+}
+function saveCarriedLoadout(stack) {
+  try {
+    sessionStorage.setItem(LOADOUT_KEY, JSON.stringify(stack.slice(0, 5)));
+  } catch (error) {}
+}
 function loadArt(name) {
   const image = new Image();
   image.src = './art/' + name + '.webp';
@@ -114,6 +138,7 @@ let state = 'intro', player, enemies, shots, bolts, sparks, parcels, time, score
 let nextWave, nextTarget, bossAt, bossesCleared, aimReleased;
 let finalSpawned, clearAt;
 let regularSpawnCount, eliteWarningUntil, huntMarked, minisAlive, finaleAt, shieldDrops;
+let workshopDenseFlights;
 let miniQueue;
 // Level 2 used to reach the flagship about 100s in. Stretch that flight by a quarter.
 // Level 3 used to reach it about 81s in, then a quarter for each elite, then another 30%.
@@ -130,6 +155,7 @@ function reset() {
   bossesCleared = false;
   finalSpawned = false;
   regularSpawnCount = 0;
+  workshopDenseFlights = 0;
   eliteWarningUntil = 0;
   clearAt = null;
   bossAt = null;
@@ -146,9 +172,14 @@ function reset() {
     miniQueue = [];
   }
   aimReleased = false;
-  player = { x: W / 2, y: 625, hull: MAX_HULL, bank: 0, shield: 0, guard: 0, stack: ['laser'], cool: [0] };
-  shieldDrops = (scouts ? [25, 50] : [finaleAt * 0.28, finaleAt * 0.62]).map((at, index) => ({
-    at, x: index ? 340 : 140, sent: false
+  if (!(sequence > 1)) clearCarriedLoadout();
+  const startingStack = readCarriedLoadout() || ['laser'];
+  player = {
+    x: W / 2, y: 625, hull: MAX_HULL, bank: 0, shield: 0, guard: 0,
+    stack: startingStack.slice(), cool: startingStack.map(() => 0)
+  };
+  shieldDrops = (scouts ? [5, 25, 50] : [5, finaleAt * 0.28, finaleAt * 0.62]).map((at, index) => ({
+    at, x: index % 2 ? 340 : 140, sent: false
   }));
   enemies = []; shots = []; bolts = []; sparks = []; parcels = [];
   wraps = []; recoil = 0; shake = 0; time = 0; score = 0; wave = 0; bossSpawned = false; flagshipAt = null; aim = null; drag = null; kills = 0;
@@ -306,12 +337,22 @@ function enemyInFlame(enemy, ox, oy) {
 function flameOrigin(index) {
   return { x: player.x + stackShift(index), y: player.y - 28 };
 }
+function workshopFullCount(added) {
+  return Math.min(8, 6 + Math.floor(added / 2));
+}
+function thinDenseFlight(full) {
+  // Extra guns stack a second row. Those tighter flights average exactly
+  // 20% fewer planes. The leftover fraction is paid out as a whole plane.
+  const scaled = full * 0.8;
+  const index = workshopDenseFlights++;
+  return Math.floor(scaled * (index + 1)) - Math.floor(scaled * index);
+}
 function skyPressure() {
   const added = Math.max(0, player.stack.length - 1);
   // More guns cut the sky down. The next flight is already arriving, so it never goes clear.
   if (scouts) return { count: added >= 4 ? 5 : 4, interval: 2.19 - added * 0.07, armed: false };
-  if (workshop) return { count: Math.min(8, 6 + Math.floor(added / 2)), interval: Math.max(1.25, 1.65 - added * 0.05), armed: false };
-  return { count: Math.min(10, 7 + added), interval: Math.max(1.2, 1.55 - added * 0.05), armed: false };
+  // Level 2 and level 3 share the same flight size and spacing.
+  return { count: workshopFullCount(added), interval: Math.max(1.25, 1.65 - added * 0.05), armed: false };
 }
 function workshopArmed() {
   return !!(workshop && skyPressure().armed);
@@ -321,7 +362,11 @@ function spawn() {
   const pressure = skyPressure();
   const armed = pressure.armed;
   const fill = true;
-  const count = pressure.count;
+  let count = (workshop || !intercept) && pressure.count > 6
+    ? thinDenseFlight(pressure.count)
+    : pressure.count;
+  // Nazi elite fights keep half as many other planes in the sky.
+  if (fightingElite()) count = Math.max(1, Math.ceil(count / 2));
   const pool = ['drone', 'skiff'];
   if (next >= 1) pool.push('hauler');
   if (next >= 3) pool.push('wisp');
@@ -367,7 +412,10 @@ function spawnBoss(kind) {
     nextWave = Infinity;
     eliteWarningUntil = time + 2;
   }
-  if (kind === 'boss') eliteWarningUntil = time + 2;
+  if (kind === 'boss') {
+    eliteWarningUntil = time + 2;
+    easeEliteSky();
+  }
   const flagshipHp = intercept ? CRAFT.flagship.hp / 2 : CRAFT.flagship.hp;
   const hp = kind === 'flagship' ? flagshipHp : flagshipHp * 0.25;
   enemies.push({ kind, x: W / 2, y: -110, age: 0, fire: 2.5, hp, maxHp: hp, mode: 0, weaponDrops: 0 });
@@ -468,10 +516,23 @@ function fly(enemy, dt) {
 function paintHull() {
   ui.hull.textContent = '◆'.repeat(player.hull) + '◇'.repeat(MAX_HULL - player.hull);
 }
+function fightingElite() {
+  return enemies.some(enemy => enemy.kind === 'boss' && enemy.hp > 0 && !enemy.escaped);
+}
+function regularSky() {
+  return enemies.filter(enemy => enemy.hp > 0 && !enemy.escaped && !enemy.objective && !largeCraft(enemy.kind));
+}
+function easeEliteSky() {
+  // Keep half the regular craft while a Nazi elite is in the fight.
+  const regulars = regularSky();
+  regulars.sort((a, b) => (b.born || 0) - (a.born || 0));
+  const keep = Math.ceil(regulars.length / 2);
+  for (const enemy of regulars.slice(keep)) enemy.escaped = true;
+}
 function easeWorkshop() {
   nextWave = Math.max(nextWave, time + 6);
   for (const enemy of enemies) if (enemy.armedExtra) enemy.escaped = true;
-  const regulars = enemies.filter(enemy => enemy.hp > 0 && !enemy.escaped && !enemy.objective && !largeCraft(enemy.kind));
+  const regulars = regularSky();
   regulars.sort((a, b) => (b.born || 0) - (a.born || 0));
   for (const enemy of regulars.slice(6)) enemy.escaped = true;
 }
@@ -577,6 +638,7 @@ function finishFlight() {
   if (state !== 'cleared') return;
   state = 'won';
   ui.action.disabled = true;
+  if (sequence > 0) saveCarriedLoadout(player.stack);
   const skyDetail = { score, hull: player.hull };
   window.dispatchEvent(new CustomEvent('frosted-skies:complete', { detail: skyDetail }));
   if (window.parent !== window) {
@@ -672,8 +734,10 @@ function fireSlot(index) {
     shots.push({ kind, x, y: player.y - 18, vx: 0, vy: -440, dmg: 1, life: 2.4 });
     if (window.TrentSfx) window.TrentSfx.play('whistle');
   } else if (kind === 'laser') {
+    // The nose gun is always slot 0. Pickup lasers keep the old hit.
+    const dmg = index === 0 ? 2 : 1;
     for (const offset of [-6, 6]) {
-      shots.push({ kind, x: x + offset, y: player.y - (index === 0 ? 49 : 30), vx: 0, vy: -1280, dmg: 1, pierce: true, hit: [] });
+      shots.push({ kind, x: x + offset, y: player.y - (index === 0 ? 49 : 30), vx: 0, vy: -1280, dmg, pierce: true, hit: [] });
     }
     if (window.TrentSfx) window.TrentSfx.play('laser');
   } else if (kind === 'homing') {

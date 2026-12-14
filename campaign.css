@@ -17,6 +17,9 @@ body {
 
 .campaign-start h1 {
   max-width: 16ch;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
 }
 
 .start-home {
@@ -68,11 +71,17 @@ body {
 }
 
 .logo-screen h1 {
-  max-width: 9ch;
+  /* Size to the longest word. A 9ch cap is narrower than CHRISTMAS in this
+     font, so the letters spilled out of the centered box and the title sat
+     right of the screen. */
+  width: min-content;
+  max-width: 100%;
   justify-self: center;
   text-align: center;
-  margin: 0 0 8px;
-  font-size: clamp(min(17vw, 3.6rem), 14vw, 7.5rem);
+  margin: 0 auto 8px;
+  /* 14vw keeps the longest word inside a 320px phone. A higher floor made
+     CHRISTMAS wider than the screen and pushed the title off center. */
+  font-size: clamp(2.4rem, 14vw, 7.5rem);
   line-height: 0.9;
   text-shadow: 0 2px 18px #061019;
 }
@@ -82,8 +91,8 @@ body {
   container-type: size;
   overflow: hidden;
   min-height: 0;
-  width: 100%;
-  max-width: min(40rem, 100%);
+  justify-self: center;
+  width: min(40rem, 100%);
   background: #07142182;
   mask-image: linear-gradient(transparent, #000 13%, #000 87%, transparent);
 }
@@ -122,7 +131,18 @@ body {
 }
 
 .logo-screen > .primary {
+  justify-self: center;
+  width: min(var(--measure), 100%);
   margin: 0;
+}
+
+.campaign-start .eyebrow,
+.story-card .lead,
+.pin-card .lead,
+.pin-code,
+.ending-gate,
+.ending-gate .lead {
+  text-align: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -221,6 +241,19 @@ body {
 
 #ending {
   z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+}
+
+.ending-gate {
+  margin-inline: auto;
+}
+
+.ending-gate h1 {
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
 }
 
 #mission {
@@ -615,13 +648,24 @@ body {
   font: inherit;
 }
 
-/* Reserve the menu row so height-based cameras keep their original framing. */
+/* Sit on the game, under the in-game Pause control, instead of reserving a bar. */
 #mission-menu:not([hidden]) {
-  flex: none;
-  align-self: flex-start;
-  width: fit-content;
-  padding-block: 8px;
-  margin: 8px 12px;
+  position: fixed;
+  z-index: 6;
+  top: calc(max(8px, env(safe-area-inset-top)) + 64px);
+  right: max(10px, env(safe-area-inset-right));
+  left: auto;
+  display: block;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  transform: none;
+  padding: 8px 14px;
+  min-height: 44px;
+}
+
+#mission.final-fight #mission-menu:not([hidden]) {
+  top: calc(max(36px, calc(env(safe-area-inset-top) + 28px)) + 56px);
 }
 
 #mission-level:not([hidden]) {
@@ -644,7 +688,6 @@ body {
 
 @media (pointer: coarse) and (orientation: landscape) {
   #mission-menu:not([hidden]) {
-    margin-block: 0;
     min-height: 44px;
     font-size: 14px;
     padding-block: 6px;
@@ -652,8 +695,17 @@ body {
 }
 
 @media not all and (pointer: coarse) {
-  #mission-menu[hidden] ~ #game {
+  /* The fixed music button must not cover the game's own pause button. */
+  #game {
     margin-top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+  }
+
+  #mission-menu:not([hidden]) {
+    top: calc(max(12px, env(safe-area-inset-top)) + 48px + 64px);
+  }
+
+  #mission.final-fight #mission-menu:not([hidden]) {
+    top: calc(max(12px, env(safe-area-inset-top)) + 48px + max(36px, calc(env(safe-area-inset-top) + 28px)) + 56px);
   }
 }
 

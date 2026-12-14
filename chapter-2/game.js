@@ -6,6 +6,7 @@ const knob=document.getElementById('knob');
 const ui=Object.fromEntries(['status','panel','title','copy','start','pause','send-mac'].map(id=>[id,document.getElementById(id)]));
 const macButton=ui['send-mac'];
 const MAC_CHASE_SECONDS=5;
+const GUARD_CHASE_SECONDS=5;
 const LEVEL_SCALE=1.5;
 const MAC_SPEED=205*LEVEL_SCALE;
 const FLEE_RANGE=145*LEVEL_SCALE;
@@ -82,10 +83,12 @@ const stablePatrolOmissions=[
  [3,5], // Southeast
  [7]    // Northeast
 ];
-const patrols=yardSections.flatMap((section,sectionIndex)=>{
+let patrols=yardSections.flatMap((section,sectionIndex)=>{
  const omitted=stablePatrolOmissions[sectionIndex];
  return localPatrols.filter((_,index)=>!stable||!omitted.includes(index)).map(route=>routeInSection(route,section));
 });
+// Levels 2 and 3 keep three quarters of the inspectors. Level 1 stays full.
+if(!freight)patrols=patrols.filter((_,index)=>index%4!==3);
 const mines=inEachSection([
  {x:500,y:430},{x:590,y:120},{x:900,y:470},
  {x:210,y:210},{x:680,y:430},{x:150,y:360}
@@ -95,7 +98,27 @@ const localBeams=[
  {route:[[700,180],[990,180],[990,360],[700,360]],r:58,speed:58},
  {route:[[280,600],[860,600]],r:52,speed:90}
 ];
-const beams=yardSections.flatMap(section=>localBeams.map(beam=>({...beam,route:routeInSection(beam.route,section)})));
+let beams=yardSections.flatMap(section=>localBeams.map(beam=>({
+ ...beam,route:routeInSection(beam.route,section)
+})));
+// Levels 2 and 3 keep half the searchlights. Their routes stretch farther at the
+// same speed so they still sweep the gaps the removed lights left behind.
+if(!freight){
+ beams=beams.filter((_,index)=>index%2===0).map(beam=>{
+  const xs=beam.route.map(point=>point[0]);
+  const ys=beam.route.map(point=>point[1]);
+  const cx=(Math.min(...xs)+Math.max(...xs))/2;
+  const cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const grow=Math.SQRT2;
+  return {
+   ...beam,
+   route:beam.route.map(([x,y])=>[
+    Math.max(0,Math.min(world.w,cx+(x-cx)*grow)),
+    Math.max(0,Math.min(world.h,cy+(y-cy)*grow))
+   ])
+  };
+ });
+}
 const extraCover=freight?[
  {x:24,y:24,w:150,h:52},{x:24,y:250,w:70,h:90},
  {x:800,y:620,w:150,h:55},{x:990,y:210,w:60,h:110}
@@ -163,7 +186,7 @@ function reset(notice){
   mines:mines.map(mine=>({...mine,spent:false})),
   guards:patrols.map(route=>{
    const angle=Math.atan2(route[1][1]-route[0][1],route[1][0]-route[0][0]);
-   return {x:route[0][0],y:route[0][1],route,index:1,angle,chase:false,moving:false,stride:0};
+   return {x:route[0][0],y:route[0][1],route,index:1,angle,chase:false,chaseUntil:0,chaseCool:false,moving:false,stride:0};
   }),
   lights:beams.map(beam=>({route:beam.route,r:beam.r,speed:beam.speed,x:beam.route[0][0],y:beam.route[0][1],index:1})),
   hearts:hearts.map(p=>({...p,taken:false})),
@@ -416,6 +439,8 @@ function alertHalf(){
   [available[index],available[next]]=[available[next],available[index]];
   const guard=available[index];
   guard.spotlightChase=true;
+  guard.chaseCool=false;
+  guard.chaseUntil=run.time+GUARD_CHASE_SECONDS;
   guard.waypoint=null;
  }
  announce('Spotlight! Half the guards are chasing you.');
@@ -480,15 +505,33 @@ function update(dt){
    }
   }else if(guard.spotlightChase){
    guard.chase=true;
-   moveAlongPath(guard,p,trentSpeed*guardSpeedRatio,dt,GUARD_RADIUS);
-   if(distance(guard,p)<29*LEVEL_SCALE)guard.spotlightChase=false;
+   if(run.time<guard.chaseUntil){
+    moveAlongPath(guard,p,trentSpeed*guardSpeedRatio,dt,GUARD_RADIUS);
+    if(distance(guard,p)<29*LEVEL_SCALE)guard.spotlightChase=false;
+   }else{
+    guard.spotlightChase=false;
+    guard.chase=false;
+    guard.chaseCool=true;
+   }
   }else if(sees(guard,p)){
-   if(!guard.chase)spotted=true;
-   guard.chase=true;
-   guard.aim=p;
-   along(guard,trentSpeed*guardSpeedRatio,dt,12*LEVEL_SCALE);
+   if(!guard.chase&&!guard.chaseCool){
+    spotted=true;
+    guard.chase=true;
+    guard.chaseUntil=run.time+GUARD_CHASE_SECONDS;
+   }
+   if(guard.chase&&run.time<guard.chaseUntil){
+    guard.aim=p;
+    along(guard,trentSpeed*guardSpeedRatio,dt,12*LEVEL_SCALE);
+   }else{
+    if(guard.chase)guard.chaseCool=true;
+    guard.chase=false;
+    const [x,y]=guard.route[guard.index];
+    guard.aim={x,y};
+    if(!along(guard,69*LEVEL_SCALE*guardPace,dt,12*LEVEL_SCALE))guard.index=(guard.index+1)%guard.route.length;
+   }
   }else{
    guard.chase=false;
+   guard.chaseCool=false;
    const [x,y]=guard.route[guard.index];
    guard.aim={x,y};
    if(!along(guard,69*LEVEL_SCALE*guardPace,dt,12*LEVEL_SCALE))guard.index=(guard.index+1)%guard.route.length;
@@ -651,7 +694,11 @@ function drawYard(){
 }
 function render(){
  const width=canvas.width,height=canvas.height;
- const zoom=YARD_ZOOM*Math.max(Math.min(width/370,height/460),height/yardSize.h,width/yardSize.w);
+ // The yard is LEVEL_SCALE times bigger. Pull the camera back by the same
+ // amount so Trent stays the size he was before the yard grew. The title
+ // sits on the field, and the Chapter button no longer reserves a bar, so
+ // the camera ignores that title and button. Counting them would zoom in.
+ const zoom=YARD_ZOOM*Math.max(Math.min(width/370,playHeight/460),playHeight/yardSize.h,width/yardSize.w)/LEVEL_SCALE;
  const vw=width/zoom,vh=height/zoom;
  const mac=run.mac;
  const focusX=run.player.x+(mac?clamp((mac.x-run.player.x)*.5,-vw*.26,vw*.26):0);
@@ -664,11 +711,11 @@ function render(){
  drawYard();
  for(const s of shelves){
   ctx.fillStyle='#10162475';ctx.fillRect(s.x+4*LEVEL_SCALE,s.y+9*LEVEL_SCALE,s.w,s.h);
-  if(!sprite('shelf',s.x+s.w/2,s.y+s.h/2,s.w,s.h)){ctx.fillStyle='#774b34';ctx.fillRect(s.x,s.y,s.w,s.h);}
+  if(!sprite('shelf',s.x+s.w/2,s.y+s.h/2,s.w/LEVEL_SCALE,s.h/LEVEL_SCALE)){ctx.fillStyle='#774b34';ctx.fillRect(s.x,s.y,s.w,s.h);}
  }
  for(const mine of run.mines)if(!mine.spent)drawMine(mine);
  for(const light of run.lights){
-  glow(light.x,light.y,light.r,'#fff1b8aa');
+  glow(light.x,light.y,light.r/LEVEL_SCALE,'#fff1b8aa');
   ctx.strokeStyle='#fff6c888';ctx.lineWidth=2*LEVEL_SCALE;ctx.beginPath();ctx.arc(light.x,light.y,light.r,0,7);ctx.stroke();
  }
  const exitReady=run.count===caches.length;
@@ -777,9 +824,20 @@ function render(){
   }
  }
 }
+let playHeight=1;
 function resize(){
  const b=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
  canvas.width=Math.max(1,Math.round(b.width*dpr));canvas.height=Math.max(1,Math.round(b.height*dpr));
+ const bar=document.querySelector('header');
+ const barPx=bar?bar.getBoundingClientRect().height:0;
+ const scale=canvas.height/Math.max(1,b.height);
+ let chrome=0;
+ try {
+  const frame=window.frameElement;
+  const menu=frame&&frame.ownerDocument.getElementById('mission-menu');
+  if(menu&&!menu.hidden)chrome=menu.getBoundingClientRect().height;
+ } catch(error) {}
+ playHeight=Math.max(1,canvas.height-Math.round((barPx+chrome)*scale));
 }
 window.addEventListener('resize',resize);
 function frame(now){

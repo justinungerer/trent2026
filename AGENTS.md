@@ -1,18 +1,24 @@
 # Mobile layout notes for Grok and other contributors
 
-## Why the game looked zoomed in on December 13, 2026
+## Do not put these controls back in a bar
 
-Moving the Chapter menu out of the flex layout and positioning it over the
-game gave the iframe an extra 44 CSS pixels in landscape and 64 in portrait.
-Several games calculate camera scale from canvas height. The controls still
-passed visibility checks while the player could see less of the level ahead.
-Chapter 4 compounded the problem by moving its own 67-pixel header over
-the yard. Its canvas grew from 279 to 390 pixels tall on the reference phone.
+The player already placed them. A later layout pass moved them to shrink the
+frame, because a taller canvas made some cameras zoom in, and then wrote
+that regression down as the rule. The next edit followed the rule and the
+player had to ask for the same fix again.
 
-Keep the Chapter menu in the layout when visible. Keep the Special Delivery
-header in the flex column in `chapter-2/index.html` (the folder name predates
-the chapter numbering). The test-mode level selector belongs in the pause
-card. Check both CSS and JavaScript for positioning overrides.
+If a taller canvas zooms a game, change that game's camera math. Do not
+move the Chapter button or the Chapter 4 title to make the frame shorter.
+
+- `#mission-menu` is fixed 8 pixels under the minigame Pause button, lined
+  up with that button's right edge. It overlays the game. It is not a row
+  above the iframe.
+- The test-mode level selector belongs in the pause card.
+- Chapter 4's title, lives, and pause sit on the yard. The header in
+  `chapter-2/index.html` stays `position: absolute` with no background bar.
+- `chapter-2/game.js` sizes the camera from the area below that title and
+  the Chapter button, so the extra canvas shows more yard instead of a
+  closer view.
 
 These size changes were intentional and should survive layout fixes.
 
@@ -32,9 +38,9 @@ Let the live layout account for actual toolbar and safe-area sizes.
 
 | Phone viewport | Expected game iframe | Extra check |
 | --- | --- | --- |
-| 390 × 844 | 390 × 780 | Portrait games start 64 px below the top |
-| 844 × 390 | 844 × 346 | Landscape games start 44 px below the top |
-| 844 × 390 in Chapter 4 | 844 × 346 | Yard canvas is 844 × 279 |
+| 390 × 844 | 390 × 844 at y 0 | Chapter button is 8 px under Pause |
+| 844 × 390 | 844 × 390 at y 0 | Chapter button is 8 px under Pause |
+| 844 × 390 in Chapter 4 | 844 × 390 at y 0 | Yard canvas fills the frame, 844 × 390 |
 
 Check the visible world as well as button bounds. On a 320 × 568 phone,
 check Start, credits, and Skip. After rotation, check Pause, Resume, and

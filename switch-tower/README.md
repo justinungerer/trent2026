@@ -31,7 +31,7 @@ If the device asks for reduced motion, a wrong route does not shake the picture.
 
 Five trains roll in from the left, one after another, at one and a half times the original pace. The wooden board over the yard shows the route for the train that is coming: five pictures, one for each lever. Match every lever to its picture before the train reaches the switch.
 
-A wrong pattern explodes that train and costs one miss. The puzzle restarts after three misses in Levels 1 and 2 or four misses in Level 3, plus any quiz bonuses. That run does not count as a win.
+A wrong pattern explodes that train and costs one miss. The puzzle restarts after three misses in Levels 1 and 2 or six misses in Level 3, plus any quiz bonuses. That run does not count as a win.
 
 After two trains get away, a soldier appears beside the levers and throws a random one about every two seconds. Put the levers back before the train arrives. A miss still explodes that train.
 
