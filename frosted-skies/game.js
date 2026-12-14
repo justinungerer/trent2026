@@ -5,6 +5,8 @@ const W = 480, H = 760;
 const MAX_HULL = 3 + (window.TrentMissionBonus || 0);
 const params = new URLSearchParams(location.search);
 const stage = params.get('stage');
+const sequence = Number(params.get('sequence') || '0');
+const LOADOUT_KEY = 'trent-frost-loadout';
 const scouts = stage === 'the-scout-screen';
 const workshop = stage === 'workshop-approach';
 const intercept = scouts || workshop;
@@ -41,6 +43,25 @@ const MISSILE_BLAST_TIME = .42;
 const PODS = ['flame', 'missile', 'laser', 'homing'];
 const FLAME_REACH = 0.6 * H;
 const FLAME_HALF = 46;
+function clearCarriedLoadout() {
+  try { sessionStorage.removeItem(LOADOUT_KEY); } catch (error) {}
+}
+function readCarriedLoadout() {
+  if (!(sequence > 1)) return null;
+  try {
+    const list = JSON.parse(sessionStorage.getItem(LOADOUT_KEY) || 'null');
+    if (!Array.isArray(list) || !list.length) return null;
+    const stack = list.filter(name => WEAPONS[name]).slice(0, 5);
+    return stack.length ? stack : null;
+  } catch (error) {
+    return null;
+  }
+}
+function saveCarriedLoadout(stack) {
+  try {
+    sessionStorage.setItem(LOADOUT_KEY, JSON.stringify(stack.slice(0, 5)));
+  } catch (error) {}
+}
 function loadArt(name) {
   const image = new Image();
   image.src = './art/' + name + '.webp';
@@ -150,7 +171,12 @@ function reset() {
     miniQueue = [];
   }
   aimReleased = false;
-  player = { x: W / 2, y: 625, hull: MAX_HULL, bank: 0, shield: 0, guard: 0, stack: ['laser'], cool: [0] };
+  if (!(sequence > 1)) clearCarriedLoadout();
+  const startingStack = readCarriedLoadout() || ['laser'];
+  player = {
+    x: W / 2, y: 625, hull: MAX_HULL, bank: 0, shield: 0, guard: 0,
+    stack: startingStack.slice(), cool: startingStack.map(() => 0)
+  };
   shieldDrops = (scouts ? [5, 25, 50] : [5, finaleAt * 0.28, finaleAt * 0.62]).map((at, index) => ({
     at, x: index % 2 ? 340 : 140, sent: false
   }));
@@ -593,6 +619,7 @@ function finishFlight() {
   if (state !== 'cleared') return;
   state = 'won';
   ui.action.disabled = true;
+  if (sequence > 0) saveCarriedLoadout(player.stack);
   const skyDetail = { score, hull: player.hull };
   window.dispatchEvent(new CustomEvent('frosted-skies:complete', { detail: skyDetail }));
   if (window.parent !== window) {
