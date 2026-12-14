@@ -3,6 +3,7 @@
 (() => {
   const { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, bombFlight, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
   const GUNNER_SIGHT = WARNING_DISTANCE * 2;
+  const BOMB_RELEASE = .42;
   const el = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const embedded = window.parent !== window && params.has('runId');
@@ -349,6 +350,19 @@
     ctx.translate(point.x, point.y);
     if (object.flip) ctx.scale(-1, 1);
     ctx.drawImage(image, -w / 2, -h - bob, w, h);
+    if (hangar) {
+      const glow = reducedMotion.matches ? .55 : .55 + Math.sin(paintTime * 2.8) * .16;
+      for (const side of [-1, 1]) {
+        const lampX = side * w * .28;
+        const lampY = -h * .42;
+        const radius = Math.max(1, w * .11);
+        const halo = ctx.createRadialGradient(lampX, lampY, 0, lampX, lampY, radius);
+        halo.addColorStop(0, `rgba(255,217,149,${glow})`);
+        halo.addColorStop(1, 'rgba(255,217,149,0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(lampX - radius, lampY - radius, radius * 2, radius * 2);
+      }
+    }
     ctx.restore();
     if (heading && distance >= (object.type === 'post' ? -12 : 18) && distance < messageReach) {
       const caption = object.label ? `${object.direction < 0 ? '← ' : ''}${object.label}${object.direction > 0 ? ' →' : ''}`
@@ -386,7 +400,7 @@
       ctx.drawImage(plane, -planeWidth / 2, -planeHeight / 2, planeWidth, planeHeight);
       ctx.restore();
     }
-    const release = 0.42;
+    const release = BOMB_RELEASE;
     if (progress > release && art.bomb) {
       const drop = clamp((progress - release) / (1 - release), 0, 1);
       const releaseAlong = -planeWidth * 0.5 + release * span;
@@ -670,7 +684,9 @@
       const previousAttack = run.attack;
       step(run, dt, { brake: false, steer: steering });
       if (window.TrentSfx) {
-        if (run.collected.size > previousIntel) window.TrentSfx.play('paper');
+        if (run.collected.size > previousIntel) {
+          window.TrentSfx.play(run.index === 1 ? 'foley-cloth-a' : 'paper');
+        }
         if (run.attack && (run.attack !== previousAttack ||
             Math.floor(run.elapsed * 2) > Math.floor(previousTime * 2))) {
           window.TrentSfx.play('rifle');
@@ -678,7 +694,7 @@
         for (const attack of run.course.attacks) {
           if (attack.kind !== 'bomb' || !attack.startedAt) continue;
           if (attack.startedAt > previousTime && !attack.resolved) window.TrentSfx.play('plane');
-          const release = attack.startedAt + bombFlight(run.index) * .55;
+          const release = attack.startedAt + bombFlight(run.index) * BOMB_RELEASE;
           if (!attack.resolved && previousTime < release && run.elapsed >= release) {
             window.TrentSfx.play('whistle');
           }
