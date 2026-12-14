@@ -111,6 +111,8 @@
   var damagedBoxImg = new Image();
   var targetingBowImg = new Image();
   targetingBowImg.src = 'art/targeting-bow.webp';
+  var wrapMotionImg = new Image();
+  wrapMotionImg.src = 'art/painted-fold-and-ribbon.webp';
   goodBoxImg.src = 'art/box-good.webp?v=painted-hd';
   tornBoxImg.src = 'art/box-torn.webp';
   tornFlamesImg.src = 'art/painted-torn-flames.webp';
@@ -839,6 +841,21 @@
     }
   }
 
+  function drawWrapMotion(parcel, progress) {
+    if (!imageReady(wrapMotionImg) || progress <= 0 || progress >= 1) return;
+    var frame = Math.min(3, Math.floor(progress * 4));
+    var cell = wrapMotionImg.naturalWidth / 2;
+    var ribbon = frame >= 2;
+    var size = ribbon ? 45 : 65;
+    var x = ribbon ? parcel.x : parcel.x - 30 + progress * 86;
+    var lift = ribbon ? 33 + (1 - progress) * 28 : 16 + Math.sin(progress * Math.PI) * 12;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, progress * 14, (1 - progress) * 14);
+    ctx.drawImage(wrapMotionImg, frame % 2 * cell, Math.floor(frame / 2) * cell,
+      cell, cell, x - size / 2, parcel.y - lift, size, size);
+    ctx.restore();
+  }
+
   function drawParcels() {
     for (var i = 0; i < parcels.length; i++) {
       var parcel = parcels[i];
@@ -885,6 +902,7 @@
           ctx.fillStyle = edge;
           ctx.fillRect(foldX - 8, parcel.y - 35, 12, 70);
         }
+        drawWrapMotion(parcel, wrap);
       }
       else drawBox(parcel);
     }

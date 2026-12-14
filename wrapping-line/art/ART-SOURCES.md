@@ -48,3 +48,5 @@ The intact kraft carton (`box-good.webp`) and matching torn carton (`box-torn.we
 The built-in image generator produced `targeting-bow.webp` from this prompt.
 
 > One isolated, hand-painted gift ribbon bow for a vintage Christmas workshop side-scrolling game. A broad open bow with two equal side loops, a prominent central knot at the exact center of the image, and short tails curling below. Deep jewel-red satin, fine cream-gold edging and warm golden highlights, clear bold silhouette and textured gouache brushwork. Front view, evenly lit, horizontally centered, fully contained with small clear margins. Keep the bow readable at 70 pixels wide. Wide 3:2 composition, genuine transparent alpha background. Only the ribbon bow. No package, cast shadow, letters, numbers, outlines, border, or UI.
+
+- `painted-fold-and-ribbon.webp` is an original transparent generated atlas. Its four cells show curling paper, a folded flap, loose ribbon, and a tied bow. The animation overlays the existing parcel reveal.
