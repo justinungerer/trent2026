@@ -233,6 +233,10 @@
   }
 
   var yardImg = new Image();
+  var towerImg = new Image();
+  var impactDustImg = new Image();
+  towerImg.src = 'art/painted-watchtower.webp';
+  impactDustImg.src = 'art/painted-impact-dust.webp';
   var gateImg = new Image();
   var heartImg = new Image();
   var crateImg = new Image();
@@ -1195,20 +1199,26 @@
       tower = towers[i];
       x = tower.x - cam;
       if (x > -70 && x < VIEW_W + 70) {
-        ctx.fillStyle = '#241c16';
-        ctx.fillRect(x - 7, 78, 14, 86);
-        ctx.fillStyle = '#5c4632';
-        ctx.fillRect(x - 30, 64, 60, 34);
-        ctx.fillStyle = '#3d2e22';
-        ctx.beginPath();
-        ctx.moveTo(x - 38, 66);
-        ctx.lineTo(x, 40);
-        ctx.lineTo(x + 38, 66);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#e6d7a4';
-        ctx.fillRect(x - 16, 70, 10, 12);
-        ctx.fillRect(x + 6, 70, 10, 12);
+        if (imageReady(towerImg)) {
+          var towerHeight = 160;
+          var towerWidth = towerHeight * towerImg.naturalWidth / towerImg.naturalHeight;
+          ctx.drawImage(towerImg, x - towerWidth / 2, 43, towerWidth, towerHeight);
+        } else {
+          ctx.fillStyle = '#241c16';
+          ctx.fillRect(x - 7, 78, 14, 86);
+          ctx.fillStyle = '#5c4632';
+          ctx.fillRect(x - 30, 64, 60, 34);
+          ctx.fillStyle = '#3d2e22';
+          ctx.beginPath();
+          ctx.moveTo(x - 38, 66);
+          ctx.lineTo(x, 40);
+          ctx.lineTo(x + 38, 66);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#e6d7a4';
+          ctx.fillRect(x - 16, 70, 10, 12);
+          ctx.fillRect(x + 6, 70, 10, 12);
+        }
         ctx.save();
         ctx.translate(x, 112);
         ctx.rotate(Math.atan2(tower.aimY - 112, tower.aimX - tower.x));
@@ -1230,7 +1240,11 @@
         ctx.moveTo(shot.x - cam, shot.y);
         ctx.lineTo(shot.tx - cam, shot.ty);
         ctx.stroke();
-        if (!reduceMotion()) {
+        if (!reduceMotion() && imageReady(impactDustImg)) {
+          var spread = 20 + (1 - fade) * 46;
+          var height = spread * impactDustImg.naturalHeight / impactDustImg.naturalWidth;
+          ctx.drawImage(impactDustImg, shot.tx - cam - spread / 2, shot.ty + 5 - height, spread, height);
+        } else if (!reduceMotion()) {
           ctx.fillStyle = '#d2c4b0';
           for (var mote = -2; mote <= 2; mote++) {
             ctx.beginPath();
