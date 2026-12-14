@@ -6,6 +6,7 @@ const knob=document.getElementById('knob');
 const ui=Object.fromEntries(['status','panel','title','copy','start','pause','send-mac'].map(id=>[id,document.getElementById(id)]));
 const macButton=ui['send-mac'];
 const MAC_CHASE_SECONDS=5;
+const GUARD_CHASE_SECONDS=5;
 const LEVEL_SCALE=1.5;
 const MAC_SPEED=205*LEVEL_SCALE;
 const FLEE_RANGE=145*LEVEL_SCALE;
@@ -82,10 +83,12 @@ const stablePatrolOmissions=[
  [3,5], // Southeast
  [7]    // Northeast
 ];
-const patrols=yardSections.flatMap((section,sectionIndex)=>{
+let patrols=yardSections.flatMap((section,sectionIndex)=>{
  const omitted=stablePatrolOmissions[sectionIndex];
  return localPatrols.filter((_,index)=>!stable||!omitted.includes(index)).map(route=>routeInSection(route,section));
 });
+// Levels 2 and 3 keep three quarters of the inspectors. Level 1 stays full.
+if(!freight)patrols=patrols.filter((_,index)=>index%4!==3);
 const mines=inEachSection([
  {x:500,y:430},{x:590,y:120},{x:900,y:470},
  {x:210,y:210},{x:680,y:430},{x:150,y:360}
@@ -163,7 +166,7 @@ function reset(notice){
   mines:mines.map(mine=>({...mine,spent:false})),
   guards:patrols.map(route=>{
    const angle=Math.atan2(route[1][1]-route[0][1],route[1][0]-route[0][0]);
-   return {x:route[0][0],y:route[0][1],route,index:1,angle,chase:false,moving:false,stride:0};
+   return {x:route[0][0],y:route[0][1],route,index:1,angle,chase:false,chaseUntil:0,chaseCool:false,moving:false,stride:0};
   }),
   lights:beams.map(beam=>({route:beam.route,r:beam.r,speed:beam.speed,x:beam.route[0][0],y:beam.route[0][1],index:1})),
   hearts:hearts.map(p=>({...p,taken:false})),
@@ -416,6 +419,8 @@ function alertHalf(){
   [available[index],available[next]]=[available[next],available[index]];
   const guard=available[index];
   guard.spotlightChase=true;
+  guard.chaseCool=false;
+  guard.chaseUntil=run.time+GUARD_CHASE_SECONDS;
   guard.waypoint=null;
  }
  announce('Spotlight! Half the guards are chasing you.');
@@ -480,15 +485,33 @@ function update(dt){
    }
   }else if(guard.spotlightChase){
    guard.chase=true;
-   moveAlongPath(guard,p,trentSpeed*guardSpeedRatio,dt,GUARD_RADIUS);
-   if(distance(guard,p)<29*LEVEL_SCALE)guard.spotlightChase=false;
+   if(run.time<guard.chaseUntil){
+    moveAlongPath(guard,p,trentSpeed*guardSpeedRatio,dt,GUARD_RADIUS);
+    if(distance(guard,p)<29*LEVEL_SCALE)guard.spotlightChase=false;
+   }else{
+    guard.spotlightChase=false;
+    guard.chase=false;
+    guard.chaseCool=true;
+   }
   }else if(sees(guard,p)){
-   if(!guard.chase)spotted=true;
-   guard.chase=true;
-   guard.aim=p;
-   along(guard,trentSpeed*guardSpeedRatio,dt,12*LEVEL_SCALE);
+   if(!guard.chase&&!guard.chaseCool){
+    spotted=true;
+    guard.chase=true;
+    guard.chaseUntil=run.time+GUARD_CHASE_SECONDS;
+   }
+   if(guard.chase&&run.time<guard.chaseUntil){
+    guard.aim=p;
+    along(guard,trentSpeed*guardSpeedRatio,dt,12*LEVEL_SCALE);
+   }else{
+    if(guard.chase)guard.chaseCool=true;
+    guard.chase=false;
+    const [x,y]=guard.route[guard.index];
+    guard.aim={x,y};
+    if(!along(guard,69*LEVEL_SCALE*guardPace,dt,12*LEVEL_SCALE))guard.index=(guard.index+1)%guard.route.length;
+   }
   }else{
    guard.chase=false;
+   guard.chaseCool=false;
    const [x,y]=guard.route[guard.index];
    guard.aim={x,y};
    if(!along(guard,69*LEVEL_SCALE*guardPace,dt,12*LEVEL_SCALE))guard.index=(guard.index+1)%guard.route.length;
