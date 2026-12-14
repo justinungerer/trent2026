@@ -114,6 +114,7 @@ let state = 'intro', player, enemies, shots, bolts, sparks, parcels, time, score
 let nextWave, nextTarget, bossAt, bossesCleared, aimReleased;
 let finalSpawned, clearAt;
 let regularSpawnCount, eliteWarningUntil, huntMarked, minisAlive, finaleAt, shieldDrops;
+let workshopDenseFlights;
 let miniQueue;
 // Level 2 used to reach the flagship about 100s in. Stretch that flight by a quarter.
 // Level 3 used to reach it about 81s in, then a quarter for each elite, then another 30%.
@@ -130,6 +131,7 @@ function reset() {
   bossesCleared = false;
   finalSpawned = false;
   regularSpawnCount = 0;
+  workshopDenseFlights = 0;
   eliteWarningUntil = 0;
   clearAt = null;
   bossAt = null;
@@ -306,11 +308,21 @@ function enemyInFlame(enemy, ox, oy) {
 function flameOrigin(index) {
   return { x: player.x + stackShift(index), y: player.y - 28 };
 }
+function workshopFullCount(added) {
+  return Math.min(8, 6 + Math.floor(added / 2));
+}
+function thinDenseFlight(full) {
+  // Extra guns stack a second row. Those tighter flights average exactly
+  // 20% fewer planes. The leftover fraction is paid out as a whole plane.
+  const scaled = full * 0.8;
+  const index = workshopDenseFlights++;
+  return Math.floor(scaled * (index + 1)) - Math.floor(scaled * index);
+}
 function skyPressure() {
   const added = Math.max(0, player.stack.length - 1);
   // More guns cut the sky down. The next flight is already arriving, so it never goes clear.
   if (scouts) return { count: added >= 4 ? 5 : 4, interval: 2.19 - added * 0.07, armed: false };
-  if (workshop) return { count: Math.min(8, 6 + Math.floor(added / 2)), interval: Math.max(1.25, 1.65 - added * 0.05), armed: false };
+  if (workshop) return { count: workshopFullCount(added), interval: Math.max(1.25, 1.65 - added * 0.05), armed: false };
   return { count: Math.min(10, 7 + added), interval: Math.max(1.2, 1.55 - added * 0.05), armed: false };
 }
 function workshopArmed() {
@@ -321,7 +333,7 @@ function spawn() {
   const pressure = skyPressure();
   const armed = pressure.armed;
   const fill = true;
-  const count = pressure.count;
+  const count = workshop && pressure.count > 6 ? thinDenseFlight(pressure.count) : pressure.count;
   const pool = ['drone', 'skiff'];
   if (next >= 1) pool.push('hauler');
   if (next >= 3) pool.push('wisp');
