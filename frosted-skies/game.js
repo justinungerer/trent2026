@@ -715,8 +715,10 @@ function fireSlot(index) {
     shots.push({ kind, x, y: player.y - 18, vx: 0, vy: -440, dmg: 1, life: 2.4 });
     if (window.TrentSfx) window.TrentSfx.play('whistle');
   } else if (kind === 'laser') {
+    // The nose gun is always slot 0. Pickup lasers keep the old hit.
+    const dmg = index === 0 ? 2 : 1;
     for (const offset of [-6, 6]) {
-      shots.push({ kind, x: x + offset, y: player.y - (index === 0 ? 49 : 30), vx: 0, vy: -1280, dmg: 1, pierce: true, hit: [] });
+      shots.push({ kind, x: x + offset, y: player.y - (index === 0 ? 49 : 30), vx: 0, vy: -1280, dmg, pierce: true, hit: [] });
     }
     if (window.TrentSfx) window.TrentSfx.play('laser');
   } else if (kind === 'homing') {
