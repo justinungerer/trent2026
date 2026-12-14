@@ -361,9 +361,11 @@ function spawn() {
   const pressure = skyPressure();
   const armed = pressure.armed;
   const fill = true;
-  const count = (workshop || !intercept) && pressure.count > 6
+  let count = (workshop || !intercept) && pressure.count > 6
     ? thinDenseFlight(pressure.count)
     : pressure.count;
+  // Nazi elite fights keep half as many other planes in the sky.
+  if (fightingElite()) count = Math.max(1, Math.ceil(count / 2));
   const pool = ['drone', 'skiff'];
   if (next >= 1) pool.push('hauler');
   if (next >= 3) pool.push('wisp');
@@ -409,7 +411,10 @@ function spawnBoss(kind) {
     nextWave = Infinity;
     eliteWarningUntil = time + 2;
   }
-  if (kind === 'boss') eliteWarningUntil = time + 2;
+  if (kind === 'boss') {
+    eliteWarningUntil = time + 2;
+    easeEliteSky();
+  }
   const flagshipHp = intercept ? CRAFT.flagship.hp / 2 : CRAFT.flagship.hp;
   const hp = kind === 'flagship' ? flagshipHp : flagshipHp * 0.25;
   enemies.push({ kind, x: W / 2, y: -110, age: 0, fire: 2.5, hp, maxHp: hp, mode: 0, weaponDrops: 0 });
@@ -510,10 +515,23 @@ function fly(enemy, dt) {
 function paintHull() {
   ui.hull.textContent = '◆'.repeat(player.hull) + '◇'.repeat(MAX_HULL - player.hull);
 }
+function fightingElite() {
+  return enemies.some(enemy => enemy.kind === 'boss' && enemy.hp > 0 && !enemy.escaped);
+}
+function regularSky() {
+  return enemies.filter(enemy => enemy.hp > 0 && !enemy.escaped && !enemy.objective && !largeCraft(enemy.kind));
+}
+function easeEliteSky() {
+  // Keep half the regular craft while a Nazi elite is in the fight.
+  const regulars = regularSky();
+  regulars.sort((a, b) => (b.born || 0) - (a.born || 0));
+  const keep = Math.ceil(regulars.length / 2);
+  for (const enemy of regulars.slice(keep)) enemy.escaped = true;
+}
 function easeWorkshop() {
   nextWave = Math.max(nextWave, time + 6);
   for (const enemy of enemies) if (enemy.armedExtra) enemy.escaped = true;
-  const regulars = enemies.filter(enemy => enemy.hp > 0 && !enemy.escaped && !enemy.objective && !largeCraft(enemy.kind));
+  const regulars = regularSky();
   regulars.sort((a, b) => (b.born || 0) - (a.born || 0));
   for (const enemy of regulars.slice(6)) enemy.escaped = true;
 }
