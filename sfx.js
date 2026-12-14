@@ -54,7 +54,7 @@
   document.addEventListener('pointerdown', unlock, true);
   document.addEventListener('keydown', unlock, true);
 
-  function play(kind) {
+  function play(kind, gain) {
     unlock();
     kind = aliases[kind] || kind;
     if (kind === 'paper') kind = Math.random() < 0.5 ? 'foley-paper-a' : 'foley-paper-b';
@@ -73,7 +73,7 @@
     }
     last[rateKey] = now;
     var clip = new Audio(root + kind + '.wav?v=' + cacheTag);
-    clip.volume = Math.min(1, (volume[kind] || level) * scale);
+    clip.volume = Math.min(1, (volume[kind] || level) * scale * (gain ?? 1));
     var entry = { kind: kind, clip: clip };
     var done = function () {
       var index = active.indexOf(entry);

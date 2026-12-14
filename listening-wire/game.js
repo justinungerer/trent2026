@@ -48,6 +48,9 @@
   var rudolphFreed = false;
   var cellOpenedAt = 0;
   var nextFootstep = 0;
+  var nextGuardStep = 0;
+  var rudolphImg = new Image();
+  if (gatehouse) rudolphImg.src = '../chapter-2/art/rudolph.webp';
   var closedCellTex = null;
   var openCellTex = null;
   var armorImg = new Image();
@@ -814,6 +817,7 @@
     hasCellKey = false;
     rudolphFreed = false;
     cellOpenedAt = 0;
+    nextGuardStep = 0;
     nextFootstep = 0;
     discovered.clear();
     mapSheet.hidden = true;
@@ -1121,6 +1125,15 @@
     }
   }
 
+  function playGuardFootstep() {
+    if (!window.TrentSfx || played < nextGuardStep) return;
+    if (!enemies.some(function (e) {
+      return e.alive && e.moving && Math.hypot(player.x - e.x, player.y - e.y) < 4 && sees(e.x, e.y);
+    })) return;
+    nextGuardStep = played + .61;
+    window.TrentSfx.play('corridor-step', .55);
+  }
+
   function updateShots(dt) {
     var i;
     var s;
@@ -1301,7 +1314,10 @@
     }
     rudolphFreed = true;
     cellOpenedAt = played;
-    if (window.TrentSfx) window.TrentSfx.play('foley-metal-b');
+    if (window.TrentSfx) {
+      window.TrentSfx.play('foley-metal-b');
+      window.TrentSfx.play('snow-step');
+    }
     showToast('Rudolph is free! Head to the green exit.');
   }
 
@@ -1361,6 +1377,7 @@
     collectPickups();
     checkRudolphCell();
     updateEnemies(dt);
+    playGuardFootstep();
     if (state !== 'play') return;
     updateShots(dt);
     for (i = bursts.length - 1; i >= 0; i--) {
@@ -1638,6 +1655,19 @@
         w: 1,
         a: Math.max(0, bursts[i].life / 0.16),
         d: (bursts[i].x - player.x) * (bursts[i].x - player.x) + (bursts[i].y - player.y) * (bursts[i].y - player.y)
+      });
+    }
+    var departure = played - cellOpenedAt;
+    if (gatehouse && rudolphFreed && departure >= .45 && departure < 1.8 && rudolphImg.naturalWidth) {
+      var cell = LEVEL.cell;
+      var progress = reduceMotion() ? 0 : (departure - .45) / 1.35;
+      var x = cell.x + (player.x - cell.x) * progress * .26;
+      var y = cell.y + (player.y - cell.y) * progress * .26;
+      list.push({
+        img: rudolphImg, x: x, y: y, h: .59, w: 1.27,
+        a: Math.min(1, (1.8 - departure) * 3),
+        lift: reduceMotion() ? 0 : Math.abs(Math.sin(departure * 13)) * .04,
+        d: (x - player.x) * (x - player.x) + (y - player.y) * (y - player.y)
       });
     }
     if (doorReady()) {

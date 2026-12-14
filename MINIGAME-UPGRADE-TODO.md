@@ -12,11 +12,11 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 - **Chapter 10, 10a–10c and 10e:** Climb and landing cues, distinct objective sounds, and rolling painted snowballs are implemented. Painted icicles now scatter into non-damaging shards after landing. Objective flags pivot from their bases and the sleigh has a glint. Dedicated climb transitions and painted roof break frames remain.
 
-- **Chapter 9, 9a–9e:** Published changes add a wrap reveal, jam compression and belt motion, a crushed-carton collapse, cargo settling, and sounds for wrapping, loading, damage, and jam clearing. Dedicated paper-fold, ribbon, and Trent work poses remain.
+- **Chapter 9, 9a–9e:** Published changes add a wrap reveal, jam compression and belt motion, a crushed-carton collapse, cargo settling, and sounds for wrapping, loading, damage, and jam clearing. The wrapping reveal now has a moving fold edge and Trent leans into the wrap. Dedicated paper-fold, ribbon, and character frames remain.
 
-- **Chapter 8, 8a–8e:** Published changes add a guard wind-up lean, an opening animation for the cell door, and distinct sounds for misses, attacks, club breakage, and the cell key. Dedicated reaction and attack frames, tower and dust effects, and the remaining fight ambience are outstanding.
+- **Chapter 8, 8a–8e:** Published changes add a guard wind-up lean, an opening animation for the cell door, and distinct sounds for misses, attacks, club breakage, and the cell key. Tower lamps now track their aim, with fading tracers and dust. Dedicated painted tower and dust assets, reaction and attack frames, and recorded fight ambience remain.
 
-- **Chapter 7, 7a–7e:** Published changes add corridor footsteps and rifle reflections, distinguish key, armor, and ammo pickups from paper and healing, and animate the cell texture opening. Dedicated weapon and directional guard frames, landmark art, guard footsteps, and Rudolph departure cues remain.
+- **Chapter 7, 7a–7e:** Published changes add corridor footsteps and rifle reflections, distinguish key, armor, and ammo pickups from paper and healing, and animate the cell texture opening. Nearby moving guards now have quieter footsteps, and Rudolph is briefly visible leaving the opened cell. Dedicated weapon and directional guard frames, landmark art, and an animal-specific departure recording remain.
 
 - **Chapter 6, 6a–6e:** Published changes add guard and Buddy recoil, landing effects, objective and supply sounds, and stronger radio feedback. All three levels passed the phone campaign smoke test. The second pass adds painted bell swing and shutter travel using the existing assets. Dedicated character frames and distinct recorded machinery cues remain.
 
