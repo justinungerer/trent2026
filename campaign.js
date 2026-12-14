@@ -1653,6 +1653,7 @@ document.getElementById('ending-play').onclick = playEnding;
 document.getElementById('ending-skip').onclick = showRestored;
 document.getElementById('ending-home').onclick = showStart;
 endingVideo.addEventListener('ended', showRestored);
+endingVideo.addEventListener('error', endingPlaybackFailed);
 
 window.TrentCampaign = {
   openMissionFrame: openMissionFrame,

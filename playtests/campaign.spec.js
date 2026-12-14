@@ -19,6 +19,9 @@ const games = [
 
 const upright = { width: 390, height: 844 };
 const sideways = { width: 844, height: 390 };
+const smallPhone = { width: 320, height: 568 };
+const chapterFilms = ['prologue', 'night', 'frost', 'rail', 'yard', 'tower',
+  'shelf', 'wire', 'camp', 'wrap', 'chimney'];
 
 async function press(locator, touch) {
   if (touch) await locator.tap();
@@ -29,6 +32,33 @@ async function enterCode(page, touch, code) {
   await page.goto('/');
   await page.locator('#pin').fill(code);
   await press(page.locator('#campaign-start'), touch);
+}
+
+async function expectInsideViewport(locator) {
+  const placement = await locator.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    const bounds = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      const parentBox = parent.getBoundingClientRect();
+      if (style.overflowX !== 'visible') {
+        bounds.left = Math.max(bounds.left, parentBox.left);
+        bounds.right = Math.min(bounds.right, parentBox.right);
+      }
+      if (style.overflowY !== 'visible') {
+        bounds.top = Math.max(bounds.top, parentBox.top);
+        bounds.bottom = Math.min(bounds.bottom, parentBox.bottom);
+      }
+    }
+    return { box: box.toJSON(), bounds };
+  });
+  const { box, bounds } = placement;
+  expect(box.width).toBeGreaterThan(0);
+  expect(box.height).toBeGreaterThan(0);
+  expect(box.left).toBeGreaterThanOrEqual(bounds.left - 1);
+  expect(box.top).toBeGreaterThanOrEqual(bounds.top - 1);
+  expect(box.right).toBeLessThanOrEqual(bounds.right + 1);
+  expect(box.bottom).toBeLessThanOrEqual(bounds.bottom + 1);
 }
 
 async function playLevel(page, touch, chapter, level) {
@@ -44,6 +74,10 @@ async function playLevel(page, touch, chapter, level) {
   }
   const game = page.frameLocator('#game');
   const start = game.locator(boss ? '#box-start' : '#start, #action');
+  if (touch) {
+    await expect(start).toBeVisible();
+    await expectInsideViewport(start);
+  }
   await press(start, touch);
   if (touch && chapter !== 1 && chapter !== 2) {
     await expect(page.locator('#turn-gate')).toBeVisible();
@@ -151,14 +185,75 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
 });
 
 test('a failed ending stays recoverable', async ({ page, hasTouch }) => {
-  await page.route('**/ending.mp4*', route => route.abort());
   await enterCode(page, hasTouch, '19820424');
   await press(page.getByText('Ending video'), hasTouch);
+  // Feed invalid bytes to the media decoder even when WebKit fetches video outside page routing.
+  await page.locator('#ending-video').evaluate(video => {
+    const invalid = URL.createObjectURL(new Blob(['invalid video'], { type: 'video/mp4' }));
+    const source = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src');
+    Object.defineProperty(video, 'src', {
+      get() { return source.get.call(this); },
+      set() { source.set.call(this, invalid); }
+    });
+  });
   await press(page.locator('#ending-play'), hasTouch);
   await expect(page.locator('#ending-copy')).toContainText('did not start');
   await expect(page.locator('#ending-home')).toBeHidden();
   await press(page.locator('#ending-skip'), hasTouch);
   await expect(page.locator('#ending-copy')).toContainText('HOME2026');
+});
+
+for (const [chapter, film] of chapterFilms.entries()) {
+  test(`chapter opening fits the phone and plays (${film})`, async ({ page, hasTouch }) => {
+    test.skip(!hasTouch, 'Phone layout');
+    await page.setViewportSize(smallPhone);
+    await enterCode(page, true, '19820424');
+    const opening = page.locator('.chapter-menu-row').nth(chapter).getByRole('button', { name: /^Cutscene only/ });
+    await opening.tap();
+    const movie = page.locator('#intro-video');
+    const skip = page.locator('#intro-skip');
+    await expect(movie).toHaveAttribute('src', new RegExp('/intro-video/' + film + '\\.mp4'));
+    await expect.poll(() => movie.evaluate(video => video.currentTime), { timeout: 12000 }).toBeGreaterThan(.1);
+    for (const size of [smallPhone, { width: 390, height: 690 }, upright]) {
+      await page.setViewportSize(size);
+      await expect(movie).toBeVisible();
+      await expect(movie).toHaveCSS('object-fit', 'contain');
+      await expectInsideViewport(movie);
+      await expectInsideViewport(skip);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
+    }
+    await skip.tap();
+    await expect(page.locator('#cinema')).toBeHidden();
+  });
+}
+
+test('ski briefings fit on a short phone without hiding Start skiing', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'Phone layout');
+  await page.setViewportSize(smallPhone);
+  for (const stage of ['the-broken-dispatch', 'lights-across-the-valley', 'beat-the-blackout']) {
+    await page.goto(`/blackout-run/?stage=${stage}&bonus=3`);
+    const start = page.locator('#start');
+    await expect(start).toBeVisible();
+    await expectInsideViewport(start);
+    await start.tap();
+    await expect(page.locator('#steer-left')).toBeVisible();
+    await expectInsideViewport(page.locator('#steer-left'));
+    await expectInsideViewport(page.locator('#steer-right'));
+  }
+});
+
+test('Special Delivery pause actions fit in a short landscape viewport', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'Phone layout');
+  await page.setViewportSize(smallPhone);
+  const game = await playLevel(page, true, 4, 1);
+  await page.setViewportSize({ width: 568, height: 270 });
+  await game.locator('#pause').tap();
+  const resume = game.locator('#panel #start');
+  await expect(resume).toHaveText('Resume');
+  await expectInsideViewport(resume);
+  await expectInsideViewport(game.locator('#restart-sequence'));
+  await resume.tap();
+  await expect(game.locator('#panel')).toBeHidden();
 });
 
 for (const [chapter, [name, control, key]] of games.entries()) {
@@ -176,6 +271,11 @@ for (const [chapter, [name, control, key]] of games.entries()) {
       const resume = game.locator(boss ? '#box-start' : '#resume, #action, #panel #start');
       const action = game.locator(control);
       const before = await action.getAttribute('aria-pressed');
+      if (hasTouch) {
+        await expect(action).toBeVisible();
+        await expectInsideViewport(action);
+        await expectInsideViewport(pause);
+      }
       if (hasTouch || !key) {
         const size = await action.boundingBox();
         if (hasTouch) await action.tap({ position: { x: size.width * .75, y: size.height / 2 } });

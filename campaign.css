@@ -205,11 +205,14 @@ body {
 }
 
 #cinema,
-#ending {
+#ending,
+.opening-film {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
   z-index: 30;
+  height: 100vh;
   height: 100dvh;
+  overflow: hidden;
   background: #071018;
 }
 
@@ -221,7 +224,8 @@ body {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 /* Size the frame from the actual toolbar, including font and safe-area padding. */
@@ -233,23 +237,18 @@ body {
 
 #intro-video,
 #intro-canvas,
-#ending-video {
+#ending-video,
+.opening-film video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  max-height: 100dvh;
   display: block;
   object-fit: contain;
   background: #071018;
 }
 
-#intro-video,
-#intro-canvas {
-  position: absolute;
-  inset: 0;
-}
-
 #intro-video {
-  object-fit: contain;
   pointer-events: none;
   visibility: hidden;
 }
@@ -347,6 +346,7 @@ body {
   right: max(12px, env(safe-area-inset-right, 0px));
   min-width: 48px;
   min-height: 48px;
+  max-width: calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
   padding: 12px 18px;
   border: 1px solid #eac88d;
   border-radius: 6px;
@@ -681,55 +681,9 @@ body {
 }
 
 .opening-film {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: block;
-  height: 100dvh;
-  overflow: hidden;
-  background: #071018;
-}
-
-.opening-film video {
-  position: absolute;
-  inset: 0;
   width: 100%;
-  height: 100%;
-  object-fit: contain;
+  min-height: 0;
+  padding: 0;
 }
 
 .chapter-final-fight { grid-column: 1 / -1; }
-
-/* A phone film stays in the visible screen. Do not give the video its own
-   width or height: its pixel size is larger than the phone and would widen
-   the page, which makes the whole game look zoomed in. */
-@media (pointer: coarse) {
-  #cinema,
-  .opening-film,
-  #ending {
-    height: 100svh;
-    max-height: 100svh;
-    overflow: hidden;
-  }
-
-  #intro-video,
-  #intro-canvas,
-  #ending-video,
-  .opening-film video {
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    min-width: 0;
-    min-height: 0;
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-  }
-
-  .overlay-skip {
-    position: fixed;
-    z-index: 45;
-    top: max(12px, env(safe-area-inset-top, 0px));
-    right: max(12px, env(safe-area-inset-right, 0px));
-  }
-}

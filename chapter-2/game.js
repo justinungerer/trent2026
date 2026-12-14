@@ -183,7 +183,7 @@ function show(next,title,copy,label){
  mode=next;keys.clear();releaseStick();
  ui.title.textContent=title;ui.copy.textContent=copy;ui.start.textContent=label;ui.panel.hidden=false;sync();
  const steps=ui.copy.parentElement;
- if(steps)Array.prototype.forEach.call(steps.children,item=>{if(item!==ui.copy)item.hidden=next==='lost';});
+ if(steps)Array.prototype.forEach.call(steps.children,item=>{if(item!==ui.copy)item.hidden=true;});
  const restart=document.getElementById('restart-sequence');
  if(restart)restart.hidden=next!=='paused'&&next!=='lost';
 }
