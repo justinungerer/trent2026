@@ -30,6 +30,8 @@ const WEAPONS = {
   homing: { label: 'HOMING', mark: 'H', color: '#ff868c', rate: 0.68 }
 };
 const ENEMY_FIRE_SCALE = 0.75;
+// Workshop Approach (level 2) still fills the sky. Half the shots on that level only.
+const STAGE_FIRE_SCALE = ENEMY_FIRE_SCALE * (workshop ? 0.5 : 1);
 const SHIELD_TIME = 7;
 const KILLS_PER_DROP = 9;
 const HEALTH_DROP_RATIO = .25 * (workshop ? 1.25 : 1);
@@ -754,7 +756,7 @@ function update(dt) {
   for (const enemy of enemies) {
     if (enemy.hp <= 0) continue;
     enemy.impact = Math.max(0, (enemy.impact || 0) - dt);
-    enemy.fire -= dt * ENEMY_FIRE_SCALE;
+    enemy.fire -= dt * STAGE_FIRE_SCALE;
     fly(enemy, dt);
     if (!enemy.escaped && enemy.x >= 0 && enemy.x <= W && enemy.y > 15 && enemy.y < 440 && enemy.fire <= 0) shoot(enemy);
   }
