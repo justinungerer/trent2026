@@ -187,22 +187,6 @@ button:focus-visible {
   background: #a33e35;
 }
 
-#tank-warning {
-  position: absolute;
-  z-index: 4;
-  top: max(132px, calc(env(safe-area-inset-top) + 124px));
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 8px;
-  background: #64251fe8;
-  color: #fff1df;
-  font-weight: 800;
-  text-align: center;
-  pointer-events: none;
-}
-
 .hint {
   position: absolute;
   z-index: 3;
