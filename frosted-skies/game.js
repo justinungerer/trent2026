@@ -12,7 +12,7 @@ const targetKind = scouts ? 'drone' : 'hauler';
 const targetName = scouts ? 'Recon drone' : 'Cargo hauler';
 const targetSeconds = 19;
 const bossDelay = 14;
-const ui = Object.fromEntries(['score','hull','phase','pause','sheet','title','brief','action','stack','weapon'].map(id => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(['score','hull','phase','pause','sheet','title','brief','action','stack','weapon','guard'].map(id => [id, document.getElementById(id)]));
 const clamp = (n, a, b) => Math.max(a, Math.min(n, b));
 const colors = { red: '#e34751', gold: '#ffce71', ice: '#81f4ff', blue: '#4b899d', dark: '#203349', mint: '#b9ffe4' };
 const CRAFT = {
@@ -29,6 +29,8 @@ const WEAPONS = {
   laser: { label: 'LASER', mark: 'L', color: '#e7fdff', rate: 0.11 },
   homing: { label: 'HOMING', mark: 'H', color: '#ff868c', rate: 0.68 }
 };
+const ENEMY_FIRE_SCALE = 0.75;
+const SHIELD_TIME = 7;
 const KILLS_PER_DROP = 9;
 const HEALTH_DROP_RATIO = .25 * (workshop ? 1.25 : 1);
 const MISSILE_BLAST_TIME = .42;
@@ -109,7 +111,7 @@ const keys = new Set();
 let state = 'intro', player, enemies, shots, bolts, sparks, parcels, time, score, wave, bossSpawned, flagshipAt, aim, drag, wraps, recoil, shake, kills;
 let nextWave, nextTarget, bossAt, bossesCleared, aimReleased;
 let finalSpawned, clearAt;
-let regularSpawnCount, eliteWarningUntil, huntMarked, minisAlive, finaleAt;
+let regularSpawnCount, eliteWarningUntil, huntMarked, minisAlive, finaleAt, shieldDrops;
 let miniQueue;
 // Level 2 used to reach the flagship about 100s in. Stretch that flight by a quarter.
 // Level 3 used to reach it about 81s in, then a quarter for each elite, then another 30%.
@@ -142,13 +144,17 @@ function reset() {
     miniQueue = [];
   }
   aimReleased = false;
-  player = { x: W / 2, y: 625, hull: MAX_HULL, bank: 0, shield: 0, stack: ['laser'], cool: [0] };
+  player = { x: W / 2, y: 625, hull: MAX_HULL, bank: 0, shield: 0, guard: 0, stack: ['laser'], cool: [0] };
+  shieldDrops = (scouts ? [25, 50] : [finaleAt * 0.28, finaleAt * 0.62]).map((at, index) => ({
+    at, x: index ? 340 : 140, sent: false
+  }));
   enemies = []; shots = []; bolts = []; sparks = []; parcels = [];
   wraps = []; recoil = 0; shake = 0; time = 0; score = 0; wave = 0; bossSpawned = false; flagshipAt = null; aim = null; drag = null; kills = 0;
   ui.score.textContent = '000000';
   paintHull();
   ui.phase.textContent = scouts || workshop ? stageTitle : 'THE FROZEN VALLEY';
   paintStack();
+  paintGuard();
 }
 if (intercept) {
   ui.title.textContent = stageTitle;
@@ -164,6 +170,12 @@ function paintStack() {
     slot.style.color = spec.color;
     return slot;
   }));
+}
+function paintGuard() {
+  if (!ui.guard) return;
+  const left = Math.ceil(player.guard);
+  ui.guard.hidden = left <= 0;
+  ui.guard.textContent = left > 0 ? 'SHIELD ' + left : '';
 }
 function overlay(next, title, brief, label) {
   state = next; drag = null; aim = null; keys.clear();
@@ -462,7 +474,7 @@ function easeWorkshop() {
   for (const enemy of regulars.slice(6)) enemy.escaped = true;
 }
 function hit() {
-  if (player.shield > 0) return;
+  if (player.shield > 0 || player.guard > 0) return;
   shake = .28;
   player.hull--;
   player.shield = 2;
@@ -495,6 +507,13 @@ function grant(pod) {
     paintHull();
     if (window.TrentSfx) window.TrentSfx.play('life');
     burst(pod.x, pod.y, colors.mint, 16);
+    return;
+  }
+  if (pod.kind === 'shield') {
+    player.guard = Math.max(player.guard, SHIELD_TIME);
+    paintGuard();
+    if (window.TrentSfx) window.TrentSfx.play('block');
+    burst(pod.x, pod.y, colors.ice, 18);
     return;
   }
   const kind = pod.kind;
@@ -684,6 +703,13 @@ function update(dt) {
   for (const w of wraps) w.age += dt;
   wraps = wraps.filter(w => w.age < .8);
   player.shield = Math.max(0, player.shield - dt);
+  player.guard = Math.max(0, player.guard - dt);
+  paintGuard();
+  for (const drop of shieldDrops) {
+    if (drop.sent || time < drop.at) continue;
+    drop.sent = true;
+    parcels.push({ x: drop.x, y: -24, kind: 'shield' });
+  }
   const down = (...names) => names.some(k => keys.has(k));
   const x0 = player.x;
   if (aim) {
@@ -728,7 +754,7 @@ function update(dt) {
   for (const enemy of enemies) {
     if (enemy.hp <= 0) continue;
     enemy.impact = Math.max(0, (enemy.impact || 0) - dt);
-    enemy.fire -= dt;
+    enemy.fire -= dt * ENEMY_FIRE_SCALE;
     fly(enemy, dt);
     if (!enemy.escaped && enemy.x >= 0 && enemy.x <= W && enemy.y > 15 && enemy.y < 440 && enemy.fire <= 0) shoot(enemy);
   }
@@ -799,6 +825,30 @@ function polygon(color, points) {
   g.fill();
 }
 function drawPod(pod) {
+  if (pod.kind === 'shield') {
+    g.save();
+    g.translate(pod.x, pod.y);
+    g.fillStyle = '#143e55cc';
+    g.strokeStyle = colors.ice;
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(0, -16);
+    g.lineTo(14, -7);
+    g.lineTo(11, 8);
+    g.lineTo(0, 17);
+    g.lineTo(-11, 8);
+    g.lineTo(-14, -7);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#e7fdff';
+    g.font = '800 13px system-ui';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('7', 0, 1);
+    g.restore();
+    return;
+  }
   if (pod.kind === 'health') {
     if (ready(healthHeart)) {
       g.drawImage(healthHeart, pod.x - 18, pod.y - 17, 36, 34);
@@ -950,7 +1000,7 @@ function render() {
     g.fillRect(b.x - 1, b.y - 2, 2, 4);
   }
   for (const pod of parcels) drawPod(pod);
-  const { x, y, bank, shield } = player;
+  const { x, y, bank, shield, guard } = player;
   player.stack.forEach((kind, index) => {
     if (kind !== 'flame') return;
     const origin = flameOrigin(index);
@@ -977,7 +1027,8 @@ function render() {
     g.restore();
     g.globalAlpha = 1;
   });
-  if (shield <= 0 || reduceMotion.matches || Math.floor(shield * 11) % 2 === 0) {
+  const flicker = guard <= 0 && shield > 0 && !reduceMotion.matches && Math.floor(shield * 11) % 2 !== 0;
+  if (!flicker) {
     for (const dx of [-16, 16]) {
       const flame = g.createLinearGradient(0, y + 38, 0, y + 72);
       flame.addColorStop(0, '#d5fdff');
@@ -986,7 +1037,16 @@ function render() {
       polygon(flame, [[x + dx - 5, y + 39], [x + dx + 5, y + 39], [x + dx - bank * 15, y + 70 + Math.sin(time * 45) * 8]]);
     }
     ship('sleigh', x, y + recoil * 30, 62, bank * .52);
-    if (shield > 0 && reduceMotion.matches) {
+    if (guard > 0) {
+      g.save();
+      g.globalAlpha = .45 + (reduceMotion.matches ? 0 : .2 * Math.sin(time * 8));
+      g.strokeStyle = colors.ice;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.ellipse(x, y, 40, 54, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    } else if (shield > 0 && reduceMotion.matches) {
       g.strokeStyle = '#ffe3a6';
       g.lineWidth = 2;
       g.beginPath();
