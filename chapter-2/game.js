@@ -651,7 +651,9 @@ function drawYard(){
 }
 function render(){
  const width=canvas.width,height=canvas.height;
- const zoom=YARD_ZOOM*Math.max(Math.min(width/370,height/460),height/yardSize.h,width/yardSize.w);
+ // The yard is LEVEL_SCALE times bigger. Pull the camera back by the same
+ // amount so Trent stays the size he was before the yard grew.
+ const zoom=YARD_ZOOM*Math.max(Math.min(width/370,height/460),height/yardSize.h,width/yardSize.w)/LEVEL_SCALE;
  const vw=width/zoom,vh=height/zoom;
  const mac=run.mac;
  const focusX=run.player.x+(mac?clamp((mac.x-run.player.x)*.5,-vw*.26,vw*.26):0);
