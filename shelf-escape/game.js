@@ -296,7 +296,7 @@ function updateDispatch(){
  }
  if(transmit<4&&Math.abs(player.x-terminal.x)<28){
   transmit=4;
-  if(window.TrentSfx)window.TrentSfx.play('zap');
+  if(window.TrentSfx)window.TrentSfx.play('depot-radio');
   interact(terminal.x,350,'#8feafa',20);
  }
  return transmit===4&&tryEscape('DISPATCH DELIVERED','The camp route is in Allied hands.');
@@ -336,9 +336,9 @@ function update(dt){
   else if(count===1&&doc.found&&doc.route<doc.routes.length&&Math.abs(player.x-doc.routes[doc.route])<30){interact(player.x,350,'#8feafa',12);doc.route++}
   else if(count===2&&doc.found&&doc.step<doc.power.length&&Math.abs(player.x-doc.power[doc.step])<30){interact(player.x,350,'#8feafa',12);doc.step++}
   const ready=doc.found&&(count!==1||doc.route===doc.routes.length)&&(count!==2||doc.step===doc.power.length);
-  if(ready&&!r.done&&Math.abs(player.x-r.x)<34&&player.y>=108){r.done=true;r.openedAt=elapsed;r.progress=1.2;if(window.TrentSfx)window.TrentSfx.play('bell');interact(r.x,bellY,'#8feafa',24)}}
+  if(ready&&!r.done&&Math.abs(player.x-r.x)<34&&player.y>=108){r.done=true;r.openedAt=elapsed;r.progress=1.2;if(window.TrentSfx){window.TrentSfx.play('bell');window.TrentSfx.play('depot-shutter');}interact(r.x,bellY,'#8feafa',24)}}
  if(!alternate&&count===3&&transmit<depotAerials.length&&Math.abs(player.x-depotAerials[transmit])<28){interact(player.x,350,'#8feafa',12);transmit++}
- if(!alternate&&count===3&&transmit===depotAerials.length&&Math.abs(player.x-terminal.x)<28){transmit=4;if(window.TrentSfx)window.TrentSfx.play('zap');interact(player.x,350,'#8feafa',20)}
+ if(!alternate&&count===3&&transmit===depotAerials.length&&Math.abs(player.x-terminal.x)<28){transmit=4;if(window.TrentSfx)window.TrentSfx.play('depot-radio');interact(player.x,350,'#8feafa',20)}
  if(!alternate&&count===3&&transmit===4&&locks.every(l=>l.done)
   &&tryEscape('MESSAGE RECEIVED','Buddy slips out with Santa’s orders and a stolen stapler. Command calls that a successful extraction.'))return;
  supplies.forEach((x,index)=>{
@@ -361,7 +361,7 @@ function update(dt){
  for(const shot of shots){
   shot.x+=shot.vx*dt;
   for(const guard of guards)if(guard.hp>0&&Math.abs(shot.x-guard.x)<23&&shot.y>340&&shot.y<450){guard.hp-=damage;guard.stun=.35;guard.attack=0;guard.windup=0;shot.y=-100;if(guard.hp<=0){wraps.push({guard,x:guard.x,age:0,facing:guardFacing(guard)});ammoDrops.push({x:guard.x,age:0,rounds:guardDropAmmo});}burst(guard.x,380,guard.hp<=0?'#f8cb7b':'#9aeaf0',guard.hp<=0?24:7);break}
-  const lock=locks.find((lock,index)=>lockReady(index)&&!lock.done&&Math.abs(shot.x-lock.x)<23&&shot.y>365&&shot.y<425);if(lock){lock.done=true;lock.openedAt=elapsed;if(window.TrentSfx)window.TrentSfx.play('foley-metal-b');shot.y=-100;interact(lock.x,394,'#ffd895',20)}
+  const lock=locks.find((lock,index)=>lockReady(index)&&!lock.done&&Math.abs(shot.x-lock.x)<23&&shot.y>365&&shot.y<425);if(lock){lock.done=true;lock.openedAt=elapsed;if(window.TrentSfx)window.TrentSfx.play('depot-shutter');shot.y=-100;interact(lock.x,394,'#ffd895',20)}
  }
  shots=shots.filter(s=>s.y>0&&s.y<H&&s.x>0&&s.x<worldEnd);
  for(const guard of guards){
