@@ -31,9 +31,11 @@
   const skiPoses = ['ski-glide', 'ski-tuck', 'ski-carve', 'ski-plant', 'ski-straight', 'ski-turn'];
   const fallPoses = [
     { name: 'ski-stumble', until: 0.19, height: 0.96 },
-    { name: 'ski-tumble', until: 0.42, height: 0.79 },
+    { name: 'ski-fall-bridge', fallback: 'ski-tumble', until: 0.31, height: 0.81 },
+    { name: 'ski-tumble', until: 0.46, height: 0.72 },
     { name: 'ski-slide', until: 0.70, height: 0.53 },
-    { name: 'ski-rise', until: 1, height: 0.82 }
+    { name: 'ski-rise', until: 0.88, height: 0.82 },
+    { name: 'ski-stand-bridge', fallback: 'ski-rise', until: 1, height: 0.91 }
   ];
   const GUNNER_SCALE = 1.3 * 1.25;
   const bounds = {
@@ -561,12 +563,17 @@
     const turn = clamp((Math.abs(lean) - 1.5) / 17, 0, 1);
     const mirror = lean < 0;
     if (fall) {
-      pose(fall.name, fall.height);
+      const frame = fall.fallback && (lowMotion || !art[fall.name]) ? fall.fallback : fall.name;
+      pose(frame, fall.height);
     } else if (brakeBlend >= 0.35) {
       pose('ski-brake');
+    } else if (!lowMotion && brakeBlend >= .15 && art['ski-brake-entry']) {
+      pose('ski-brake-entry', .98);
     } else if (turn >= 0.35) {
       if (!lowMotion) skierPaint.rotate(lean * 0.005);
       pose(turn > 0.72 && art['ski-turn'] ? 'ski-turn' : 'ski-carve', 0.96, 0.42, mirror);
+    } else if (!lowMotion && turn >= .16 && art['ski-carve-entry']) {
+      pose('ski-carve-entry', .98, .39, mirror);
     } else if (lowMotion) {
       pose('ski-glide');
     } else {
@@ -733,7 +740,7 @@
     el('menu-back').hidden = true;
   }
   choose(stage < 0 ? 0 : stage);
-  const sources = Object.fromEntries([...scenery, ...surfaces, 'ski-brake', ...skiPoses, 'stump-alt', 'log-alt', ...fallPoses.map(pose => pose.name), ...Object.keys(bounds)]
+  const sources = Object.fromEntries([...scenery, ...surfaces, 'ski-brake', 'ski-brake-entry', 'ski-carve-entry', ...skiPoses, 'stump-alt', 'log-alt', ...fallPoses.map(pose => pose.name), ...Object.keys(bounds)]
     .map(name => [name, `art/${name}.webp`]));
   Object.assign(sources, {
     rifleman: '../listening-wire/art/guard-rifleman.webp',
