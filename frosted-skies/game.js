@@ -75,7 +75,6 @@ const missileExplosion = loadArt('painted-missile-explosion');
 const healthHeart = new Image();
 healthHeart.src = '../chapter-2/art/painted-heart.webp';
 const finalBossArt = intercept ? loadArt(scouts ? 'scout-command-aircraft' : 'workshop-siege-bomber') : null;
-const districtArt = !intercept ? loadArt('workshop-roofs') : null;
 const terrainTiles = new Map();
 function backgroundTile(image) {
   if (terrainTiles.has(image)) return terrainTiles.get(image);
@@ -964,16 +963,13 @@ function drawPod(pod) {
   g.fillText(mark, 0, -7);
   g.restore();
 }
-function drawTerrain(image, scroll, opacity = 1) {
-  if (!ready(image) || opacity <= 0) return;
+function drawTerrain(image, scroll) {
+  if (!ready(image)) return;
   const tile = backgroundTile(image);
   const stride = tile.height - 100;
-  g.save();
-  g.globalAlpha = opacity;
   for (let y = scroll % stride - stride; y < H; y += stride) {
     g.drawImage(tile, 0, y);
   }
-  g.restore();
 }
 
 function haze(x, y, width, height, color) {
@@ -998,8 +994,6 @@ function drawFlightScenery(scroll) {
   const source = art.valley;
   if (!ready(source)) return;
   const stride = backgroundTile(source).height - 100;
-  const finalPass = finalSpawned || time < eliteWarningUntil;
-  const cloudShelf = !intercept && minisAlive > 0;
   if (scouts) {
     for (let i = 0; i < 3; i++) {
       const y = (scroll * .48 + i * H / 3) % H;
@@ -1014,7 +1008,7 @@ function drawFlightScenery(scroll) {
       g.fill();
       haze(x + sweep, y - 113, 36, 24, 'rgba(173,200,220,.16)');
     }
-    haze(190, 100, finalPass ? 105 : 315, 108, 'rgba(168,193,219,.32)');
+    haze(190, 100, 220, 108, 'rgba(168,193,219,.32)');
     haze(439, 180, 170, 105, 'rgba(157,182,205,.34)');
     return;
   }
@@ -1039,11 +1033,6 @@ function drawFlightScenery(scroll) {
       g.moveTo(W * .83, paintedHeight * .90);
       g.quadraticCurveTo(W * .86, paintedHeight * .93, W * 1.05, paintedHeight * .94);
       g.stroke();
-      if (finalPass) {
-        for (const x of [.174, .22, .265]) {
-          haze(W * x, paintedHeight * .705, 16, 14, 'rgba(35,44,61,.76)');
-        }
-      }
       g.restore();
       for (const [chimney, [roofX, top]] of [[.30,.122],[.14,.45],[.77,.557]].entries()) {
         const roofY = y + paintedHeight * top;
@@ -1054,17 +1043,9 @@ function drawFlightScenery(scroll) {
     }
     haze(215 + Math.sin(drift * .37) * 138, (scroll * .23) % H, 285, 122, 'rgba(23,32,52,.31)');
   } else {
-    haze(83, 245 + Math.sin(drift * .4) * 23, cloudShelf ? 327 : 126, 180, 'rgba(119,142,168,.48)');
+    haze(83, 245 + Math.sin(drift * .4) * 23, 126, 180, 'rgba(119,142,168,.48)');
     haze(W, 135, 163, 190, 'rgba(56,74,103,.49)');
-    if (!cloudShelf) haze(240, 36, 295, 157, 'rgba(33,46,72,.38)');
-    if (bossesCleared) {
-      const pulse = clamp(1 - (clearAt - time) / 2, 0, 1);
-      const y = ready(districtArt) ? (scroll * .74) % (backgroundTile(districtArt).height - 100) : 0;
-      for (let offset = -1; offset <= 1; offset++) {
-        const span = ready(districtArt) ? backgroundTile(districtArt).height - 100 : H;
-        haze(248, y + offset * span + (span + 100) * .28, 138, 75, `rgba(187,139,94,${pulse * .24})`);
-      }
-    }
+    haze(240, 36, 295, 157, 'rgba(33,46,72,.38)');
   }
 }
 
@@ -1077,8 +1058,7 @@ function render() {
   g.fillStyle = sky;
   g.fillRect(0, 0, W, H);
   const scroll = time * 115;
-  if (!intercept && minisAlive === 0 && ready(districtArt)) drawTerrain(districtArt, scroll * .74);
-  else drawTerrain(art.valley, scroll);
+  drawTerrain(art.valley, scroll);
   drawFlightScenery(scroll);
   const fog = g.createLinearGradient(0, 0, W, H);
   fog.addColorStop(0, '#06132780');
