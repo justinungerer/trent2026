@@ -8,8 +8,9 @@
   <link rel="stylesheet" href="style.css?v=phone-layout">
   <script src="../orientation.js?v=phone-layout" defer></script>
   <script src="../playlist.js?v=chapter-level-music" defer></script>
-  <script src="../sfx.js?v=ambient-foley" defer></script>
-  <script src="../game-audio.js?v=foley" defer></script>
+  <script src="../audio-settings.js?v=volume-menu" defer></script>
+  <script src="../sfx.js?v=volume-menu" defer></script>
+  <script src="../game-audio.js?v=volume-menu" defer></script>
   <script src="course.js?v=ski-scenery" defer></script>
   <script src="game.js?v=ski-scenery" defer></script>
 </head>
@@ -19,7 +20,7 @@
     <section id="hud" aria-label="Run status" hidden>
       <div class="status-line">
         <div><span id="level-name"></span><strong id="run-status"></strong></div>
-        <button id="pause" type="button">Pause</button>
+        <button id="pause" type="button">Menu</button>
       </div>
       <progress id="progress" value="0" max="100" aria-label="Distance to the finish"></progress>
       <p id="lives" aria-label="Lives"></p>

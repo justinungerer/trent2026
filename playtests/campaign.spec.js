@@ -324,8 +324,32 @@ test('Special Delivery pause actions fit in a short landscape viewport', async (
   await expect(resume).toHaveText('Resume');
   await expectInsideViewport(resume);
   await expectInsideViewport(game.locator('#restart-sequence'));
+  await expectInsideViewport(game.getByRole('slider', { name: 'Music' }));
+  await expectInsideViewport(game.getByRole('slider', { name: 'Sound effects' }));
   await resume.tap();
   await expect(game.locator('#panel')).toBeHidden();
+});
+
+test('menu audio levels follow the player across minigames', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'Phone layout');
+  const game = await playLevel(page, true, 4, 1);
+  await game.getByRole('button', { name: 'Menu', exact: true }).tap();
+  const music = game.getByRole('slider', { name: 'Music' });
+  const effects = game.getByRole('slider', { name: 'Sound effects' });
+  await expect(music).toHaveValue('100');
+  await expect(effects).toHaveValue('50');
+  for (const [slider, value] of [[music, '30'], [effects, '25']]) {
+    await slider.evaluate((input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, value);
+  }
+  await expect.poll(() => page.locator('#soundtrack').evaluate(audio => audio.volume)).toBeCloseTo(0.105);
+  await page.setViewportSize(upright);
+  const next = await playLevel(page, true, 5, 1);
+  await next.getByRole('button', { name: 'Menu', exact: true }).tap();
+  await expect(next.getByRole('slider', { name: 'Music' })).toHaveValue('30');
+  await expect(next.getByRole('slider', { name: 'Sound effects' })).toHaveValue('25');
 });
 
 for (const [chapter, [name, control, key]] of games.entries()) {
@@ -340,6 +364,7 @@ for (const [chapter, [name, control, key]] of games.entries()) {
       expect(url.pathname).toContain(boss ? 'chimney-road' : name);
       if (!boss) expect(url.searchParams.get('sequence')).toBe(String(level));
       const pause = game.locator(boss ? '#box-pause' : '#pause');
+      await expect(pause).toHaveAccessibleName('Menu');
       const resume = game.locator(boss ? '#box-start' : '#resume, #action, #panel #start');
       const action = game.locator(control);
       const before = await action.getAttribute('aria-pressed');
@@ -390,6 +415,8 @@ for (const [chapter, [name, control, key]] of games.entries()) {
       if (name === 'switch-tower') await expect(action).not.toHaveAttribute('aria-pressed', before);
       await press(pause, hasTouch);
       await expect(resume).toBeVisible();
+      await expect(game.getByRole('slider', { name: 'Music' }).filter({ visible: true })).toHaveValue('100');
+      await expect(game.getByRole('slider', { name: 'Sound effects' }).filter({ visible: true })).toHaveValue('50');
       await press(resume, hasTouch);
       await expect(resume).toBeHidden();
       await press(page.locator('#mission-menu'), hasTouch);

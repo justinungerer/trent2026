@@ -35,3 +35,29 @@ test('important effects replace routine sounds and cleanup is idempotent', () =>
   window.TrentSfx.play('laser');
   assert.match(clips.at(-1).url, /laser\.wav/);
 });
+
+test('effects use the saved level and update a clip that is already playing', () => {
+  const clips = [];
+  let changeVolume;
+  class FakeAudio {
+    constructor() { clips.push(this); }
+    play() { return Promise.resolve(); }
+    addEventListener() {}
+  }
+  const window = { TrentAudioSettings: {
+    subscribe(kind, callback) { changeVolume = callback; callback(0.5); },
+    applyVolume(clip, volume) { clip.volume = volume; }
+  } };
+  vm.runInNewContext(fs.readFileSync('sfx.js', 'utf8'), {
+    window, Audio: FakeAudio, performance: { now: () => 1000 }, Math,
+    document: { currentScript: { src: 'https://example.test/sfx.js' }, addEventListener() {} }
+  });
+  window.TrentSfx.play('stamp');
+  assert.equal(clips.at(-1).volume, 0.16);
+  changeVolume(0.25);
+  assert.equal(clips.at(-1).volume, 0.08);
+  changeVolume(0);
+  assert.equal(clips.at(-1).volume, 0);
+  window.TrentSfx.play('block');
+  assert.equal(clips.length, 2);
+});

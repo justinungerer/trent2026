@@ -1,7 +1,9 @@
 'use strict';
 const soundtrack = document.getElementById('soundtrack');
 const musicButton = document.getElementById('music');
-soundtrack.volume = 0.35;
+window.TrentAudioSettings.subscribe('music', function (volume) {
+  window.TrentAudioSettings.applyVolume(soundtrack, 0.35 * volume);
+});
 let wantsMusic = true;
 let musicSegment = 'opening';
 let segmentTrack = '01-jingle-bells.mp3';

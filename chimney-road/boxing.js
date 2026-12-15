@@ -52,7 +52,7 @@
     var host = document.createElement('div'); host.className = 'boxing-ui'; host.hidden = true;
     host.innerHTML = '<div class="boxing-hud"><span>Trent <strong id="box-player-hp"></strong> <strong id="box-player-hit" hidden></strong></span><span id="box-clock"></span><span>Hitler <strong id="box-enemy-hp"></strong></span></div>' +
       '<div class="boxing-cue"><strong id="box-guard"></strong><span id="box-cue"></span><progress id="box-windup" max="1" aria-hidden="true" hidden></progress></div><div class="boxing-left"><button id="box-block">Block</button><button id="box-left">Dodge left</button><button id="box-right">Dodge right</button></div>' +
-      '<button class="boxing-pause" id="box-pause">Pause</button>' +
+      '<button class="boxing-pause" id="box-pause">Menu</button>' +
       '<div class="boxing-right"><button id="box-uppercut">Uppercut <span id="box-stars"></span></button><button id="box-punch-left">Left punch</button><button id="box-punch-right">Right punch</button></div>' +
       '<div class="sheet" id="box-sheet"><div class="card"><h1 id="box-title">The final fight</h1><div id="box-copy"></div><button id="box-start">Fight</button><p class="boxing-art-credit"><a href="art/ART-SOURCES.md" target="_blank" rel="noopener">Portrait: Bundesarchiv / CC BY-SA 3.0</a></p></div></div>';
     document.querySelector('.stage').appendChild(host);

@@ -5,11 +5,7 @@
   var aliases = {
     right: 'stamp', wrong: 'knock', action: 'punch', elf: 'bell', rifle: 'gunfire'
   };
-  // Music stays at 0.35. The shared level was raised from 0.32 to 0.55 so the
-  // foley would sit above the songs, then only halved, which put it back near
-  // the old full mix. 0.32 with the half scale is the quieter Frosted Skies
-  // balance, under the soundtrack. Camp punches and hits are mastered about
-  // 12 dB hotter than the other clips, so their multipliers stay lower.
+  // Keep the per-clip balance when adjusting the shared effects slider.
   var level = 0.32;
   var volume = {
     whistle: level * 0.75, snow: level * 1.15, laser: level * 0.75 * 0.75,
@@ -33,6 +29,7 @@
   var scale = 0.5;
   var last = {};
   var active = [];
+  var audioSettings = window.TrentAudioSettings;
   var important = {
     block: true, life: true, paper: true, zap: true, body: true,
     'foley-impact-a': true, 'foley-impact-b': true,
@@ -42,13 +39,28 @@
   var unlocked = false;
   var cacheTag = 'camp-smack';
 
+  function setClipVolume(clip, volume) {
+    if (audioSettings) audioSettings.applyVolume(clip, volume);
+    else clip.volume = volume;
+  }
+
+  if (audioSettings) audioSettings.subscribe('effects', function (volume) {
+    scale = volume;
+    active.forEach(function (entry) {
+      setClipVolume(entry.clip, Math.min(1, entry.baseVolume * scale));
+    });
+  });
+
   function unlock() {
     if (unlocked) return;
     unlocked = true;
     try {
       var silent = new Audio(root + 'knock.wav?v=' + cacheTag);
-      silent.volume = 0.001;
-      silent.play().catch(function () {});
+      setClipVolume(silent, scale ? 0.001 : 0);
+      var releaseUnlock = function () { if (audioSettings) audioSettings.release(silent); };
+      silent.addEventListener('ended', releaseUnlock, { once: true });
+      silent.addEventListener('error', releaseUnlock, { once: true });
+      silent.play().catch(releaseUnlock);
     } catch (error) {}
   }
 
@@ -57,6 +69,7 @@
 
   function play(kind, gain) {
     unlock();
+    if (!scale) return;
     kind = aliases[kind] || kind;
     if (kind === 'paper') kind = Math.random() < 0.5 ? 'foley-paper-a' : 'foley-paper-b';
     if (kind === 'snow-step') kind = Math.random() < 0.5 ? 'snow-step-a' : 'snow-step-b';
@@ -74,11 +87,15 @@
     }
     last[rateKey] = now;
     var clip = new Audio(root + kind + '.wav?v=' + cacheTag);
-    clip.volume = Math.min(1, (volume[kind] || level) * scale * (gain ?? 1));
-    var entry = { kind: kind, clip: clip };
+    var baseVolume = (volume[kind] || level) * (gain ?? 1);
+    setClipVolume(clip, Math.min(1, baseVolume * scale));
+    var entry = { kind: kind, clip: clip, baseVolume: baseVolume };
     var done = function () {
       var index = active.indexOf(entry);
-      if (index !== -1) active.splice(index, 1);
+      if (index !== -1) {
+        active.splice(index, 1);
+        if (audioSettings) audioSettings.release(clip);
+      }
     };
     entry.done = done;
     active.push(entry);
