@@ -4,9 +4,20 @@
 
 The requested changes are tracked here when an asset or verification needs another pass.
 
+## Batch workflow
+
+Implement and verify four concrete upgrades before pushing. Update this checklist in the same commit, then push once and pause for review. An improvement to an open deliverable is recorded here even if more work remains on that deliverable. Keep the physical-phone audio check open until it can be heard on a device.
+
+### Current batch
+
+- [x] Animate the landing craft and add painted shallow-water wash in Prologue Level 1.
+- [x] Add drifting painted masonry dust to the Prologue Level 3 seawall breach.
+- [x] Add a separate painted wet-sand plume for Prologue mine hits.
+- [x] Add painted snow powder to Chapter 1 bomb impacts.
+
 ## Open deliverables
 
-**28 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**25 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
@@ -19,8 +30,8 @@ The requested changes are tracked here when an asset or verification needs anoth
 | Chapter 5 | 2 | Wheel and rod frames and distinct saboteur art |
 | Chapter 4 | 1 | Character poses |
 | Chapter 3 | 5 | Rider, handcar, turret, rail damage, and foreground art |
-| Chapter 1 | 3 | Skier, gunner, and impact frames |
-| Prologue | 6 | Action frames, surf frames, craft effects, breach effects, obstacle art, and additional beach audio |
+| Chapter 1 | 2 | Skier and gunner frames |
+| Prologue | 4 | Action frames, surf frames, obstacle art, and additional beach audio |
 
 
 
@@ -48,6 +59,6 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 - **Chapter 3, 3a-3e:** Published changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Tank shots now have a recoil effect, muzzle smoke, and their own report. Passing aircraft play the existing engine cue. Dedicated painted rider, handcar, turret, rail damage, and foreground frames remain.
 
-- **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Runway hangar lamps now pulse, dispatch and relay pickups have different cues, and the bomb cue matches the painted release. Level 3 now uses a recorded winter wind. Dedicated skier, gunner, and impact frames remain.
+- **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Runway hangar lamps now pulse, dispatch and relay pickups have different cues, and the bomb cue matches the painted release. Level 3 now uses a recorded winter wind. Bomb impacts now throw up expanding painted snow. Dedicated skier and gunner frames remain.
 
-- **Prologue, 0a-0f:** Published changes add breaker, surf contact, and ammo cues with existing clips. Surf now sheds foam along the existing crest and Trent leans into it when bracing. The incoming breaker now uses a recorded sea wave. Dedicated action and surf frames, landing craft and breach effects, obstacle art, and additional beach audio layers remain.
+- **Prologue, 0a-0f:** Published changes add breaker, surf contact, and ammo cues with existing clips. Surf now sheds foam along the existing crest and Trent leans into it when bracing. The incoming breaker now uses a recorded sea wave. The landing craft moves with shallow-water wash, animated stone dust drifts at the breach, and mine hits throw painted wet sand. Dedicated action and surf frames, obstacle variants, and additional beach audio layers remain.

@@ -219,6 +219,8 @@
   var soldierImg = new Image();
   var beachImg = new Image();
   var craftImg = new Image();
+  var weatherEffects = new Image();
+  weatherEffects.src = 'art/painted-weather-effects.webp';
   var wallImg = new Image();
   var hedgehogImg = new Image();
   var wireImg = new Image();
@@ -1128,7 +1130,7 @@
       dy = player.y - mine.y;
       if (dx * dx + dy * dy > (mine.r + RADIUS) * (mine.r + RADIUS)) continue;
       mine.spent = true;
-      hazards.push({ kind: 'burst', x: mine.x, y: mine.y, r: 52, t: 0, life: .3, spent: true });
+      hazards.push({ kind: 'burst', mine: true, x: mine.x, y: mine.y, r: 52, t: 0, life: .3, spent: true });
       if (!reduceMotion()) shake = 12;
       startStumble();
       return true;
@@ -1323,6 +1325,17 @@
     ctx.drawImage(beachImg, 0, split, iw, ih - split, x, top, width, BEACH_W * scale);
   }
 
+  function drawWeatherEffect(frame, x, y, width, opacity) {
+    if (!imageReady(weatherEffects)) return false;
+    var cell = weatherEffects.naturalWidth / 2;
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.drawImage(weatherEffects, frame % 2 * cell, Math.floor(frame / 2) * cell, cell, cell,
+      x - width / 2, y - width * .64, width, width);
+    ctx.restore();
+    return true;
+  }
+
   function drawCraft() {
     var w;
     var h;
@@ -1333,7 +1346,10 @@
     h = w * (craftImg.naturalHeight / craftImg.naturalWidth);
     rampX = worldToX(500);
     baseY = worldToY(START_Y + 90);
-    ctx.drawImage(craftImg, rampX - w, baseY - h, w, h);
+    var surge = reduceMotion() ? 0 : Math.sin(visualTime * 2.2);
+    drawWeatherEffect(0, rampX - w * .45 + surge * w * .07, baseY - h * .07,
+      w * (1.02 + surge * .08), .45 + surge * .13);
+    ctx.drawImage(craftImg, rampX - w, baseY - h + surge * 2 * unit(), w, h);
   }
 
   function drawCrater(o, alpha) {
@@ -1448,6 +1464,15 @@
     y = worldToY(0);
     h = BEACH_W * scale;
     if (x <= cssW + 40) ctx.drawImage(wallImg, x, y, w, h);
+    if (breach) {
+      for (var drift = 0; drift < 3; drift++) {
+        var phase = reduceMotion() ? .35 : (visualTime * .29 + drift / 3) % 1;
+        var driftX = worldToX(MIN_X + 40 + phase * 205);
+        if (driftX < -160 || driftX > cssW + 160) continue;
+        drawWeatherEffect(1, driftX, worldToY(145 + drift * 207) - phase * 17 * unit(),
+          (128 + phase * 125) * unit(), Math.sin(phase * Math.PI) * .33);
+      }
+    }
     if (!rally && !breach) {
       var startWallX = worldToX(MIN_X) - w * .92;
       ctx.drawImage(wallImg, startWallX, y, w, h);
@@ -1853,6 +1878,9 @@
         ctx.arc(x - 2, y - lift - 2, 1.8, 0, Math.PI * 2);
         ctx.fill();
       } else if (h.kind === 'burst') {
+        var age = clamp(h.t / .3, 0, 1);
+        if (h.mine && drawWeatherEffect(2, x, y - (reduceMotion() ? 0 : age * 12 * unit()),
+          (65 + age * 85) * unit(), 1 - age)) continue;
         rad = (8 + (h.t / 0.3) * h.r) * scale;
         ctx.strokeStyle = 'rgba(239, 230, 214, ' + Math.max(0, 1 - h.t / 0.3) + ')';
         ctx.lineWidth = 3;

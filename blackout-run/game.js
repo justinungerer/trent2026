@@ -524,6 +524,13 @@
     ctx.save();
     ctx.globalAlpha = fraction;
     ctx.drawImage(art.blast, point.x - size / 2, point.y - size * 0.84, size, size);
+    if (art.weatherEffects && !reducedMotion.matches) {
+      const cell = art.weatherEffects.width / 2;
+      const plume = size * (1.3 + (1 - fraction) * .65);
+      ctx.globalAlpha = Math.sin((1 - fraction) * Math.PI) * .84;
+      ctx.drawImage(art.weatherEffects, cell, cell, cell, cell,
+        point.x - plume / 2, point.y - plume * .67, plume, plume);
+    }
     ctx.restore();
   }
 
@@ -733,6 +740,7 @@
     bomber: 'art/bomber-side.webp',
     bomb: '../chimney-road/art/painted-bomb.webp',
     blast: '../frosted-skies/art/painted-missile-explosion.webp',
+    weatherEffects: '../prologue/art/painted-weather-effects.webp',
     heart: '../chapter-2/art/painted-heart.webp'
   });
   el('start').disabled = true;
