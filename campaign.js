@@ -6,6 +6,7 @@
    in trivia.js. Chapter 6 then launches Ribbonfall with the score mapped in quiz.js. */
 
 var PIN_KEY = 'trent-campaign-pin';
+var FILM_PLAYBACK_RATE = 1.15;
 var FILM_VERSION = 'trent-blonde-intro-1';
 var CONTINUITY_FILM_VERSION = 'continuity-portrait-1';
 var CONTINUITY_FILM_SECONDS = {
@@ -929,6 +930,12 @@ function showLogo() {
   title.focus({ preventScroll: true });
 }
 
+function playFilm(video) {
+  video.defaultPlaybackRate = FILM_PLAYBACK_RATE;
+  video.playbackRate = FILM_PLAYBACK_RATE;
+  return video.play();
+}
+
 function showOpeningFilm(done, film) {
   film = film || OPENING_FILM;
   var generation = ++introToken;
@@ -957,7 +964,7 @@ function showOpeningFilm(done, film) {
   if (window.TrentMusic) window.TrentMusic.startIntro(film.id);
   syncTurn();
   // Let the video complete naturally, with a fallback for stalled playback.
-  openingTimer = schedulePortraitStep(finishOpening, (film.filmSeconds + 12) * 1000);
+  openingTimer = schedulePortraitStep(finishOpening, (film.filmSeconds / FILM_PLAYBACK_RATE + 12) * 1000);
 }
 
 function wantsLandscape() {
@@ -1021,14 +1028,14 @@ function syncTurn() {
   var pauseFilm = needed || document.hidden;
   if (openingVideo) {
     if (pauseFilm) openingVideo.pause();
-    else if (openingVideo.paused && !openingVideo.ended) openingVideo.play().catch(function () {});
+    else if (openingVideo.paused && !openingVideo.ended) playFilm(openingVideo).catch(function () {});
   }
   if (pauseFilm && !endingVideo.hidden && !endingVideo.paused) {
     resumeEndingAfterTurn = true;
     endingVideo.pause();
   } else if (!pauseFilm && resumeEndingAfterTurn && !ending.hidden && !endingVideo.hidden) {
     resumeEndingAfterTurn = false;
-    endingVideo.play().catch(endingPlaybackFailed);
+    playFilm(endingVideo).catch(endingPlaybackFailed);
   }
 
   if (!needed && pendingMissionUrl) {
@@ -1223,7 +1230,7 @@ function prepareIntroVideo(chapter, getElapsed, resetClock) {
   }
 
   function syncFrame() {
-    var time = getElapsed() / 1000;
+    var time = getElapsed() * FILM_PLAYBACK_RATE / 1000;
     if (requested && !video.seeking && Math.abs(video.currentTime - time) > 0.45) {
       video.currentTime = time;
     } else {
@@ -1243,7 +1250,7 @@ function prepareIntroVideo(chapter, getElapsed, resetClock) {
         var path = chapter.videoPath || './assets/intro-video/' + chapter.id + '.mp4';
         video.src = path + '?v=' + CONTINUITY_FILM_VERSION;
       }
-      video.play().catch(function (error) {
+      playFilm(video).catch(function (error) {
         if (requested && error.name !== 'AbortError') {
           failed = true;
           displayVideo(false);
@@ -1333,13 +1340,15 @@ function playIntro(chapter, done) {
     elapsed += Math.max(0, now - last);
     last = now;
     updateVideo();
-    if (updateVideo.useFallback()) {
+    var fallback = updateVideo.useFallback();
+    var playbackDuration = fallback ? duration : duration / FILM_PLAYBACK_RATE;
+    if (fallback) {
       fitCanvas(canvas);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       drawFallbackIntroCaption(ctx, chapter, elapsed * chapter.filmSeconds * 1000 / duration);
     }
-    progress.style.transform = 'scaleX(' + Math.min(1, elapsed / duration) + ')';
-    if (elapsed >= duration + (updateVideo.useFallback() ? 0 : 12000)) {
+    progress.style.transform = 'scaleX(' + Math.min(1, elapsed / playbackDuration) + ')';
+    if (elapsed >= playbackDuration + (fallback ? 0 : 12000)) {
       introDone();
       return;
     }
@@ -1638,7 +1647,7 @@ function playEnding() {
     endingVideo.src = new URL('./assets/ending.mp4?v=animated-finale', location.href).href;
   }
   try { endingVideo.currentTime = 0; } catch (error) {}
-  endingVideo.play().catch(endingPlaybackFailed);
+  playFilm(endingVideo).catch(endingPlaybackFailed);
 }
 
 function finishMission() {

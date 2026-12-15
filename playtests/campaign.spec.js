@@ -116,6 +116,7 @@ async function playLevel(page, touch, chapter, level) {
     const movie = page.locator('#intro-video');
     await expect(movie).toHaveAttribute('src', `./assets/level-video/${expectedId}.mp4?v=continuity-portrait-1`);
     await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(46);
+    await expect(movie).toHaveJSProperty('playbackRate', 1.15);
     await press(page.locator('#intro-skip'), touch);
   }
   const game = page.frameLocator('#game');
@@ -200,6 +201,7 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await page.goto('/');
   await press(page.locator('#campaign-start'), hasTouch);
   await expect.poll(() => page.locator('.opening-film video').evaluate(video => video.currentTime)).toBeGreaterThan(.1);
+  await expect(page.locator('.opening-film video')).toHaveJSProperty('playbackRate', 1.15);
   const openingSkip = page.locator('.opening-film button');
   if (hasTouch) await expectReachableWithShiftedViewport(page, openingSkip, true);
   else await press(openingSkip, false);
@@ -211,6 +213,7 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await press(page.locator('#music'), hasTouch);
   await expect.poll(() => track.evaluate(audio => audio.currentTime)).toBeGreaterThan(position);
   await press(page.locator('#logo-begin'), hasTouch);
+  await expect(page.locator('.opening-film video')).toHaveJSProperty('playbackRate', 1.15);
   await press(page.locator('.opening-film button'), hasTouch);
   await expect(page.locator('#intro-kicker')).toHaveText('Prologue');
   await press(page.locator('#intro-skip'), hasTouch);
@@ -230,6 +233,7 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await expect.poll(() => page.locator('#ending-video').evaluate(video => video.paused ? 0 : video.currentTime)).toBeGreaterThan(.1);
+  await expect(page.locator('#ending-video')).toHaveJSProperty('playbackRate', 1.15);
   await press(page.locator('#ending-skip'), hasTouch);
   await expect(page.locator('#ending-copy')).toContainText('HOME2026');
   await press(page.locator('#ending-home'), hasTouch);
@@ -267,6 +271,7 @@ for (const [chapter, film] of chapterFilms.entries()) {
     await expect(movie).toHaveAttribute('src', new RegExp('/intro-video/' + film + '\\.mp4'));
     await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(60);
     await expect.poll(() => movie.evaluate(video => video.currentTime), { timeout: 12000 }).toBeGreaterThan(.1);
+    await expect(movie).toHaveJSProperty('playbackRate', 1.15);
     for (const size of [smallPhone, { width: 390, height: 690 }, upright]) {
       await page.setViewportSize(size);
       await expect(movie).toBeVisible();
