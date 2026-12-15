@@ -111,6 +111,8 @@
   var trentImg = new Image();
   var signalImg = new Image();
   var paintedSoldier = new Image();
+  var rescueSaboteur = new Image();
+  if (rescue) rescueSaboteur.src = 'art/painted-rescue-saboteur.webp';
   var paintedTrain = new Image();
   paintedSoldier.src = 'art/painted-saboteur-atlas.webp';
   paintedTrain.src = 'art/painted-train-atlas.webp';
@@ -156,7 +158,7 @@
   function newSoldiers() {
     if (inspection) return [];
     return (rescue ? [1180, 100] : [1180]).map(function (x, index) {
-      return { x: x, target: x, face: index ? 1 : -1, flipT: 1, timer: 0, lever: -1, depth: index * -16 };
+      return { x: x, target: x, face: index ? 1 : -1, flipT: 1, timer: 0, lever: -1, depth: index * -16, alternateCoat: index === 1 };
     });
   }
 
@@ -784,16 +786,20 @@
     stride = walking ? Math.sin(visualTime * 11) : 0;
     bob = walking ? Math.abs(stride) * 2 : 0;
     swing = Math.sin(Math.PI * clamp(soldier.flipT, 0, 1));
-    if (imageReady(paintedSoldier)) {
-      var frame = soldier.flipT < 1 ? 3 : walking ? [0, 1, 0, 2][Math.floor(visualTime * 9) % 4] : 0;
-      var sw = paintedSoldier.naturalWidth / 2;
-      var sh = paintedSoldier.naturalHeight / 2;
+    var alternateCoat = soldier.alternateCoat && imageReady(rescueSaboteur);
+    var atlas = alternateCoat ? rescueSaboteur : paintedSoldier;
+    if (imageReady(atlas)) {
+      var operating = soldier.flipT < 1;
+      var walkFrame = Math.floor(visualTime * 9 + (alternateCoat ? 2 : 0)) % 4;
+      var frame = operating ? 3 : walking ? [0, 1, 0, 2][walkFrame] : 0;
+      var sw = atlas.naturalWidth / 2;
+      var sh = atlas.naturalHeight / 2;
       var height = 208;
       var width = height * sw / sh;
       ctx.save();
       ctx.translate(soldier.x, ground - bob);
-      if (soldier.face > 0) ctx.scale(-1, 1);
-      ctx.drawImage(paintedSoldier, frame % 2 * sw, Math.floor(frame / 2) * sh, sw, sh,
+      if (!operating && soldier.face > 0) ctx.scale(-1, 1);
+      ctx.drawImage(atlas, frame % 2 * sw, Math.floor(frame / 2) * sh, sw, sh,
         -width / 2, -height * .938, width, height);
       ctx.restore();
       return;

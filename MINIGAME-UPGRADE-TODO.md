@@ -50,16 +50,23 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 - [x] Switch to a painted pull-up pose as Trent reaches the crown.
 - [x] Reverse the pose order during descent, from the crown grip to two-handed release at the base.
 
-### Current batch
+### Roof collapse batch
 
 - [x] Add a painted crack at the instant a rooftop bomb hits.
 - [x] Add painted roof slabs that separate and fall.
 - [x] Add a separate painted layer of falling slate fragments.
 - [x] Add an expanding painted snow and masonry cloud that clears away.
 
+### Current batch
+
+- [x] Give Switch Tower Level 3’s second saboteur a distinct painted idle silhouette.
+- [x] Add his first painted stride pose.
+- [x] Add the opposing stride and offset his walk cycle from the other saboteur.
+- [x] Give him his own painted lever reach, facing the switch only when he operates it.
+
 ## Open deliverables
 
-**18 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**17 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
@@ -67,7 +74,7 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 | Shared | 1 | Physical-phone speaker mix check |
 | Chapter 8 | 3 | Reaction poses, attack poses, and recorded fight ambience |
 | Chapter 6 | 1 | Character frames |
-| Chapter 5 | 2 | Wheel and rod frames and distinct saboteur art |
+| Chapter 5 | 1 | Wheel and rod frames |
 | Chapter 4 | 1 | Character poses |
 | Chapter 3 | 3 | Rider, handcar, and turret art |
 | Chapter 1 | 2 | Skier and gunner frames |
@@ -91,7 +98,7 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 
 
 
-- **Chapter 5, 5a–5e:** Published changes add engine steam, a brighter rescue-train lantern, and distinct sabotage and derailment sounds. The second pass adds lever travel for both player and saboteur flips. Movement now drives the train atlas and a recorded locomotive chuff that grows near the junction and fades as it leaves. Wrong routes now layer recorded rail squeal with the existing metal impact. Dedicated wheel and rod frames and distinct saboteur art remain.
+- **Chapter 5, 5a–5e:** Published changes add engine steam, a brighter rescue-train lantern, and distinct sabotage and derailment sounds. The second pass adds lever travel for both player and saboteur flips. Movement now drives the train atlas and a recorded locomotive chuff that grows near the junction and fades as it leaves. Wrong routes now layer recorded rail squeal with the existing metal impact. The second Level 3 saboteur now has a distinctly painted coat, idle stance, walk cycle, and switch reach. Dedicated wheel and rod frames remain.
 
 
 
