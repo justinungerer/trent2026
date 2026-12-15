@@ -323,6 +323,8 @@
 
   var climbImg = new Image();
   var climbHoldsImg = new Image();
+  var roofBreakImg = new Image();
+  roofBreakImg.src = 'art/painted-roof-break.webp';
   climbHoldsImg.src = 'art/painted-climb-holds.webp';
   var bombImg = new Image();
   bombImg.src = 'art/painted-bomb.webp';
@@ -1111,6 +1113,40 @@
     }
   }
 
+  function drawRoofBreakPiece(frame, x, y, width, height, opacity, angle) {
+    var cell = roofBreakImg.naturalWidth / 2;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.globalAlpha = opacity;
+    ctx.drawImage(roofBreakImg, frame % 2 * cell, Math.floor(frame / 2) * cell, cell, cell,
+      -width / 2, -height / 2, width, height);
+    ctx.restore();
+  }
+
+  function drawPaintedRoofBreak(blast, x, y) {
+    var age = blast.age;
+    var width = Math.min(340, blast.width);
+    var motion = !reduceMotion();
+    if (age < .16) {
+      drawRoofBreakPiece(0, x, y - 33, width * .58, 105, .8 * (1 - age / .16), 0);
+    }
+    if (!motion) return;
+    if (age < .7) {
+      for (var side = -1; side <= 1; side += 2) {
+        var split = width * .2 + age * 95;
+        var fall = -105 * age + age * age * 270;
+        drawRoofBreakPiece(1, x + side * split, y + fall, width * .48, 83,
+          Math.min(1, (1 - age / .7) * 2), side * age * 2.8);
+      }
+    }
+    var fragments = 1 - age;
+    drawRoofBreakPiece(2, x + age * 30, y - age * 60 + age * age * 190, width * .6, 120, fragments, age * .65);
+    var spread = width * (.58 + age * .75);
+    drawRoofBreakPiece(3, x - age * 47, y - 38 - age * 26, spread, spread * .53,
+      Math.sin(age * Math.PI) * .54, 0);
+  }
+
   function drawBombing() {
     if (fallingBomb) {
       var target = fallingBomb, x = target.x - camX, y = target.y - camY;
@@ -1125,6 +1161,10 @@
       var fire = ctx.createRadialGradient(x, y - 20, 2, x, y - 20, radius);
       fire.addColorStop(0, 'rgba(255,245,176,' + (1 - blast.age) + ')');fire.addColorStop(.35, 'rgba(255,112,35,' + (1 - blast.age) + ')');fire.addColorStop(1, 'rgba(60,40,45,0)');
       ctx.fillStyle = fire;ctx.beginPath();ctx.arc(x, y - 20, radius, 0, Math.PI * 2);ctx.fill();
+      if (imageReady(roofBreakImg)) {
+        drawPaintedRoofBreak(blast, x, y);
+        return;
+      }
       if (!imageReady(roofImg) || reduceMotion()) return;
       var pieceW = blast.width / 6;
       var pieceH = Math.min(blast.depth, blast.width * roofImg.naturalHeight / roofImg.naturalWidth);

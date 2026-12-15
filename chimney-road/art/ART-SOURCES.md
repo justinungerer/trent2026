@@ -88,3 +88,5 @@ Source: [1938 portrait photograph of Adolf Hitler](https://commons.wikimedia.org
 The source photograph is retained unchanged. At runtime, only the head is cropped, oval-masked, lightly tinted, scaled and placed over each painted body pose. The resulting enemy artwork/composite and the contributed body artwork are distributed under the same CC BY-SA 3.0 Germany license. This artwork licensing statement does not relicense the game code or other independent assets. An attribution link is also displayed on the fight introduction/pause/retry card. No endorsement by the photographer or archive is implied.
 
 - `painted-climb-holds.webp` is an original transparent four-pose sheet based on the existing rear-view Trent art. It is aligned to Trent’s feet and used for grip, stride, and crown transitions.
+
+- `painted-roof-break.webp` is an original transparent four-part atlas for the crack, broken roof slab, falling slate, and snow-dust cloud.
