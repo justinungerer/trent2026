@@ -322,6 +322,8 @@
   assignRoofHazards();
 
   var climbImg = new Image();
+  var climbHoldsImg = new Image();
+  climbHoldsImg.src = 'art/painted-climb-holds.webp';
   var bombImg = new Image();
   bombImg.src = 'art/painted-bomb.webp';
   var projectorImg = new Image();
@@ -1771,6 +1773,30 @@
   function drawTrent() {
     var frame;
     var destH = 132;
+    if (body.climbing && imageReady(climbHoldsImg)) {
+      var goingDown = held.down && !held.climb;
+      var crown = climbRoof.y - climbRoof.chimneyHeight;
+      var approachingEnd = goingDown ? climbRoof.y - body.y < 30 : body.y - crown < 33;
+      var gripFrame = 0;
+      if (!reduceMotion()) {
+        if (approachingEnd) gripFrame = goingDown ? 0 : 3;
+        else if (body.climbT < .16) gripFrame = goingDown ? 3 : 0;
+        else {
+          var stride = Math.floor((body.climbT - .16) * 6) % 2;
+          gripFrame = goingDown ? 2 - stride : 1 + stride;
+        }
+      }
+      var cellW = climbHoldsImg.naturalWidth / 2;
+      var cellH = climbHoldsImg.naturalHeight / 2;
+      var gripWidth = destH * cellW / cellH;
+      ctx.save();
+      ctx.translate(body.x - camX, body.y - camY);
+      if (gripFrame === 2) ctx.scale(-1, 1);
+      ctx.drawImage(climbHoldsImg, gripFrame % 2 * cellW, Math.floor(gripFrame / 2) * cellH,
+        cellW, cellH, -gripWidth / 2, -destH * .98, gripWidth, destH);
+      ctx.restore();
+      return;
+    }
     if (body.climbing && imageReady(climbImg)) {
       var still = reduceMotion();
       var descending = held.down && !held.climb;

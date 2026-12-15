@@ -36,22 +36,29 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 - [x] Replace the muzzle dot with a painted flash.
 - [x] Add a painted casing that spins away after each shot.
 
-### Current batch
+### Corridor guard batch
 
 - [x] Add profile walk poses for the olive-coated guard.
 - [x] Add profile walk poses for the gray-uniformed guard.
 - [x] Add profile walk poses for the armored guard.
 - [x] Match the profile to the actual left or right heading from the player’s viewpoint, while preserving front and rear views.
 
+### Current batch
+
+- [x] Give Trent a painted two-handed grip as he starts climbing.
+- [x] Add alternating painted hand placements and knee lifts along the chimney.
+- [x] Switch to a painted pull-up pose as Trent reaches the crown.
+- [x] Reverse the pose order during descent, from the crown grip to two-handed release at the base.
+
 ## Open deliverables
 
-**20 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**19 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
 | Final fight | 2 | Full-body contact poses and painted face damage states |
 | Shared | 1 | Physical-phone speaker mix check |
-| Chapter 10 | 2 | Climb hand-placement sheet and roof-break sheet |
+| Chapter 10 | 1 | Roof-break sheet |
 | Chapter 8 | 3 | Reaction poses, attack poses, and recorded fight ambience |
 | Chapter 6 | 1 | Character frames |
 | Chapter 5 | 2 | Wheel and rod frames and distinct saboteur art |
@@ -66,7 +73,7 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 
 - **Shared, Sa and Sb:** Priority handling has an automated test and the recorded sound library has source attribution. Check the mix on a physical phone speaker. A second recorded wind take is integrated on the runway. Padded fight impacts now have priority over ambient clips.
 
-- **Chapter 10, 10a–10c and 10e:** Climb and landing cues, distinct objective sounds, and rolling painted snowballs are implemented. Painted icicles now scatter into non-damaging shards after landing. Objective flags pivot from their bases and the sleigh has a glint. The climb now eases into the existing painted sheet and reverses its cycle on descent. Roof breaks split the painted roof texture into falling pieces across the destroyed span. Dedicated hand-placement and roof-break sprite sheets remain.
+- **Chapter 10, 10a–10c and 10e:** Climb and landing cues, distinct objective sounds, and rolling painted snowballs are implemented. Painted icicles now scatter into non-damaging shards after landing. Objective flags pivot from their bases and the sleigh has a glint. The climb now eases into the existing painted sheet and reverses its cycle on descent. Roof breaks split the painted roof texture into falling pieces across the destroyed span. The climb uses dedicated painted grip, reach, and pull-up poses, with a separate descent sequence. A dedicated roof-break sprite sheet remains.
 
 - **Chapter 9, 9a–9e:** Published changes add a wrap reveal, jam compression and belt motion, a crushed-carton collapse, cargo settling, and sounds for wrapping, loading, damage, and jam clearing. The wrapping reveal now has a moving fold edge and Trent leans into the wrap. The wrap now plays dedicated painted folding and bow-tying frames. Trent now has dedicated reaching, pressing, ribbon pulling, and recovery poses during wrapping. Chapter 9 is complete on this checklist.
 

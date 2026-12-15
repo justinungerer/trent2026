@@ -86,3 +86,5 @@ Heinrich Hoffmann, 1938. **Bundesarchiv, Bild 183-H1216-0500-002 / CC-BY-SA 3.0*
 Source: [1938 portrait photograph of Adolf Hitler](https://commons.wikimedia.org/wiki/File:1938_portrait_photograph_of_Adolf_Hitler.jpg). Downloaded the 500-pixel Wikimedia preview. License: [Creative Commons Attribution-ShareAlike 3.0 Germany](https://creativecommons.org/licenses/by-sa/3.0/de/deed.en).
 
 The source photograph is retained unchanged. At runtime, only the head is cropped, oval-masked, lightly tinted, scaled and placed over each painted body pose. The resulting enemy artwork/composite and the contributed body artwork are distributed under the same CC BY-SA 3.0 Germany license. This artwork licensing statement does not relicense the game code or other independent assets. An attribution link is also displayed on the fight introduction/pause/retry card. No endorsement by the photographer or archive is implied.
+
+- `painted-climb-holds.webp` is an original transparent four-pose sheet based on the existing rear-view Trent art. It is aligned to Trent’s feet and used for grip, stride, and crown transitions.
