@@ -142,6 +142,8 @@
   });
   var player = { x: START_X, y: START_Y, stumbles: 0, step: 0, facing: 1 };
   var seaTime = 0;
+  var footprints = [];
+  var lastPrint = null;
   var nextBeachWind = 4;
   var visualTime = 0;
   var stumbleT = 0;
@@ -297,6 +299,8 @@
   }
 
   function resetWorld() {
+    footprints.length = 0;
+    lastPrint = null;
     dispatches.forEach(function (item) { item.taken = false; });
     hearts.forEach(function (item) { item.taken = false; });
     mines.forEach(function (mine) { mine.spent = false; });
@@ -1234,6 +1238,13 @@
     if (moving) {
       var priorStep = Math.floor(player.step / 6.75);
       player.step += moved * .09;
+      if (rally && player.x < START_X + 1500 && !reduceMotion() && (stick.x || stick.y)
+          && (!lastPrint || Math.hypot(player.x - lastPrint.x, player.y - lastPrint.y) >= 26)) {
+        lastPrint = { x: player.x, y: player.y, t: seaTime, angle: Math.atan2(stick.y, stick.x),
+          side: lastPrint ? -lastPrint.side : 1 };
+        footprints.push(lastPrint);
+        if (footprints.length > 32) footprints.shift();
+      }
       if (window.TrentSfx && (stick.x || stick.y) && Math.floor(player.step / 6.75) > priorStep) {
         var wetSand = surfHold >= 0 || (rally && player.x < START_X + 950);
         window.TrentSfx.play(wetSand ? 'beach-sand-step' : 'beach-shingle-step', .56);
@@ -1349,6 +1360,220 @@
     var top = worldToY(0);
     if (top > 0) ctx.drawImage(beachImg, 0, 0, iw, split, x, 0, width, top + 1);
     ctx.drawImage(beachImg, 0, split, iw, ih - split, x, top, width, BEACH_W * scale);
+  }
+
+  function drawTidalBeach() {
+    var tide = worldToY(0);
+    if (tide > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, cssW, tide + 15);
+      ctx.clip();
+      for (var boat = 0; boat < 2; boat++) {
+        var x = cssW * (.35 + boat * .34) - cameraX * .055 * scale;
+        var y = tide * (.95 - boat * .08) + 11 + Math.sin(visualTime * 1.4 + boat * 2.1) * 1.4;
+        var width = Math.min(tide * .98, cssH * (.20 - boat * .056));
+        var wake = ctx.createLinearGradient(x - width * 1.55, y, x, y);
+        wake.addColorStop(0, 'rgba(174,199,195,0)');
+        wake.addColorStop(1, 'rgba(194,211,201,.45)');
+        ctx.fillStyle = wake;
+        ctx.beginPath();
+        ctx.ellipse(x - width * .72, y + 1, width * .83, width * .036, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (imageReady(craftImg)) {
+          ctx.globalAlpha = boat === 0 ? .58 : .35;
+          var height = width * craftImg.naturalHeight / craftImg.naturalWidth;
+          ctx.drawImage(craftImg, x - width / 2, y - height * .86, width, height);
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.restore();
+    }
+    // The tide pools are fixed to the beach. Only drawSurf paints the moving hazard.
+    var start = Math.floor(cameraX / 430) - 2;
+    var end = start + Math.ceil(cssW / (430 * scale)) + 4;
+    for (var segment = start; segment <= end; segment++) {
+      var poolX = worldToX(segment * 430 + 130);
+      var poolY = worldToY(34 + 16 * Math.sin(segment * 1.7));
+      var pool = ctx.createLinearGradient(poolX, poolY - 11 * scale, poolX, poolY + 18 * scale);
+      pool.addColorStop(0, 'rgba(89,108,105,.09)');
+      pool.addColorStop(.54, 'rgba(69,99,101,.37)');
+      pool.addColorStop(1, 'rgba(146,137,113,.06)');
+      ctx.fillStyle = pool;
+      ctx.beginPath();
+      ctx.ellipse(poolX, poolY, 250 * scale, 15 * scale, -.028, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (reduceMotion()) return;
+    footprints.forEach(function (print) {
+      var fade = 1 - (seaTime - print.t) / 4;
+      if (fade <= 0) return;
+      ctx.save();
+      ctx.translate(worldToX(print.x), worldToY(print.y));
+      ctx.rotate(print.angle);
+      ctx.fillStyle = 'rgba(51,48,41,' + fade * .34 + ')';
+      ctx.beginPath();
+      ctx.ellipse(-7 * scale, print.side * 8 * scale, 8 * scale, 4 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function drawShingleRidge() {
+    // Leave a shallow horizon in view when the camera tracks Trent down the beach.
+    var edge = Math.max(cssH * .12, worldToY(0));
+    ctx.save();
+    ctx.globalAlpha = worldToY(0) < edge ? .76 : 1;
+    var basin = Math.floor(cameraX / 390) - 1;
+    var last = basin + Math.ceil(cssW / (390 * scale)) + 2;
+    for (var section = basin; section <= last; section++) {
+      var worldX = section * 390;
+      var x = worldToX(worldX);
+      var width = 390 * scale;
+      var dune = clamp((worldX - GOAL_X * .17) / (GOAL_X * .45), 0, 1);
+      var crest = edge - (9 + dune * (30 + 18 * Math.sin(section * 2.4))) * scale;
+      var fill = ctx.createLinearGradient(x, crest, x, edge + 7 * scale);
+      fill.addColorStop(0, dune > .45 ? '#85806a' : '#797d77');
+      fill.addColorStop(1, dune > .45 ? '#555449' : '#686c63');
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(x, edge);
+      ctx.quadraticCurveTo(x + width * .42, crest, x + width, edge);
+      ctx.closePath();
+      ctx.fill();
+      var prop = section % 3 === 0 ? logImg : wireImg;
+      if (imageReady(prop)) {
+        ctx.save();
+        ctx.globalAlpha = .58;
+        ctx.drawImage(prop, x + width * .24, edge - (14 + dune * 18) * scale,
+          (prop === logImg ? 111 : 49) * scale, (prop === logImg ? 11 : 26) * scale);
+        ctx.restore();
+      }
+      ctx.fillStyle = '#504b42';
+      ctx.fillRect(x + width * .76, edge - (12 + dune * 18) * scale, 4 * scale, 12 * scale);
+    }
+    var flash = reduceMotion() ? 0 : Math.max(0, 1 - ((visualTime + 2) % 8) / .42);
+    var smokeY = edge * .53;
+    var drift = reduceMotion() ? .5 : (visualTime / 9) % 1;
+    var progress = clamp(1 - (WALL_X - player.x) / (cssW / scale * 1.35), 0, 1);
+    if (progress > 0 && imageReady(wallImg)) {
+      var crown = Math.min(edge, (16 + 88 * progress) * scale);
+      var wallX = worldToX(WALL_X) - Math.min(cssW * .63, 470 * scale);
+      ctx.drawImage(wallImg, 0, 0, wallImg.naturalWidth, wallImg.naturalHeight * .22,
+        wallX, edge - crown, 548 * scale, crown);
+    }
+    for (var bank = 0; bank < 3; bank++) {
+      var offset = (drift + bank / 3) % 1;
+      var smokeX = cssW * (.24 + bank * .19 + offset * .22);
+      drawWeatherEffect(1, smokeX, smokeY, cssW * (.19 + offset * .08),
+        Math.sin(Math.PI * offset) * (.42 + flash * .25));
+      if (flash > 0 && bank === 1) {
+        var glow = ctx.createRadialGradient(smokeX, smokeY, 0, smokeX, smokeY, cssH * .26);
+        glow.addColorStop(0, 'rgba(240,182,124,' + flash * .4 + ')');
+        glow.addColorStop(1, 'rgba(240,182,124,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(smokeX - cssH * .26, smokeY - cssH * .26, cssH * .52, cssH * .52);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawBreachGround() {
+    var ground = ctx.createLinearGradient(worldToX(START_X), 0, worldToX(START_X + 2100), 0);
+    ground.addColorStop(0, 'rgba(114,121,119,.12)');
+    ground.addColorStop(1, 'rgba(65,52,39,.27)');
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, worldToY(0), cssW, BEACH_W * scale);
+    var first = Math.max(0, Math.floor((cameraX - START_X - 480) / 95));
+    var last = first + Math.ceil(cssW / (95 * scale)) + 3;
+    for (var tuft = first; tuft < last; tuft++) {
+      var x = worldToX(START_X + 480 + tuft * 95);
+      var y = worldToY(24 + (tuft % 2) * (BEACH_W - 60) + 8 * Math.sin(tuft * 1.9));
+      ctx.strokeStyle = tuft % 3 === 0 ? 'rgba(210,209,181,.44)' : 'rgba(81,89,59,.43)';
+      ctx.lineWidth = Math.max(1, 2 * scale);
+      ctx.beginPath();
+      for (var blade = -2; blade <= 2; blade++) {
+        ctx.moveTo(x + blade * 2 * scale, y);
+        ctx.lineTo(x + blade * 6 * scale, y - (12 - Math.abs(blade) * 3) * scale);
+      }
+      ctx.stroke();
+    }
+    if (!imageReady(wallImg)) return;
+    var left = worldToX(MIN_X);
+    if (left < -230 * scale) return;
+    ctx.drawImage(wallImg, left - 230 * scale, worldToY(0), 230 * scale, BEACH_W * scale);
+    for (var wallY = 30; wallY < BEACH_W; wallY += 94) {
+      drawPainted(craterImg, MIN_X - 43, wallY + 24, 72);
+      ctx.strokeStyle = '#63574a';
+      ctx.lineWidth = Math.max(1, 2 * scale);
+      ctx.beginPath();
+      ctx.moveTo(left - 13 * scale, worldToY(wallY));
+      ctx.lineTo(left + 3 * scale, worldToY(wallY + 8));
+      ctx.lineTo(left + 11 * scale, worldToY(wallY + 5));
+      ctx.stroke();
+    }
+    if (reduceMotion()) return;
+    ctx.fillStyle = 'rgba(201,190,164,.34)';
+    for (var grain = 0; grain < 14; grain++) {
+      var fall = (visualTime * .28 + grain * .137) % 1;
+      ctx.fillRect(left + (5 + (grain % 4) * 13 + fall * 21) * scale,
+        worldToY(34 + grain * 52 + fall * 58), 2 * scale, 2 * scale);
+    }
+  }
+
+  function drawShelter() {
+    var x = worldToX(GOAL_X + 115);
+    if (x > cssW + 190 * scale) return;
+    // The exit is a whole finish line, so keep the doorway on a fixed central lane.
+    var y = worldToY(BEACH_W / 2);
+    var ready = dispatches.every(function (item) { return item.taken; });
+    var width = 114 * scale;
+    var height = 146 * scale;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.moveTo(-width, height * .35);
+    ctx.lineTo(-width, -height * .57);
+    ctx.quadraticCurveTo(-width * .45, -height, 0, -height * .57);
+    ctx.lineTo(0, height * .35);
+    ctx.closePath();
+    var concrete = ctx.createLinearGradient(-width, 0, 0, 0);
+    concrete.addColorStop(0, '#807c66');
+    concrete.addColorStop(1, '#414442');
+    ctx.fillStyle = concrete;
+    ctx.fill();
+    if (imageReady(wallImg)) {
+      ctx.save();
+      ctx.clip();
+      ctx.globalAlpha = .65;
+      ctx.drawImage(wallImg, wallImg.naturalWidth * .09, wallImg.naturalHeight * .14,
+        wallImg.naturalWidth * .75, wallImg.naturalHeight * .69,
+        -width * 1.05, -height * .83, width * 1.1, height * 1.19);
+      ctx.restore();
+    }
+    ctx.fillStyle = '#444139';
+    ctx.fillRect(-width * .80, -height * .41, width * .61, height * .76);
+    var recess = ctx.createLinearGradient(0, -height * .37, 0, height * .35);
+    recess.addColorStop(0, '#171c1a');
+    recess.addColorStop(1, '#35372c');
+    ctx.fillStyle = recess;
+    ctx.fillRect(-width * .75, -height * .37, width * .51, height * .72);
+    if (ready) {
+      var lamp = ctx.createRadialGradient(-width * .5, -height * .44, 0,
+        -width * .5, -height * .44, width * .58);
+      lamp.addColorStop(0, 'rgba(255,199,107,.88)');
+      lamp.addColorStop(1, 'rgba(255,174,83,0)');
+      ctx.fillStyle = lamp;
+      ctx.fillRect(-width * 1.1, -height, width * 1.2, height);
+    }
+    ctx.fillStyle = ready ? '#ffd59a' : '#828073';
+    ctx.fillRect(-width * .53, -height * .47, width * .07, height * .04);
+    ctx.fillStyle = '#53544c';
+    ctx.fillRect(-width * .27, -height * .85, width * .12, height * .2);
+    ctx.restore();
+    var plume = reduceMotion() ? .45 : (visualTime * .3) % 1;
+    drawWeatherEffect(1, x - width * (.2 - plume * .23), y - height * (.8 + plume * .52),
+      width * (.35 + plume * .26), .32 * Math.sin(plume * Math.PI));
   }
 
   function drawWeatherEffect(frame, x, y, width, opacity) {
@@ -1499,6 +1724,7 @@
     h = BEACH_W * scale;
     if (x <= cssW + 40) ctx.drawImage(wallImg, x, y, w, h);
     if (breach) {
+      drawShelter();
       for (var drift = 0; drift < 3; drift++) {
         var phase = reduceMotion() ? .35 : (visualTime * .29 + drift / 3) % 1;
         var driftX = worldToX(MIN_X + 40 + phase * 205);
@@ -2056,6 +2282,9 @@
     ctx.clearRect(0, 0, cssW, cssH);
     ctx.translate(jx, jy);
     drawBeach();
+    if (rally) drawTidalBeach();
+    else if (breach) drawBreachGround();
+    else drawShingleRidge();
     drawObstacles();
     drawCraft();
     drawWall();

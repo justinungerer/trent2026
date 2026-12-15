@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, bombFlight, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
+  const { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, bombFlight, BLACKOUT_POINTS, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, treeLine, createRun, retryCheckpoint, step } = BlackoutRun;
   const GUNNER_SIGHT = WARNING_DISTANCE * 2;
   const GUNNER_PULSE = .26;
   const BOMB_RELEASE = .42;
@@ -25,6 +25,7 @@
   const skierLayer = document.createElement('canvas');
   const skierPaint = skierLayer.getContext('2d');
   const groundTiles = [];
+  const blackoutLayers = [];
   const art = {};
   const scenery = ['valley', 'forest', 'airstrip'];
   const surfaces = ['powder-trail', 'relay-trail', 'runway-ice'];
@@ -49,6 +50,7 @@
   let state = 'menu';
   let width, height, horizon, skiLine, focal;
   let paintTime = 0;
+  let relayReply = null;
   let lastFrame = 0;
   let cameraX = 0;
   let lean = 0;
@@ -95,6 +97,7 @@
   function choose(index) {
     selected = index;
     run = createRun(index, bonus);
+    relayReply = null;
     cameraX = run.x;
     lean = 0;
     motionPhase = 0;
@@ -110,6 +113,7 @@
   function start(index) {
     selected = index;
     run = createRun(index, bonus);
+    relayReply = null;
     run.speed = 0;
     el('level-name').textContent = `Level ${index + 1} · ${levels[index].title}`;
     cameraX = run.x;
@@ -144,7 +148,7 @@
     start: () => { if (state === 'menu') start(selected); },
     pause: () => show('paused'),
     resume: () => show('run'),
-    checkpoint: () => { retryCheckpoint(run); show('run'); },
+    checkpoint: () => { retryCheckpoint(run); relayReply = null; show('run'); },
     choose: () => choose(selected),
     'menu-back': () => choose(selected),
     'restart-sequence': () => sendToCampaign('trent:restart-minigame'),
@@ -236,7 +240,47 @@
     ctx.fillRect(0, 0, width, height);
     if (!image) return;
     const aspectWidth = Math.max(width + 25, height * image.width / image.height);
-    ctx.drawImage(image, (width - aspectWidth) / 2 - view * 1.1, 0, aspectWidth, height);
+    const left = (width - aspectWidth) / 2 - view * 1.1;
+    ctx.drawImage(image, left, 0, aspectWidth, height);
+    if (run.index === 2) {
+      blackoutLayers.forEach(({ mask, x, y }, group) => {
+        if (run.z < BLACKOUT_POINTS[group]) return;
+        ctx.drawImage(mask, left + x * aspectWidth, y * height,
+          mask.width / image.width * aspectWidth, mask.height / image.height * height);
+      });
+    }
+  }
+
+  function buildBlackoutLayers(image) {
+    // Each strip contains one group of painted airfield lamps. Recolor only the warm pixels.
+    const banks = [0.516, 0.607, 0.685, 0.781];
+    const top = Math.floor(image.height * 0.318);
+    const bottom = Math.ceil(image.height * 0.401);
+    for (let group = 0; group < banks.length - 1; group++) {
+      const left = Math.round(banks[group] * image.width);
+      const mask = document.createElement('canvas');
+      mask.width = Math.round(banks[group + 1] * image.width) - left;
+      mask.height = bottom - top;
+      const layer = mask.getContext('2d');
+      layer.drawImage(image, -left, -top);
+      let pixels;
+      try {
+        pixels = layer.getImageData(0, 0, mask.width, mask.height);
+      } catch (error) {
+        if (error.name === 'SecurityError') return;
+        throw error;
+      }
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        const warmth = clamp((pixels.data[i] - pixels.data[i + 2] + 8) / 22, 0, 1);
+        const value = Math.min(81, pixels.data[i + 2] * 0.64);
+        pixels.data[i] = value * 0.67;
+        pixels.data[i + 1] = value * 0.80;
+        pixels.data[i + 2] = value;
+        pixels.data[i + 3] = 255 * warmth;
+      }
+      layer.putImageData(pixels, 0, 0);
+      blackoutLayers.push({ mask, x: left / image.width, y: top / image.height });
+    }
   }
 
   function drawGround(view) {
@@ -261,6 +305,198 @@
       ctx.drawImage(ground, 0, 0);
     }
 
+  }
+
+  function drawLamp(x, y, radius, color, strength) {
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    halo.addColorStop(0, `rgba(${color},${strength})`);
+    halo.addColorStop(0.25, `rgba(${color},${strength * 0.48})`);
+    halo.addColorStop(1, `rgba(${color},0)`);
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+
+  function drawMast(x, y, size, broken) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+    const top = broken ? -0.68 : -1;
+    ctx.strokeStyle = '#364453';
+    ctx.lineWidth = 0.036;
+    ctx.beginPath();
+    ctx.moveTo(-0.14, 0);
+    ctx.lineTo(0, top);
+    ctx.lineTo(0.14, 0);
+    ctx.moveTo(-0.11, -0.22);
+    ctx.lineTo(0.08, -0.40);
+    ctx.lineTo(-0.05, -0.56);
+    ctx.lineTo(0.04, top + 0.08);
+    ctx.moveTo(-0.22, top + 0.10);
+    ctx.lineTo(0.22, top + 0.10);
+    if (broken) {
+      ctx.moveTo(0, top);
+      ctx.lineTo(0.24, top - 0.12);
+      ctx.lineTo(0.34, top + 0.12);
+      ctx.quadraticCurveTo(0.22, -0.24, 0.40, -0.14);
+    } else {
+      ctx.moveTo(-0.15, -0.95);
+      ctx.lineTo(0.15, -0.95);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTimberline(view) {
+    const descent = run.z / run.course.length;
+    if (descent < 0.47) {
+      ctx.save();
+      ctx.globalAlpha = 0.78 * clamp((0.47 - descent) * 8, 0, 1);
+      drawMast(width * 0.24 - view * 0.33, horizon * 0.91, width * 0.14, true);
+      ctx.restore();
+    }
+    // Side slopes stay beyond the ski corridor and frame the existing collision trees.
+    const start = Math.max(240, Math.floor(run.z / 240) * 240);
+    for (let z = start + 720; z >= start; z -= 240) {
+      const depth = z - run.z;
+      if (depth < 55) continue;
+      const edge = treeLine(run.index, z);
+      const left = Math.round(z / 240) % 2 === 0;
+      const x = left ? edge.left - 11 : edge.right + 11;
+      const point = project(x, depth, view);
+      if (point.x < -45 || point.x > width + 45) continue;
+      const rock = z < run.course.length * 0.48;
+      const image = art[rock ? 'rock' : 'pine'];
+      if (!image) continue;
+      const w = point.scale * (rock ? 10.5 : 8.7);
+      const h = w * image.height / image.width;
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(image, point.x - w / 2, point.y - h, w, h);
+      ctx.restore();
+    }
+    if (reducedMotion.matches) return;
+    for (let streak = 0; streak < 5; streak++) {
+      const drift = (paintTime * (0.23 + streak * 0.017) + streak * 0.29) % 1;
+      const x = (drift * 1.8 - 0.44) * width;
+      const y = horizon + height * (0.15 + streak * 0.03);
+      const span = width * (0.28 + streak * 0.033);
+      const powder = ctx.createLinearGradient(x - span / 2, y, x + span / 2, y);
+      powder.addColorStop(0, 'rgba(228,240,247,0)');
+      powder.addColorStop(0.54, 'rgba(228,240,247,.16)');
+      powder.addColorStop(1, 'rgba(228,240,247,0)');
+      ctx.fillStyle = powder;
+      ctx.beginPath();
+      ctx.ellipse(x, y, span / 2, height * (0.004 + streak * 0.001), -0.07, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawRelayStations(view) {
+    if (!art.cabin) return;
+    // The first two messages have distinct stations. The third stays at its existing trail post.
+    for (const marker of run.course.markers.slice(0, 2)) {
+      const timber = marker.id === 1;
+      const z = marker.z + 65;
+      const distance = z - run.z;
+      if (distance < 36 || distance > 840) continue;
+      const edge = treeLine(run.index, z);
+      const left = marker.x < center(run.index, marker.z);
+      const x = left ? edge.left - 6 : edge.right + 6;
+      const point = project(x, distance, view);
+      point.x = left ? clamp(point.x, width * 0.16, width * 0.31) : clamp(point.x, width * 0.69, width * 0.84);
+      point.y = Math.min(point.y, horizon + height * 0.064);
+      const w = clamp(point.scale * (timber ? 10 : 12), width * 0.13, width * 0.25);
+      const h = w * art.cabin.height / art.cabin.width * (timber ? 1.2 : 0.78);
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.95, (840 - distance) / 140, (distance - 36) / 42);
+      if (art.rock) {
+        ctx.drawImage(art.rock, point.x - w * 0.68, point.y - h * 0.18, w * 1.36, h * 0.32);
+      }
+      ctx.filter = timber ? 'saturate(.28) brightness(.83)' : 'saturate(.49)';
+      ctx.drawImage(art.cabin, point.x - w / 2, point.y - h, w, h);
+      ctx.filter = 'none';
+      if (timber) {
+        drawMast(point.x + w * 0.33, point.y - h * 0.41, h * 0.76, false);
+        ctx.fillStyle = '#d0edffb3';
+        ctx.fillRect(point.x + w * 0.13, point.y - h * 0.46, w * 0.13, h * 0.10);
+      } else if (art.rock) {
+        ctx.drawImage(art.rock, point.x - w * 0.53, point.y - h * 0.24, w * 0.47, h * 0.26);
+        ctx.drawImage(art.rock, point.x + w * 0.09, point.y - h * 0.20, w * 0.44, h * 0.22);
+      }
+      drawLamp(point.x + w * 0.18, point.y - h * 0.40, Math.max(4, w * 0.24),
+        timber ? '173,219,252' : '245,182,94', 0.65);
+      ctx.restore();
+    }
+    if (!relayReply) return;
+    const age = run.elapsed - relayReply.time;
+    if (age < 0 || age > 4) return;
+    const x = width * (relayReply.side < 0 ? 0.80 : 0.20) - view * 0.43;
+    const y = horizon * 0.91;
+    const envelope = Math.min(1, age * 5, (4 - age) * 1.2);
+    drawLamp(x, y, width * 0.033, '174,213,246', envelope * 0.52);
+  }
+
+  function drawAirfield(view) {
+    const spacing = 210;
+    const first = Math.floor(run.z / spacing) * spacing;
+    for (let z = first + spacing * 4; z > first; z -= spacing) {
+      const distance = z - run.z;
+      if (distance < 55 || z >= run.course.length - 35) continue;
+      const side = Math.round(z / spacing) % 2 ? 1 : -1;
+      const edge = treeLine(run.index, z);
+      const point = project(side < 0 ? edge.left - 8 : edge.right + 8, distance, view);
+      if (point.x < -45 || point.x > width + 45) continue;
+      const w = point.scale * 14;
+      const h = w * 0.36;
+      if (art.rock) {
+        // Flatten the painted rock into a bank around the service apron.
+        ctx.save();
+        ctx.globalAlpha = 0.59;
+        ctx.fillStyle = '#464e56';
+        ctx.beginPath();
+        ctx.ellipse(point.x, point.y - h * 0.12, w * 0.43, h * 0.41, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.drawImage(art.rock, point.x - w / 2, point.y - h, w * 0.35, h);
+        ctx.drawImage(art.rock, point.x + w * 0.15, point.y - h * 0.88, w * 0.35, h * 0.88);
+        ctx.restore();
+      }
+      const cutoff = BLACKOUT_POINTS[Math.min(BLACKOUT_POINTS.length - 1, Math.floor(z / 3300))];
+      if (run.z < cutoff) {
+        for (let lamp = -1; lamp <= 1; lamp++) {
+          drawLamp(point.x + lamp * w * 0.23, point.y - h * 0.35, Math.max(2.5, w * 0.11),
+            '171,194,190', 0.42);
+        }
+      }
+    }
+    const gate = run.course.length - 260;
+    const at = gate - run.z;
+    if (at < 45 || at > 720) return;
+    const point = project(treeLine(run.index, gate).right + 5, at, view);
+    const mast = Math.max(width * 0.06, point.scale * 9);
+    const time = reducedMotion.matches ? 0 : paintTime;
+    const flutter = Math.sin(time * 5) * mast * 0.065;
+    ctx.strokeStyle = '#5d6874';
+    ctx.lineWidth = Math.max(1, mast * 0.039);
+    ctx.beginPath();
+    ctx.moveTo(point.x, point.y);
+    ctx.lineTo(point.x, point.y - mast);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(point.x, point.y - mast * 0.9);
+    for (let stripe = 0; stripe < 5; stripe++) {
+      const left = stripe * 0.12;
+      const right = left + 0.12;
+      const top = reach => reach * flutter + reach * mast * 0.045;
+      const bottom = reach => top(reach) + (0.20 - reach * 0.17) * mast;
+      ctx.fillStyle = stripe % 2 ? '#d2d8d7' : '#a95145';
+      ctx.beginPath();
+      ctx.moveTo(left * mast, top(left));
+      ctx.lineTo(right * mast, top(right));
+      ctx.lineTo(right * mast, bottom(right));
+      ctx.lineTo(left * mast, bottom(left));
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   function drawRunway(view) {
@@ -319,23 +555,61 @@
     }
   }
 
+  function drawHangarDoors(image, w, h, distance) {
+    const clear = clamp(1 - (distance - 40) / 410, 0, 1);
+    const open = clear * clear * (3 - 2 * clear);
+    const left = -w * 0.166;
+    const top = -h * 0.515;
+    const bayWidth = w * 0.35;
+    const bayHeight = h * 0.43;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, top, bayWidth, bayHeight);
+    ctx.clip();
+    const interior = ctx.createLinearGradient(0, top, 0, top + bayHeight);
+    interior.addColorStop(0, 'rgba(14,20,24,.24)');
+    interior.addColorStop(0.57, 'rgba(18,24,25,.94)');
+    interior.addColorStop(1, 'rgba(36,35,29,.83)');
+    ctx.fillStyle = interior;
+    ctx.fillRect(left, top, bayWidth, bayHeight);
+    if (open > 0.18 && art.sleigh) {
+      const sleighWidth = bayWidth * 0.53;
+      const sleighHeight = sleighWidth * art.sleigh.height / art.sleigh.width;
+      drawLamp(left + bayWidth * 0.51, top + bayHeight * 0.66, bayWidth * 0.43, '223,178,108', 0.37);
+      ctx.filter = 'brightness(.31) saturate(.62)';
+      ctx.drawImage(art.sleigh, left + bayWidth * 0.26, top + bayHeight * 0.84 - sleighHeight, sleighWidth, sleighHeight);
+      ctx.filter = 'none';
+    }
+    // The shutter faces reuse the painted planks from each side of the doorway.
+    const panel = bayWidth / 2;
+    const travel = panel * open;
+    ctx.drawImage(image, image.width * 0.219, image.height * 0.49, image.width * 0.105, image.height * 0.44,
+      left - travel, top, panel, bayHeight);
+    ctx.drawImage(image, image.width * 0.699, image.height * 0.49, image.width * 0.074, image.height * 0.44,
+      left + panel + travel, top, panel, bayHeight);
+    ctx.restore();
+  }
+
   function drawObject(object, view, edgePadding = 0) {
     if (object.type === 'heart' && object.taken) return;
     const distance = object.z - run.z;
     const hangar = object.type === 'hangar';
+    const relayHut = run.index === 0 && object.type === 'cabin';
     const marker = object.type === 'satchel' || object.type === 'post';
     const keyMessage = marker || object.objective || object.type === 'cabin' || hangar;
     const messageReach = marker ? 580 : 500;
     if (distance < -18 || (object.id !== undefined && run.collected.has(object.id))) return;
     const sight = object.type === 'rifleman' ? GUNNER_SIGHT : 395;
-    if (!hangar && distance > sight && !(keyMessage && distance < messageReach)) return;
-    const point = project(object.x, hangar ? Math.min(distance, 610) : distance, view);
+    if (!hangar && (relayHut ? distance > 3200 : distance > sight && !(keyMessage && distance < messageReach))) return;
+    const depth = hangar ? Math.min(distance, 610) : relayHut ? Math.min(distance, 1050) : distance;
+    const point = project(object.x, depth, view);
     if (edgePadding) point.x = clamp(point.x, edgePadding, width - edgePadding);
     const dim = bounds[object.type];
     const image = art[object.art || object.type];
     if (!image || !dim) return;
-    const scale = point.scale * (object.scale ?? 1);
-    const landmark = hangar || object.type === 'post' || object.objective;
+    const approach = hangar ? 1 + 1.1 * clamp(1 - distance / 460, 0, 1) : 1;
+    const scale = point.scale * (object.scale ?? 1) * approach;
+    const landmark = hangar || relayHut || object.type === 'post' || object.objective;
     const markerFloor = object.type === 'post' ? 0.075 * (object.scale ?? 1) : 0.075;
     const structureScale = landmark ? Math.max(scale, width * (hangar ? 0.105 : markerFloor) / dim[0]) : scale;
     const boxW = dim[0] * structureScale, boxH = dim[1] * structureScale;
@@ -353,8 +627,11 @@
     }
     ctx.translate(point.x, point.y);
     if (object.flip) ctx.scale(-1, 1);
+    if (relayHut) ctx.globalAlpha = clamp((3200 - distance) / 960, 0, 1);
     ctx.drawImage(image, -w / 2, -h - bob, w, h);
+    if (relayHut) drawLamp(w * 0.15, -h * 0.41, Math.max(w * 0.26, 3), '245,182,94', 0.64);
     if (hangar) {
+      drawHangarDoors(image, w, h, distance);
       const glow = reducedMotion.matches ? .55 : .55 + Math.sin(paintTime * 2.8) * .16;
       for (const side of [-1, 1]) {
         const lampX = side * w * .28;
@@ -622,8 +899,14 @@
     const view = viewPosition();
     drawBackdrop(view);
     drawGround(view);
-    if (run.index === 2) drawRunway(view);
-    if (run.index === 1) drawPostApproach(view);
+    if (run.index === 0) drawTimberline(view);
+    else if (run.index === 1) {
+      drawRelayStations(view);
+      drawPostApproach(view);
+    } else {
+      drawRunway(view);
+      drawAirfield(view);
+    }
     const objects = run.course.objects;
     for (const object of objects) if (object.z >= run.z) drawObject(object, view);
     drawAttack(view);
@@ -716,6 +999,10 @@
       const previousIntel = run.collected.size;
       const previousAttack = run.attack;
       step(run, dt, { brake: false, steer: steering });
+      if (run.index === 1 && run.collected.size > previousIntel) {
+        const marker = run.course.markers[[...run.collected].at(-1)];
+        relayReply = { time: run.elapsed, side: marker.x < center(run.index, marker.z) ? -1 : 1 };
+      }
       if (window.TrentSfx) {
         if (run.index === 2 && Math.floor(run.elapsed / RUNWAY_WIND_INTERVAL) >
             Math.floor(previousTime / RUNWAY_WIND_INTERVAL)) {
@@ -763,6 +1050,7 @@
   Object.assign(sources, {
     rifleman: '../listening-wire/art/guard-rifleman.webp',
     bomber: 'art/bomber-side.webp',
+    sleigh: '../chimney-road/art/sleigh.webp',
     bomb: '../chimney-road/art/painted-bomb.webp',
     blast: '../frosted-skies/art/painted-missile-explosion.webp',
     weatherEffects: '../prologue/art/painted-weather-effects.webp',
@@ -774,6 +1062,7 @@
     image.src = source;
     return image.decode().then(() => { art[name] = image; });
   })).then(() => {
+    buildBlackoutLayers(art.airstrip);
     for (const surface of surfaces) {
       const image = art[surface];
       const tile = document.createElement('canvas');
