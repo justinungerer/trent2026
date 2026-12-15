@@ -6,6 +6,8 @@
   var PUNCH_FLASH_SECONDS = .16;
   var FIRST_FLASH_END = .30;
   var HEADS = [[229, 8, 58, 79], [747, 8, 58, 81], [1231, 10, 65, 83], [230, 518, 59, 81], [728, 524, 63, 86], [1240, 582, 69, 88]];
+  var RECOIL_HEADS = [[.28, .026, .138, .161], [.552, .026, .137, .161],
+    [.392, .028, .138, .155], [.414, .019, .134, .168]];
   var SAME_SIDE_LIMIT = 3;
   var WINDUP_SECONDS = 2;
   var DODGE_SECONDS = 1.15;
@@ -31,6 +33,15 @@
   window.TrentBoxing = { create: function (options) {
     var enemy = new Image(), hero = new Image(), ring = new Image(), face = new Image(), forwardGlove = new Image();
     forwardGlove.src = 'art/trent-forward-glove.png';
+    var heroContact = new Image();
+    heroContact.src = 'art/painted-trent-contact.webp';
+    var opponentRecoil = new Image();
+    opponentRecoil.src = 'art/painted-opponent-recoil.webp';
+    var faceMarks = ['nose', 'eye', 'cheek', 'scrape'].map(function (mark) {
+      var texture = new Image();
+      texture.src = 'art/painted-' + mark + '-mark.webp';
+      return texture;
+    });
     face.src = 'art/hitler-front-historical.jpg';
     enemy.src = 'art/hitler-boxing-painted.webp'; hero.src = 'art/trent-boxing-painted.webp'; ring.src = 'art/boxing-rooftop.webp';
     var host = document.createElement('div'); host.className = 'boxing-ui'; host.hidden = true;
@@ -311,18 +322,24 @@
       ctx.drawImage(img,frame%cols*sw,Math.floor(frame/cols)*sh,sw,sh,x-w/2,y-height,w,height);
     }
     // Historical face over the painted poses: the approved portrait/body fallback.
-    function faceBox(frame, x, y, height) {
+    function faceBox(frame, x, y, height, recoilPose) {
+      if (recoilPose !== undefined) {
+        var poseHead = RECOIL_HEADS[recoilPose];
+        return { x: x - height / 2 + poseHead[0] * height,
+          y: y - height + poseHead[1] * height, w: poseHead[2] * height, h: poseHead[3] * height };
+      }
       var head = HEADS[frame], scale = height / 512;
       return { x: x - height / 2 + (head[0] % 512) * scale,
         y: y - height + (head[1] % 512) * scale, w: head[2] * scale, h: head[3] * scale };
     }
-    function enemySprite(ctx,frame,x,y,height,healthFraction,warningFlash,headRecoil) {
+    function enemySprite(ctx,frame,x,y,height,healthFraction,warningFlash,headRecoil,recoilPose) {
       ctx.save();
       if (warningFlash) ctx.filter = 'brightness(1.75)';
-      sprite(ctx,enemy,3,2,frame,x,y,height);
+      if (recoilPose === undefined) sprite(ctx,enemy,3,2,frame,x,y,height);
+      else sprite(ctx,opponentRecoil,2,2,recoilPose,x,y,height);
       ctx.restore();
       if(!ready(face)||!ready(enemy))return;
-      var head = faceBox(frame, x, y, height);
+      var head = faceBox(frame, x, y, height, recoilPose);
       var dx = head.x, dy = head.y;
       ctx.save();
       if (headRecoil) {
@@ -337,8 +354,25 @@
       ctx.drawImage(face, 174, 18, 116, 161, dx, dy, head.w, head.h);
       ctx.filter = 'none';
       if (healthFraction <= .75) {
-        drawFaceDamage(ctx, dx, dy, head.w, head.h, healthFraction);
+        if (faceMarks.every(ready)) drawPaintedFaceDamage(ctx, dx, dy, head.w, head.h, healthFraction);
+        else drawFaceDamage(ctx, dx, dy, head.w, head.h, healthFraction);
       }
+      ctx.restore();
+    }
+    function drawPaintedFaceDamage(ctx, x, y, width, height, healthFraction) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(width / 116, height / 161);
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.globalAlpha = .85;
+      if (healthFraction <= .5) ctx.drawImage(faceMarks[1], 62, 63, 39, 30);
+      if (healthFraction <= .25) {
+        ctx.drawImage(faceMarks[1], 18, 62, 35, 26);
+        ctx.drawImage(faceMarks[2], 69, 87, 35, 32);
+        ctx.drawImage(faceMarks[2], 24, 96, 28, 25);
+        ctx.drawImage(faceMarks[3], 38, 125, 20, 13);
+      }
+      ctx.drawImage(faceMarks[0], 59, 104, 13, 33);
       ctx.restore();
     }
     function drawBruise(ctx, x, y, width, height, centerColor, edgeColor) {
@@ -492,9 +526,14 @@
       var attackSide = preparing ? Number(bout.attack === 'right') - Number(bout.attack === 'left') : 0;
       var weightShift = attackSide * 4 * scale;
       var crouch = preparing ? 5 * scale : 0;
+      var recoilPose;
+      if (bout && bout.mode === 'fight' && bout.flash > 0 && !reduceMotion.matches && ready(opponentRecoil)) {
+        recoilPose = bout.flash <= .075 ? 3 : bout.lastImpact === 'upper' ? 2 :
+          bout.lastImpact === 'left' ? 1 : 0;
+      }
       enemySprite(ctx, enemyFrame, enemyX + weightShift, enemyBottom + crouch, 380 * scale,
-        bout ? bout.enemy / MAX_ENEMY_HP : 1, warningFlash, headRecoil);
-      var head = faceBox(enemyFrame, enemyX + weightShift, enemyBottom + crouch, 380 * scale);
+        bout ? bout.enemy / MAX_ENEMY_HP : 1, warningFlash, headRecoil, recoilPose);
+      var head = faceBox(enemyFrame, enemyX + weightShift, enemyBottom + crouch, 380 * scale, recoilPose);
       if (bout && bout.phase === 'stun' && bout.mode !== 'victory') {
         drawStunStars(ctx, enemyX, (enemyFrame === 5 ? 94 : 49) * scale, scale);
       }
@@ -524,7 +563,19 @@
         heroShift += Math.sin((.55 - bout.playerHitTime) * 50) * (bout.playerHitTime - .35) * 45;
       }
       var heroX = center + heroShift * scale;
-      sprite(ctx, hero, 2, 2, bout && bout.block ? 3 : 0, heroX, (470 - lunge) * scale, 280 * scale);
+      var heroFeet = (470 - lunge) * scale;
+      if (action && ready(heroContact) && !reduceMotion.matches && extension > .22) {
+        var pose = extension < .44 ? 3 : action.kind === 'upper' ? 2 : action.kind === 'left' ? 0 : 1;
+        ctx.save();
+        if (pose === 0) {
+          ctx.translate(heroX * 2, 0);
+          ctx.scale(-1, 1);
+        }
+        sprite(ctx, heroContact, 2, 2, pose, heroX, heroFeet, 280 * scale);
+        ctx.restore();
+      } else {
+        sprite(ctx, hero, 2, 2, bout && bout.block ? 3 : 0, heroX, heroFeet, 280 * scale);
+      }
       if (action && extension > .02 && ready(hero)) {
         var side = PUNCHES[action.kind].side;
         var shoulderX = heroX + side * 28 * scale, shoulderY = (246 - lunge) * scale;

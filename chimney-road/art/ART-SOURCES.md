@@ -90,3 +90,5 @@ The source photograph is retained unchanged. At runtime, only the head is croppe
 - `painted-climb-holds.webp` is an original transparent four-pose sheet based on the existing rear-view Trent art. It is aligned to Trent’s feet and used for grip, stride, and crown transitions.
 
 - `painted-roof-break.webp` is an original transparent four-part atlas for the crack, broken roof slab, falling slate, and snow-dust cloud.
+
+- The Trent contact and opponent recoil sheets are original generated paintings based on the existing boxing sprites. The four transparent face-mark sprites are painted overlays on the existing credited portrait.

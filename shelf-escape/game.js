@@ -30,7 +30,7 @@ const startingAmmo=params.get('weapon')==='locked'?0:params.get('charges')==='2'
 const damage=params.get('ribbon')==='plain'?1:2;
 const reload=params.get('reload')==='slow'?.57:.27;
 const art=Object.fromEntries(['elf-idle','elf-walk','elf-fire','elf-hurt','elf-die','guard-idle','guard-walk','guard-attack','guard-hurt'].map(name=>{const img=new Image();img.src='./art/animated/'+name+'.png';return [name,img]}));
-const props=Object.fromEntries(['alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','wrapped-guard','depot-wall','guard-types','painted-runner-atlas','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
+const props=Object.fromEntries(['alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','wrapped-guard','depot-wall','guard-types','painted-runner-atlas','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters','painted-shelf-reactions'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
 const stageScenery=new Image();
 stageScenery.src=cell?'./art/intake-rooms.webp':dispatch?'./art/sorting-annex-aligned.webp':'./art/freight-depot.webp';
 const rifleRate=1.25;
@@ -312,6 +312,7 @@ function update(dt){
  const up=jumpQueued||keys.has('w')||keys.has('arrowup');jumpQueued=false;if(player.y<=0){if(up)player.vy=760}else player.vy-=2300*dt;player.y+=player.vy*dt;if(player.y<=0){
   if(airborne&&player.vy<-140){
    if(window.TrentSfx)window.TrentSfx.play('corridor-step');
+   player.landedAt=elapsed;
    burst(player.x,443,'#b8a797',5);
   }
   player.y=0;player.vy=0;
@@ -535,7 +536,10 @@ function drawPaintedGuard(guard,motion,facing,fold=0){
  g.scale(facing>0?-scale:scale,scale);
  g.globalAlpha=fold?1-fold:guard.stun?.65:1;
  const runFrame=Math.floor(motion*12+guard.home/36)%6;
- if(!running||!paintedFrame('painted-runner-atlas',runFrame,3,2,0,-77,154,154)){
+ const riflePose=!charging&&!fold&&!guard.stun&&(guard.attack>.39||guard.windup||guard.attack)
+  ? guard.attack>.39?2:(guard.attack?guard.shotHeight===highShotY:guard.shotInCycle)?1:0 : -1;
+ const paintedReaction=riflePose>=0&&paintedFrame('painted-shelf-reactions',riflePose,3,2,0,-77,154,154);
+ if(!paintedReaction&&(!running||!paintedFrame('painted-runner-atlas',runFrame,3,2,0,-77,154,154))){
   const fallback=running&&Math.floor(motion*10)%2?3:frame;
   g.drawImage(image,fallback%2*sw,Math.floor(fallback/2)*sh,sw,sh,-117,-152.5,234,154);
  }
@@ -564,7 +568,9 @@ function drawBuddy(motion){
  g.scale(player.face,1);
  const crouching=!player.dying&&player.y===0&&(player.ducking||player.duckPose>0);
  const duckFrame=reduceMotion.matches?2:Math.min(2,Math.floor(player.duckPose/.06));
- const painted=(crouching&&paintedFrame('buddy-duck-atlas',duckFrame,3,1,0,-72,149,149))
+ const reaction=player.dying||crouching?-1:hurt?5:player.fire>.24?3:elapsed-player.landedAt<.14?4:-1;
+ const painted=(reaction>=0&&paintedFrame('painted-shelf-reactions',reaction,3,2,0,-72,149,149))
+  ||(crouching&&paintedFrame('buddy-duck-atlas',duckFrame,3,1,0,-72,149,149))
   ||paintedFrame('buddy-painted-atlas',crouching?7:frame,4,2,0,-72,149,149);
  g.restore();
  if(painted)return;

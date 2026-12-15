@@ -6,7 +6,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 ## Batch workflow
 
-Implement and verify three complete checklist deliverables before pushing. Update this checklist in the same commit, then push once and pause for review. Partial improvements stay open and do not count toward the three-deliverable batch. Keep the physical-phone audio check open until it can be heard on a device.
+Implement and verify three complete checklist deliverables before pushing. Update this checklist in the same commit, then push once and pause for review. Partial improvements stay open and do not count toward the three-deliverable batch. The physical-phone speaker check was removed from scope at the user's request.
 
 ### Landing and skiing batch
 
@@ -126,27 +126,28 @@ Implement and verify three complete checklist deliverables before pushing. Updat
 - [x] Add Mac’s painted return trot and slowing pose near Trent.
 - [x] Give guards painted lookout, alert, and fleeing poses keyed to the existing patrol and chase rules.
 
-### Current batch
+### Holding Camp batch
 
 - [x] Complete Holding Camp reaction poses. The regular guard types have dedicated wind-up, contact, and recovery paintings, and Santa visibly recoils using his hit animation.
 - [x] Complete Holding Camp attack poses. Santa has separate painted contact poses for punches, uppercuts, club swings, and knuckle punches, with a recorded wood snap when the club breaks.
 - [x] Complete Holding Camp recorded fight ambience. Cloth Foley marks misses and two boot layers distinguish Santa’s steps from approaching guards.
 
+### Final batch
+
+- [x] Add full-body painted punch and recovery poses for Trent, with matching recoil poses for his opponent.
+- [x] Add painted nose, eye, cheek, and scrape overlays that follow the opponent’s head across the existing damage thresholds.
+- [x] Add Shelf Operative guard aiming and recoil frames and Buddy recoil, landing, and hit reactions.
+- Physical-phone speaker listening was waived. Automated checks remain part of the project.
+
 ## Open deliverables
 
-**4 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
-
-| Section | Open | Deliverables |
-| --- | ---: | --- |
-| Final fight | 2 | Full-body contact poses and painted face damage states |
-| Shared | 1 | Physical-phone speaker mix check |
-| Chapter 6 | 1 | Character frames |
+**0 deliverables remain in scope.**
 
 
 
-- **Final fight, Fa and Fb:** The transparent forward glove is integrated, and contact targets now follow recoil without following an evading opponent. Dedicated full-body contact poses and painted damage states remain. The second pass adds a pre-swing weight shift keyed to the incoming punch. The phone campaign smoke test passed.
+- **Final fight, Fa and Fb:** The transparent forward glove is integrated, and contact targets now follow recoil without following an evading opponent. Dedicated full-body contact and recoil poses and textured face damage overlays are integrated. The second pass adds a pre-swing weight shift keyed to the incoming punch. The phone campaign smoke test passed.
 
-- **Shared, Sa and Sb:** Priority handling has an automated test and the recorded sound library has source attribution. Check the mix on a physical phone speaker. A second recorded wind take is integrated on the runway. Padded fight impacts now have priority over ambient clips.
+- **Shared, Sa and Sb:** Priority handling has an automated test and the recorded sound library has source attribution. The physical-phone speaker mix check was waived. A second recorded wind take is integrated on the runway. Padded fight impacts now have priority over ambient clips.
 
 - **Chapter 10, 10a–10c and 10e:** Climb and landing cues, distinct objective sounds, and rolling painted snowballs are implemented. Painted icicles now scatter into non-damaging shards after landing. Objective flags pivot from their bases and the sleigh has a glint. The climb now eases into the existing painted sheet and reverses its cycle on descent. Roof breaks split the painted roof texture into falling pieces across the destroyed span. The climb uses dedicated painted grip, reach, and pull-up poses, with a separate descent sequence. Level 3 roof breaks now use a dedicated painted crack, falling slabs and slate fragments, and a dispersing snow and masonry cloud. Chapter 10 is complete on this checklist.
 
@@ -156,7 +157,7 @@ Implement and verify three complete checklist deliverables before pushing. Updat
 
 - **Chapter 7, 7a–7e:** Published changes add corridor footsteps and rifle reflections, distinguish key, armor, and ammo pickups from paper and healing, and animate the cell texture opening. Nearby moving guards now have quieter footsteps, and Rudolph is briefly visible leaving the opened cell. Rudolph’s cell now has a recorded snort cue. Each layout now has a distinct painted landmark on wall faces beside objectives and the exit. The rifle now has painted recoil and settling poses, a painted muzzle flash, and an animated casing. All three guards now use painted side views and mirrored strides based on their heading relative to the player. Chapter 7 is complete on this checklist.
 
-- **Chapter 6, 6a–6e:** Published changes add guard and Buddy recoil, landing effects, objective and supply sounds, and stronger radio feedback. All three levels passed the phone campaign smoke test. The second pass adds painted bell swing and shutter travel using the existing assets. Opening shutters now rattle and transmissions use recorded radio tuning. Dedicated character frames remain.
+- **Chapter 6, 6a–6e:** Published changes add guard and Buddy recoil, landing effects, objective and supply sounds, and stronger radio feedback. All three levels passed the phone campaign smoke test. The second pass adds painted bell swing and shutter travel using the existing assets. Opening shutters now rattle and transmissions use recorded radio tuning. Dedicated rifle aim and recoil, Buddy recoil, landing, and hit frames are integrated. Chapter 6 is complete on this checklist.
 
 
 
