@@ -99,16 +99,23 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 - [x] Extend the tumble with a painted off-balance frame.
 - [x] Add a planted recovery pose before returning to regular skiing.
 
-### Current batch
+### Chapter 1 gunner batch
 
 - [x] Give idle Chapter 1 gunners a painted scanning pose.
 - [x] Show the gunner raising the rifle as Trent approaches.
 - [x] Add a painted recoil pose keyed to the existing shot cue.
 - [x] Return the gunner to a separate painted recovery pose between shots.
 
+### Current batch
+
+- [x] Add a painted rear-view coasting stance while the handcar rolls.
+- [x] Add Trent’s lower painted weight shift under braking.
+- [x] Show a painted lurch at the start of a rail hit.
+- [x] Add a recovery pose as Trent steadies himself on the cart.
+
 ## Open deliverables
 
-**11 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**10 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
@@ -117,7 +124,7 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 | Chapter 8 | 3 | Reaction poses, attack poses, and recorded fight ambience |
 | Chapter 6 | 1 | Character frames |
 | Chapter 4 | 1 | Character poses |
-| Chapter 3 | 3 | Rider, handcar, and turret art |
+| Chapter 3 | 2 | Handcar and turret art |
 
 
 
@@ -143,7 +150,7 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 
 - **Chapter 4, 4a-4e:** Published changes add nearby Mac pawsteps and a return cue, a guard alert whistle, a rotating lamp, an opening stable gate, and separate bone and exit cues. All three levels passed phone campaign smoke tests. The mine now pairs a recorded metal click with its shock cue. Mac now has a recorded pant that plays once as he approaches Trent on the return. Rudolph snorts as the gate opens, using recorded horse Foley. Dedicated character poses remain.
 
-- **Chapter 3, 3a-3e:** Published changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Tank shots now have a recoil effect, muzzle smoke, and their own report. Passing aircraft play the existing engine cue. Painted broken rail ends, trackside snowbanks, telegraph posts, and a swinging gate lantern now use dedicated art. Dedicated rider, handcar, and turret frames remain.
+- **Chapter 3, 3a-3e:** Published changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Tank shots now have a recoil effect, muzzle smoke, and their own report. Passing aircraft play the existing engine cue. Painted broken rail ends, trackside snowbanks, telegraph posts, and a swinging gate lantern now use dedicated art. Trent now has dedicated painted coast, brake, hit, and recovery poses. Dedicated handcar and turret frames remain.
 
 - **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Runway hangar lamps now pulse, dispatch and relay pickups have different cues, and the bomb cue matches the painted release. Level 3 now uses a recorded winter wind. Bomb impacts now throw up expanding painted snow. Trent now has painted bridge poses for carving, braking, tumbling, and standing up. The gunners have painted ready, raised, recoil, and recovery poses. Chapter 1 is complete on this checklist.
 

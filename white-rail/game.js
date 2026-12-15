@@ -176,6 +176,8 @@
   railsImg.src = 'art/rails.webp';
   handcarImg.src = 'art/painted-handcar-rear.webp';
   trentImg.src = 'art/painted-trent-pump-rear.webp';
+  var trentRideImg = new Image();
+  trentRideImg.src = 'art/painted-trent-ride.webp';
 
   var state = 'title';
   var pausedState = 'play';
@@ -1172,6 +1174,20 @@
     /* Another 25% on the earlier 15% player scale. */
     var height = 113 * 1.15 * 1.25;
     var width = height * frameW / frameH;
+    if (!reduceMotion() && imageReady(trentRideImg)) {
+      var rideFrame = state === 'slip' ? (slipT < .22 ? 2 : 3) :
+        brakeHeld && speed > 0 ? 1 : speed > .2 && pumpAnim >= 1 ? 0 : -1;
+      if (rideFrame >= 0) {
+        var cellW = trentRideImg.naturalWidth / 2;
+        var cellH = trentRideImg.naturalHeight / 2;
+        var rideWidth = height * cellW / cellH;
+        var anchors = [.54, .47, .53, .46];
+        var baseline = rideFrame < 2 ? .94 : .96;
+        ctx.drawImage(trentRideImg, rideFrame % 2 * cellW, Math.floor(rideFrame / 2) * cellH,
+          cellW, cellH, footX - rideWidth * anchors[rideFrame], footY - height * baseline, rideWidth, height);
+        return;
+      }
+    }
     var lean = brakeHeld && speed > 0 && !reduceMotion() ? -.08 : 0;
     ctx.save();
     ctx.translate(footX, footY);
