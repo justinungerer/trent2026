@@ -332,6 +332,11 @@
   climbImg.src = 'art/trent-climbing-painted.webp';
   projectorImg.src = 'art/painted-searchlight.webp';
   var panoramaImg = new Image();
+  var streetImg = new Image();
+  var timberHouse = new Image();
+  var streetBand = null;
+  streetImg.src = '../holding-camp/art/brawl-yard.webp';
+  if (eaves) timberHouse.src = '../white-rail/art/painted-hut.webp';
   var roofImg = new Image();
   var trentImg = new Image();
   var sleighImg = new Image();
@@ -1467,6 +1472,144 @@
     ctx.drawImage(panoramaImg, -u * extra * 0.35, -v * (dh - VIEW_H) * 0.9, dw, dh);
   }
 
+  function roofLight(x, y, rx, ry, color) {
+    if (x < -rx || x > VIEW_W + rx || y < -ry || y > VIEW_H + ry) return;
+    ctx.save();
+    ctx.translate(x, y);ctx.scale(rx, ry);
+    var fade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    fade.addColorStop(0, color);fade.addColorStop(1, 'transparent');
+    ctx.fillStyle = fade;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+
+  function drawStreetBand(y, alpha) {
+    if (!imageReady(streetImg)) return;
+    if (!streetBand) {
+      streetBand = document.createElement('canvas');
+      streetBand.width = 1040;
+      streetBand.height = 219;
+      var paint = streetBand.getContext('2d');
+      paint.drawImage(streetImg, 0, streetImg.naturalHeight * .12,
+        streetImg.naturalWidth, streetImg.naturalHeight * .53, 0, 0, 1040, 219);
+      var fade = paint.createLinearGradient(0, 0, 0, 219);
+      fade.addColorStop(0, 'transparent');fade.addColorStop(.31, '#fff');
+      fade.addColorStop(.62, '#fff');fade.addColorStop(1, 'transparent');
+      paint.globalCompositeOperation = 'destination-in';
+      paint.fillStyle = fade;paint.fillRect(0, 0, 1040, 219);
+    }
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    var shift = (camX * .28) % streetBand.width;
+    ctx.drawImage(streetBand, -shift, y);
+    ctx.drawImage(streetBand, streetBand.width - shift, y);
+    ctx.restore();
+  }
+
+  function drawEavesVillage() {
+    drawStreetBand(clamp(254 - camY * .13, 217, 379), camX < 190 ? .29 : .62);
+    if (camX > 190 && imageReady(timberHouse)) {
+      var first = Math.max(1, Math.floor(camX * .56 / 390));
+      for (var house = first; house <= first + 3; house++) {
+        var x = house * 390 - camX * .56;
+        var y = 396 - camY * .43;
+        ctx.save();
+        ctx.globalAlpha = .71;
+        ctx.drawImage(timberHouse, x - 112, y - 192, 244, 192);
+        ctx.restore();
+        roofLight(x - 44, y - 73, 57, 38, 'rgba(223,168,104,.39)');
+        if (!reduceMotion()) {
+          var phase = (visualTime * .27 + house * .31) % 1;
+          ctx.save();
+          ctx.globalAlpha = Math.sin(phase * Math.PI) * .48;
+          paintedProp('smoke', x + 32 + phase * 38, y - 189 - phase * 59, 48 + phase * 42, 59);
+          ctx.restore();
+        }
+      }
+    }
+    var lantern = objectives[0];
+    if (lantern && !lantern.taken) {
+      roofLight(lantern.x - camX + 33, lantern.y - camY + 16, 133, 83, 'rgba(239,179,89,.27)');
+    }
+  }
+
+  function drawBellTower(x, y) {
+    if (x < -110 || x > VIEW_W + 110) return;
+    ctx.save();ctx.translate(x, y);
+    ctx.globalAlpha = .82;
+    var stone = ctx.createLinearGradient(-55, 0, 51, 0);
+    stone.addColorStop(0, '#26384a');stone.addColorStop(.61, '#4c5867');stone.addColorStop(1, '#283a4b');
+    ctx.fillStyle = stone;
+    ctx.fillRect(-53, -188, 106, 212);
+    if (imageReady(roofImg)) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'soft-light';
+      ctx.globalAlpha = .47;
+      ctx.drawImage(roofImg, 0, roofImg.naturalHeight * .31, roofImg.naturalWidth, roofImg.naturalHeight * .62,
+        -53, -188, 106, 212);
+      ctx.restore();
+    }
+    ctx.fillStyle = '#26384b';
+    ctx.beginPath();ctx.moveTo(-64, -188);ctx.lineTo(0, -259);ctx.lineTo(64, -188);ctx.closePath();ctx.fill();
+    ctx.strokeStyle = '#8496a8';ctx.lineWidth = 5;
+    ctx.beginPath();ctx.moveTo(-64, -187);ctx.lineTo(0, -259);ctx.lineTo(64, -187);ctx.stroke();
+    ctx.fillStyle = '#1b2d3d';
+    ctx.fillRect(-27, -179, 54, 27);
+    ctx.fillStyle = '#c2bba9';
+    ctx.beginPath();ctx.arc(0, -111, 20, 0, Math.PI * 2);ctx.fill();
+    ctx.strokeStyle = '#384555';ctx.lineWidth = 2.4;
+    var time = reduceMotion() ? 0 : visualTime;
+    ctx.beginPath();
+    ctx.moveTo(0, -111);ctx.lineTo(Math.sin(.7 + time * .06) * 15, -111 - Math.cos(.7 + time * .06) * 15);
+    ctx.moveTo(0, -111);ctx.lineTo(-8, -105);ctx.stroke();
+    var flap = Math.sin(time * 2.7) * 5;
+    ctx.fillStyle = '#657280';
+    ctx.beginPath();ctx.moveTo(0, -254);ctx.lineTo(0, -272);
+    ctx.quadraticCurveTo(18, -278 + flap, 40, -267 + flap);ctx.lineTo(4, -263);ctx.closePath();ctx.fill();
+    ctx.restore();
+  }
+
+  function drawLanternValley() {
+    var streetY = clamp(268 - camY * .18, 234, 377);
+    drawStreetBand(streetY, .67);
+    roofLight(VIEW_W * .28, 58, 300, 108, 'rgba(161,186,208,.23)');
+    var high = objectives[0];
+    var low = objectives[1];
+    if (high) drawBellTower(VIEW_W * .58 + (high.x - camX - VIEW_W / 2) * .32, streetY + 92);
+    if (low) {
+      var x = VIEW_W * .64 + (low.x - camX - VIEW_W / 2) * .35;
+      roofLight(x, streetY + 76, 151, 49, 'rgba(223,167,96,.21)');
+    }
+  }
+
+  function drawBlackoutStreet() {
+    var calm = clamp((SLEIGH_X - body.x) / 950, 0, 1);
+    var y = clamp(279 - camY * .16, 223, 382);
+    drawStreetBand(y, .76);
+    var darkness = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    darkness.addColorStop(0, 'rgba(13,23,40,.26)');
+    darkness.addColorStop(1, 'rgba(12,24,40,.59)');
+    ctx.fillStyle = darkness;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    roofLight(SLEIGH_X - camX, PLATFORMS[GOAL].y - camY - 31, 245, 135, 'rgba(234,174,100,.45)');
+    if (reduceMotion()) return;
+    var distant = (visualTime % 11) / .55;
+    if (distant < 1 && calm > 0) {
+      roofLight(119, 77, 260, 103, 'rgba(219,165,131,' + Math.sin(distant * Math.PI) * calm * .26 + ')');
+      roofLight(183, y + 80, 101, 43, 'rgba(212,159,114,' + Math.sin(distant * Math.PI) * calm * .18 + ')');
+    }
+    roofBlasts.forEach(function (blast) {
+      var x = blast.x - camX;
+      if (x < -180 || x > VIEW_W + 180) return;
+      var y = blast.y - camY;
+      ctx.save();
+      ctx.globalAlpha = Math.sin(Math.PI * blast.age) * .47;
+      paintedProp('smoke', x - 84 + blast.age * 37, y + blast.age * 43 - 30, 172, 87);
+      ctx.restore();
+      roofLight(x, y * .55, 178, 66, 'rgba(227,174,124,' + Math.max(0, .23 - blast.age * .63) + ')');
+    });
+  }
+
   function drawRoofs() {
     var n;
     var roof;
@@ -1892,6 +2035,9 @@
     );
     drawSky();
     drawPanorama();
+    if (eaves) drawEavesVillage();
+    else if (flags) drawLanternValley();
+    else if (escapeMode) drawBlackoutStreet();
     drawSearchlights();
     drawRoofs();
     drawCaps();

@@ -43,6 +43,8 @@
   var SORT_GOAL = 36;
   var SORT_CRATES = 48;
   var BAY_CAPACITY = 16;
+  var BAY_LEFT = 451;
+  var BAY_SPACING = 82;
   var LOAD_SHIPMENT = 64;
   var LOAD_BELT_RATE = 0.8;
   var LOAD_GIFT_SCALE = 0.75;
@@ -141,6 +143,7 @@
   var timeLeft = 0;
   var lives = readLives();
   var beltTime = 0;
+  var beltTravel = 0;
   var deadline = 0;
   var jammed = null;
   var jamTime = 0;
@@ -335,6 +338,7 @@
     finalDispatch = false;
     departure = 0;
     beltTime = 0;
+    beltTravel = 0;
     deadline = planRound();
     timeLeft = deadline;
     bowsLeft = roundDeck.filter(function (entry) { return !entry.jam; }).length;
@@ -593,6 +597,7 @@
     var direction = Number(holding(controls[1])) - Number(holding(controls[0]));
     if (direction) moveMark(direction * MARK_SPEED * dt);
     beltTime += dt;
+    beltTravel += dt * (roundDeck[Math.max(0, spawned - 1)]?.speed || SPEED);
     timeLeft = deadline - beltTime;
     while (spawned < roundDeck.length && roundDeck[spawned].at <= beltTime) {
       var entry = roundDeck[spawned++];
@@ -662,6 +667,99 @@
     dw = img.naturalWidth * scale;
     dh = img.naturalHeight * scale;
     ctx.drawImage(img, (VIEW_W - dw) / 2, (VIEW_H - dh) / 2, dw, dh);
+  }
+
+  function shopLight(x, y, rx, ry, color) {
+    ctx.save();
+    ctx.translate(x, y);ctx.scale(rx, ry);
+    var fade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    fade.addColorStop(0, color);fade.addColorStop(1, 'transparent');
+    ctx.fillStyle = fade;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+
+  function drawIntakeDock() {
+    var time = reduceMotion() ? 0 : visualTime;
+    shopLight(215, 92, 156, 112, 'rgba(100,145,179,.33)');
+    var crossing = (time * .16) % 1;
+    if (!reduceMotion() && crossing < .65) {
+      shopLight(101 + crossing * 244, 86, 30, 39, 'rgba(33,51,66,.55)');
+    }
+    var tier = Math.min(3, Math.floor(sorted / (SORT_GOAL / 3)));
+    if (!imageReady(goodBoxImg)) return;
+    ctx.save();
+    ctx.filter = 'brightness(.73) saturate(.45)';
+    for (var crate = 0; crate < tier * 2; crate++) {
+      // Small, shadowed stock at the loading door stays behind the active conveyor.
+      var x = 685 + (crate % 3) * 31;
+      var y = 192 - (crate >= 3 ? 25 : 0);
+      ctx.drawImage(goodBoxImg, x, y, 30, 27);
+    }
+    ctx.restore();
+  }
+
+  function drawRibbonReel(x, y, color, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    var rim = ctx.createRadialGradient(-2, -2, 1, 0, 0, 12);
+    rim.addColorStop(0, '#e0c09b');rim.addColorStop(.52, color);rim.addColorStop(1, '#48372a');
+    ctx.fillStyle = rim;
+    ctx.beginPath();ctx.ellipse(0, 0, 9, 9.5, 0, 0, Math.PI * 2);ctx.fill();
+    ctx.strokeStyle = '#2a2b29a8';
+    ctx.lineWidth = 2;
+    for (var spoke = 0; spoke < 3; spoke++) {
+      ctx.rotate(Math.PI * 2 / 3);
+      ctx.beginPath();ctx.moveTo(3, 0);ctx.lineTo(7, 0);ctx.stroke();
+    }
+    ctx.fillStyle = '#987f64';
+    ctx.beginPath();ctx.arc(0, 0, 2.5, 0, Math.PI * 2);ctx.fill();
+    ctx.restore();
+  }
+
+  function drawWrappingShop() {
+    var travel = reduceMotion() ? 0 : beltTravel;
+    var index = Math.max(0, batch - 1);
+    var tint = ['rgba(232,176,105,.29)', 'rgba(123,171,171,.29)', 'rgba(220,142,110,.37)'][index];
+    var reel = ['#905443', '#557879', '#9a664b'][index];
+    shopLight(486, 109, 312, 130, tint);
+    for (var spool = 0; spool < 3; spool++) {
+      drawRibbonReel(255, 79 + spool * 27, reel, travel * (.017 + spool * .003));
+    }
+    // Put moving highlights inside the painted conveyor's existing inspection wheels.
+    for (var roller = 0; roller < 6; roller++) {
+      var x = 264 + roller * 56, y = 228 + roller * 7.9;
+      var phase = travel * .035 + roller * .2;
+      ctx.fillStyle = 'rgba(216,190,157,.56)';
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(phase) * 3, y + Math.sin(phase) * 4, 2, 1.4, phase, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawLoadingThreshold() {
+    var time = reduceMotion() ? 0 : visualTime;
+    var load = (cargo[0].length + cargo[1].length) / (BAY_CAPACITY * 2);
+    shopLight(544, 115, 175, 116, 'rgba(106,146,183,.23)');
+    shopLight(407, 112, 126, 92, 'rgba(244,177,104,' + (.14 + load * .31) + ')');
+    shopLight(663, 113, 102, 85, 'rgba(244,188,119,' + (.12 + load * .25) + ')');
+    if (departure || state === 'win') {
+      var ramp = departure ? 1 - departure / DEPARTURE_SECONDS : 1;
+      shopLight(552, 158, 180, 61, 'rgba(254,213,148,' + (.18 + ramp * .44) + ')');
+    }
+    ctx.strokeStyle = '#493c31';
+    ctx.lineWidth = 4;
+    ctx.beginPath();ctx.moveTo(716, 58);ctx.lineTo(799, 58);ctx.stroke();
+    for (var strap = 0; strap < 3; strap++) {
+      var x = 724 + strap * 31;
+      ctx.beginPath();ctx.moveTo(x, 58);ctx.quadraticCurveTo(x - 4, 103, x + 7, 104);ctx.quadraticCurveTo(x + 17, 102, x + 12, 65);ctx.stroke();
+    }
+    if (!reduceMotion()) for (var drift = 0; drift < 7; drift++) {
+      var flow = (time * .38 + drift * .21) % 1;
+      shopLight(370 + flow * 299, 170 + Math.sin(flow * Math.PI + drift) * 13,
+        24 + flow * 47, 5, 'rgba(218,231,241,' + Math.sin(flow * Math.PI) * .29 + ')');
+    }
   }
 
   function drawTornFlames(x, y, size, phase) {
@@ -923,7 +1021,7 @@
   }
 
   function cargoSpot(bay, slot) {
-    return { x: 274 + bay * 82 + slot % 4 * 18, y: 127 - Math.floor(slot / 4) * 11 };
+    return { x: BAY_LEFT + 10 + bay * BAY_SPACING + slot % 4 * 18, y: 127 - Math.floor(slot / 4) * 11 };
   }
 
   function drawCargo() {
@@ -940,7 +1038,7 @@
       return;
     }
     cargo.forEach(function (bay, index) {
-      var x = 264 + index * 82;
+      var x = BAY_LEFT + index * BAY_SPACING;
       ctx.fillStyle = index === selectedBay ? '#355c3cee' : '#241912e8';
       roundBox(x, 70, 76, 66);
       ctx.font = '700 12px system-ui';
@@ -1022,6 +1120,9 @@
       dpr * view.oy
     );
     drawCover(sceneImg);
+    if (sorting) drawIntakeDock();
+    else if (loading) drawLoadingThreshold();
+    else drawWrappingShop();
     if (imageReady(beltImg)) {
       var beltShake = jammed && !reduceMotion() ? Math.sin(visualTime * 32) * 2 : 0;
       ctx.drawImage(beltImg, 439 + beltShake, 320, 363, 64);

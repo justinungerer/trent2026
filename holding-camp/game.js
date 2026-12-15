@@ -233,6 +233,16 @@
   }
 
   var yardImg = new Image();
+  var backRooms = new Image();
+  var escapeYard = new Image();
+  var holdingBay = new Image();
+  if (cellPassage) backRooms.src = '../shelf-escape/art/intake-rooms.webp';
+  if (yardPassage) {
+    escapeYard.src = 'art/yard.webp';
+    holdingBay.src = 'art/gatehouse.webp';
+  }
+  var arrivalLamps = [null, null];
+  var rearWalls = new Map();
   var towerImg = new Image();
   var impactDustImg = new Image();
   var guardBrawlImg = new Image();
@@ -527,6 +537,7 @@
   }
 
   function beginRun() {
+    arrivalLamps = [null, null];
     resetMoveStick();
     keyTaken = false;
     santa = freshSanta();
@@ -800,6 +811,10 @@
     var slots = [0.22, 0.75, 0.39, 0.86, 0.54];
     var slot = (waves.indexOf(wave) + wave.members.length) % slots.length;
     var spec = wave.foes[i];
+    if (gateFight) {
+      var side = spec.side === 'right' ? 1 : 0;
+      arrivalLamps[side] = { at: visualTime, x: cam + (side ? VIEW_W - 155 : 155) };
+    }
     var e = {
       kind: spec.k,
       x: spec.side === 'right' ? cam + VIEW_W + 36 + i * 38 : cam - 36 - i * 38,
@@ -1299,13 +1314,125 @@
     start = Math.floor((cam - offset) / drawW) - 1;
     for (i = start; i < start + 5; i++) {
       x = Math.round(offset + i * drawW - cam);
-      if (cellPassage) {
+      if (cellPassage || i % 2) {
         ctx.save();
         ctx.translate(x + drawW, 0);
         ctx.scale(-1, 1);
         ctx.drawImage(yardImg, 0, originY, drawW + 1, drawH);
         ctx.restore();
       } else ctx.drawImage(yardImg, x, originY, drawW + 1, drawH);
+    }
+  }
+
+  function campGlow(x, y, rx, ry, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(rx, ry);
+    var light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    light.addColorStop(0, color);
+    light.addColorStop(1, 'transparent');
+    ctx.fillStyle = light;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+
+  function rearWall(image, alpha) {
+    if (!imageReady(image) || alpha <= 0) return;
+    var width = 985;
+    var height = 242;
+    if (!rearWalls.has(image)) {
+      var layer = document.createElement('canvas');
+      layer.width = width; layer.height = height;
+      var paint = layer.getContext('2d');
+      paint.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight * .64, 0, 0, width, height);
+      var fade = paint.createLinearGradient(0, height * .62, 0, height);
+      fade.addColorStop(0, '#fff');fade.addColorStop(1, 'transparent');
+      paint.globalCompositeOperation = 'destination-in';
+      paint.fillStyle = fade;paint.fillRect(0, 0, width, height);
+      rearWalls.set(image, layer);
+    }
+    var first = Math.floor(cam / width);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    for (var tile = first; tile <= first + 2; tile++) {
+      ctx.drawImage(rearWalls.get(image), tile * width - cam, -20, width + 1, height);
+    }
+    ctx.restore();
+  }
+
+  function drawCampScenery() {
+    var progress = clamp((cam + VIEW_W / 2 - START_X) / WALK, 0, 1);
+    var time = reduceMotion() ? 0 : visualTime;
+    if (cellPassage) {
+      rearWall(backRooms, clamp((progress - .37) * 4, 0, .92));
+      for (var bay = Math.floor(cam / 510); bay <= (cam + VIEW_W) / 510; bay++) {
+        var x = bay * 510 - cam;
+        var shift = Math.sin(time * .38 + bay) * 12;
+        ctx.fillStyle = 'rgba(22,31,40,.16)';
+        for (var bar = 0; bar < 5; bar++) {
+          var px = x + bar * 29;
+          ctx.beginPath();
+          ctx.moveTo(px, 142);
+          ctx.lineTo(px + 7, 142);
+          ctx.lineTo(px + shift + 73, 284);
+          ctx.lineTo(px + shift + 58, 281);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      var exit = EXIT_X - cam;
+      if (exit > -95 && exit < VIEW_W + 95) {
+        campGlow(exit, EXIT_Y - 202, 101, 64, keyTaken ? 'rgba(242,185,112,.59)' : 'rgba(139,156,168,.26)');
+      }
+      var key = cellKey.x - cam;
+      if (key > -85 && key < VIEW_W + 85) {
+        campGlow(key, BAND_TOP + 24, 112, 82, 'rgba(191,159,111,.28)');
+        if (imageReady(crateImg)) ctx.drawImage(crateImg, key - 46, BAND_TOP - 7, 92, 61);
+      }
+      return;
+    }
+    if (gateFight) {
+      for (var section = 0; section < 3; section++) {
+        var rearX = START_X + WALK * (.12 + section * .36) - cam;
+        if (rearX < -270 || rearX > VIEW_W + 270 || !imageReady(towerImg)) continue;
+        if (section === 1 && imageReady(crateImg)) {
+          for (var stack = -1; stack <= 1; stack++) {
+            ctx.drawImage(crateImg, rearX + stack * 57, BAND_TOP + 76 - Math.abs(stack) * 8, 70, 55);
+          }
+        } else {
+          ctx.save();ctx.globalAlpha = .74;
+          ctx.drawImage(towerImg, rearX - 81, BAND_TOP - 72 + section * 3, 162, 170);
+          ctx.restore();
+        }
+      }
+      arrivalLamps.forEach(function (lamp) {
+        if (!lamp) return;
+        var age = visualTime - lamp.at;
+        if (age < 0 || age > 2.4) return;
+        var x = lamp.x - cam;
+        campGlow(x, 97, 138, 85, 'rgba(238,194,119,' + (1 - age / 2.4) * .44 + ')');
+      });
+      towers.forEach(function (tower) {
+        var x = tower.x - cam;
+        if (x >= -130 && x <= VIEW_W + 130) campGlow(x, 102, 130, 69, 'rgba(211,174,114,.18)');
+      });
+      return;
+    }
+    rearWall(holdingBay, .89 * clamp((.32 - progress) * 5, 0, 1));
+    rearWall(escapeYard, .86 * clamp((progress - .52) * 4, 0, 1));
+    if (!reduceMotion()) {
+      ctx.fillStyle = 'rgba(225,235,243,.31)';
+      for (var flake = 0; flake < 32; flake++) {
+        var x = ((flake * 101 - cam * .28 + time * 29) % VIEW_W + VIEW_W) % VIEW_W;
+        var y = 26 + (flake * 43 + time * 12) % 133;
+        ctx.fillRect(x, y, 2, 1.5);
+      }
+    }
+    var road = GATE_X - cam;
+    if (road < VIEW_W + 220) {
+      var light = allClear() ? .52 : .20;
+      campGlow(road - 71, 119, 82, 46, 'rgba(240,197,122,' + light + ')');
+      campGlow(road + 59, 110, 76, 43, 'rgba(240,197,122,' + light + ')');
     }
   }
 
@@ -1493,6 +1620,7 @@
       dpr * view.oy
     );
     drawYard();
+    drawCampScenery();
     drawSearchlights();
     drawGate();
     obstacles.forEach(function (crate) {

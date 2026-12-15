@@ -32,6 +32,11 @@
   function ready(image) { return image.complete && image.naturalWidth > 0; }
   window.TrentBoxing = { create: function (options) {
     var enemy = new Image(), hero = new Image(), ring = new Image(), face = new Image(), forwardGlove = new Image();
+    var ridgeChimney = new Image();
+    ridgeChimney.src = 'art/painted-chimney.webp';
+    var rooftopSnow = Array.from({ length: 31 }, function (_, index) {
+      return { x: (index * 0.618034) % 1, y: (index * 0.381931) % 1, r: .65 + index % 5 * .22 };
+    });
     forwardGlove.src = 'art/trent-forward-glove.png';
     var heroContact = new Image();
     heroContact.src = 'art/painted-trent-contact.webp';
@@ -490,11 +495,52 @@
       ctx.fill();
       ctx.restore();
     }
-    function draw(ctx, width, height, dpr) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    function ringGlow(ctx, x, y, rx, ry, color) {
+      ctx.save();
+      ctx.translate(x, y);ctx.scale(rx, ry);
+      var light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      light.addColorStop(0, color);light.addColorStop(1, 'transparent');
+      ctx.fillStyle = light;ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
+    function drawRing(ctx, width, height, telling) {
       ctx.fillStyle = '#101b2c';
       ctx.fillRect(0, 0, width, height);
-      if (ready(ring)) ctx.drawImage(ring, 0, 0, width, height);
+      if (ready(ring)) ctx.drawImage(ring, 0, -height * .023, width, height * 1.046);
+      if (ready(ridgeChimney)) {
+        ctx.save();
+        ctx.globalAlpha = .46;
+        ctx.filter = 'brightness(.48) saturate(.63)';
+        ctx.drawImage(ridgeChimney, width * .317, height * .155, height * .045, height * .121);
+        ctx.drawImage(ridgeChimney, width * .805, height * .212, height * .033, height * .092);
+        ctx.restore();
+      }
+      ringGlow(ctx, width * .49, height * .31, width * .32, height * .42,
+        telling ? 'rgba(11,21,36,.75)' : 'rgba(11,21,36,.50)');
+      ringGlow(ctx, width * .966, height * .344, width * .097, height * .104, 'rgba(249,194,117,.37)');
+      ringGlow(ctx, width * .885, height * .366, width * .068, height * .081, 'rgba(233,181,111,.30)');
+      if (!reduceMotion.matches) {
+        var time = bout ? bout.time : 0;
+        ctx.save();
+        for (var i = 0; i < rooftopSnow.length; i++) {
+          var flake = rooftopSnow[i];
+          var x = ((flake.x + time * (.016 + flake.r * .011)) % 1) * width;
+          var y = ((flake.y + time * (.029 + flake.r * .01)) % 1) * height * .76;
+          ctx.fillStyle = telling ? 'rgba(221,234,245,.19)' : 'rgba(221,234,245,.48)';
+          ctx.beginPath();ctx.ellipse(x, y, flake.r, flake.r * .72, -.35, 0, Math.PI * 2);ctx.fill();
+        }
+        ctx.restore();
+      }
+      if (bout && bout.mode === 'victory') {
+        var warmth = Math.min(1, Math.max(0, 1 - bout.victory / 1.2));
+        ringGlow(ctx, width * .77, height * .68, width * .66, height * .47,
+          'rgba(247,180,101,' + (reduceMotion.matches ? .36 : .14 + warmth * .52) + ')');
+      }
+    }
+
+    function draw(ctx, width, height, dpr) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawRing(ctx, width, height, bout && bout.mode === 'fight' && bout.phase === 'tell');
 
       var scale = height / 390, center = width / 2;
       var enemyFrame = 0, enemyShift = 0, recoil = 0;
