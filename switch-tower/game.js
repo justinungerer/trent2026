@@ -118,6 +118,12 @@
   var tenderWheel = new Image();
   var couplingRod = new Image();
   var engineSteam = new Image();
+  var maintenanceShed = new Image();
+  var rescueHouse = new Image();
+  var yardCrate = new Image();
+  if (inspection) maintenanceShed.src = '../white-rail/art/painted-hut.webp';
+  if (rescue) rescueHouse.src = '../blackout-run/art/hangar.webp';
+  if (inspection || rescue) yardCrate.src = '../white-rail/art/painted-crate.webp';
   driveWheel.src = 'art/painted-drive-wheel.webp';
   tenderWheel.src = 'art/painted-tender-wheel.webp';
   couplingRod.src = 'art/painted-coupling-rod.webp';
@@ -610,6 +616,156 @@
     ctx.drawImage(sceneImg, 0, 0, VIEW_W, sceneY(VIEW_H));
   }
 
+  function yardGlow(x, y, rx, ry, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(rx, ry);
+    var light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    light.addColorStop(0, color);
+    light.addColorStop(1, 'rgba(230,209,174,0)');
+    ctx.fillStyle = light;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+
+  function yardSteam(x, y, reach, strength) {
+    if (!imageReady(engineSteam)) return;
+    ctx.save();
+    for (var i = 0; i < 4; i++) {
+      var phase = reduceMotion() ? i / 4 : (visualTime * .38 + i / 4) % 1;
+      var width = 49 + phase * 59;
+      ctx.globalAlpha = Math.sin(phase * Math.PI) * strength;
+      ctx.drawImage(engineSteam, x + phase * reach - width / 2, y - phase * 20, width, width * .34);
+    }
+    ctx.restore();
+  }
+
+  function drawHeadlightReflection() {
+    if (!playingMotion() || state === 'blast') return;
+    var front = trainX + TRAIN_W * .9;
+    var rail = railY(front + 68);
+    yardGlow(front + 68, rail - 6, 140, 9, 'rgba(238,197,130,.50)');
+    yardGlow(front + 133, rail - 22, 96, 22, 'rgba(235,200,149,.17)');
+    var paneX = inspection ? 1075 : rescue ? 1025 : 371;
+    var paneY = sceneY(inspection ? 337 : rescue ? 235 : 304);
+    var passing = Math.max(0, 1 - Math.abs(front + 85 - paneX) / 195);
+    if (passing > 0) yardGlow(paneX, paneY, 46, 26, 'rgba(245,202,144,' + passing * .48 + ')');
+  }
+
+  function drawInspectionYard() {
+    var ground = railY(468) - 18;
+    if (imageReady(maintenanceShed)) ctx.drawImage(maintenanceShed, 391, ground - 114, 176, 117);
+    if (imageReady(yardCrate)) {
+      for (var index = 0; index < 3; index++) {
+        ctx.drawImage(yardCrate, 539 + index * 23, ground - 29 - (index % 2) * 7, 29, 27);
+      }
+    }
+    ctx.save();
+    ctx.translate(567, ground - 33);
+    var lift = reduceMotion() ? 0 : Math.sin(visualTime * 4.2) * 6;
+    ctx.fillStyle = '#565b56';
+    ctx.beginPath();
+    ctx.moveTo(-24, -14);
+    ctx.lineTo(40, -16);
+    ctx.quadraticCurveTo(61, 2 + lift, 69, 18 + lift);
+    ctx.quadraticCurveTo(33, 16, -27, 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#abb8b8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+    yardGlow(453, ground - 58, 37, 29, 'rgba(220,176,108,.42)');
+  }
+
+  function drawElevatedYard() {
+    var base = sceneY(410);
+    ctx.save();
+    ctx.translate(869, base);
+    ctx.strokeStyle = '#627485';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-36, 0);
+    ctx.lineTo(386, -84);
+    ctx.moveTo(-36, -8);
+    ctx.lineTo(386, -92);
+    ctx.stroke();
+    ctx.fillStyle = '#657584';
+    ctx.beginPath();
+    ctx.moveTo(-30, -4);ctx.lineTo(386, -88);ctx.lineTo(386, -75);ctx.lineTo(-30, 8);ctx.closePath();ctx.fill();
+    ctx.strokeStyle = '#9babb5';
+    ctx.lineWidth = 3;
+    ctx.beginPath();ctx.moveTo(-30, -5);ctx.lineTo(386, -89);ctx.stroke();
+    ctx.strokeStyle = '#3b5267';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(42, -13);
+    ctx.lineTo(42, -103);
+    ctx.lineTo(250, -142);
+    ctx.lineTo(250, -49);
+    ctx.moveTo(42, -48);
+    ctx.lineTo(250, -97);
+    ctx.moveTo(42, -103);
+    ctx.lineTo(250, -97);
+    ctx.stroke();
+    ctx.restore();
+    yardGlow(1101, base - 112, 21, 16, 'rgba(213,175,118,.35)');
+    yardSteam(345, sceneY(207), 137, .48);
+  }
+
+  function drawRescueYard() {
+    var y = sceneY(410);
+    var road = ctx.createLinearGradient(0, y - 105, 0, y);
+    road.addColorStop(0, 'rgba(100,125,144,0)');
+    road.addColorStop(1, 'rgba(171,170,158,.45)');
+    ctx.fillStyle = road;
+    ctx.beginPath();
+    ctx.moveTo(1151, y - 95);
+    ctx.lineTo(1244, y);
+    ctx.lineTo(1086, y);
+    ctx.closePath();
+    ctx.fill();
+    if (imageReady(rescueHouse)) {
+      ctx.drawImage(rescueHouse, 897, y - 184, 292, 194);
+      var bay = ctx.createLinearGradient(0, y - 69, 0, y - 5);
+      bay.addColorStop(0, 'rgba(37,33,27,0)');
+      bay.addColorStop(.46, 'rgba(37,33,27,.84)');
+      bay.addColorStop(1, 'rgba(57,49,42,.63)');
+      ctx.fillStyle = bay;
+      ctx.fillRect(994, y - 69, 105, 64);
+      if (imageReady(trainImg)) {
+        ctx.save();
+        ctx.filter = 'brightness(.46) saturate(.59)';
+        ctx.drawImage(trainImg, 1008, y - 53, 76, 47);
+        ctx.restore();
+      }
+    }
+    ctx.fillStyle = '#615d56';
+    ctx.fillRect(675, y - 6, 215, 8);
+    for (var cart = 0; cart < 2; cart++) {
+      var x = 715 + cart * 88;
+      if (imageReady(yardCrate)) ctx.drawImage(yardCrate, x - 23, y - 31, 47, 34);
+      ctx.fillStyle = cart ? '#a8a68c' : '#937b68';
+      ctx.fillRect(x - 31, y - 27, 63, 8);
+      ctx.strokeStyle = '#76685c';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - 39, y - 20);
+      ctx.lineTo(x + 39, y - 20);
+      ctx.stroke();
+    }
+    yardSteam(982, y - 86, 180, .47);
+    for (var lamp = 0; lamp < TRAIN_COUNT; lamp++) {
+      var lit = lamp >= departures;
+      var lampX = 665 + lamp * 34;
+      ctx.fillStyle = '#514d45';
+      ctx.fillRect(lampX - 2, y - 23, 4, 21);
+      ctx.fillStyle = lit ? '#c4a779' : '#555856';
+      ctx.fillRect(lampX - 4, y - 25, 8, 5);
+      if (lit) yardGlow(lampX, y - 23, 22, 19, 'rgba(217,174,114,.48)');
+    }
+  }
+
   function drawBoard() {
     var dh;
     if (!imageReady(boardImg)) return;
@@ -982,6 +1138,10 @@
   function drawWorld() {
     var i;
     drawScene();
+    if (inspection) drawInspectionYard();
+    else if (rescue) drawRescueYard();
+    else drawElevatedYard();
+    drawHeadlightReflection();
     drawBoard();
     if (imageReady(signalImg)) {
       ctx.drawImage(signalImg, 862, sceneY(412) - 111, 64, 111);
