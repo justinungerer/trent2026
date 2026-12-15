@@ -142,6 +142,7 @@
   });
   var player = { x: START_X, y: START_Y, stumbles: 0, step: 0, facing: 1 };
   var seaTime = 0;
+  var nextBeachWind = 4;
   var visualTime = 0;
   var stumbleT = 0;
   var lean = 0;
@@ -311,6 +312,7 @@
     player.facing = 1;
     moving = false;
     seaTime = 0;
+    nextBeachWind = 4;
     stumbleT = 0;
     lean = 0;
     shake = 0;
@@ -850,7 +852,10 @@
         spent: false,
         hop: 0
       });
-      if (window.TrentSfx) window.TrentSfx.play('gunfire');
+      if (window.TrentSfx) {
+        var close = dist < 285;
+        window.TrentSfx.play(close ? 'gunfire' : 'beach-distant-fire', close ? 1 : .63);
+      }
       return;
     }
     hazards.push({
@@ -1174,6 +1179,10 @@
     contactObstacle = null;
     movementNotice = '';
     updateTravelingWave();
+    if (seaTime >= nextBeachWind) {
+      nextBeachWind = seaTime + 13;
+      if (window.TrentSfx) window.TrentSfx.play('foley-wind-a', .36);
+    }
     var stick = controlVector();
     var beforeX = player.x;
     var beforeY = player.y;
@@ -1222,7 +1231,14 @@
     }
     moved = Math.hypot(player.x - beforeX, player.y - beforeY);
     moving = !bracing && moved > 0.01;
-    if (moving) player.step += moved * 0.09;
+    if (moving) {
+      var priorStep = Math.floor(player.step / 6.75);
+      player.step += moved * .09;
+      if (window.TrentSfx && (stick.x || stick.y) && Math.floor(player.step / 6.75) > priorStep) {
+        var wetSand = surfHold >= 0 || (rally && player.x < START_X + 950);
+        window.TrentSfx.play(wetSand ? 'beach-sand-step' : 'beach-shingle-step', .56);
+      }
+    }
     if (lean > 0) lean = Math.max(0, lean - dt);
     if (player.x >= GOAL_X && dispatches.every(function (item) { return item.taken; })) {
       win();

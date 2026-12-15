@@ -1,5 +1,8 @@
 # Sound sources
 
+- `beach-sand-step.wav` uses [footsteps in wet coarse sand.wav](https://freesound.org/people/bruno.auzet/sounds/539175/) by bruno.auzet. `beach-shingle-step.wav` uses [SFX_Steps_Gravel_Walk.wav](https://freesound.org/people/GiocoSound/sounds/401345/) by GiocoSound. Both recordings are CC0. The public previews were trimmed to individual steps, filtered, loudness matched, and exported as mono WAV for the game.
+- `beach-distant-fire.wav` is a low-passed version of the existing `gunfire.wav` with short, decaying reflections.
+
 - `depot-radio.wav` uses an equalized, trimmed, and faded excerpt of [COMRadio_Static AM Transmission](https://freesound.org/people/harrisonlace/sounds/812929/) by harrisonlace, released under CC0. `depot-shutter.wav` uses the existing CC0 OwlishMedia metal recording with its pitch lowered and short reflections added to suggest rattling slats. Both are mono 44.1 kHz WAV.
 
 - `rudolph-snort.wav` uses [Horse(snort)_2.wav](https://freesound.org/people/o_ciz/sounds/475479/) by o_ciz, released under CC0. The public preview was high-pass filtered, loudness matched, faded, and exported as mono 44.1 kHz WAV. The horse recording stands in for Rudolph.
