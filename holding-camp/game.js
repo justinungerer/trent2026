@@ -210,7 +210,10 @@
     : gateFight ? 'Clear each section of guards. Beat the Yard Enforcer at the gate.'
     : 'Clear the yard, then beat the Key Warden and Yard Enforcer together.';
   var towerNote = document.getElementById('camp-towers');
-  if (towerNote) towerNote.hidden = cellPassage;
+  if (towerNote) {
+    towerNote.hidden = cellPassage;
+    if (gateFight) towerNote.textContent = 'Stay out of the bright circle where the searchlight lands. The tower fires while you are in that circle.';
+  }
 
   var LIGHT_R = 86;
   var towers = [];
@@ -1163,14 +1166,19 @@
     var i;
     var tower;
     var bolt;
+    var sweepTime = dt * (gateFight ? .5 : 1);
     for (i = 0; i < towers.length; i++) {
       tower = towers[i];
-      tower.wander -= dt;
+      tower.wander -= sweepTime;
       if (tower.wander <= 0) retargetTower(tower);
-      var step = Math.min(1, dt * 1.7);
+      var step = Math.min(1, sweepTime * 1.7);
       tower.aimX += (tower.destX - tower.aimX) * step;
       tower.aimY += (tower.destY - tower.aimY) * step;
       var spotted = santa.down <= 0 && towerSees(tower);
+      if (gateFight && !spotted) {
+        tower.shotsLeft = 0;
+        tower.hold = false;
+      }
       if (tower.shotsLeft > 0) {
         tower.shotIn -= dt;
         if (tower.shotIn <= 0) {

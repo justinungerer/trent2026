@@ -93,6 +93,7 @@ const mines=inEachSection([
  {x:500,y:430},{x:590,y:120},{x:900,y:470},
  {x:210,y:210},{x:680,y:430},{x:150,y:360}
 ]);
+const smokingMineCount=Math.round(mines.length*.20);
 const localBeams=[
  {route:[[220,200],[480,200],[480,360],[220,360]],r:58,speed:64},
  {route:[[700,180],[990,180],[990,360],[700,360]],r:58,speed:58},
@@ -187,7 +188,8 @@ function releaseStick(){stick=null;placeKnob(0,0);}
 function reset(notice){
  keys.clear();releaseStick();
  run={player:{...spawn,dirX:1,dirY:0,hull:3,shield:0,stunnedUntil:0,moving:false,stride:0},
-  mines:mines.map(mine=>({...mine,spent:false})),
+  mines:mines.map((mine,index)=>({...mine,spent:false,
+   smoking:Math.floor((index+1)*smokingMineCount/mines.length)>Math.floor(index*smokingMineCount/mines.length)})),
   guards:patrols.map(route=>{
    const angle=Math.atan2(route[1][1]-route[0][1],route[1][0]-route[0][0]);
    return {x:route[0][0],y:route[0][1],route,index:1,angle,chase:false,chaseUntil:0,chaseCool:false,moving:false,stride:0};
@@ -734,6 +736,14 @@ function drawMine(mine){
  ctx.strokeStyle='#f3d48a';ctx.lineWidth=1.5*LEVEL_SCALE;
  ctx.beginPath();ctx.moveTo(mine.x,mine.y-7*LEVEL_SCALE);ctx.lineTo(mine.x,mine.y+7*LEVEL_SCALE);ctx.moveTo(mine.x-7*LEVEL_SCALE,mine.y);ctx.lineTo(mine.x+7*LEVEL_SCALE,mine.y);ctx.stroke();
 }
+function drawMineSmoke(mine){
+ const time=reducedMotion.matches?0:run.time;
+ for(let puff=0;puff<3;puff++){
+  const drift=(time*.42+puff/3+mine.x*.013)%1;
+  glow(mine.x+(5+drift*28)*LEVEL_SCALE,mine.y-(8+drift*36)*LEVEL_SCALE,10+drift*13,
+   'rgba(210,218,216,'+Math.sin(drift*Math.PI)*.47+')');
+ }
+}
 const snow=Array.from({length:60},(_,i)=>[i*137.7%world.w,i*97.3%world.h,1+i%3]);
 const yardEdges=freight?[.22,.77,.2,.73]:stable?[.18,.85,.25,.76]:[.08,.92,.15,.83];
 function drawYard(){
@@ -896,7 +906,11 @@ function render(){
   if(!sprite('shelf',s.x+s.w/2,s.y+s.h/2,s.w/LEVEL_SCALE,s.h/LEVEL_SCALE)){ctx.fillStyle='#774b34';ctx.fillRect(s.x,s.y,s.w,s.h);}
   drawInspectionCover(s,index);
  }
- for(const mine of run.mines)if(!mine.spent)drawMine(mine);
+ for(const mine of run.mines){
+  if(mine.spent||mine.x<camera.x-92||mine.x>camera.x+vw+92||mine.y<camera.y-92||mine.y>camera.y+vh+92)continue;
+  if(mine.smoking)drawMineSmoke(mine);
+  drawMine(mine);
+ }
  for(const light of run.lights){
   glow(light.x,light.y,light.r/LEVEL_SCALE,'#fff1b8aa');
   ctx.strokeStyle='#fff6c888';ctx.lineWidth=2*LEVEL_SCALE;ctx.beginPath();ctx.arc(light.x,light.y,light.r,0,7);ctx.stroke();

@@ -35,7 +35,8 @@
   var stage = new URLSearchParams(location.search).get('stage');
   var sorting = stage === 'sort-the-first-crates';
   var loading = stage === 'load-the-sleigh';
-  var NEED = 250;
+  var NEED = 170;
+  var BATCH_VALUE = 125;
   var SORT_GOAL = 72;
   var SORT_CRATES = 96;
   var BAY_CAPACITY = 16;
@@ -310,7 +311,7 @@
         speed = SPEED * rates[number - 1] * 1.15 * 1.10;
         var value = 0;
         var index = 0;
-        while (value < Math.ceil(NEED / 2)) {
+        while (value < BATCH_VALUE) {
           var type = nextType(index);
           var lane = number === 1 ? [1, 2, 1, 2, 3, 2][index % 6] : index * 3 % LANES.length;
           add(type, lane, number);
