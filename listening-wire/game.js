@@ -61,6 +61,14 @@
   var rifleImg = new Image();
   medkitImg.src = 'art/painted-medkit.webp';
   rifleImg.src = 'art/painted-rifle.webp';
+  var rifleKickImg = new Image();
+  var rifleSettleImg = new Image();
+  var rifleFlashImg = new Image();
+  var rifleCaseImg = new Image();
+  rifleKickImg.src = 'art/painted-rifle-kick.webp';
+  rifleSettleImg.src = 'art/painted-rifle-settle.webp';
+  rifleFlashImg.src = 'art/painted-rifle-flash.webp';
+  rifleCaseImg.src = 'art/painted-rifle-case.webp';
   if (gatehouse) {
     cellKeyImg.src = '../shelf-escape/art/props/depot-key.webp';
     loadTex('art/rudolph-cell-closed.webp', function (tex) { closedCellTex = tex; });
@@ -1700,12 +1708,33 @@
       var width = height * rifleImg.naturalWidth / rifleImg.naturalHeight;
       var top = cssH - height + bob + lift;
       var center = cssW * 0.56;
-      ctx.drawImage(rifleImg, center - width / 2, top, width, height);
-      if (flash > 0) {
+      var motion = !reduceMotion();
+      var firedPose = motion && kick > .68 && rifleKickImg.naturalWidth;
+      var settlingPose = motion && !firedPose && kick > .18 && rifleSettleImg.naturalWidth;
+      var pose = firedPose ? rifleKickImg : settlingPose ? rifleSettleImg : rifleImg;
+      ctx.drawImage(pose, center - width / 2, top, width, height);
+      if (motion && flash > 0 && rifleFlashImg.naturalWidth) {
+        var flashSize = Math.min(68, height * .54) * (.65 + flash * 4);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, flash * 15);
+        var muzzleY = top + height * (settlingPose ? .22 : .045);
+        ctx.drawImage(rifleFlashImg, center - flashSize / 2, muzzleY - flashSize * .65, flashSize, flashSize);
+        ctx.restore();
+      } else if (flash > 0) {
         ctx.fillStyle = 'rgba(255, 214, 120, 0.9)';
         ctx.beginPath();
         ctx.arc(center - width * .015, top + 4, 10 + flash * 40, 0, Math.PI * 2);
         ctx.fill();
+      }
+      var eject = (.7 - kick) / .52;
+      if (motion && eject > 0 && eject < 1 && rifleCaseImg.naturalWidth) {
+        var caseWidth = Math.min(19, height * .14);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (1 - eject) * 3);
+        ctx.translate(center + width * (.13 + eject * .38), top + height * (.51 - .28 * Math.sin(eject * Math.PI)));
+        ctx.rotate(eject * Math.PI * 2.1);
+        ctx.drawImage(rifleCaseImg, -caseWidth / 2, -caseWidth / 4, caseWidth, caseWidth / 2);
+        ctx.restore();
       }
       return;
     }

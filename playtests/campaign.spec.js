@@ -367,6 +367,18 @@ for (const [chapter, [name, control, key]] of games.entries()) {
       } else {
         await page.keyboard.down(key);
       }
+      if (name === 'listening-wire') {
+        const ammo = game.locator('#bullets');
+        const beforeShot = Number(await ammo.textContent());
+        const fire = game.locator('#fire');
+        await fire.hover();
+        await page.mouse.down();
+        try {
+          await expect.poll(async () => Number(await ammo.textContent())).toBeLessThan(beforeShot);
+        } finally {
+          await page.mouse.up();
+        }
+      }
       const sample = await sampleFrames(game);
       if (!hasTouch && key) await page.keyboard.up(key);
       console.log(`${info.project.name} ${name} ${level} frame ms median/max: ${sample.median}/${sample.max}`);
