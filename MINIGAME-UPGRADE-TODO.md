@@ -6,7 +6,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 ## Batch workflow
 
-Implement and verify three concrete upgrades before pushing. Update this checklist in the same commit, then push once and pause for review. An improvement to an open deliverable is recorded here even if more work remains on that deliverable. Keep the physical-phone audio check open until it can be heard on a device.
+Implement and verify three complete checklist deliverables before pushing. Update this checklist in the same commit, then push once and pause for review. Partial improvements stay open and do not count toward the three-deliverable batch. Keep the physical-phone audio check open until it can be heard on a device.
 
 ### Landing and skiing batch
 
@@ -120,21 +120,26 @@ Implement and verify three concrete upgrades before pushing. Update this checkli
 - [x] Give the tank a painted retracted barrel pose when it fires.
 - [x] Add expanding painted muzzle smoke after the flash.
 
-### Current batch
+### Special Delivery reaction batch
 
 - [x] Give Mac painted launch and cornering poses tied to his movement.
 - [x] Add Mac’s painted return trot and slowing pose near Trent.
 - [x] Give guards painted lookout, alert, and fleeing poses keyed to the existing patrol and chase rules.
 
+### Current batch
+
+- [x] Complete Holding Camp reaction poses. The regular guard types have dedicated wind-up, contact, and recovery paintings, and Santa visibly recoils using his hit animation.
+- [x] Complete Holding Camp attack poses. Santa has separate painted contact poses for punches, uppercuts, club swings, and knuckle punches, with a recorded wood snap when the club breaks.
+- [x] Complete Holding Camp recorded fight ambience. Cloth Foley marks misses and two boot layers distinguish Santa’s steps from approaching guards.
+
 ## Open deliverables
 
-**7 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**4 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
 | Final fight | 2 | Full-body contact poses and painted face damage states |
 | Shared | 1 | Physical-phone speaker mix check |
-| Chapter 8 | 3 | Reaction poses, attack poses, and recorded fight ambience |
 | Chapter 6 | 1 | Character frames |
 
 
@@ -147,7 +152,7 @@ Implement and verify three concrete upgrades before pushing. Update this checkli
 
 - **Chapter 9, 9a–9e:** Published changes add a wrap reveal, jam compression and belt motion, a crushed-carton collapse, cargo settling, and sounds for wrapping, loading, damage, and jam clearing. The wrapping reveal now has a moving fold edge and Trent leans into the wrap. The wrap now plays dedicated painted folding and bow-tying frames. Trent now has dedicated reaching, pressing, ribbon pulling, and recovery poses during wrapping. Chapter 9 is complete on this checklist.
 
-- **Chapter 8, 8a–8e:** Published changes add a guard wind-up lean, an opening animation for the cell door, and distinct sounds for misses, attacks, club breakage, and the cell key. Tower lamps now track their aim, with fading tracers and dust. The watchtower and expanding shot-impact dust now use dedicated painted assets. Reaction and attack frames and recorded fight ambience remain.
+- **Chapter 8, 8a–8e:** Published changes add a guard wind-up lean, an opening animation for the cell door, and distinct sounds for misses, attacks, club breakage, and the cell key. Tower lamps now track their aim, with fading tracers and dust. The watchtower and expanding shot-impact dust now use dedicated painted assets. Regular guards now have dedicated wind-up, contact, and recoil sheets. Santa has separate contact poses for his four moves and a distinct recoil. Recorded glove misses, footsteps, and a wooden club snap round out the mix. Chapter 8 is complete on this checklist.
 
 - **Chapter 7, 7a–7e:** Published changes add corridor footsteps and rifle reflections, distinguish key, armor, and ammo pickups from paper and healing, and animate the cell texture opening. Nearby moving guards now have quieter footsteps, and Rudolph is briefly visible leaving the opened cell. Rudolph’s cell now has a recorded snort cue. Each layout now has a distinct painted landmark on wall faces beside objectives and the exit. The rifle now has painted recoil and settling poses, a painted muzzle flash, and an animated casing. All three guards now use painted side views and mirrored strides based on their heading relative to the player. Chapter 7 is complete on this checklist.
 

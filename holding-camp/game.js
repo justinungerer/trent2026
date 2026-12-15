@@ -235,6 +235,12 @@
   var yardImg = new Image();
   var towerImg = new Image();
   var impactDustImg = new Image();
+  var guardBrawlImg = new Image();
+  var santaContactImg = new Image();
+  guardBrawlImg.src = 'art/painted-guard-brawl.webp';
+  santaContactImg.src = 'art/painted-santa-contact.webp';
+  var guardBrawlRows = { light: 0, mid: 1, heavy: 2 };
+  var santaContactFrames = { punch: 0, upper: 1, club: 2, knuckles: 3 };
   towerImg.src = 'art/painted-watchtower.webp';
   impactDustImg.src = 'art/painted-impact-dust.webp';
   var gateImg = new Image();
@@ -276,6 +282,8 @@
   var dpr = 1;
   var view = { s: 1, ox: 0, oy: 0 };
   var played = 0;
+  var nextCampSteps = 0;
+  var nextSantaStep = 0;
   var victorySent = false;
   var rotateHold = false;
   var visualTime = 0;
@@ -526,6 +534,8 @@
     waves = makeWaves();
     picks = makePicks();
     played = 0;
+    nextCampSteps = 0;
+    nextSantaStep = 0;
     shake = 0;
     cam = initialCamera();
     victorySent = false;
@@ -717,7 +727,7 @@
       }
     }
     if (!best) {
-      sfx('whiz');
+      sfx('camp-glove-miss');
       return;
     }
     hurtFoe(best, clip.dmg);
@@ -725,7 +735,7 @@
     if (santa.atk === 'club') sfx('foley-impact-b');
     if (santa.atk === 'knuckles') sfx('foley-metal-a');
     if (santa.weapon && santa.atk === santa.weapon.kind && --santa.weapon.hits === 0) {
-      if (santa.weapon.kind === 'club') sfx('knock');
+      if (santa.weapon.kind === 'club') sfx('camp-club-snap');
       say(santa.weapon.kind === 'club' ? 'The billy club broke.' : 'The brass knuckles broke.');
       santa.weapon = null;
     }
@@ -756,6 +766,7 @@
     var dx = (santa.x - e.x) * e.face;
     var dy = Math.abs(santa.y - e.y);
     if (dx > -8 && dx < KIND[e.kind].reach && dy < 46) hurtSanta(e);
+    else sfx('camp-glove-miss');
   }
 
   function spawnWave(wave) {
@@ -1055,7 +1066,13 @@
       my /= length;
       if (mx < 0) santa.face = -1;
       if (mx > 0) santa.face = 1;
+      var beforeX = santa.x;
+      var beforeY = santa.y;
       moveSanta(mx * 360 * dt, my * 230 * dt);
+      if (window.TrentSfx && played >= nextSantaStep && Math.hypot(santa.x - beforeX, santa.y - beforeY) > .03) {
+        nextSantaStep = played + .41;
+        window.TrentSfx.play('snow-step', .38);
+      }
       moving = mx !== 0 || my !== 0;
       if (santa.anim !== (moving ? 'walk' : 'idle')) {
         santa.anim = moving ? 'walk' : 'idle';
@@ -1073,6 +1090,12 @@
     santa.x = clamp(santa.x, 48, frontX());
     for (i = 0; i < foes.length; i++) updateFoe(foes[i], dt);
     separateFoes();
+    if (window.TrentSfx && played >= nextCampSteps && foes.some(function (foe) {
+      return foe.state === 'go' && foe.anim === 'walk' && Math.abs(santa.x - foe.x) < VIEW_W * .55;
+    })) {
+      nextCampSteps = played + 1.35;
+      window.TrentSfx.play('camp-approach', .45);
+    }
     for (i = 0; i < foes.length; i++) {
       foes[i].y = clamp(foes[i].y, BAND_TOP + 16, BAND_BOT - 8);
       foes[i].x = clamp(foes[i].x, 20, WORLD_R);
@@ -1318,6 +1341,42 @@
     ctx.restore();
   }
 
+  function drawBrawlPose(image, columns, rows, frame, x, y, face, height, alpha) {
+    if (!imageReady(image) || reduceMotion()) return false;
+    var sourceW = image.naturalWidth / columns;
+    var sourceH = image.naturalHeight / rows;
+    var width = height * sourceW / sourceH;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(face, 1);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(image, frame % columns * sourceW, Math.floor(frame / columns) * sourceH,
+      sourceW, sourceH, -width / 2, -height * .98, width, height);
+    ctx.restore();
+    return true;
+  }
+
+  function drawGuardBrawl(e, height) {
+    var row = guardBrawlRows[e.kind];
+    if (row === undefined) return false;
+    var pose;
+    if (e.state === 'wind') pose = 0;
+    else if (e.state === 'hurt') pose = 2;
+    else if (e.state === 'swing') {
+      var contact = hitAt(e.kind, e.anim);
+      pose = e.t < contact ? 0 : e.t < contact + .09 ? 1 : 2;
+    } else return false;
+    return drawBrawlPose(guardBrawlImg, 3, 3, row * 3 + pose, e.x - cam, e.y, e.face, height, e.alpha);
+  }
+
+  function drawSantaBrawl(height, alpha) {
+    var frame = santaContactFrames[santa.atk];
+    if (frame === undefined || !santa.hitDone) return false;
+    var contactAge = santa.atkT - hitAt('santa', santa.atk);
+    return contactAge < .09 && drawBrawlPose(santaContactImg, 2, 2, frame,
+      santa.x - cam, santa.y, santa.face, height, alpha);
+  }
+
   function shadow(x, y, width, far) {
     ctx.fillStyle = 'rgba(18, 26, 44, ' + (far ? 0.16 : 0.28) + ')';
     ctx.beginPath();
@@ -1473,7 +1532,9 @@
         if (foeAnim === 'walk' && !imageReady(FR[e.kind].walk.img)) foeAnim = 'idle';
         var foeFrame = foeAnim === 'walk' && reduceMotion() ? 0 : clipFrame(e.kind, foeAnim, e.animT);
         var windLean = e.state === 'wind' && !reduceMotion() ? Math.min(8, e.t * 24) : 0;
-        drawSheet(e.kind, foeAnim, foeFrame, e.x - cam - e.face * windLean, e.y, e.face, h, e.alpha);
+        if (!drawGuardBrawl(e, h)) {
+          drawSheet(e.kind, foeAnim, foeFrame, e.x - cam - e.face * windLean, e.y, e.face, h, e.alpha);
+        }
         if (KIND[e.kind].boss && e.state !== 'gone' && e.state !== 'out') {
           ctx.fillStyle = '#291a1a'; ctx.fillRect(e.x - cam - 60, e.y - h - 22, 120, 10);
           ctx.fillStyle = '#ef5247'; ctx.fillRect(e.x - cam - 60, e.y - h - 22, 120 * Math.max(0, e.hp) / KIND[e.kind].hp, 10);
@@ -1491,16 +1552,12 @@
       if (!imageReady(FR.santa[anim].img)) {
         anim = santa.anim === 'club' || santa.anim === 'knuckles' ? 'punch' : santa.anim;
       }
-      drawSheet(
-        'santa',
-        anim,
-        clipFrame('santa', anim, santa.animT),
-        santa.x - cam,
-        santa.y,
-        santa.face,
-        h,
-        (santa.iframe > 0 && !reduceMotion() && Math.floor(visualTime * 16) % 2) ? 0.45 : 1
-      );
+      var santaAlpha = santa.iframe > 0 && !reduceMotion() && Math.floor(visualTime * 16) % 2 ? .45 : 1;
+      if (!drawSantaBrawl(h, santaAlpha)) {
+        var hurtLean = anim === 'hit' && !reduceMotion() ? santa.stun / .2 * 8 : 0;
+        drawSheet('santa', anim, clipFrame('santa', anim, santa.animT),
+          santa.x - cam - santa.face * hurtLean, santa.y, santa.face, h, santaAlpha);
+      }
     }
     if (!reduceMotion()) drawSnow();
     drawTowers();

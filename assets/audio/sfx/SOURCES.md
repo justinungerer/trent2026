@@ -1,5 +1,8 @@
 # Sound sources
 
+- `camp-club-snap.wav` uses [wooden stick breaking.wav](https://freesound.org/people/Katiemullen/sounds/249489/) by Katiemullen under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The preview was high-pass filtered, loudness matched, and converted to mono WAV.
+- `camp-approach.wav` combines the existing CC0 IgnasD snow steps with a short offset and low-pass filter. `camp-glove-miss.wav` is a sped-up, filtered edit of the existing CC0 recorded cloth Foley.
+
 - `beach-sand-step.wav` uses [footsteps in wet coarse sand.wav](https://freesound.org/people/bruno.auzet/sounds/539175/) by bruno.auzet. `beach-shingle-step.wav` uses [SFX_Steps_Gravel_Walk.wav](https://freesound.org/people/GiocoSound/sounds/401345/) by GiocoSound. Both recordings are CC0. The public previews were trimmed to individual steps, filtered, loudness matched, and exported as mono WAV for the game.
 - `beach-distant-fire.wav` is a low-passed version of the existing `gunfire.wav` with short, decaying reflections.
 
