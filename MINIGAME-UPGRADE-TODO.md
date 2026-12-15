@@ -92,16 +92,23 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 - [x] Play a recorded wet-sand footstep near the surf.
 - [x] Play a distinct recorded gravel footstep on the shingle.
 
-### Current batch
+### Chapter 1 skier batch
 
 - [x] Add Trent’s painted bridge pose from gliding into a carve.
 - [x] Add a painted intermediate braking stance.
 - [x] Extend the tumble with a painted off-balance frame.
 - [x] Add a planted recovery pose before returning to regular skiing.
 
+### Current batch
+
+- [x] Give idle Chapter 1 gunners a painted scanning pose.
+- [x] Show the gunner raising the rifle as Trent approaches.
+- [x] Add a painted recoil pose keyed to the existing shot cue.
+- [x] Return the gunner to a separate painted recovery pose between shots.
+
 ## Open deliverables
 
-**12 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**11 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
@@ -111,7 +118,6 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 | Chapter 6 | 1 | Character frames |
 | Chapter 4 | 1 | Character poses |
 | Chapter 3 | 3 | Rider, handcar, and turret art |
-| Chapter 1 | 1 | Gunner frames |
 
 
 
@@ -139,6 +145,6 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 
 - **Chapter 3, 3a-3e:** Published changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Tank shots now have a recoil effect, muzzle smoke, and their own report. Passing aircraft play the existing engine cue. Painted broken rail ends, trackside snowbanks, telegraph posts, and a swinging gate lantern now use dedicated art. Dedicated rider, handcar, and turret frames remain.
 
-- **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Runway hangar lamps now pulse, dispatch and relay pickups have different cues, and the bomb cue matches the painted release. Level 3 now uses a recorded winter wind. Bomb impacts now throw up expanding painted snow. Trent now has painted bridge poses for carving, braking, tumbling, and standing up. Dedicated gunner frames remain.
+- **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Runway hangar lamps now pulse, dispatch and relay pickups have different cues, and the bomb cue matches the painted release. Level 3 now uses a recorded winter wind. Bomb impacts now throw up expanding painted snow. Trent now has painted bridge poses for carving, braking, tumbling, and standing up. The gunners have painted ready, raised, recoil, and recovery poses. Chapter 1 is complete on this checklist.
 
 - **Prologue, 0a-0f:** Published changes add breaker, surf contact, and ammo cues with existing clips. Surf now sheds foam along the existing crest and Trent leans into it when bracing. The incoming breaker now uses a recorded sea wave. The landing craft moves with shallow-water wash, animated stone dust drifts at the breach, and mine hits throw painted wet sand. Wire, craters, hedgehogs, and logs now alternate between two painted silhouettes. Trent now has dedicated bracing, recoil, stumble, and recovery artwork. All three surf variants now blend through painted crest, collapse, wash, and retreat layers. A quiet recorded wind, distance-based enemy fire, and recorded wet-sand and shingle steps complete the Prologue checklist.

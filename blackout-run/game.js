@@ -3,6 +3,7 @@
 (() => {
   const { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, bombFlight, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, createRun, retryCheckpoint, step } = BlackoutRun;
   const GUNNER_SIGHT = WARNING_DISTANCE * 2;
+  const GUNNER_PULSE = .26;
   const BOMB_RELEASE = .42;
   const RUNWAY_WIND_INTERVAL = 13;
   const el = id => document.getElementById(id);
@@ -385,6 +386,7 @@
       ctx.fillText(caption, labelX, labelY);
       ctx.restore();
     }
+    return { x: point.x, y: point.y, w, h };
   }
 
   function drawAirRaid(attack, view) {
@@ -435,8 +437,21 @@
     ctx.restore();
   }
 
-  function drawGunner(attack, view) {
-    drawObject({ type: 'rifleman', x: attack.shooterX, z: attack.z, flip: attack.side > 0 }, view, 18);
+  function drawGunner(attack, view, age) {
+    const pulse = age === undefined ? null : age % GUNNER_PULSE;
+    const distance = attack.z - run.z;
+    const moving = !reducedMotion.matches;
+    const pose = pulse !== null && moving
+      ? pulse < .07 ? 'gunner-fire' : pulse < .17 ? 'gunner-reset' : 'gunner-raise'
+      : distance < WARNING_DISTANCE * 1.25 ? 'gunner-raise' : 'gunner-ready';
+    const painted = Boolean(art[pose]);
+    const geometry = drawObject({ type: 'rifleman', art: painted ? pose : 'rifleman',
+      x: attack.shooterX, z: attack.z, flip: attack.side > 0 }, view, 18);
+    if (!geometry || !painted) return null;
+    return {
+      x: geometry.x - attack.side * geometry.w * .43,
+      y: geometry.y - geometry.h * (pose === 'gunner-fire' ? .82 : .80)
+    };
   }
 
   function drawAttack(view) {
@@ -467,13 +482,16 @@
       ctx.fill();
       ctx.stroke();
       ctx.restore();
-      const padding = 18;
-      drawGunner(attack, view);
-      const muzzle = project(attack.shooterX, distance, view);
-      muzzle.x = clamp(muzzle.x, padding, width - padding) - attack.side * muzzle.scale * 0.53 * GUNNER_SCALE;
-      muzzle.y -= muzzle.scale * 1.9 * GUNNER_SCALE;
       const age = run.elapsed - attack.startedAt;
-      const cadence = 0.26;
+      let muzzle = drawGunner(attack, view, age);
+      if (!muzzle) {
+        const point = project(attack.shooterX, distance, view);
+        muzzle = {
+          x: clamp(point.x, 18, width - 18) - attack.side * point.scale * .53 * GUNNER_SCALE,
+          y: point.y - point.scale * 1.9 * GUNNER_SCALE
+        };
+      }
+      const cadence = GUNNER_PULSE;
       const roundsFired = Math.floor(age / cadence);
       for (let round = Math.max(0, roundsFired - 1); round <= roundsFired; round++) {
         const sinceShot = age - round * cadence;
@@ -740,7 +758,7 @@
     el('menu-back').hidden = true;
   }
   choose(stage < 0 ? 0 : stage);
-  const sources = Object.fromEntries([...scenery, ...surfaces, 'ski-brake', 'ski-brake-entry', 'ski-carve-entry', ...skiPoses, 'stump-alt', 'log-alt', ...fallPoses.map(pose => pose.name), ...Object.keys(bounds)]
+  const sources = Object.fromEntries([...scenery, ...surfaces, 'ski-brake', 'ski-brake-entry', 'ski-carve-entry', ...skiPoses, 'gunner-ready', 'gunner-raise', 'gunner-fire', 'gunner-reset', 'stump-alt', 'log-alt', ...fallPoses.map(pose => pose.name), ...Object.keys(bounds)]
     .map(name => [name, `art/${name}.webp`]));
   Object.assign(sources, {
     rifleman: '../listening-wire/art/guard-rifleman.webp',
