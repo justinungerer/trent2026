@@ -71,3 +71,5 @@ Built-in image generation produced three transparent painted surf variants. The 
 - The `painted-*-alt.webp` beach obstacle sprites were generated for this game. They add a second barbed-wire, crater, hedgehog, and driftwood silhouette.
 
 - `painted-trent-beach-reactions.webp` is an original transparent four-pose atlas derived from the existing adult Trent artwork. Its frames show bracing, firing recoil, losing balance, and rising from one knee.
+
+- `painted-surf-stages.webp` is an original transparent four-stage atlas for the crest, breaking foam, scattered wash, and retreating foam. It overlays the three existing wave art variants.

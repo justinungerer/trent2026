@@ -241,6 +241,8 @@
     image.src = 'art/painted-' + kind + '-alt.webp';
     obstacleVariants[kind] = image;
   });
+  var surfStages = new Image();
+  surfStages.src = 'art/painted-surf-stages.webp';
   var surfArt = [1, 2, 3].map(function (variant) {
     var image = new Image();
     image.src = 'art/painted-surf-' + variant + '.webp';
@@ -1568,6 +1570,32 @@
     return texture;
   }
 
+  function drawSurfStage(wave, head, shape) {
+    if (!imageReady(surfStages) || reduceMotion()) return;
+    var span = wave.x1 - wave.x0;
+    var travel = clamp((wave.x1 - head) / span, 0, 1.15);
+    var stage = Math.min(3, travel * 3.4);
+    var lower = Math.floor(stage);
+    var blend = stage - lower;
+    var cell = surfStages.naturalWidth / 2;
+    var width = (122 + travel * 42) * scale;
+    var height = shape.amp * 2 * scale;
+    var left = worldToX(head - 27 + travel * 38);
+    var top = worldToY(shape.mid - shape.amp);
+    var fade = .82 * (1 - clamp((travel - .9) / .25, 0, 1));
+    ctx.save();
+    ctx.globalAlpha = fade * (1 - blend);
+    ctx.drawImage(surfStages, lower % 2 * cell, Math.floor(lower / 2) * cell, cell, cell,
+      left, top, width, height);
+    if (blend > 0) {
+      var next = lower + 1;
+      ctx.globalAlpha = fade * blend;
+      ctx.drawImage(surfStages, next % 2 * cell, Math.floor(next / 2) * cell, cell, cell,
+        left, top, width, height);
+    }
+    ctx.restore();
+  }
+
   function drawSurf() {
     var i;
     var wave;
@@ -1589,6 +1617,7 @@
         ctx.clip();
         ctx.drawImage(texture, worldToX(head - SURF_ART_CREST_OFFSET), worldToY(shape.mid - shape.amp),
           texture.width * scale / SURF_TEXTURE_SCALE, 2 * shape.amp * scale);
+        drawSurfStage(wave, head, shape);
         if (!reduceMotion()) {
           var foamAge = seaTime - wave.born;
           ctx.fillStyle = 'rgba(235,249,249,.36)';

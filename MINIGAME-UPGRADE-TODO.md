@@ -71,16 +71,23 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 - [x] Animate painted coupling rods following the driving wheel cranks.
 - [x] Replace the locomotive's steam dots with expanding painted puffs.
 
-### Current batch
+### Prologue action pose batch
 
 - [x] Add Trent’s planted surf-bracing pose.
 - [x] Add a painted recoil pose tied to the shot event.
 - [x] Add an off-balance reaction at the start of a stumble.
 - [x] Add a kneeling recovery pose before Trent regains control.
 
+### Current batch
+
+- [x] Add a painted curled crest layer to the existing wave variants.
+- [x] Blend the crest into a painted collapsing breaker.
+- [x] Spread the breaker into a separate painted wash layer.
+- [x] Fade the wash into thin retreating foam before it leaves the beach.
+
 ## Open deliverables
 
-**15 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**14 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
@@ -91,7 +98,7 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 | Chapter 4 | 1 | Character poses |
 | Chapter 3 | 3 | Rider, handcar, and turret art |
 | Chapter 1 | 2 | Skier and gunner frames |
-| Prologue | 2 | Surf frames and additional beach audio |
+| Prologue | 1 | Additional beach audio |
 
 
 
@@ -121,4 +128,4 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 
 - **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Runway hangar lamps now pulse, dispatch and relay pickups have different cues, and the bomb cue matches the painted release. Level 3 now uses a recorded winter wind. Bomb impacts now throw up expanding painted snow. Dedicated skier and gunner frames remain.
 
-- **Prologue, 0a-0f:** Published changes add breaker, surf contact, and ammo cues with existing clips. Surf now sheds foam along the existing crest and Trent leans into it when bracing. The incoming breaker now uses a recorded sea wave. The landing craft moves with shallow-water wash, animated stone dust drifts at the breach, and mine hits throw painted wet sand. Wire, craters, hedgehogs, and logs now alternate between two painted silhouettes. Trent now has dedicated bracing, recoil, stumble, and recovery artwork. Surf frames and additional beach audio layers remain.
+- **Prologue, 0a-0f:** Published changes add breaker, surf contact, and ammo cues with existing clips. Surf now sheds foam along the existing crest and Trent leans into it when bracing. The incoming breaker now uses a recorded sea wave. The landing craft moves with shallow-water wash, animated stone dust drifts at the breach, and mine hits throw painted wet sand. Wire, craters, hedgehogs, and logs now alternate between two painted silhouettes. Trent now has dedicated bracing, recoil, stumble, and recovery artwork. All three surf variants now blend through painted crest, collapse, wash, and retreat layers. Additional beach audio layers remain.
