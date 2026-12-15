@@ -233,6 +233,12 @@
   wallImg.src = 'art/seawall.webp';
   hedgehogImg.src = 'art/hedgehog.webp';
   wireImg.src = 'art/wire.webp';
+  var obstacleVariants = {};
+  ['wire', 'crater', 'hedgehog', 'log'].forEach(function (kind) {
+    var image = new Image();
+    image.src = 'art/painted-' + kind + '-alt.webp';
+    obstacleVariants[kind] = image;
+  });
   var surfArt = [1, 2, 3].map(function (variant) {
     var image = new Image();
     image.src = 'art/painted-surf-' + variant + '.webp';
@@ -1380,8 +1386,14 @@
     ctx.restore();
   }
 
-  function drawWire(o, alpha) {
-    if (!imageReady(wireImg)) return;
+  function obstacleSprite(kind, original, index) {
+    var alternate = obstacleVariants[kind];
+    return index % 2 === 0 && imageReady(alternate) ? alternate : original;
+  }
+
+  function drawWire(o, alpha, index) {
+    var image = obstacleSprite('wire', wireImg, index);
+    if (!imageReady(image)) return;
     var x = worldToX(o.x);
     var w = o.w * scale;
     ctx.save();
@@ -1389,7 +1401,7 @@
     for (var y = o.y; y < o.y + o.h; y += 54) {
       var h = Math.min(54, o.y + o.h - y) * scale;
       var top = worldToY(y);
-      if (top + h > 0 && top < cssH) ctx.drawImage(wireImg, x, top, w, h);
+      if (top + h > 0 && top < cssH) ctx.drawImage(image, x, top, w, h);
     }
     ctx.restore();
   }
@@ -1416,13 +1428,14 @@
     ctx.restore();
   }
 
-  function drawHedgehog(o, alpha) {
+  function drawHedgehog(o, alpha, index) {
     var d;
-    if (!imageReady(hedgehogImg)) return;
+    var image = obstacleSprite('hedgehog', hedgehogImg, index);
+    if (!imageReady(image)) return;
     d = o.r * scale * 3.1;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.drawImage(hedgehogImg, worldToX(o.x) - d / 2, worldToY(o.y) - d / 2, d, d);
+    ctx.drawImage(image, worldToX(o.x) - d / 2, worldToY(o.y) - d / 2, d, d);
     ctx.restore();
   }
 
@@ -1435,20 +1448,21 @@
       if (o.kind !== 'crater') continue;
       alpha = obstacleAlpha(o.x, o.y);
       if (alpha < 0.04) continue;
-      if (!drawPainted(craterImg, o.x, o.y, o.r * 2.9)) drawCrater(o, alpha);
+      if (!drawPainted(obstacleSprite('crater', craterImg, i), o.x, o.y, o.r * 2.9)) drawCrater(o, alpha);
     }
     for (i = 0; i < obstacles.length; i++) {
       o = obstacles[i];
       if (o.kind === 'crater') continue;
       if (o.kind === 'log') {
-        if (imageReady(logImg)) ctx.drawImage(logImg, worldToX(o.x), worldToY(o.y), o.w * scale, o.h * scale);
+        var log = obstacleSprite('log', logImg, i);
+        if (imageReady(log)) ctx.drawImage(log, worldToX(o.x), worldToY(o.y), o.w * scale, o.h * scale);
         else { ctx.fillStyle = '#49382c'; ctx.fillRect(worldToX(o.x), worldToY(o.y), o.w * scale, o.h * scale); }
         continue;
       }
       alpha = obstacleAlpha(o.kind === 'wire' ? o.x + o.w / 2 : o.x, o.kind === 'wire' ? o.y + o.h / 2 : o.y);
       if (alpha < 0.04) continue;
-      if (o.kind === 'wire') drawWire(o, alpha);
-      else drawHedgehog(o, alpha);
+      if (o.kind === 'wire') drawWire(o, alpha, i);
+      else drawHedgehog(o, alpha, i);
     }
   }
 
