@@ -165,7 +165,7 @@
   var PUMP_FRAMES = 6;
 
   var obstacleArt = {};
-  ['crate', 'arm', 'gap', 'lantern', 'hut', 'bomber', 'tank', 'track'].forEach(function (name) {
+  ['crate', 'arm', 'gap', 'lantern', 'hut', 'bomber', 'tank', 'track', 'rail-ends', 'snowbank', 'telegraph', 'spur-lantern'].forEach(function (name) {
     var image = new Image();
     image.src = 'art/painted-' + name + '.webp';
     obstacleArt[name] = image;
@@ -1003,6 +1003,12 @@
           var gapScale = Math.max(a.scale, b.scale);
           ctx.drawImage(obstacleArt.gap, Math.min(a.x, b.x) - 42 * gapScale, b.y,
             Math.abs(a.x - b.x) + 84 * gapScale, Math.max(3, a.y - b.y));
+          var railEnds = obstacleArt['rail-ends'];
+          if (gap.x >= near && imageReady(railEnds)) {
+            var endWidth = 76 * a.scale;
+            var endHeight = endWidth * railEnds.naturalHeight / railEnds.naturalWidth;
+            ctx.drawImage(railEnds, a.x - endWidth / 2, a.y - endHeight * .68, endWidth, endHeight);
+          }
           cursor = Math.max(cursor, gap.x + gap.w);
           return;
         }
@@ -1057,7 +1063,24 @@
     ctx.restore();
   }
 
+  function drawTracksideProp(image, position, worldWidth) {
+    if (!imageReady(image)) return;
+    var width = worldWidth * position.scale;
+    var height = width * image.naturalHeight / image.naturalWidth;
+    ctx.drawImage(image, position.x - width / 2, position.y - height, width, height);
+  }
+
   function drawTrackside() {
+    var spacing = 54;
+    var near = Math.max(1, Math.ceil((distance - 3) / spacing));
+    var far = Math.floor(Math.min(FINISH, distance + VIEW_DEPTH) / spacing);
+    for (var marker = far; marker >= near; marker--) {
+      var side = marker % 2 ? -1 : 1;
+      var lane = side < 0 ? -1.38 : TRACK_COUNT + .38;
+      var at = marker * spacing;
+      drawTracksideProp(obstacleArt.snowbank, project(at, lane), 132);
+      if (marker % 3 === 0) drawTracksideProp(obstacleArt.telegraph, project(at - 9, lane), 34);
+    }
     sheds.forEach(function (shed, index) {
       if (!inView(shed.x)) return;
       var p = project(shed.x, index % 2 ? TRACK_COUNT - .2 : -.8);
@@ -1088,7 +1111,19 @@
     ctx.lineTo(gate.x + 206 * gate.scale, gate.y - 98 * gate.scale);
     ctx.lineTo(gate.x + 206 * gate.scale, gate.y);
     ctx.stroke();
-    drawLantern(gate.x, gate.y - 90 * gate.scale);
+    var lantern = obstacleArt['spur-lantern'];
+    var lanternY = gate.y - 98 * gate.scale;
+    if (!imageReady(lantern)) {
+      drawLantern(gate.x, lanternY + 8 * gate.scale);
+      return;
+    }
+    var lanternHeight = 38 * gate.scale;
+    var lanternWidth = lanternHeight * lantern.naturalWidth / lantern.naturalHeight;
+    ctx.save();
+    ctx.translate(gate.x, lanternY);
+    if (!reduceMotion()) ctx.rotate(Math.sin(visualTime * 2.7) * .16);
+    ctx.drawImage(lantern, -lanternWidth / 2, 0, lanternWidth, lanternHeight);
+    ctx.restore();
   }
 
   function drawLantern(x, y) {

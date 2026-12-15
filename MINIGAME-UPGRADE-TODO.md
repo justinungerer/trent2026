@@ -8,23 +8,30 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 Implement and verify four concrete upgrades before pushing. Update this checklist in the same commit, then push once and pause for review. An improvement to an open deliverable is recorded here even if more work remains on that deliverable. Keep the physical-phone audio check open until it can be heard on a device.
 
-### Previous batch
+### Landing and skiing batch
 
 - [x] Animate the landing craft and add painted shallow-water wash in Prologue Level 1.
 - [x] Add drifting painted masonry dust to the Prologue Level 3 seawall breach.
 - [x] Add a separate painted wet-sand plume for Prologue mine hits.
 - [x] Add painted snow powder to Chapter 1 bomb impacts.
 
-### Current batch
+### Normandy obstacle batch
 
 - [x] Add a painted broken-post barbed-wire variant.
 - [x] Add a painted wet shell-crater variant.
 - [x] Add a painted rusted hedgehog variant.
 - [x] Add a painted split driftwood variant.
 
+### Current batch
+
+- [x] Add painted splintered sleepers and broken rail ends at gaps.
+- [x] Add painted trackside snowbanks.
+- [x] Add painted telegraph posts outside the rails.
+- [x] Add a painted lantern that swings from the finish gate.
+
 ## Open deliverables
 
-**24 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**22 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
@@ -36,7 +43,7 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 | Chapter 6 | 1 | Character frames |
 | Chapter 5 | 2 | Wheel and rod frames and distinct saboteur art |
 | Chapter 4 | 1 | Character poses |
-| Chapter 3 | 5 | Rider, handcar, turret, rail damage, and foreground art |
+| Chapter 3 | 3 | Rider, handcar, and turret art |
 | Chapter 1 | 2 | Skier and gunner frames |
 | Prologue | 3 | Action frames, surf frames, and additional beach audio |
 
@@ -64,7 +71,7 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 
 - **Chapter 4, 4a-4e:** Published changes add nearby Mac pawsteps and a return cue, a guard alert whistle, a rotating lamp, an opening stable gate, and separate bone and exit cues. All three levels passed phone campaign smoke tests. The mine now pairs a recorded metal click with its shock cue. Mac now has a recorded pant that plays once as he approaches Trent on the return. Rudolph snorts as the gate opens, using recorded horse Foley. Dedicated character poses remain.
 
-- **Chapter 3, 3a-3e:** Published changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Tank shots now have a recoil effect, muzzle smoke, and their own report. Passing aircraft play the existing engine cue. Dedicated painted rider, handcar, turret, rail damage, and foreground frames remain.
+- **Chapter 3, 3a-3e:** Published changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Tank shots now have a recoil effect, muzzle smoke, and their own report. Passing aircraft play the existing engine cue. Painted broken rail ends, trackside snowbanks, telegraph posts, and a swinging gate lantern now use dedicated art. Dedicated rider, handcar, and turret frames remain.
 
 - **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Runway hangar lamps now pulse, dispatch and relay pickups have different cues, and the bomb cue matches the painted release. Level 3 now uses a recorded winter wind. Bomb impacts now throw up expanding painted snow. Dedicated skier and gunner frames remain.
 
