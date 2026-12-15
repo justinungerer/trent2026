@@ -926,6 +926,20 @@
     ground.addColorStop(1, '#dae9f2');
     ctx.fillStyle = ground;
     ctx.fillRect(0, HORIZON_Y, VIEW_W, VIEW_H - HORIZON_Y);
+    if (imageReady(groundSnow)) {
+      ctx.save();
+      ctx.globalAlpha = .39;
+      var start = Math.floor((distance - 8) / 13) * 13;
+      for (var band = start; band < distance + VIEW_DEPTH + 45; band += 13) {
+        var near = project(band, CENTER_LANE);
+        var far = project(band + 13, CENTER_LANE);
+        var height = near.y - far.y;
+        if (height <= 0) continue;
+        ctx.drawImage(groundSnow, 0, groundSnow.naturalHeight * .27, groundSnow.naturalWidth, groundSnow.naturalHeight * .46,
+          0, far.y, VIEW_W, height + .6);
+      }
+      ctx.restore();
+    }
   }
 
   function lineAcross(p, halfWidth, color, lineWidth) {
@@ -1080,6 +1094,172 @@
     ctx.drawImage(image, position.x - width / 2, position.y - height, width, height);
   }
 
+  var sidingPine = new Image();
+  sidingPine.src = '../blackout-run/art/pine.webp';
+  var cuttingRock = new Image();
+  cuttingRock.src = '../blackout-run/art/rock.webp';
+  var groundSnow = new Image();
+  groundSnow.src = '../blackout-run/art/snow.webp';
+  var freightTrain = new Image();
+  freightTrain.src = '../switch-tower/art/train.webp';
+
+  function railHaze(p, width, height, color) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(width * p.scale, height * p.scale);
+    var fade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    fade.addColorStop(0, color);
+    fade.addColorStop(1, 'rgba(159,180,194,0)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+
+  function drawSidingScenery(at, lane, marker) {
+    var p = project(at, lane);
+    drawTracksideProp(sidingPine, p, 74 + marker % 3 * 14);
+    if (marker % 3 !== 0) return;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(p.scale, p.scale);
+    ctx.strokeStyle = '#66655f';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-54, -31);
+    ctx.lineTo(35, -30);
+    ctx.moveTo(-51, -12);
+    ctx.lineTo(34, -11);
+    for (var post = -52; post <= 37; post += 29) {
+      ctx.moveTo(post, 0);
+      ctx.lineTo(post, -37);
+    }
+    ctx.stroke();
+    var flutter = reduceMotion() ? 0 : Math.sin(visualTime * 3.5 + marker) * 7;
+    ctx.fillStyle = '#8a817c';
+    ctx.beginPath();
+    ctx.moveTo(35, -36);
+    ctx.quadraticCurveTo(48, -40 + flutter, 62, -32 + flutter);
+    ctx.lineTo(59, -23 + flutter);
+    ctx.quadraticCurveTo(45, -30, 35, -26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCutting(at, lane, marker) {
+    var p = project(at, lane);
+    if (imageReady(cuttingRock)) {
+      var w = (150 + marker % 4 * 14) * p.scale;
+      var h = (110 + marker % 3 * 34) * p.scale;
+      ctx.drawImage(cuttingRock, p.x - w / 2, p.y - h, w, h);
+    }
+    if (marker % 3 === 0) {
+      var drift = reduceMotion() ? .35 : (visualTime * .38 + marker * .17) % 1;
+      railHaze({ x: p.x + drift * 34 * p.scale, y: p.y - (75 - drift * 52) * p.scale, scale: p.scale },
+        56, 23, 'rgba(234,242,245,.36)');
+    }
+    if (marker % 7 !== 0) return;
+    var left = project(at, -.85);
+    var right = project(at, TRACK_COUNT - .15);
+    var top = p.y - 210 * p.scale;
+    ctx.strokeStyle = '#504c45';
+    ctx.lineWidth = 10 * p.scale;
+    ctx.beginPath();
+    ctx.moveTo(left.x, left.y);
+    ctx.lineTo(left.x, top);
+    ctx.lineTo(right.x, top);
+    ctx.lineTo(right.x, right.y);
+    ctx.stroke();
+    ctx.strokeStyle = '#b2c2c9';
+    ctx.lineWidth = 5 * p.scale;
+    ctx.beginPath();
+    ctx.moveTo(left.x, top - 6 * p.scale);
+    ctx.lineTo(right.x, top - 6 * p.scale);
+    ctx.stroke();
+  }
+
+  function drawFreightScenery(at, lane, marker) {
+    var p = project(at, lane);
+    if (marker % 4 === 0) {
+      drawTracksideProp(obstacleArt.hut, project(at + 7, lane < 0 ? lane - .56 : lane + .56), 158);
+    }
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(p.scale, p.scale);
+    if (marker % 7 === 0) {
+      ctx.strokeStyle = '#665f56';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(-28, 0);
+      ctx.lineTo(-21, -102);
+      ctx.lineTo(25, 0);
+      ctx.moveTo(25, 0);
+      ctx.lineTo(20, -102);
+      ctx.lineTo(-28, 0);
+      ctx.stroke();
+      ctx.fillStyle = '#777b7b';
+      ctx.fillRect(-30, -135, 59, 39);
+      ctx.fillStyle = '#bbccd3';
+      ctx.beginPath();
+      ctx.ellipse(-.5, -135, 33, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (imageReady(freightTrain)) {
+      ctx.filter = 'brightness(.79) saturate(.57)';
+      if (marker % 5 === 0) ctx.drawImage(freightTrain, -83, -112, 166, 114);
+      else ctx.drawImage(freightTrain, 0, freightTrain.naturalHeight * .43,
+        freightTrain.naturalWidth * .34, freightTrain.naturalHeight * .53, -62, -66, 124, 66);
+    } else {
+      var wagon = ctx.createLinearGradient(0, -77, 0, -9);
+      wagon.addColorStop(0, '#737a80');
+      wagon.addColorStop(.23, '#65544e');
+      wagon.addColorStop(1, '#443e3a');
+      ctx.fillStyle = wagon;
+      ctx.fillRect(-58, -77, 116, 62);
+      ctx.fillStyle = '#d3dce0';
+      ctx.fillRect(-61, -79, 122, 8);
+      ctx.fillStyle = '#30353b';
+      ctx.fillRect(-58, -15, 116, 7);
+      for (var board = -50; board < 60; board += 16) ctx.fillRect(board, -69, 2, 54);
+    }
+    ctx.restore();
+    if (marker % 5 === 0) {
+      var drift = reduceMotion() ? .45 : (visualTime * .28 + marker * .18) % 1;
+      railHaze({ x: p.x - drift * 67 * p.scale, y: p.y - (87 + drift * 32) * p.scale, scale: p.scale },
+        56, 24, 'rgba(219,233,239,.38)');
+    }
+  }
+
+  function drawRailScenery() {
+    var spacing = siding ? 33 : loadingSpur ? 21 : 27;
+    for (var marker = Math.floor((distance + VIEW_DEPTH) / spacing);
+      marker >= Math.max(1, Math.ceil((distance - 2) / spacing)); marker--) {
+      var at = marker * spacing;
+      if (at > FINISH + 6) continue;
+      var side = marker % 2 ? -1 : 1;
+      var lane = side < 0 ? -.98 : TRACK_COUNT - .02;
+      if (siding) drawSidingScenery(at, lane, marker);
+      else if (middleLevel && at > FINISH * .30 && at < FINISH * .72) drawCutting(at, lane, marker);
+      else if ((loadingSpur && (at > FINISH * .49 || marker % 2 === 0)) || (middleLevel && at > FINISH * .72)) {
+        drawFreightScenery(at, lane, marker);
+      }
+    }
+    if (middleLevel) {
+      var cloud = reduceMotion() ? .4 : (visualTime * .06) % 1;
+      railHaze({ x: VIEW_W * (cloud * 1.45 - .2), y: 162, scale: 1 }, 255, 82, 'rgba(54,73,99,.19)');
+      flyovers.forEach(function (jet) {
+        railHaze({ x: jet.x - 30, y: 125 + jet.y * .34, scale: 1 }, 50, 13, 'rgba(42,59,79,.24)');
+      });
+    }
+    if (loadingSpur && inView(FINISH)) {
+      var platform = project(FINISH, TRACK_COUNT - .13);
+      drawTracksideProp(obstacleArt.hut, platform, 212);
+      for (var lamp = -1; lamp <= 1; lamp++) {
+        railHaze({ x: platform.x + lamp * 46 * platform.scale, y: platform.y - 71 * platform.scale, scale: platform.scale },
+          28, 34, 'rgba(237,189,122,.46)');
+      }
+    }
+  }
+
   function drawTrackside() {
     var spacing = 54;
     var near = Math.max(1, Math.ceil((distance - 3) / spacing));
@@ -1098,6 +1278,8 @@
       var h = shed.h * 7 * p.scale;
       if (imageReady(obstacleArt.hut)) {
         ctx.drawImage(obstacleArt.hut, p.x - w * .8, p.y - h, w * 1.6, h);
+        if (siding) railHaze({ x: p.x - w * .38, y: p.y - h * .5, scale: p.scale },
+          26, 20, 'rgba(244,190,109,.6)');
         return;
       }
       ctx.fillStyle = '#674833';
@@ -1284,6 +1466,7 @@
 
   function drawWorld() {
     drawSky();
+    drawRailScenery();
     flyovers.forEach(function (jet) { drawPlaneAt(jet.x, jet.y, .68); });
     drawTracks();
     drawTrackside();
