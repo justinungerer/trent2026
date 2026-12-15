@@ -42,3 +42,5 @@ The track prompt was “High resolution painted game texture, one straight railw
 `painted-rail-ends.webp`, `painted-snowbank.webp`, `painted-telegraph.webp`, and `painted-spur-lantern.webp` are original generated cutouts for White Rail.
 
 - `painted-trent-ride.webp` is an original transparent rear-view pose sheet derived from the existing Trent pump art. Four poses show coasting, braking, a jolt, and recovery.
+
+- The painted handle, cart wheel, recoiling tank, and smoke sprites are original generated cutouts based on the existing White Rail handcar and tank art.

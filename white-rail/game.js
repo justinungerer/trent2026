@@ -165,7 +165,7 @@
   var PUMP_FRAMES = 6;
 
   var obstacleArt = {};
-  ['crate', 'arm', 'gap', 'lantern', 'hut', 'bomber', 'tank', 'track', 'rail-ends', 'snowbank', 'telegraph', 'spur-lantern'].forEach(function (name) {
+  ['crate', 'arm', 'gap', 'lantern', 'hut', 'bomber', 'tank', 'track', 'rail-ends', 'snowbank', 'telegraph', 'spur-lantern', 'pump-handle', 'cart-wheel', 'tank-recoil', 'tank-smoke'].forEach(function (name) {
     var image = new Image();
     image.src = 'art/painted-' + name + '.webp';
     obstacleArt[name] = image;
@@ -754,17 +754,25 @@
       var width = 190 * point.scale;
       var height = width * image.naturalHeight / image.naturalWidth;
       var firing = tankShots.find(function (shot) { return shot.tank === tank && shot.t < .23; });
-      var recoil = firing && !reduceMotion() ? Math.max(0, 1 - firing.t / .1) * 5 * point.scale : 0;
-      ctx.drawImage(image, point.x - width / 2 + recoil, point.y - height, width, height);
+      var recoilArt = obstacleArt['tank-recoil'];
+      var retracted = firing && firing.t < .10 && !reduceMotion() && imageReady(recoilArt);
+      ctx.drawImage(retracted ? recoilArt : image, point.x - width / 2, point.y - height, width, height);
+      var muzzleY = point.y - height * (retracted ? .49 : .08);
       if (firing && !reduceMotion()) {
         var age = firing.t / .23;
         ctx.save();
         ctx.globalAlpha = (1 - age) * .64;
-        ctx.fillStyle = age < .23 ? '#ffe4a7' : '#b8b4aa';
-        ctx.beginPath();
-        ctx.arc(point.x, point.y - (8 + age * 15) * point.scale,
-          Math.max(1, (6 + age * 12) * point.scale), 0, Math.PI * 2);
-        ctx.fill();
+        var smoke = obstacleArt['tank-smoke'];
+        if (age > .14 && imageReady(smoke)) {
+          var puff = width * (.14 + age * .28);
+          ctx.drawImage(smoke, point.x - puff / 2 + age * 10 * point.scale,
+            muzzleY - puff * .75 - age * 8 * point.scale, puff, puff * .8);
+        } else {
+          ctx.fillStyle = '#ffe4a7';
+          ctx.beginPath();
+          ctx.arc(point.x, muzzleY, Math.max(1, (6 + age * 12) * point.scale), 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
     });
@@ -1198,6 +1206,31 @@
     ctx.restore();
   }
 
+  function drawCartWheels() {
+    var wheel = obstacleArt['cart-wheel'];
+    if (!imageReady(wheel)) return;
+    var phase = reduceMotion() ? 0 : (distance * 4) % 1;
+    for (var side = -1; side <= 1; side += 2) {
+      ctx.save();
+      ctx.translate(side * 46, -10);
+      if (side < 0) ctx.scale(-1, 1);
+      ctx.drawImage(wheel, -8, -16, 16, 33);
+      if (speed > .2 && !reduceMotion()) {
+        ctx.fillStyle = 'rgba(221,232,240,.19)';
+        ctx.fillRect(-4, -12 + phase * 24, 8, 1.7);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawPumpHandle(deckTop, footY) {
+    var handle = obstacleArt['pump-handle'];
+    if (!imageReady(handle)) return;
+    var stroke = reduceMotion() ? 0 : Math.sin(Math.PI * pumpAnim);
+    var pivot = deckTop + (footY - deckTop) * .57;
+    ctx.drawImage(handle, -37, pivot + stroke * 17 - 12, 74, 21);
+  }
+
   function drawHandcar() {
     var v = visualLane();
     var point = project(distance, v);
@@ -1230,6 +1263,8 @@
       var handH = handW * handcarImg.naturalHeight / handcarImg.naturalWidth;
       ctx.drawImage(handcarImg, -handW / 2, 6 - handH, handW, handH);
       footY = 6 - handH * 0.38;
+      drawCartWheels();
+      drawPumpHandle(6 - handH, footY);
     }
     drawTrent(0, footY);
     ctx.restore();
