@@ -25,12 +25,8 @@
   var clearJamButton = document.getElementById('clear-jam');
   var cargoBays = document.getElementById('cargo-bays');
   var beltMessage = document.getElementById('belt-message');
-  var cargoButtons = [
-    document.getElementById('cargo-left'), document.getElementById('cargo-right')
-  ];
-  var cargoLabels = [
-    document.getElementById('left-load'), document.getElementById('right-load')
-  ];
+  var cargoButtons = Array.from(cargoBays.querySelectorAll('button'));
+  var cargoLabels = cargoButtons.map(function (button) { return button.querySelector('strong'); });
   var upButton = document.getElementById('mark-up');
   var downButton = document.getElementById('mark-down');
 
@@ -39,13 +35,20 @@
   var stage = new URLSearchParams(location.search).get('stage');
   var sorting = stage === 'sort-the-first-crates';
   var loading = stage === 'load-the-sleigh';
-  var NEED = 125;
-  var SORT_GOAL = 36;
-  var SORT_CRATES = 48;
+  var NEED = 250;
+  var SORT_GOAL = 72;
+  var SORT_CRATES = 96;
   var BAY_CAPACITY = 16;
-  var BAY_LEFT = 451;
-  var BAY_SPACING = 82;
-  var LOAD_SHIPMENT = 64;
+  var BAY_COUNT = cargoButtons.length;
+  var LOAD_GOAL = BAY_CAPACITY * BAY_COUNT;
+  var BAY_LEFT = 428;
+  var BAY_SPACING = 62;
+  var LOAD_SECTIONS = [
+    { count: 24, speed: 0.79, weave: 0 },
+    { count: 24, speed: 0.86, weave: 1 / 3 },
+    { count: 24, speed: 0.93, weave: 2 / 3 },
+    { count: 56, speed: 1, weave: 1 }
+  ];
   var LOAD_BELT_RATE = 0.8;
   var LOAD_GIFT_SCALE = 0.75;
   var BONUS_WINDOW = 22;
@@ -53,8 +56,8 @@
   var SCRAP_X = 345;
   var SCRAP_Y = 347;
   var FINAL_SECONDS = 15;
-  var JAM_SECONDS = 3;
-  var JAM_TAPS = 8;
+  var JAM_SECONDS = 6;
+  var JAM_TAPS = 16;
   var DEPARTURE_SECONDS = 1.7;
   var LOAD_SECONDS = 0.44;
   var SPAWN_X = 920;
@@ -77,8 +80,8 @@
     { id: 'torn', name: 'Torn', points: -5, weight: 2, src: 'art/present-torn.webp' },
     { id: 'crushed', name: 'Crushed', points: -5, weight: 1, src: 'art/present-crushed.webp' }
   ];
-  var objective = sorting ? 'Sort ' + SORT_GOAL + ' of ' + SORT_CRATES + ' incoming crates.'
-    : loading ? 'Load ' + BAY_CAPACITY + ' gifts into each bay, then load the oversized gift.'
+  var objective = sorting ? 'Sort ' + SORT_GOAL + ' crates in total. Both correct actions count.'
+    : loading ? 'Load ' + BAY_CAPACITY + ' gifts into each of four bays, then load the oversized gift.'
       : 'Reach ' + NEED + ' points across three batches.';
   document.getElementById('wrap-goal').textContent = objective;
   if (sorting || loading) {
@@ -92,8 +95,8 @@
       ? 'Line up the bow. Wrap good crates and Reject damaged ones.'
       : 'Select a bay, follow the moving gift with the arrows, and tap Load.';
     document.getElementById('wrap-tip').textContent = sorting
-      ? 'Missed crates cost no lives. Wrapping damaged ones costs a life.'
-      : 'Switch bays when one fills. Leave damaged gifts on the belt.';
+      ? 'A wrong sort costs one life. Start with three lives plus any quiz bonus.'
+      : 'Gifts weave more in each of four sections. Switch bays when one fills and let damaged gifts pass.';
     document.getElementById('wrap-score-label').textContent = sorting ? 'Sorted' : 'Loaded';
     if (loading) wrapButton.textContent = 'Load';
   } else {
@@ -150,7 +153,7 @@
   var jamTaps = 0;
   var batch = 0;
   var sorted = 0;
-  var cargo = [[], []];
+  var cargo = [];
   var selectedBay = 0;
   var finalDispatch = false;
   var departure = 0;
@@ -171,18 +174,10 @@
 
   var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  /* lives=10, 9, 8, or 7. Missing or any other value starts the run at 7. */
   function readLives() {
-    var raw;
-    try {
-      raw = new URLSearchParams(window.location.search).get('lives');
-    } catch (ignoreLives) {
-      return 7;
-    }
-    if (raw == null) return 7;
-    raw = String(raw).trim();
-    if (raw === '10' || raw === '9' || raw === '8' || raw === '7') return Number(raw);
-    return 7;
+    var raw = new URLSearchParams(location.search).get('lives');
+    var legacyLives = /^(7|8|9|10)$/.test(raw || '') ? Number(raw) : 7;
+    return sorting ? 3 + (window.TrentMissionBonus || legacyLives - 7) : legacyLives;
   }
 
   function reduceMotion() {
@@ -201,7 +196,7 @@
     var shown = Math.ceil(timeLeft);
     if (shown < 0) shown = 0;
     runEl.textContent = sorting ? sorted + ' / ' + SORT_GOAL
-      : loading ? (cargo[0].length + cargo[1].length) + ' / ' + BAY_CAPACITY * 2
+      : loading ? cargo.reduce(function (count, bay) { return count + bay.length; }, 0) + ' / ' + LOAD_GOAL
         : score + ' / ' + NEED;
     timeEl.textContent = String(shown);
     livesEl.textContent = String(lives);
@@ -220,15 +215,19 @@
       });
     }
     var message = '';
+    var urgent = false;
     if (departure) message = 'The last gifts are headed to the sleigh.';
     else if (finalDispatch) message = 'Final dispatch · Load the oversized gift';
     else if (jammed) {
       message = 'Tap Clear jam rapidly · ' + jamTime.toFixed(1) + 's · ' + jamTaps + '/' + JAM_TAPS;
+      urgent = true;
     }
     else if (loading && cargo[selectedBay].length === BAY_CAPACITY) {
-      message = selectedBay === 0 ? 'Left bay full · Choose Right' : 'Right bay full · Choose Left';
-    } else if (batch) message = 'Batch ' + batch + ' / 3';
+      message = 'Bay ' + (selectedBay + 1) + ' is full. Choose another bay.';
+      urgent = true;
+    } else if (batch) message = loading ? 'Section ' + batch + ' / ' + LOAD_SECTIONS.length : 'Batch ' + batch + ' / 3';
     beltMessage.hidden = !message || state !== 'play';
+    beltMessage.classList.toggle('urgent', urgent);
     if (beltMessage.textContent !== message) beltMessage.textContent = message;
   }
 
@@ -281,25 +280,34 @@
     var deck = [];
     var next = FIRST_SPAWN;
     var speed = SPEED;
-    function add(type, lane, number, jam, straight) {
+    function add(type, lane, number, jam, weave) {
       deck.push({ at: next, y: LANES[lane], speed: speed, batch: number, type: type, jam: jam,
-        straight: straight });
+        weave: weave });
     }
-    if (sorting || loading) {
-      var count = sorting ? SORT_CRATES : LOAD_SHIPMENT;
-      for (var i = 0; i < count; i++) {
-        if (sorting && i === 4) next += (SPAWN_X - TARGET) * (1 / speed - 1 / SPEED);
-        speed = sorting && i < 4 ? SPEED * 0.72 : SPEED;
-        var straight = loading && i % 4 === 3;
-        var lane = sorting && i < 4 ? 2 : i * 3 % LANES.length;
-        if (straight) lane = Math.floor(i / 4) % LANES.length;
-        add(nextType(i), lane, undefined, false, straight);
-        next += sorting && i < 4 ? 1.15 : INTERVAL;
+    if (sorting) {
+      for (var i = 0; i < SORT_CRATES; i++) {
+        if (i === 4) next += travelTime(speed, 0) - travelTime(SPEED, 0);
+        speed = i < 4 ? SPEED * 0.72 : SPEED;
+        add(nextType(i), i < 4 ? 2 : i * 3 % LANES.length);
+        next += i < 4 ? 1.15 : INTERVAL;
       }
+    } else if (loading) {
+      LOAD_SECTIONS.forEach(function (section, index) {
+        var nextSpeed = SPEED * section.speed;
+        // Preserve the gap between sections at the bow when the next shipment moves faster.
+        if (index) next += travelTime(speed, 0) - travelTime(nextSpeed, 0);
+        speed = nextSpeed;
+        for (var i = 0; i < section.count; i++) {
+          var straight = i % 4 === 3;
+          var lane = straight ? Math.floor(i / 4) % LANES.length : i * 3 % LANES.length;
+          add(nextType(i), lane, index + 1, false, straight ? 0 : section.weave);
+          next += INTERVAL;
+        }
+      });
     } else {
       var rates = [0.84, 1.06, 1.3];
       for (var number = 1; number <= 3; number++) {
-        speed = SPEED * rates[number - 1] * 1.15;
+        speed = SPEED * rates[number - 1] * 1.15 * 1.10;
         var value = 0;
         var index = 0;
         while (value < Math.ceil(NEED / 2)) {
@@ -329,7 +337,7 @@
   function resetBelt() {
     score = 0;
     sorted = 0;
-    cargo = [[], []];
+    cargo = cargoButtons.map(function () { return []; });
     selectedBay = 0;
     jammed = null;
     jamTime = 0;
@@ -418,9 +426,9 @@
 
   function endRun(reason) {
     var line;
-    if (reason === 'lives') line = 'A damaged box took the last life. The sleigh left empty.';
+    if (reason === 'lives') line = sorting ? 'The last sorting mistake cost your final life.' : 'A damaged box took the last life. The sleigh left empty.';
     else if (reason === 'bows') line = 'The last bow was spent. The children woke to empty stockings.';
-    else if (reason === 'jam') line = 'The belt jammed. Tap Clear jam 8 times within 3 seconds on your next try.';
+    else if (reason === 'jam') line = 'The belt jammed. Tap Clear jam ' + JAM_TAPS + ' times within ' + JAM_SECONDS + ' seconds on your next try.';
     else if (sorting) line = 'Too few crates made it through sorting. The workshop ran out of gifts.';
     else if (loading) line = 'The belt stopped before Trent finished loading. The gifts never flew.';
     else line = 'Time ran out before the line was wrapped. The sleigh left with gifts still waiting.';
@@ -442,7 +450,13 @@
     bowsLeft = 1;
     deadline = beltTime + FINAL_SECONDS;
     lastWord = 'Ready';
-    say('Both bays are full. Load the oversized gift when it reaches the bow.');
+    say('All four bays are full. Load the oversized gift when it reaches the bow.');
+  }
+
+  function loseLife(message) {
+    lives -= 1;
+    if (lives <= 0) endRun('lives');
+    else say(message + ' ' + lives + (lives === 1 ? ' life left.' : ' lives left.'));
   }
 
   function meetPresent(parcel) {
@@ -476,7 +490,7 @@
         parcel.slot = cargo[selectedBay].length;
         cargo[selectedBay].push(parcel.type);
         lastWord = 'Loaded';
-        say((selectedBay === 0 ? 'Left' : 'Right') + ' bay: ' + cargo[selectedBay].length + ' of ' + BAY_CAPACITY + '.');
+        say('Bay ' + (selectedBay + 1) + ': ' + cargo[selectedBay].length + ' of ' + BAY_CAPACITY + '.');
         if (cargo.every(function (bay) { return bay.length === BAY_CAPACITY; })) startFinalDispatch();
       } else {
         var centered = Math.abs(parcel.x - TARGET) <= BONUS_WINDOW;
@@ -492,10 +506,8 @@
     parcel.explodedAt = visualTime;
     parcel.explodedX = parcel.x;
     if (!reduceMotion()) shake = 6;
-    lives -= 1;
     if (window.TrentSfx) window.TrentSfx.play(parcel.type.id === 'torn' ? 'paper' : 'foley-impact-a');
-    if (lives <= 0) endRun('lives');
-    else say('Damaged box. ' + lives + (lives === 1 ? ' life left.' : ' lives left.'));
+    loseLife('Damaged box.');
   }
 
   function selectedParcel() {
@@ -521,7 +533,7 @@
         cargo[selectedBay].length === BAY_CAPACITY) {
       lastWord = 'Bay full';
       lastKind = 'bad';
-      say('That bay is full. Select the other bay and try again.');
+      say('That bay is full. Choose another bay and try again.');
       return;
     }
     if (!finalDispatch) bowsLeft--;
@@ -557,7 +569,8 @@
       if (window.TrentSfx) window.TrentSfx.play('paper');
       if (sorted >= SORT_GOAL) win();
     } else {
-      say('That crate was intact. Wrap the next good one.');
+      if (window.TrentSfx) window.TrentSfx.play('miss');
+      loseLife('That crate was intact.');
     }
   }
 
@@ -604,7 +617,7 @@
       parcels.push(Object.assign({ x: SPAWN_X, judged: false, hit: false, laneY: entry.y }, entry));
       if (entry.batch && entry.batch !== batch) {
         batch = entry.batch;
-        say('Batch ' + batch + ' of 3.');
+        say(loading ? 'Section ' + batch + ' of ' + LOAD_SECTIONS.length + '.' : 'Batch ' + batch + ' of 3.');
       }
     }
     for (var i = parcels.length - 1; i >= 0; i--) {
@@ -618,11 +631,12 @@
         continue;
       }
       parcel.x -= parcel.speed * dt;
-      if (loading && !parcel.straight) {
+      if (loading && (parcel.final || parcel.weave)) {
         var center = (MARK_MIN + MARK_MAX) / 2;
         var amplitude = parcel.final ? 46 : (MARK_MAX - MARK_MIN) / 2;
         var phase = LANES.indexOf(parcel.laneY) * Math.PI / 2;
-        parcel.y = center + amplitude * Math.sin((SPAWN_X - parcel.x) * GIFT_SWAY_RATE + phase);
+        var target = center + amplitude * Math.sin((SPAWN_X - parcel.x) * GIFT_SWAY_RATE + phase);
+        parcel.y = parcel.laneY + (target - parcel.laneY) * (parcel.final ? 1 : parcel.weave);
       }
       if (parcel.jam && parcel.x <= TARGET) {
         parcel.x = TARGET;
@@ -632,7 +646,7 @@
         lastWord = 'Jammed';
         lastKind = 'bad';
         if (window.TrentSfx) window.TrentSfx.play('foley-metal-b');
-        say('Belt jam. Tap Clear jam rapidly, 8 times within 3 seconds.');
+        say('Belt jam. Tap Clear jam rapidly, ' + JAM_TAPS + ' times within ' + JAM_SECONDS + ' seconds.');
         return;
       }
       if (parcel.final && parcel.x < TARGET - FINAL_WINDOW) {
@@ -740,7 +754,7 @@
 
   function drawLoadingThreshold() {
     var time = reduceMotion() ? 0 : visualTime;
-    var load = (cargo[0].length + cargo[1].length) / (BAY_CAPACITY * 2);
+    var load = cargo.reduce(function (count, bay) { return count + bay.length; }, 0) / LOAD_GOAL;
     shopLight(544, 115, 175, 116, 'rgba(106,146,183,.23)');
     shopLight(407, 112, 126, 92, 'rgba(244,177,104,' + (.14 + load * .31) + ')');
     shopLight(663, 113, 102, 85, 'rgba(244,188,119,' + (.12 + load * .25) + ')');
@@ -1021,7 +1035,7 @@
   }
 
   function cargoSpot(bay, slot) {
-    return { x: BAY_LEFT + 10 + bay * BAY_SPACING + slot % 4 * 18, y: 127 - Math.floor(slot / 4) * 11 };
+    return { x: BAY_LEFT + 8 + bay * BAY_SPACING + slot % 4 * 13, y: 127 - Math.floor(slot / 4) * 11 };
   }
 
   function drawCargo() {
@@ -1040,15 +1054,15 @@
     cargo.forEach(function (bay, index) {
       var x = BAY_LEFT + index * BAY_SPACING;
       ctx.fillStyle = index === selectedBay ? '#355c3cee' : '#241912e8';
-      roundBox(x, 70, 76, 66);
+      roundBox(x, 70, 56, 66);
       ctx.font = '700 12px system-ui';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#fff1dc';
-      ctx.fillText(index ? 'RIGHT' : 'LEFT', x + 38, 86);
+      ctx.fillText('BAY ' + (index + 1), x + 28, 86);
       bay.forEach(function (type, i) {
         if (parcels.some(function (parcel) { return parcel.bay === index && parcel.slot === i; })) return;
         var spot = cargoSpot(index, i);
-        drawGift(type, spot.x, spot.y, 16);
+        drawGift(type, spot.x, spot.y, 12);
       });
     });
   }
