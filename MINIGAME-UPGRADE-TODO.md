@@ -64,16 +64,23 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 - [x] Add the opposing stride and offset his walk cycle from the other saboteur.
 - [x] Give him his own painted lever reach, facing the switch only when he operates it.
 
-### Current batch
+### Switch Tower locomotive batch
 
 - [x] Animate painted spoked driving wheels based on train travel.
 - [x] Animate smaller painted tender wheels at their own rotation rate.
 - [x] Animate painted coupling rods following the driving wheel cranks.
 - [x] Replace the locomotive's steam dots with expanding painted puffs.
 
+### Current batch
+
+- [x] Add Trent’s planted surf-bracing pose.
+- [x] Add a painted recoil pose tied to the shot event.
+- [x] Add an off-balance reaction at the start of a stumble.
+- [x] Add a kneeling recovery pose before Trent regains control.
+
 ## Open deliverables
 
-**16 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**15 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
@@ -84,7 +91,7 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 | Chapter 4 | 1 | Character poses |
 | Chapter 3 | 3 | Rider, handcar, and turret art |
 | Chapter 1 | 2 | Skier and gunner frames |
-| Prologue | 3 | Action frames, surf frames, and additional beach audio |
+| Prologue | 2 | Surf frames and additional beach audio |
 
 
 
@@ -114,4 +121,4 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 
 - **Chapter 1, 1b-1e:** Published changes add gunner, plane, bomb, and Intel pickup cues. Runway hangar lamps now pulse, dispatch and relay pickups have different cues, and the bomb cue matches the painted release. Level 3 now uses a recorded winter wind. Bomb impacts now throw up expanding painted snow. Dedicated skier and gunner frames remain.
 
-- **Prologue, 0a-0f:** Published changes add breaker, surf contact, and ammo cues with existing clips. Surf now sheds foam along the existing crest and Trent leans into it when bracing. The incoming breaker now uses a recorded sea wave. The landing craft moves with shallow-water wash, animated stone dust drifts at the breach, and mine hits throw painted wet sand. Wire, craters, hedgehogs, and logs now alternate between two painted silhouettes. Dedicated action and surf frames and additional beach audio layers remain.
+- **Prologue, 0a-0f:** Published changes add breaker, surf contact, and ammo cues with existing clips. Surf now sheds foam along the existing crest and Trent leans into it when bracing. The incoming breaker now uses a recorded sea wave. The landing craft moves with shallow-water wash, animated stone dust drifts at the breach, and mine hits throw painted wet sand. Wire, craters, hedgehogs, and logs now alternate between two painted silhouettes. Trent now has dedicated bracing, recoil, stumble, and recovery artwork. Surf frames and additional beach audio layers remain.

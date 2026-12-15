@@ -214,6 +214,8 @@
   var trentImg = new Image();
   var trentWalkImg = new Image();
   var trentActionImg = new Image();
+  var trentReactionImg = new Image();
+  trentReactionImg.src = 'art/painted-trent-beach-reactions.webp';
   trentWalkImg.src = 'art/painted-trent-walk.webp';
   trentActionImg.src = 'art/painted-trent-actions.webp';
   var soldierImg = new Image();
@@ -1721,6 +1723,20 @@
     return n;
   }
 
+  function trentReaction(pose) {
+    if (!imageReady(trentReactionImg)) return -1;
+    if (pose === 'stumble') {
+      var age = stumbleT / STUMBLE_TIME;
+      if (age < .26) return 2;
+      if (age > .58 && player.stumbles < 3) return 3;
+    }
+    if (pose === 'play') {
+      if (isBracing()) return 0;
+      if (flash > 0 && !reduceMotion()) return 1;
+    }
+    return -1;
+  }
+
   function drawTrent() {
     var index;
     var destH;
@@ -1728,9 +1744,10 @@
     var s;
     var face;
     var pose = state === 'pause' ? pausedState : state;
-    var walking = pose === 'play' && moving && !isBracing();
+    var reaction = trentReaction(pose);
+    var walking = reaction < 0 && pose === 'play' && moving && !isBracing();
     var painted = walking ? trentWalkImg : trentActionImg;
-    if (!imageReady(painted) && !imageReady(trentImg)) return;
+    if (reaction < 0 && !imageReady(painted) && !imageReady(trentImg)) return;
     index = trentIndex();
     destH = 112 * unit();
     destW = destH * (TRENT.w / TRENT.h);
@@ -1749,7 +1766,16 @@
     if (!reduceMotion() && pose === 'play' && isBracing()) {
       ctx.rotate(-.075 + Math.sin(visualTime * 13) * (surfHold >= 0 ? .04 : .016));
     }
-    if (imageReady(painted)) {
+    if (reaction >= 0) {
+      // Trim the atlas dividers. Align the planted boots with the existing shadow.
+      var cell = trentReactionImg.naturalWidth / 2;
+      var inset = 10;
+      var size = destH * .92;
+      var anchors = [.5, .59, .58, .55];
+      ctx.drawImage(trentReactionImg, reaction % 2 * cell + inset,
+        Math.floor(reaction / 2) * cell + inset, cell - inset * 2, cell - inset * 2,
+        -anchors[reaction] * size, -size * .97, size, size);
+    } else if (imageReady(painted)) {
       var frame = walking ? (reduceMotion() ? 0 : Math.floor(player.step * 8 / 8.1) % 8)
         : (index >= 8 ? index - 6 : index);
       var frameW = painted.naturalWidth / 4;
