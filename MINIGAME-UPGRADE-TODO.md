@@ -6,7 +6,7 @@ The requested changes are tracked here when an asset or verification needs anoth
 
 ## Batch workflow
 
-Implement and verify four concrete upgrades before pushing. Update this checklist in the same commit, then push once and pause for review. An improvement to an open deliverable is recorded here even if more work remains on that deliverable. Keep the physical-phone audio check open until it can be heard on a device.
+Implement and verify three concrete upgrades before pushing. Update this checklist in the same commit, then push once and pause for review. An improvement to an open deliverable is recorded here even if more work remains on that deliverable. Keep the physical-phone audio check open until it can be heard on a device.
 
 ### Landing and skiing batch
 
@@ -113,16 +113,22 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 - [x] Show a painted lurch at the start of a rail hit.
 - [x] Add a recovery pose as Trent steadies himself on the cart.
 
-### Current batch
+### White Rail machinery batch
 
 - [x] Give the handcar a separately painted handle that follows each pump stroke.
 - [x] Add painted rear wheels with distance-driven tread highlights.
 - [x] Give the tank a painted retracted barrel pose when it fires.
 - [x] Add expanding painted muzzle smoke after the flash.
 
+### Current batch
+
+- [x] Give Mac painted launch and cornering poses tied to his movement.
+- [x] Add Mac’s painted return trot and slowing pose near Trent.
+- [x] Give guards painted lookout, alert, and fleeing poses keyed to the existing patrol and chase rules.
+
 ## Open deliverables
 
-**8 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**7 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
@@ -130,7 +136,6 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 | Shared | 1 | Physical-phone speaker mix check |
 | Chapter 8 | 3 | Reaction poses, attack poses, and recorded fight ambience |
 | Chapter 6 | 1 | Character frames |
-| Chapter 4 | 1 | Character poses |
 
 
 
@@ -154,7 +159,7 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 
 
 
-- **Chapter 4, 4a-4e:** Published changes add nearby Mac pawsteps and a return cue, a guard alert whistle, a rotating lamp, an opening stable gate, and separate bone and exit cues. All three levels passed phone campaign smoke tests. The mine now pairs a recorded metal click with its shock cue. Mac now has a recorded pant that plays once as he approaches Trent on the return. Rudolph snorts as the gate opens, using recorded horse Foley. Dedicated character poses remain.
+- **Chapter 4, 4a-4e:** Published changes add nearby Mac pawsteps and a return cue, a guard alert whistle, a rotating lamp, an opening stable gate, and separate bone and exit cues. All three levels passed phone campaign smoke tests. The mine now pairs a recorded metal click with its shock cue. Mac now has a recorded pant that plays once as he approaches Trent on the return. Rudolph snorts as the gate opens, using recorded horse Foley. Mac now has painted launch, cornering, and return poses, and guards have painted lookout, alert, and flee poses. Chapter 4 is complete on this checklist.
 
 - **Chapter 3, 3a-3e:** Published changes add pump, brake, lane-change, and distance-based rail-joint cues, plus a braking lean. All three levels passed phone campaign smoke tests. Tank shots now have a recoil effect, muzzle smoke, and their own report. Passing aircraft play the existing engine cue. Painted broken rail ends, trackside snowbanks, telegraph posts, and a swinging gate lantern now use dedicated art. Trent now has dedicated painted coast, brake, hit, and recovery poses. The handcar has its own moving handle and rolling wheel details, and tanks use a painted recoil pose and muzzle smoke. Chapter 3 is complete on this checklist.
 

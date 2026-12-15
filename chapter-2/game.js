@@ -159,7 +159,7 @@ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set(), camera={x:0,y:0};
 const art=Object.fromEntries(['yard','elf','guard','shelf','mail','painted-mail-hatch',
  'painted-heart','painted-mac','painted-mac-bone','painted-shock',
- 'painted-trent-stride','painted-guard-stride','painted-mac-stride'].concat(stable?['rudolph','painted-stable-gate']:[]).map(name=>{
+ 'painted-trent-stride','painted-guard-stride','painted-mac-stride','painted-mac-sortie','painted-guard-reactions'].concat(stable?['rudolph','painted-stable-gate']:[]).map(name=>{
  const image=new Image();
  const file=name==='yard'?(stable?'stable-yard':freight?'inspection-yard':name):name;
  image.src='./art/'+file+'.webp';return [name,image];
@@ -272,7 +272,7 @@ function sendMac(){
  if(!target)return;
  run.mac={x:p.x,y:p.y,angle:Math.atan2(target.y-p.y,target.x-p.x),
   chaseUntil:run.time+MAC_CHASE_SECONDS,target,waypoint:null,pathDue:0,retreat:null,
-  returning:false,scared:false,moving:false,stride:0};
+  returning:false,scared:false,moving:false,stride:0,launchedAt:run.time,cornerUntil:0};
  run.macUses--;
  announce('Mac is after the guards.');if(window.TrentSfx)window.TrentSfx.play('bark');
  sync();
@@ -372,7 +372,9 @@ function updateMac(player,dt){
   sync();
  }
  const before={x:mac.x,y:mac.y};
+ const previousHeading=mac.angle;
  moveAlongPath(mac,mac.returning?player:target,MAC_SPEED,dt,macRadius,mac.returning?12:30);
+ if(Math.cos(mac.angle-previousHeading)<.76)mac.cornerUntil=run.time+.16;
  const traveled=distance(mac,before);
  mac.moving=traveled>.01;
  const previousStep=Math.floor(mac.stride/(38*LEVEL_SCALE));
@@ -628,6 +630,37 @@ function paintedGait(name,actor,baseline,height,flip,running,strideLength){
  ctx.restore();
  return true;
 }
+function paintedReaction(name,frame,actor,baseline,height,flip){
+ const image=art[name];
+ if(frame<0||!image.complete||!image.naturalWidth||reducedMotion.matches)return false;
+ const cellW=image.naturalWidth/2,cellH=image.naturalHeight/2;
+ height*=LEVEL_SCALE;
+ const width=height*cellW/cellH;
+ ctx.save();
+ ctx.translate(actor.x,baseline);
+ if(flip)ctx.scale(-1,1);
+ ctx.drawImage(image,frame%2*cellW,Math.floor(frame/2)*cellH,cellW,cellH,
+  -width/2,-height*.96,width,height);
+ ctx.restore();
+ return true;
+}
+
+function macReaction(mac){
+ if(mac.returning){
+  if(distance(mac,run.player)<38*LEVEL_SCALE)return 3;
+  return Math.floor(mac.stride/(16*LEVEL_SCALE))%2===0?2:-1;
+ }
+ if(run.time-mac.launchedAt<.16)return 0;
+ return run.time<mac.cornerUntil?1:-1;
+}
+
+function guardReaction(guard){
+ if(guard.fleeing)return 2+Math.floor(guard.stride/(28*LEVEL_SCALE))%2;
+ if(guard.chase&&guard.chaseUntil-run.time>GUARD_CHASE_SECONDS-.22)return 1;
+ if(!guard.chase&&!guard.moving)return 0;
+ return -1;
+}
+
 function glow(x,y,r,color){
  r*=LEVEL_SCALE;
  const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');
@@ -781,7 +814,8 @@ function render(){
   const mac=run.mac;
   const flip=Math.cos(mac.angle)<0;
   ctx.fillStyle='#13192770';ctx.beginPath();ctx.ellipse(mac.x,mac.y+7*LEVEL_SCALE,20*LEVEL_SCALE,7*LEVEL_SCALE,0,0,7);ctx.fill();
-  if(!paintedGait('painted-mac-stride',mac,mac.y+8*LEVEL_SCALE,52,flip,!mac.returning,mac.returning?46:64)
+  if(!paintedReaction('painted-mac-sortie',macReaction(mac),mac,mac.y+8*LEVEL_SCALE,52,flip)
+   &&!paintedGait('painted-mac-stride',mac,mac.y+8*LEVEL_SCALE,52,flip,!mac.returning,mac.returning?46:64)
    &&!sprite('painted-mac',mac.x,mac.y-13*LEVEL_SCALE,76,51,flip))label('MAC',mac.x,mac.y);
  }
  for(const print of run.prints){
@@ -796,7 +830,8 @@ function render(){
   const beam=g.chase?'#ff8a3d99':'#ffc16b80';
   const flip=Math.cos(g.angle)<0;
   glow(lamp.x,lamp.y,16,beam);
-  if(!paintedGait('painted-guard-stride',g,g.y+10*LEVEL_SCALE,59,flip,g.chase||g.fleeing,g.chase||g.fleeing?56:37)){
+  if(!paintedReaction('painted-guard-reactions',guardReaction(g),g,g.y+10*LEVEL_SCALE,59,flip)
+   &&!paintedGait('painted-guard-stride',g,g.y+10*LEVEL_SCALE,59,flip,g.chase||g.fleeing,g.chase||g.fleeing?56:37)){
    sprite('guard',g.x,g.y-11*LEVEL_SCALE,49,55,flip);
   }
  }
