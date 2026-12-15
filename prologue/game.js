@@ -140,6 +140,21 @@
     if (!placePickup(item, placed)) throw new Error('No open beach position for pickup');
     placed.push(item);
   });
+  var hazardSmoke = [];
+  if (!rally && !breach) {
+    mines.slice().sort(function (a, b) { return a.x - b.x; }).forEach(function (mine, index) {
+      if (index % 5 === 2) markSmoke(mine, 94);
+    });
+    ['log', 'hedgehog', 'crater'].forEach(function (kind, type) {
+      obstacles.filter(function (obstacle) { return obstacle.kind === kind; }).forEach(function (obstacle, index) {
+        if (index % 7 === type * 2 + 1) markSmoke(obstacle, kind === 'log' ? 155 : 112);
+      });
+    });
+  }
+  function markSmoke(item, radius) {
+    item.smoke = { x: item.x + (item.w || 0) / 2, y: item.y + (item.h || 0) / 2, radius: radius };
+    hazardSmoke.push(item);
+  }
   var player = { x: START_X, y: START_Y, stumbles: 0, step: 0, facing: 1 };
   var seaTime = 0;
   var footprints = [];
@@ -551,6 +566,12 @@
     var reveal = 1;
     if (dist < 168) reveal = Math.max(0, (dist - 40) / 128);
     return 1 - smokeCover(x) * reveal * 0.94;
+  }
+
+  function hazardSmokeCover(patch) {
+    if (!patch) return 0;
+    var distance = Math.hypot(patch.x - player.x, patch.y - player.y);
+    return clamp((distance - patch.radius - 38) / 140, 0, 1);
   }
 
   function metersLeft() {
@@ -1693,21 +1714,28 @@
       if (o.kind !== 'crater') continue;
       alpha = obstacleAlpha(o.x, o.y);
       if (alpha < 0.04) continue;
-      if (!drawPainted(obstacleSprite('crater', craterImg, i), o.x, o.y, o.r * 2.9)) drawCrater(o, alpha);
+      var visibility = 1 - hazardSmokeCover(o.smoke) * .94;
+      ctx.save();
+      ctx.globalAlpha = visibility;
+      if (!drawPainted(obstacleSprite('crater', craterImg, i), o.x, o.y, o.r * 2.9)) drawCrater(o, alpha * visibility);
+      ctx.restore();
     }
     for (i = 0; i < obstacles.length; i++) {
       o = obstacles[i];
       if (o.kind === 'crater') continue;
       if (o.kind === 'log') {
         var log = obstacleSprite('log', logImg, i);
+        ctx.save();
+        ctx.globalAlpha = 1 - hazardSmokeCover(o.smoke) * .94;
         if (imageReady(log)) ctx.drawImage(log, worldToX(o.x), worldToY(o.y), o.w * scale, o.h * scale);
         else { ctx.fillStyle = '#49382c'; ctx.fillRect(worldToX(o.x), worldToY(o.y), o.w * scale, o.h * scale); }
+        ctx.restore();
         continue;
       }
       alpha = obstacleAlpha(o.kind === 'wire' ? o.x + o.w / 2 : o.x, o.kind === 'wire' ? o.y + o.h / 2 : o.y);
       if (alpha < 0.04) continue;
       if (o.kind === 'wire') drawWire(o, alpha, i);
-      else drawHedgehog(o, alpha, i);
+      else drawHedgehog(o, alpha * (1 - hazardSmokeCover(o.smoke) * .94), i);
     }
   }
 
@@ -1955,8 +1983,28 @@
     for (i = 0; i < mines.length; i++) {
       mine = mines[i];
       if (mine.spent) continue;
+      ctx.save();
+      ctx.globalAlpha = 1 - hazardSmokeCover(mine.smoke) * .96;
       if (!drawPainted(mineImg, mine.x, mine.y, 62)) drawCartoonMine(mine.x, mine.y);
+      ctx.restore();
     }
+    // Cover the terrain and mines before drawing pickups, soldiers and their shots.
+    hazardSmoke.forEach(function (item) {
+      if (item.spent) return;
+      var patch = item.smoke;
+      var x = worldToX(patch.x), y = worldToY(patch.y), radius = patch.radius * scale;
+      if (x < -radius * 2 || x > cssW + radius * 2 || y < -radius || y > cssH + radius) return;
+      var alpha = hazardSmokeCover(patch);
+      if (alpha <= .015) return;
+      var drift = reduceMotion() ? 0 : Math.sin(visualTime * .69 + patch.x * .016) * radius * .18;
+      var fog = ctx.createRadialGradient(x, y, radius * .08, x, y, radius * 1.2);
+      fog.addColorStop(0, 'rgba(129,130,125,' + alpha * .73 + ')');
+      fog.addColorStop(1, 'rgba(129,130,125,0)');
+      ctx.fillStyle = fog;
+      ctx.fillRect(x - radius * 1.2, y - radius * 1.2, radius * 2.4, radius * 2.4);
+      drawWeatherEffect(1, x + drift * .7, y + radius * .27, radius * 2.3, alpha * .78);
+      drawWeatherEffect(1, x - radius * .55 + drift, y + radius * .06, radius * 1.4, alpha * .46);
+    });
     for (i = 0; i < packs.length; i++) {
       pack = packs[i];
       if (pack.taken) continue;

@@ -165,11 +165,13 @@
   var PUMP_FRAMES = 6;
 
   var obstacleArt = {};
-  ['crate', 'arm', 'gap', 'lantern', 'hut', 'bomber', 'tank', 'track', 'rail-ends', 'snowbank', 'telegraph', 'spur-lantern', 'pump-handle', 'cart-wheel', 'tank-recoil', 'tank-smoke'].forEach(function (name) {
+  ['crate', 'arm', 'gap', 'lantern', 'hut', 'tank', 'track', 'rail-ends', 'snowbank', 'telegraph', 'spur-lantern', 'pump-handle', 'cart-wheel', 'tank-recoil', 'tank-smoke'].forEach(function (name) {
     var image = new Image();
     image.src = 'art/painted-' + name + '.webp';
     obstacleArt[name] = image;
   });
+  var bomberProfile = new Image();
+  bomberProfile.src = '../blackout-run/art/bomber-side.webp';
   var railsImg = new Image();
   var handcarImg = new Image();
   var trentImg = new Image();
@@ -793,16 +795,37 @@
     });
   }
 
-  function drawPlaneAt(px, py, size) {
+  function drawPlaneAt(jet) {
+    var motion = !reduceMotion();
+    var phase = visualTime * 5 + jet.y * .046;
     ctx.save();
-    ctx.translate(px, py);
-    ctx.scale(size || 1, size || 1);
-    if (imageReady(obstacleArt.bomber)) {
+    ctx.translate(jet.x, jet.y + (motion ? Math.sin(phase) * 2.7 : 0));
+    if (motion) ctx.rotate(Math.cos(phase) * .035);
+    if (imageReady(bomberProfile)) {
+      var width = 146;
+      var height = width * bomberProfile.naturalHeight / bomberProfile.naturalWidth;
       ctx.scale(-1, 1);
-      ctx.drawImage(obstacleArt.bomber, -41, -24, 82, 48);
+      ctx.drawImage(bomberProfile, -width / 2, -height / 2, width, height);
+      if (motion) {
+        var propX = width * .31;
+        var propY = height * .09;
+        var blur = Math.abs(Math.sin(visualTime * 34 + jet.y));
+        ctx.fillStyle = 'rgba(177,190,197,' + (.16 + blur * .18) + ')';
+        ctx.beginPath();
+        ctx.ellipse(propX, propY, 1.4 + blur * 2.4, height * .41, .04, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(194,199,190,.53)';
+        ctx.lineWidth = 1;
+        var blade = Math.cos(visualTime * 34 + jet.y) * height * .37;
+        ctx.beginPath();
+        ctx.moveTo(propX - blur * 2.8, propY - blade);
+        ctx.lineTo(propX + blur * 2.8, propY + blade);
+        ctx.stroke();
+      }
       ctx.restore();
       return;
     }
+    ctx.scale(1.76, 1.76);
     ctx.fillStyle = '#2a3544';
     roundRect(-26, -5, 50, 10, 4);
     ctx.fill();
@@ -1416,7 +1439,7 @@
   function drawHandcar() {
     var v = visualLane();
     var point = project(distance, v);
-    var sc = 0.455;
+    var sc = 0.455 * 1.25;
     var kick = state === 'slip' ? Math.sin(clamp(slipT / 0.42, 0, 1) * Math.PI) : 0;
     var handW = 106;
     var footY = -12;
@@ -1467,7 +1490,7 @@
   function drawWorld() {
     drawSky();
     drawRailScenery();
-    flyovers.forEach(function (jet) { drawPlaneAt(jet.x, jet.y, .68); });
+    flyovers.forEach(drawPlaneAt);
     drawTracks();
     drawTrackside();
     var visible = obstacles.filter(function (ob) { return inView(ob.x); })
