@@ -29,16 +29,23 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 - [x] Add painted telegraph posts outside the rails.
 - [x] Add a painted lantern that swings from the finish gate.
 
-### Current batch
+### Corridor weapon batch
 
 - [x] Add a painted first-person recoil pose to Chapter 7.
 - [x] Add a separate painted settling pose.
 - [x] Replace the muzzle dot with a painted flash.
 - [x] Add a painted casing that spins away after each shot.
 
+### Current batch
+
+- [x] Add profile walk poses for the olive-coated guard.
+- [x] Add profile walk poses for the gray-uniformed guard.
+- [x] Add profile walk poses for the armored guard.
+- [x] Match the profile to the actual left or right heading from the player’s viewpoint, while preserving front and rear views.
+
 ## Open deliverables
 
-**21 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
+**20 tracked deliverables remain.** A sprite family or sound family counts as one deliverable unless listed separately. Individual frames within a family are grouped.
 
 | Section | Open | Deliverables |
 | --- | ---: | --- |
@@ -46,7 +53,6 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 | Shared | 1 | Physical-phone speaker mix check |
 | Chapter 10 | 2 | Climb hand-placement sheet and roof-break sheet |
 | Chapter 8 | 3 | Reaction poses, attack poses, and recorded fight ambience |
-| Chapter 7 | 1 | Directional guard frames |
 | Chapter 6 | 1 | Character frames |
 | Chapter 5 | 2 | Wheel and rod frames and distinct saboteur art |
 | Chapter 4 | 1 | Character poses |
@@ -66,7 +72,7 @@ Implement and verify four concrete upgrades before pushing. Update this checklis
 
 - **Chapter 8, 8a–8e:** Published changes add a guard wind-up lean, an opening animation for the cell door, and distinct sounds for misses, attacks, club breakage, and the cell key. Tower lamps now track their aim, with fading tracers and dust. The watchtower and expanding shot-impact dust now use dedicated painted assets. Reaction and attack frames and recorded fight ambience remain.
 
-- **Chapter 7, 7a–7e:** Published changes add corridor footsteps and rifle reflections, distinguish key, armor, and ammo pickups from paper and healing, and animate the cell texture opening. Nearby moving guards now have quieter footsteps, and Rudolph is briefly visible leaving the opened cell. Rudolph’s cell now has a recorded snort cue. Each layout now has a distinct painted landmark on wall faces beside objectives and the exit. The rifle now has painted recoil and settling poses, a painted muzzle flash, and an animated casing. Dedicated directional guard frames remain.
+- **Chapter 7, 7a–7e:** Published changes add corridor footsteps and rifle reflections, distinguish key, armor, and ammo pickups from paper and healing, and animate the cell texture opening. Nearby moving guards now have quieter footsteps, and Rudolph is briefly visible leaving the opened cell. Rudolph’s cell now has a recorded snort cue. Each layout now has a distinct painted landmark on wall faces beside objectives and the exit. The rifle now has painted recoil and settling poses, a painted muzzle flash, and an animated casing. All three guards now use painted side views and mirrored strides based on their heading relative to the player. Chapter 7 is complete on this checklist.
 
 - **Chapter 6, 6a–6e:** Published changes add guard and Buddy recoil, landing effects, objective and supply sounds, and stronger radio feedback. All three levels passed the phone campaign smoke test. The second pass adds painted bell swing and shutter travel using the existing assets. Opening shutters now rattle and transmissions use recorded radio tuning. Dedicated character frames remain.
 

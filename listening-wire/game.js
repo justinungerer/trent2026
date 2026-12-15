@@ -121,21 +121,34 @@
     return image;
   });
   var guardWalk = new Image();
+  var guardProfiles = new Image();
   var guardFrames = [];
-  guardWalk.onload = function () {
-    var width = guardWalk.naturalWidth / 4;
-    var height = guardWalk.naturalHeight / KINDS.length;
-    guardFrames = KINDS.map(function (_, row) {
-      return [0, 1, 2, 3].map(function (col) {
+  var profileFrames = [];
+  var mirroredProfileFrames = [];
+
+  function sliceGuardAtlas(atlas, columns, mirror) {
+    var width = atlas.naturalWidth / columns;
+    var height = atlas.naturalHeight / KINDS.length;
+    return KINDS.map(function (_, row) {
+      return Array.from({ length: columns }, function (_, col) {
         var sprite = document.createElement('canvas');
         sprite.width = width;
         sprite.height = height;
-        sprite.getContext('2d').drawImage(guardWalk, col * width, row * height, width, height, 0, 0, width, height);
+        var g = sprite.getContext('2d');
+        if (mirror) g.setTransform(-1, 0, 0, 1, width, 0);
+        g.drawImage(atlas, col * width, row * height, width, height, 0, 0, width, height);
         return sprite;
       });
     });
+  }
+
+  guardWalk.onload = function () { guardFrames = sliceGuardAtlas(guardWalk, 4, false); };
+  guardProfiles.onload = function () {
+    profileFrames = sliceGuardAtlas(guardProfiles, 2, false);
+    mirroredProfileFrames = sliceGuardAtlas(guardProfiles, 2, true);
   };
   guardWalk.src = 'art/guard-walk-atlas.webp';
+  guardProfiles.src = 'art/painted-guard-profiles.webp';
   var soldierFallback = makeSoldier();
   var burstImg = makeBurst();
   var kitImg = makeKit();
@@ -742,15 +755,14 @@
 
   function enemyImage(e) {
     var frames = guardFrames[e.kind];
-    if (frames) {
-      var dx = player.x - e.x;
-      var dy = player.y - e.y;
-      var back = e.dirX * dx + e.dirY * dy < 0;
-      if (back || e.moving) {
-        var stride = e.moving ? Math.floor(e.walked * 4) % 2 : 0;
-        return frames[(back ? 2 : 0) + stride];
-      }
-    }
+    var dx = player.x - e.x;
+    var dy = player.y - e.y;
+    var along = e.dirX * dx + e.dirY * dy;
+    var across = e.dirX * dy - e.dirY * dx;
+    var stride = e.moving && !reduceMotion() ? Math.floor(e.walked * 4) % 2 : 0;
+    var profiles = across >= 0 ? profileFrames[e.kind] : mirroredProfileFrames[e.kind];
+    if (profiles && Math.abs(across) > Math.abs(along)) return profiles[stride];
+    if (frames && (along < 0 || e.moving)) return frames[(along < 0 ? 2 : 0) + stride];
     var image = kindSprites[e.kind];
     return image.complete && image.naturalWidth > 0 ? image : soldierSprite();
   }
