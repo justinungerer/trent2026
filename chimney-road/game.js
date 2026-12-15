@@ -1512,17 +1512,18 @@
       var first = Math.max(1, Math.floor(camX * .56 / 390));
       for (var house = first; house <= first + 3; house++) {
         var x = house * 390 - camX * .56;
-        var y = 396 - camY * .43;
+        var y = Math.max(VIEW_H - 14, 448 - camY * .23);
         ctx.save();
-        ctx.globalAlpha = .71;
-        ctx.drawImage(timberHouse, x - 112, y - 192, 244, 192);
+        ctx.globalAlpha = .57;
+        ctx.filter = 'saturate(.63)';
+        ctx.drawImage(timberHouse, x - 93, y - 146, 203, 146);
         ctx.restore();
-        roofLight(x - 44, y - 73, 57, 38, 'rgba(223,168,104,.39)');
+        roofLight(x - 35, y - 58, 51, 32, 'rgba(223,168,104,.34)');
         if (!reduceMotion()) {
           var phase = (visualTime * .27 + house * .31) % 1;
           ctx.save();
           ctx.globalAlpha = Math.sin(phase * Math.PI) * .48;
-          paintedProp('smoke', x + 32 + phase * 38, y - 189 - phase * 59, 48 + phase * 42, 59);
+          paintedProp('smoke', x + 26 + phase * 38, y - 147 - phase * 59, 48 + phase * 42, 59);
           ctx.restore();
         }
       }
