@@ -114,6 +114,14 @@
   var rescueSaboteur = new Image();
   if (rescue) rescueSaboteur.src = 'art/painted-rescue-saboteur.webp';
   var paintedTrain = new Image();
+  var driveWheel = new Image();
+  var tenderWheel = new Image();
+  var couplingRod = new Image();
+  var engineSteam = new Image();
+  driveWheel.src = 'art/painted-drive-wheel.webp';
+  tenderWheel.src = 'art/painted-tender-wheel.webp';
+  couplingRod.src = 'art/painted-coupling-rod.webp';
+  engineSteam.src = 'art/painted-engine-steam.webp';
   paintedSoldier.src = 'art/painted-saboteur-atlas.webp';
   paintedTrain.src = 'art/painted-train-atlas.webp';
   if (inspection || rescue) signalImg.src = 'art/painted-signal.webp';
@@ -667,8 +675,21 @@
       var sw = paintedTrain.naturalWidth / 2;
       var sh = paintedTrain.naturalHeight / 2;
       dh = dw * sh / sw;
-      ctx.drawImage(paintedTrain, frame % 2 * sw, Math.floor(frame / 2) * sh, sw, sh,
-        mid - dw / 2, y - dh * .88, dw, dh);
+      var tx = mid - dw / 2;
+      var ty = y - dh * .88;
+      var movingGear = imageReady(driveWheel) && imageReady(tenderWheel) && imageReady(couplingRod);
+      ctx.save();
+      if (movingGear) {
+        var u = dw / 768;
+        ctx.beginPath();
+        ctx.rect(tx, ty, dw, dh);
+        ctx.rect(tx + 258 * u, ty + 334 * u, 348 * u, 116 * u);
+        ctx.rect(tx + 41 * u, ty + 389 * u, 166 * u, 59 * u);
+        ctx.clip('evenodd');
+      }
+      ctx.drawImage(paintedTrain, frame % 2 * sw, Math.floor(frame / 2) * sh, sw, sh, tx, ty, dw, dh);
+      ctx.restore();
+      if (movingGear) drawRunningGear(tx, ty, dw / 768);
       drawEngineEffects(mid, y, dw, dh);
       return;
     }
@@ -685,6 +706,35 @@
     );
   }
 
+  function drawRunningGear(x, y, scale) {
+    var angle = reduceMotion() ? 0 : (trainX + 80) / 13;
+    var drivingAxles = [312, 431, 552];
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    function wheel(image, axle, height, size, phase) {
+      ctx.save();
+      ctx.translate(axle, height);
+      ctx.fillStyle = '#262522';
+      ctx.beginPath();
+      ctx.arc(0, 0, size * .47, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.rotate(phase);
+      ctx.drawImage(image, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+    drivingAxles.forEach(function (axle) { wheel(driveWheel, axle, 390, 120, angle); });
+    [78, 172].forEach(function (axle) { wheel(tenderWheel, axle, 417, 65, angle * 1.9); });
+    var crankX = Math.cos(angle) * 17;
+    var crankY = 390 + Math.sin(angle) * 17;
+    for (var i = 0; i < drivingAxles.length - 1; i++) {
+      var left = drivingAxles[i];
+      var span = drivingAxles[i + 1] - left;
+      ctx.drawImage(couplingRod, left + crankX - 10, crankY - 11, span + 20, 22);
+    }
+    ctx.restore();
+  }
+
   function drawEngineEffects(mid, y, width, height) {
     var lampX = mid + width * .38;
     var lampY = y - height * .36;
@@ -698,6 +748,13 @@
     if (!reduceMotion() && playingMotion()) {
       for (var i = 0; i < 4; i++) {
         var age = (visualTime * 1.6 + i / 4) % 1;
+        if (imageReady(engineSteam)) {
+          var spread = width * (.10 + age * .15);
+          ctx.globalAlpha = Math.sin(age * Math.PI) * .54;
+          ctx.drawImage(engineSteam, mid + width * .32 - age * width * .18 - spread,
+            y - height * .64 - age * height * .22, spread, spread * .39);
+          continue;
+        }
         ctx.fillStyle = 'rgba(231,237,239,' + (.24 * (1 - age)) + ')';
         ctx.beginPath();
         ctx.ellipse(mid + width * .24 - age * 34, y - height * .71 - age * 40,
