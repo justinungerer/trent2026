@@ -9,6 +9,7 @@
   var level = 0.32;
   var volume = {
     whistle: level * 0.75, snow: level * 1.15, laser: level * 0.75 * 0.75,
+    'beach-wave-hit': level * 1.15,
     'nose-laser': level * .64, gunfire: level * 1.05, oof: level * 1.1,
     stamp: level * 1.0, knock: level * 1.05, miss: level * 0.95, paper: level * 1.05,
     life: level * 0.95, bell: level * 0.9, bow: level * 1.0, lever: level * 1.05,
@@ -32,6 +33,7 @@
   var audioSettings = window.TrentAudioSettings;
   var important = {
     block: true, life: true, paper: true, zap: true, body: true,
+    'beach-wave-hit': true,
     'foley-impact-a': true, 'foley-impact-b': true,
     'camp-hit': true, 'camp-hit-b': true, whistle: true,
     'foley-paper-a': true, 'foley-paper-b': true, 'depot-radio': true, 'depot-shutter': true

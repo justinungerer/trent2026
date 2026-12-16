@@ -1050,7 +1050,6 @@
       const steering = Number(held('right')) - Number(held('left'));
       const previousTime = run.elapsed;
       const previousIntel = run.collected.size;
-      const previousAttack = run.attack;
       step(run, dt, { brake: run.index === 1 && held('brake'), steer: steering });
       if (run.index === 1 && run.collected.size > previousIntel) {
         const marker = run.course.markers[[...run.collected].at(-1)];
@@ -1063,10 +1062,6 @@
         }
         if (run.collected.size > previousIntel) {
           window.TrentSfx.play(run.index === 1 ? 'foley-cloth-a' : 'paper');
-        }
-        if (run.attack && (run.attack !== previousAttack ||
-            Math.floor(run.elapsed * 2) > Math.floor(previousTime * 2))) {
-          window.TrentSfx.play('rifle');
         }
         for (const attack of run.course.attacks) {
           if (attack.kind !== 'bomb' || !attack.startedAt) continue;

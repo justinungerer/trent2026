@@ -19,6 +19,9 @@
   const RIFLE_TRACK_SPEED = 1.1;
   const RIFLE_SWEEP = 7.5;
   const RIFLE_CLEARANCE = 3;
+  const RIFLE_REPORT_INTERVAL = 0.5;
+  const RIFLE_NEAR_DISTANCE = 55;
+  const RIFLE_MAX_GAIN = 0.75;
   const STOP_DECELERATION = 120;
   const TRAIL_SCALE = 1.5;
   const WIDTH_INCREASE = 1.5;
@@ -93,8 +96,8 @@
   }));
 
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-  function sfx(kind) {
-    if (typeof window !== 'undefined' && window.TrentSfx) window.TrentSfx.play(kind);
+  function sfx(kind, gain) {
+    if (typeof window !== 'undefined' && window.TrentSfx) window.TrentSfx.play(kind, gain);
   }
   function center(levelIndex, z) {
     const slope = COURSE_WIDTH_SCALE * (1.45 * Math.sin(z / distance(261) + levelIndex) + 0.9 * Math.sin(z / distance(109) + levelIndex * 2));
@@ -874,8 +877,7 @@
     if (!run.attack) {
       const incoming = run.course.attacks.find(attack => attack.kind !== 'bomb' && !attack.resolved && attack.z >= beforeZ && attack.z - run.z <= WARNING_DISTANCE);
       if (incoming) {
-        run.attack = { ...incoming, aim: run.x, x: run.x, startedAt: run.elapsed, locked: false };
-        sfx('rifle');
+        run.attack = { ...incoming, aim: run.x, x: run.x, startedAt: run.elapsed, nextReportAt: run.elapsed, locked: false };
       }
     }
     for (const bomb of run.course.attacks) {
@@ -914,6 +916,12 @@
     }
     const attack = run.attack;
     if (attack && attack.kind !== 'bomb') {
+        if (run.elapsed >= attack.nextReportAt) {
+          const range = Math.hypot(attack.shooterX - run.x, attack.z - run.z);
+          const nearness = clamp((WARNING_DISTANCE - range) / (WARNING_DISTANCE - RIFLE_NEAR_DISTANCE), 0, 1);
+          sfx('rifle', RIFLE_MAX_GAIN * (0.25 + 0.75 * nearness));
+          attack.nextReportAt = run.elapsed + RIFLE_REPORT_INTERVAL;
+        }
         if (!attack.locked) {
           const adjustment = RIFLE_TRACK_SPEED * dt;
           attack.aim += clamp(run.x - attack.aim, -adjustment, adjustment);

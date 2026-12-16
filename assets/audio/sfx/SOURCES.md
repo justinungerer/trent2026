@@ -19,6 +19,7 @@
 - `foley-wind-b.wav` is a 3.4-second excerpt from [winter wind in trees.wav](https://freesound.org/people/lwdickens/sounds/261226/) by lwdickens, released under CC0. It uses the public high-quality preview.
 - `beach-breaker.wav` is a 2.4-second excerpt from [Big waves hit land.wav](https://freesound.org/people/straget/sounds/412308/) by straget, released under CC0. It uses the public high-quality preview.
 - Both excerpts were high-pass filtered, loudness matched to the existing Foley, faded, and exported as mono 44.1 kHz WAV.
+- `beach-wave-hit.wav` layers the recorded breaker with the existing wet-sand Foley. Filtered surf gives the impact a low thump and a trailing wash. A short piece of wet sand adds grit. Both sources are CC0.
 
 - `corridor-step.wav` uses `Footsteps/hard-footstep1.wav` by OwlishMedia from the CC0 pack linked below, with short echoes and a quieter mix. `corridor-shot.wav` adds short indoor reflections to the existing project `gunfire.wav`.
 

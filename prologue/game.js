@@ -48,6 +48,7 @@
   var START_AMMO = 10;
   var AMMO_PER_PICKUP = 2;
   var SURF_SPEED = 220;
+  var SURF_VOLUME_SCALE = 1.5;
   var SURF_TEXTURE_SCALE = 4;
   var SURF_ART_WIDTH = 128;
   var SURF_ART_CREST_OFFSET = SURF_ART_WIDTH / 4;
@@ -1204,7 +1205,7 @@
     if (state !== 'play') return;
     hit = crestTouchIndex();
     if (hit >= 0) {
-      if (surfHold < 0 && window.TrentSfx) window.TrentSfx.play('snow');
+      if (surfHold < 0 && window.TrentSfx) window.TrentSfx.play('beach-wave-hit', SURF_VOLUME_SCALE);
       surfHold = hit;
     }
     if (!heldInZone()) {
@@ -1369,7 +1370,7 @@
       reach: reach, amp: [94, 134, 112, 120][waveLane % 4], push: 360,
       paint: crypto.getRandomValues(surfRandom)[0] % surfArt.length }];
     waveLane++;
-    if (window.TrentSfx) window.TrentSfx.play('beach-breaker', .7);
+    if (window.TrentSfx) window.TrentSfx.play('beach-breaker', .7 * SURF_VOLUME_SCALE);
     nextWave = seaTime + cssW / scale / SURF_SPEED + 2;
   }
 
