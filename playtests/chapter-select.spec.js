@@ -16,12 +16,12 @@ async function startChimney(page) {
   await page.locator('#intro-skip').click();
   const game = page.frameLocator('#game');
   await game.locator('#start').click();
+  await page.setViewportSize({ width: 844, height: 390 });
   await expect(game.locator('#start-sheet')).toBeHidden();
   return game;
 }
 
 test('test-mode chapter select sits under the pause menu and follows the password', async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
   const game = await startChimney(page);
   const select = page.locator('#mission-level');
   await expect(select).toBeHidden();
@@ -49,11 +49,17 @@ test('test-mode chapter select sits under the pause menu and follows the passwor
   expect(placed.belowButtons).toBe(true);
   expect(placed.top).toBeGreaterThan(80);
 
+  page.once('dialog', dialog => dialog.dismiss());
+  await pausedSelect.selectOption('night');
+  await expect(pausedSelect).toHaveValue('chimney');
+  await expect(game.locator('#pause-sheet')).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
   await page.evaluate(() => {
     const chapterSelect = document.getElementById('game').contentDocument.getElementById('mission-level');
     chapterSelect.value = 'night';
     chapterSelect.dispatchEvent(new Event('change', { bubbles: true }));
   });
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('#intro-kicker')).toContainText('Chapter 1');
 });
 
@@ -99,13 +105,13 @@ test('blackout pause keeps the chapter select under the pause panel', async ({ p
 });
 
 test('a shared pause card keeps the chapter select under its buttons', async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
   await enterCode(page, '19820424');
   await page.locator('#test-mode').click();
   await page.locator('.chapter-menu-row').nth(4).locator('.chapter-minigame').click();
   await page.locator('#intro-skip').click();
   const game = page.frameLocator('#game');
   await game.locator('#start').click();
+  await page.setViewportSize({ width: 844, height: 390 });
   await expect(game.locator('#panel')).toBeHidden();
   await expect(page.locator('#mission-level')).toBeHidden();
   await game.locator('#pause').click();

@@ -19,6 +19,8 @@
   const canvas = el('slope');
   const steerLeft = el('steer-left');
   const steerRight = el('steer-right');
+  const brake = el('brake');
+  const bindings = { ArrowLeft: 'left', ArrowRight: 'right', ' ': 'brake', ArrowDown: 'brake' };
   const ctx = canvas.getContext('2d');
   const ground = document.createElement('canvas');
   const groundCtx = ground.getContext('2d');
@@ -56,13 +58,19 @@
   let lean = 0;
   let motionPhase = 0;
   let brakeBlend = 0;
-  const key = { left: false, right: false };
+  const keys = new Set();
+  const pointers = new Map();
+  const held = control => pointers.has(control) || [...keys].some(key => bindings[key] === control);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const flakes = Array.from({ length: 62 }, (_, i) => ({
     x: (i * 0.61803398875) % 1,
     y: (i * 0.41421356237) % 1,
     size: 0.8 + (i % 7) * 0.21,
     speed: 0.027 + (i % 11) * 0.004
+  }));
+  const gusts = Array.from({ length: 140 }, (_, i) => ({
+    x: (i * .61803398875) % 1, y: (i * .41421356237) % 1,
+    speed: .42 + (i % 13) * .04, length: 2 + i % 11
   }));
   const selection = levels.map((level, index) => {
     const button = document.createElement('button');
@@ -74,9 +82,11 @@
   });
 
   function clearInput() {
-    key.left = key.right = false;
+    keys.clear();
+    pointers.clear();
     steerLeft.classList.remove('held');
     steerRight.classList.remove('held');
+    brake.classList.remove('held');
   }
 
   function show(next) {
@@ -84,6 +94,7 @@
     clearInput();
     el('start-sheet').hidden = state !== 'menu';
     el('steer-pad').hidden = state !== 'run';
+    brake.hidden = run.index !== 1;
     el('paused').hidden = state !== 'paused';
     el('results').hidden = state !== 'results';
     el('gameover').hidden = state !== 'gameover';
@@ -169,17 +180,18 @@
     return run.x;
   }
 
-  function holdSteer(button, direction) {
+  function holdControl(button, control) {
     button.addEventListener('pointerdown', event => {
-      if (state !== 'run' || !event.isPrimary || event.button !== 0) return;
+      if (state !== 'run' || event.button !== 0 || pointers.has(control)) return;
       event.preventDefault();
-      key[direction] = true;
+      pointers.set(control, event.pointerId);
       button.classList.add('held');
       button.setPointerCapture(event.pointerId);
     });
     const release = event => {
-      if (event.pointerId !== undefined && button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId);
-      key[direction] = false;
+      if (pointers.get(control) !== event.pointerId) return;
+      pointers.delete(control);
+      if (button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId);
       button.classList.remove('held');
     };
     button.addEventListener('pointerup', release);
@@ -187,16 +199,17 @@
     button.addEventListener('lostpointercapture', release);
     button.addEventListener('contextmenu', event => event.preventDefault());
   }
-  holdSteer(steerLeft, 'left');
-  holdSteer(steerRight, 'right');
-  const bindings = { ArrowLeft: 'left', ArrowRight: 'right' };
+  holdControl(steerLeft, 'left');
+  holdControl(steerRight, 'right');
+  holdControl(brake, 'brake');
   document.addEventListener('keydown', event => {
-    if (state !== 'run' || !bindings[event.key]) return;
+    const control = bindings[event.key];
+    if (state !== 'run' || !control || (control === 'brake' && run.index !== 1)) return;
     event.preventDefault();
-    key[bindings[event.key]] = true;
+    keys.add(event.key);
   });
   document.addEventListener('keyup', event => {
-    if (bindings[event.key]) key[bindings[event.key]] = false;
+    keys.delete(event.key);
   });
   window.addEventListener('blur', clearInput);
 
@@ -543,7 +556,7 @@
       const corners = [project(post.x - POST_RADIUS, near, view), project(post.x + POST_RADIUS, near, view),
         project(post.x + POST_RADIUS, far, view), project(post.x - POST_RADIUS, far, view)];
       ctx.save();
-      ctx.fillStyle = '#f8ba4829';
+      ctx.fillStyle = run.relayHold > 0 && Math.abs(distance) <= POST_APPROACH ? '#f8ba4866' : '#f8ba4829';
       ctx.strokeStyle = '#ffd46cdb';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -854,7 +867,7 @@
     }
 
     const stroke = (1 - Math.cos(motionPhase * Math.PI * 2)) / 2;
-    const bob = fall || lowMotion ? 0 : (stroke - 0.5) * 3;
+    const bob = fall || lowMotion || run.braking ? 0 : (stroke - 0.5) * 3;
     const turn = clamp((Math.abs(lean) - 1.5) / 17, 0, 1);
     const mirror = lean < 0;
     if (fall) {
@@ -895,6 +908,43 @@
     ctx.restore();
   }
 
+  function drawRelayBlizzard(view) {
+    const entry = project(0, 395, view).y;
+    const edge = entry + (skiLine - entry) * .05;
+    const time = reducedMotion.matches ? 0 : paintTime;
+    const whiteout = ctx.createLinearGradient(0, 0, 0, edge);
+    whiteout.addColorStop(0, '#a2b6caad');
+    whiteout.addColorStop(.70, '#b9cbdbe8');
+    whiteout.addColorStop(entry / edge, '#ccdbe6f2');
+    whiteout.addColorStop(1, '#c3d5e500');
+    ctx.save();
+    ctx.fillStyle = whiteout;
+    ctx.fillRect(0, 0, width, edge);
+    const plume = art.weatherEffects;
+    if (plume) {
+      const cell = plume.width / 2;
+      for (let i = 0; i < 5; i++) {
+        const x = ((i * .34 + time * (.08 + i * .013)) % 1.8 - .48) * width;
+        const y = edge * (.04 + (i % 3) * .15);
+        ctx.globalAlpha = .25 + i % 3 * .06;
+        ctx.drawImage(plume, cell + 2, cell + 2, cell - 4, cell - 4, x, y, width * .68, edge * .5);
+      }
+    }
+    ctx.strokeStyle = '#f3fbff';
+    ctx.lineCap = 'round';
+    for (const gust of gusts) {
+      const x = ((gust.x + time * gust.speed) % 1) * width;
+      const y = ((gust.y + time * gust.speed * .13) % 1) * edge;
+      ctx.globalAlpha = .54 * clamp((edge - y) / (edge - entry), 0, 1);
+      ctx.lineWidth = .65 + gust.length * .09;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + gust.length, y + gust.length * .23);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function draw() {
     const view = viewPosition();
     drawBackdrop(view);
@@ -912,6 +962,7 @@
     drawAttack(view);
     drawSkier(view);
     for (const object of objects) if (object.z < run.z) drawObject(object, view);
+    if (run.index === 1) drawRelayBlizzard(view);
     drawSnowfall();
   }
 
@@ -936,7 +987,7 @@
     const warning = el('missed-warning');
     const missed = state === 'run' && run.pendingReturn?.marker;
     if (missed) {
-      const message = missed.type === 'post' ? 'RELAY MESSAGE MISSED · 1 LIFE' : 'DISPATCH MISSED · 1 LIFE';
+      const message = missed.type === 'post' ? 'FAILED TO STOP FOR THE RELAY · 1 LIFE' : 'DISPATCH MISSED · 1 LIFE';
       if (warning.textContent !== message) warning.textContent = message;
     }
     warning.hidden = !missed;
@@ -954,19 +1005,21 @@
     let hint = '';
     const fork = marker && run.level.forks.find(item => marker.z > item.start && marker.z < item.end);
     const sign = fork && run.course.objects.find(item => item.type === 'sign' && item.objective && item.z >= fork.start && item.z < fork.end);
-    if (sign && run.z >= sign.z - 420 && run.z <= sign.z + 40) {
+    if (run.relayHold > 0) {
+      hint = `Hold Brake · ${(1 - run.relayHold).toFixed(1)}s to handoff`;
+    } else if (sign && run.z >= sign.z - 420 && run.z <= sign.z + 40) {
       hint = sign.direction < 0 ? '← Take the left fork at the sign' : 'Take the right fork at the sign →';
     } else if (marker && marker.z - run.z < 560) {
       const direction = marker.x - run.x;
       const arrow = Math.abs(direction) < 1.8 ? '↑' : direction < 0 ? '←' : '→';
-      hint = marker.z < run.z ? 'Back before the split'
-        : `${arrow} ${marker.type === 'post' ? 'Ski through the gold relay message' : 'Dispatch pouch ahead'}`;
+      hint = marker.type === 'post' && run.z <= marker.z + POST_APPROACH ? `${arrow} Stop in the yellow box for 1 second`
+        : marker.z < run.z ? 'Back before the split' : `${arrow} Dispatch pouch ahead`;
     } else if (run.speed < 1 && !run.braking) hint = 'Hold an arrow to steer';
     else if (run.index === 2 && progress > 25 && progress < 95) {
       hint = 'Follow the trail lanterns';
     }
     const bombing = run.course.attacks.some(attack => attack.kind === 'bomb' && attack.startedAt && !attack.resolved);
-    if (run.attack || bombing) {
+    if ((run.attack || bombing) && run.relayHold === 0) {
       hint = bombing ? 'Bomber overhead. Leave the marked area.'
         : run.attack.locked ? 'The aim is fixed. Ski past the marked lane.'
           : 'Gunfire ahead. Steer clear of the marked lane.';
@@ -994,11 +1047,11 @@
     lastFrame = now;
     paintTime += dt;
     if (state === 'run' && !waitingForPortrait && dt > 0) {
-      const steering = Number(key.right) - Number(key.left);
+      const steering = Number(held('right')) - Number(held('left'));
       const previousTime = run.elapsed;
       const previousIntel = run.collected.size;
       const previousAttack = run.attack;
-      step(run, dt, { brake: false, steer: steering });
+      step(run, dt, { brake: run.index === 1 && held('brake'), steer: steering });
       if (run.index === 1 && run.collected.size > previousIntel) {
         const marker = run.course.markers[[...run.collected].at(-1)];
         relayReply = { time: run.elapsed, side: marker.x < center(run.index, marker.z) ? -1 : 1 };

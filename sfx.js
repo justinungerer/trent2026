@@ -9,7 +9,7 @@
   var level = 0.32;
   var volume = {
     whistle: level * 0.75, snow: level * 1.15, laser: level * 0.75 * 0.75,
-    gunfire: level * 1.05, oof: level * 1.1,
+    'nose-laser': level * .64, gunfire: level * 1.05, oof: level * 1.1,
     stamp: level * 1.0, knock: level * 1.05, miss: level * 0.95, paper: level * 1.05,
     life: level * 0.95, bell: level * 0.9, bow: level * 1.0, lever: level * 1.05,
     whiz: level * 0.95, zap: level * 1.05, block: level * 1.1,
@@ -20,7 +20,7 @@
   };
   var gap = {
     plane: 1600, whistle: 1400, blast: 520, rifle: 380, burst: 700, rail: 800,
-    laser: 80, flame: 280, gunfire: 220, oof: 280,
+    laser: 80, 'nose-laser': 220, flame: 280, gunfire: 220, oof: 280,
     stamp: 120, knock: 140, miss: 160, paper: 180, life: 220, bell: 260,
     bow: 160, lever: 200, whiz: 140, zap: 220, block: 120, punch: 90, body: 140,
     'camp-punch': 70, 'camp-punch-b': 70, 'camp-hit': 120, 'camp-hit-b': 120,

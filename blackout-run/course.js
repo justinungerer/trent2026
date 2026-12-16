@@ -30,6 +30,7 @@
   const HEART_RADIUS = 3.4;
   const POST_RADIUS = 6.8;
   const POST_APPROACH = 52;
+  const POST_HOLD_SECONDS = 1;
   // Alternating offsets steer both branches through the same terrain without closing the fork.
   const ZIGZAGS = [
     [
@@ -64,7 +65,7 @@
     {
       id: 'lights-across-the-valley',
       title: 'Lights Across the Valley',
-      briefing: 'Follow the signs to all three relay messages. Ski close to each one to confirm the dispatch.',
+      briefing: 'Follow the signs to all three relay posts. Hold Brake (Space) to stop in each yellow box for one second.',
       objective: 'Confirmations', destination: 'Valley relay', marker: 'post', markers: [1410, 3480, 5450],
       checkpoints: [0, 810, 2240, 2930, 4140, 4880],
       attacks: { start: 480, end: 5919, guns: 58, bombers: 106 },
@@ -182,7 +183,9 @@
       const edge = treeLine(index, z);
       const shooterX = gun ? gunnerX(index, z, side) : side < 0 ? edge.left - 4.8 : edge.right + 4.8;
       return { kind: gun ? 'gun' : 'bomb', z, side, runway, offRoad, shooterX };
-    });
+    }).filter(attack => index !== 1 || !markers.some(post =>
+      attack.z >= post.z - POST_APPROACH - 2 * GUN_SHOT_SPACING &&
+      attack.z <= post.z + POST_APPROACH + BOMB_RADIUS));
     if (index === 2 && attackCount > 1) {
       const step = (last - start) / (attackCount - 1);
       const tailEnd = length - 180;
@@ -729,6 +732,8 @@
     run.attack = null;
     run.lastBlast = null;
     run.pendingReturn = null;
+    run.relayHold = 0;
+    run.braking = false;
   }
 
   function createRun(index, bonus = 0) {
@@ -799,11 +804,13 @@
     }
     const beforeZ = run.z;
     const beforeX = run.x;
+    const beforeSpeed = run.speed;
     const offTrail = !trails(run.index, run.z).some(lane => Math.abs(run.x - lane.x) <= lane.width);
     const fork = run.level.forks.find(item => beforeZ > item.start && beforeZ < item.end);
     const shortcut = run.index === 2 && fork && Math.abs(run.x - center(run.index, beforeZ) - forkOffset(fork, beforeZ)) < 2 && Math.abs(forkOffset(fork, beforeZ)) > 4;
     const pace = paceFor(run.index);
     const preferredSpeed = falling ? 9 : offTrail ? distance(20) * pace : shortcut ? distance(38) * pace : CRUISE * pace;
+    if (input.brake && !run.braking) run.target = run.x;
     run.braking = input.brake;
     if (input.brake && !falling) run.speed = Math.max(0, run.speed - STOP_DECELERATION * dt);
     else run.speed += (preferredSpeed - run.speed) * Math.min(1, dt * 3);
@@ -827,16 +834,23 @@
       const fraction = (object.z - beforeZ) / (run.z - beforeZ);
       return Math.abs(beforeX + (run.x - beforeX) * fraction - object.x) < radius;
     }
+    let atRelay = false;
     for (const marker of run.course.markers) {
       if (run.collected.has(marker.id)) continue;
       const post = marker.type === 'post';
-      const alongside = post && Math.abs(marker.z - run.z) <= POST_APPROACH &&
-        Math.abs(marker.x - run.x) <= POST_RADIUS;
-      if (!alongside && !crosses(marker, post ? POST_RADIUS : POUCH_RADIUS)) continue;
+      if (post) {
+        atRelay = !falling && input.brake && beforeSpeed === 0 && run.speed === 0 &&
+          Math.abs(marker.z - run.z) <= POST_APPROACH && Math.abs(marker.x - run.x) <= POST_RADIUS;
+        if (!atRelay) continue;
+        run.relayHold += dt;
+        if (run.relayHold + 1e-9 < POST_HOLD_SECONDS) break;
+        run.relayHold = 0;
+      } else if (!crosses(marker, POUCH_RADIUS)) continue;
       run.collected.add(marker.id);
       sfx('paper');
       announce(run, marker.type === 'post' ? 'Dispatch confirmed.' : 'Dispatch pouch recovered.');
     }
+    if (!atRelay) run.relayHold = 0;
     for (const heart of run.course.hearts) {
       if (heart.taken || run.damage <= 0 || !crosses(heart, HEART_RADIUS)) continue;
       heart.taken = true;

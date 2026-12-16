@@ -73,3 +73,9 @@ Built-in image generation produced three transparent painted surf variants. The 
 - `painted-trent-beach-reactions.webp` is an original transparent four-pose atlas derived from the existing adult Trent artwork. Its frames show bracing, firing recoil, losing balance, and rising from one knee.
 
 - `painted-surf-stages.webp` is an original transparent four-stage atlas for the crest, breaking foam, scattered wash, and retreating foam. It overlays the three existing wave art variants.
+
+### Bayonet animation
+
+Built-in ImageGen used the beach reactions atlas as Trent's reference. The game plays the four poses in reading order and mirrors them for leftward movement.
+
+> Create a new original four-frame 2D game sprite atlas matching the attached projected side-view adult Trent exactly in style, uniform, face, helmet, backpack, and proportions. 2x2 grid on genuinely transparent alpha, equal square cells with transparent gutters, facing right, same boots baseline in each cell. Top-left ready pose drawing rifle close, top-right full forward lunge with rifle fixed bayonet thrust pointing horizontally to the right, lower-left follow through with forward knee bent, lower-right recovery re-centering the rifle. Entire body and tip visible and inside every cell. Detailed realistic painterly muted WWII khaki, no scenery, no text, no grid lines, no other people, no blood.

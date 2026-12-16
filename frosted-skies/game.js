@@ -10,17 +10,20 @@ const LOADOUT_KEY = 'trent-frost-loadout';
 const scouts = stage === 'the-scout-screen';
 const workshop = stage === 'workshop-approach';
 const intercept = scouts || workshop;
-const targetKind = scouts ? 'drone' : 'hauler';
-const targetName = scouts ? 'Recon drone' : 'Cargo hauler';
-const targetSeconds = 19;
-const bossDelay = 14;
-const ui = Object.fromEntries(['score','hull','phase','pause','sheet','title','brief','action','stack','weapon','guard'].map(id => [id, document.getElementById(id)]));
+const SCOUT_SECONDS = 19;
+const WORKSHOP_HULL = 3;
+const OBJECTIVE_WAVES = scouts ? [1, 1, 1, 1, 1, 1] : [1, 2, 3, 4, 5, 5];
+const OBJECTIVE_START = 14;
+const OBJECTIVE_SPACING = 17;
+const OBJECTIVE_LANES = [112, W - 112, W / 2];
+const ui = Object.fromEntries(['score','hull','workshop-status','workshop-hull','phase','pause','sheet','title','brief','action','stack','weapon','guard'].map(id => [id, document.getElementById(id)]));
 const clamp = (n, a, b) => Math.max(a, Math.min(n, b));
 const colors = { red: '#e34751', gold: '#ffce71', ice: '#81f4ff', blue: '#4b899d', dark: '#203349', mint: '#b9ffe4' };
 const CRAFT = {
   drone:  { hp: 4, speed: 92, size: 54, reload: 1.75, score: 180, hx: 23, hy: 16, touch: 26 },
   skiff:  { hp: 2, speed: 168, size: 38, reload: 0.88, score: 160, hx: 16, hy: 13, touch: 18 },
   hauler: { hp: 8, speed: 50, size: 76, reload: 2.05, score: 340, hx: 34, hy: 22, touch: 34 },
+  bomber: { hp: 160, speed: 92, size: 104, score: 340, hx: 48, hy: 32 },
   wisp:   { hp: 2, speed: 146, size: 32, reload: 0.64, score: 150, hx: 14, hy: 14, touch: 17 },
   boss:   { hp: 70, speed: 74, size: 125, reload: 0.78, score: 2500, hx: 48, hy: 34, touch: 32 },
   flagship: { hp: 1400, speed: 60, size: 196, reload: 1.12, score: 5000, hx: 78, hy: 49, touch: 51 }
@@ -41,6 +44,7 @@ const KILLS_PER_DROP = 9;
 // Workshop Approach and Frosted Skies both drop hearts a quarter more often.
 const HEALTH_DROP_RATIO = .25 * (workshop || !intercept ? 1.25 : 1);
 const MISSILE_BLAST_TIME = .42;
+const LASER_LENGTH = 22;
 const PODS = ['flame', 'missile', 'laser', 'homing'];
 const FLAME_REACH = 0.6 * H;
 const FLAME_HALF = 46;
@@ -52,8 +56,8 @@ function readCarriedLoadout() {
   try {
     const list = JSON.parse(sessionStorage.getItem(LOADOUT_KEY) || 'null');
     if (!Array.isArray(list) || !list.length) return null;
-    const stack = list.filter(name => WEAPONS[name]).slice(0, 5);
-    return stack.length ? stack : null;
+    const upgrades = list.slice(1).filter(name => Object.hasOwn(WEAPONS, name)).slice(0, 4);
+    return ['laser', ...upgrades];
   } catch (error) {
     return null;
   }
@@ -72,6 +76,7 @@ const art = Object.fromEntries(['valley', 'sleigh', 'drone', 'boss', 'skiff', 'h
   .map(name => [name, loadArt(name === 'valley' && scouts ? 'scout-valley' : name === 'valley' && workshop ? 'workshop-roofs' : name)]));
 const weaponPod = loadArt('painted-pod');
 const missileExplosion = loadArt('painted-missile-explosion');
+if (workshop) art.bomber = loadArt('painted-formation-bomber');
 const healthHeart = new Image();
 healthHeart.src = '../chapter-2/art/painted-heart.webp';
 const finalBossArt = intercept ? loadArt(scouts ? 'scout-command-aircraft' : 'workshop-siege-bomber') : null;
@@ -114,6 +119,26 @@ function ship(kind, x, y, width, bank) {
   g.restore();
 }
 function craftSprite(kind, x, y, width, bank) {
+  if (kind === 'bomber') {
+    ship(kind, x, y, width, 0);
+    if (!ready(art.bomber)) return;
+    g.save();
+    for (const side of [-1, 1]) {
+      const hubX = x + side * width * .162;
+      const hubY = y + width * .134;
+      const spin = reduceMotion.matches ? 0 : Math.sin(time * 43 + side) * .4;
+      g.fillStyle = '#d8e7ef64';
+      g.beginPath();
+      g.ellipse(hubX, hubY, width * .093, width * (.014 + Math.abs(spin) * .056), spin, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#f8dfad';
+      g.globalAlpha = .27 + Math.abs(spin) * .7;
+      g.fillRect(hubX - 1, hubY - width * .15, 2, 4);
+      g.globalAlpha = 1;
+    }
+    g.restore();
+    return;
+  }
   if (kind === 'flagship' && ready(finalBossArt)) {
     g.save();
     g.translate(x, y);
@@ -134,10 +159,10 @@ function craftSprite(kind, x, y, width, bank) {
 }
 const largeCraft = kind => kind === 'boss' || kind === 'flagship';
 const keys = new Set();
-let state = 'intro', player, enemies, shots, bolts, sparks, parcels, time, score, wave, bossSpawned, flagshipAt, aim, drag, wraps, recoil, shake, kills;
-let nextWave, nextTarget, bossAt, bossesCleared, aimReleased;
+let state = 'intro', player, enemies, shots, bolts, sparks, parcels, time, score, wave, aim, drag, wraps, recoil, shake, kills;
+let nextWave, objectiveWave, workshopHull, bossesCleared, aimReleased;
 let finalSpawned, clearAt;
-let regularSpawnCount, eliteWarningUntil, huntMarked, minisAlive, finaleAt, shieldDrops;
+let regularSpawnCount, eliteWarningUntil, minisAlive, finaleAt, shieldDrops;
 let workshopDenseFlights;
 let miniQueue;
 // Level 2 used to reach the flagship about 100s in. Stretch that flight by a quarter.
@@ -146,31 +171,22 @@ const workshopFinale = 100 * 1.25;
 const valleyFinale = 81 * (1 + 0.25 * 2) * 1.3;
 const stageTitle = scouts ? 'The Scout Screen' : 'Workshop Approach';
 const stageBrief = scouts
-  ? 'Destroy a marked recon plane before it escapes. Then defeat the commander and final boss.'
-  : 'Destroy a marked cargo plane before it escapes. Then defeat the commander and final boss.';
+  ? 'Intercept six scouts. Each escape costs the workshop one hit. Defeat the final flagship.'
+  : 'Intercept six bomber waves. Each bomber that reaches the bottom costs the workshop one hit. Defeat the commander and final flagship.';
 const stars = Array.from({ length: 95 }, (_, i) => ({ x: (i * 179.31) % W, y: (i * 117.69) % H, s: 1 + i % 3 }));
 function reset() {
   nextWave = 1.35;
-  nextTarget = 14;
+  objectiveWave = 0;
+  workshopHull = WORKSHOP_HULL;
   bossesCleared = false;
   finalSpawned = false;
   regularSpawnCount = 0;
   workshopDenseFlights = 0;
   eliteWarningUntil = 0;
   clearAt = null;
-  bossAt = null;
-  huntMarked = intercept;
   minisAlive = 0;
-  if (workshop) {
-    finaleAt = workshopFinale;
-    miniQueue = [finaleAt * 0.75];
-  } else if (!intercept) {
-    finaleAt = valleyFinale;
-    miniQueue = [finaleAt * 0.5, finaleAt * 0.75];
-  } else {
-    finaleAt = null;
-    miniQueue = [];
-  }
+  finaleAt = intercept ? workshopFinale : valleyFinale;
+  miniQueue = scouts ? [] : workshop ? [finaleAt * .75] : [finaleAt * .5, finaleAt * .75];
   aimReleased = false;
   if (!(sequence > 1)) clearCarriedLoadout();
   const startingStack = readCarriedLoadout() || ['laser'];
@@ -182,9 +198,10 @@ function reset() {
     at, x: index % 2 ? 340 : 140, sent: false
   }));
   enemies = []; shots = []; bolts = []; sparks = []; parcels = [];
-  wraps = []; recoil = 0; shake = 0; time = 0; score = 0; wave = 0; bossSpawned = false; flagshipAt = null; aim = null; drag = null; kills = 0;
+  wraps = []; recoil = 0; shake = 0; time = 0; score = 0; wave = 0; aim = null; drag = null; kills = 0;
   ui.score.textContent = '000000';
   paintHull();
+  paintWorkshop();
   ui.phase.textContent = scouts || workshop ? stageTitle : 'THE FROZEN VALLEY';
   paintStack();
   paintGuard();
@@ -194,7 +211,7 @@ if (intercept) {
   ui.brief.textContent = stageBrief;
 }
 function paintStack() {
-  ui.weapon.textContent = player.stack.map(name => WEAPONS[name].label).join(' + ');
+  ui.weapon.textContent = ['NOSE LASER', ...player.stack.slice(1).map(name => WEAPONS[name].label)].join(' + ');
   ui.stack.replaceChildren(...player.stack.slice(1).map(name => {
     const spec = WEAPONS[name];
     const slot = document.createElement('span');
@@ -308,10 +325,10 @@ window.TrentOrientation.subscribe(() => {
     aim = null;
   }
 });
-function burst(x, y, color, n = 14) {
+function burst(x, y, color, n = 14, spread = 1) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, v = 35 + Math.random() * 160;
-    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .35 + Math.random() * .35, color });
+    sparks.push({ x, y, vx: Math.cos(a) * v * spread, vy: Math.sin(a) * v * spread, life: .35 + Math.random() * .35, color });
   }
 }
 function stackShift(index) {
@@ -398,12 +415,27 @@ function spawn() {
     }
   }
 }
-function spawnTarget() {
-  const x = [112, W - 112, W / 2][Math.floor(nextTarget / 38) % 3];
-  const hp = CRAFT[targetKind].hp * 5 * (scouts ? 3 : 2);
-  enemies.push({ kind: targetKind, x, y: -50, base: x, side: x > W / 2 ? -1 : 1,
-    age: 0, fire: 1.4, hp, maxHp: hp, objective: true });
-  ui.phase.textContent = targetName.toUpperCase() + ' IN RANGE';
+function spawnObjectiveWave() {
+  const x = OBJECTIVE_LANES[objectiveWave % OBJECTIVE_LANES.length];
+  const kind = scouts ? 'drone' : 'bomber';
+  // The old marked scout had 60 HP and the old marked hauler had 80 HP.
+  const hp = scouts ? CRAFT.drone.hp * 5 * 3 * 2 : CRAFT.bomber.hp;
+  const count = OBJECTIVE_WAVES[objectiveWave++];
+  for (let i = 0; i < count; i++) {
+    enemies.push({ kind, x, y: -50 - i * 84, base: x, side: x > W / 2 ? -1 : 1,
+      age: 0, hp, maxHp: hp, objective: true });
+  }
+  ui.phase.textContent = `${scouts ? 'SCOUT' : 'BOMBER WAVE'} ${objectiveWave}/${OBJECTIVE_WAVES.length}`;
+}
+function thinObjectiveSky() {
+  if (!enemies.some(enemy => enemy.objective && enemy.hp > 0 && !enemy.escaped)) return;
+  // Keep two regular flight slots empty for the duration of the objective.
+  const gone = enemies.filter(enemy => enemy.withdrawn && enemy.y < H + 40).length;
+  const regulars = regularSky().filter(enemy => !enemy.direction)
+    .sort((a, b) => Number(exposed(b)) - Number(exposed(a)));
+  for (const enemy of regulars.slice(0, Math.max(0, 2 - gone))) {
+    enemy.withdrawn = { x: enemy.x, y: enemy.y, at: time };
+  }
 }
 function spawnBoss(kind) {
   if (kind === 'flagship') {
@@ -483,13 +515,15 @@ function fly(enemy, dt) {
     return;
   }
   if (enemy.objective) {
-    enemy.x = clamp(enemy.base + Math.sin(enemy.age * 1.4) * 86 * enemy.side, 37, W - 37);
-    if (enemy.age < targetSeconds - 2) enemy.y = Math.min(225, enemy.y + 75 * dt);
-    else enemy.y -= 168 * dt;
-    if (enemy.age >= targetSeconds) {
-      enemy.escaped = true;
-      ui.phase.textContent = targetName.toUpperCase() + ' ESCAPED · KEEP FLYING';
+    if (enemy.kind === 'bomber') {
+      enemy.y += spec.speed * dt;
+      if (enemy.y >= H) missObjective(enemy, 'BOMBER REACHED THE WORKSHOP');
+      return;
     }
+    enemy.x = clamp(enemy.base + Math.sin(enemy.age * 1.4) * 86 * enemy.side, 37, W - 37);
+    if (enemy.age < SCOUT_SECONDS - 2) enemy.y = Math.min(225, enemy.y + 75 * dt);
+    else enemy.y -= 168 * dt;
+    if (enemy.age >= SCOUT_SECONDS) missObjective(enemy, 'SCOUT ESCAPED');
     return;
   }
   if (largeCraft(enemy.kind)) {
@@ -516,11 +550,24 @@ function fly(enemy, dt) {
 function paintHull() {
   ui.hull.textContent = '◆'.repeat(player.hull) + '◇'.repeat(MAX_HULL - player.hull);
 }
+function paintWorkshop() {
+  ui['workshop-status'].hidden = !intercept;
+  ui['workshop-hull'].textContent = '◆'.repeat(workshopHull) + '◇'.repeat(WORKSHOP_HULL - workshopHull);
+  ui['workshop-hull'].setAttribute('aria-label', `${workshopHull} of ${WORKSHOP_HULL} workshop hit points`);
+}
+function missObjective(enemy, message) {
+  enemy.escaped = true;
+  workshopHull--;
+  paintWorkshop();
+  ui.phase.textContent = message + ' · WORKSHOP HIT';
+  if (window.TrentSfx) window.TrentSfx.play('blast');
+  if (workshopHull === 0) overlay('lost', 'Game over', 'The workshop was destroyed.', 'Restart level');
+}
 function fightingElite() {
   return enemies.some(enemy => enemy.kind === 'boss' && enemy.hp > 0 && !enemy.escaped);
 }
 function regularSky() {
-  return enemies.filter(enemy => enemy.hp > 0 && !enemy.escaped && !enemy.objective && !largeCraft(enemy.kind));
+  return enemies.filter(enemy => enemy.hp > 0 && !enemy.escaped && !enemy.withdrawn && !enemy.objective && !largeCraft(enemy.kind));
 }
 function easeEliteSky() {
   // Keep half the regular craft while a Nazi elite is in the fight.
@@ -604,22 +651,16 @@ function fell(enemy) {
     rollHealthDrop(dropsWeapon || enemy.objective ? healthX : enemy.x, enemy.y, HEALTH_DROP_RATIO / KILLS_PER_DROP);
   }
   if (enemy.objective) {
-    huntMarked = false;
-    if (scouts) bossAt = time + bossDelay;
-    parcels.push({ x: enemy.x, y: enemy.y, kind: scouts ? 'laser' : 'homing' });
+    // Award the objective weapon once per formation, when its last bomber falls.
+    if (scouts || !enemies.some(other => other.objective && other.hp > 0 && !other.escaped)) {
+      parcels.push({ x: enemy.x, y: enemy.y, kind: scouts ? 'laser' : 'homing' });
+    }
     rollHealthDrop(enemy.x, enemy.y + 44, HEALTH_DROP_RATIO);
-    ui.phase.textContent = scouts
-      ? targetName.toUpperCase() + ' DOWN · COMMANDER INBOUND'
-      : targetName.toUpperCase() + ' DOWN';
+    ui.phase.textContent = scouts ? 'SCOUT DOWN' : 'BOMBER DOWN';
   }
   if (enemy.kind === 'boss') {
-    if (finaleAt !== null) {
-      minisAlive = Math.max(0, minisAlive - 1);
-      ui.phase.textContent = 'ELITE DOWN';
-    } else {
-      flagshipAt = time + 30;
-      ui.phase.textContent = 'COMMANDER DOWN · PUSH THROUGH THE FINAL PATROLS';
-    }
+    minisAlive = Math.max(0, minisAlive - 1);
+    ui.phase.textContent = 'ELITE DOWN';
   }
   if (enemy.kind === 'flagship') {
     bossesCleared = true;
@@ -649,6 +690,7 @@ function finishFlight() {
   }
 }
 function exposed(enemy) {
+  if (enemy.withdrawn || enemy.escaped) return false;
   const spec = CRAFT[enemy.kind];
   const left = enemy.x - spec.hx;
   const right = enemy.x + spec.hx;
@@ -679,9 +721,9 @@ function harm(enemy, dmg, x, y) {
   if (enemy.hp <= 0) fell(enemy);
 }
 function explodeMissile(shot, target, { x, y }) {
-  const radius = CRAFT[target.kind].size;
+  const radius = CRAFT[target?.kind || 'hauler'].size / 2;
   sparks.push({ x, y, vx: 0, vy: 0, color: colors.gold, life: MISSILE_BLAST_TIME, ring: radius });
-  burst(x, y, '#ff9750', 30);
+  burst(x, y, '#ff9750', 16, .5);
   if (window.TrentSfx) window.TrentSfx.play('blast');
   for (const enemy of enemies) {
     if (enemy.hp <= 0 || enemy.escaped) continue;
@@ -693,6 +735,11 @@ function explodeMissile(shot, target, { x, y }) {
 }
 function segmentHit(shot, enemy, pad = 0) {
   const spec = CRAFT[enemy.kind];
+  if (shot.primary) {
+    const tailY = Math.min(shot.muzzleY, shot.py + shot.length);
+    if (Math.abs(shot.x - enemy.x) > spec.hx || shot.y > enemy.y + spec.hy || tailY < enemy.y - spec.hy) return null;
+    return { x: shot.x, y: clamp(enemy.y, shot.y, tailY) };
+  }
   const dist = Math.hypot(shot.x - shot.px, shot.y - shot.py);
   const steps = Math.max(1, Math.ceil(dist / 8));
   for (let i = 0; i <= steps; i++) {
@@ -734,12 +781,19 @@ function fireSlot(index) {
     shots.push({ kind, x, y: player.y - 18, vx: 0, vy: -440, dmg: 1, life: 2.4 });
     if (window.TrentSfx) window.TrentSfx.play('whistle');
   } else if (kind === 'laser') {
-    // The nose gun is always slot 0. Pickup lasers keep the old hit.
-    const dmg = index === 0 ? 2 : 1;
-    for (const offset of [-6, 6]) {
-      shots.push({ kind, x: x + offset, y: player.y - (index === 0 ? 49 : 30), vx: 0, vy: -1280, dmg, pierce: true, hit: [] });
+    if (index === 0) {
+      const muzzleY = player.y - 49;
+      // Combine both old two-damage nose bolts into a single pulse at the same cadence.
+      shots.push({ kind, x: player.x, y: muzzleY, muzzleY, vx: 0, vy: -1280,
+        dmg: 4, length: LASER_LENGTH * 3, primary: true, pierce: true, hit: [] });
+      if (window.TrentSfx) window.TrentSfx.play('nose-laser');
+    } else {
+      for (const offset of [-6, 6]) {
+        shots.push({ kind, x: x + offset, y: player.y - 30, vx: 0, vy: -1280,
+          dmg: 1, length: LASER_LENGTH, pierce: true, hit: [] });
+      }
+      if (window.TrentSfx) window.TrentSfx.play('laser');
     }
-    if (window.TrentSfx) window.TrentSfx.play('laser');
   } else if (kind === 'homing') {
     shots.push({ kind, x, y: player.y - 24, vx: 0, vy: -300, dmg: 3, speed: 520, life: 3.1 });
     if (window.TrentSfx) window.TrentSfx.play('whistle');
@@ -793,35 +847,28 @@ function update(dt) {
   if (state !== 'playing') return;
   if (!finalSpawned && time >= nextWave) {
     spawn();
-    const pressure = skyPressure();
-    nextWave = time + (bossesCleared ? 5.5 : bossSpawned ? 9 : pressure.interval);
+    nextWave = time + skyPressure().interval;
   }
-  if (!finalSpawned && intercept && huntMarked && bossAt === null && time >= nextTarget) {
-    spawnTarget();
-    nextTarget += 38;
+  if (intercept && objectiveWave < OBJECTIVE_WAVES.length &&
+      time >= OBJECTIVE_START + objectiveWave * OBJECTIVE_SPACING) {
+    spawnObjectiveWave();
   }
   if (miniQueue.length && time >= miniQueue[0]) {
     miniQueue.shift();
     minisAlive++;
-    huntMarked = false;
     spawnBoss('boss');
   }
-  if (!bossSpawned && bossAt !== null && time >= bossAt) {
-    bossSpawned = true;
-    spawnBoss('boss');
-  }
-  if (finaleAt !== null && flagshipAt === null && !finalSpawned && time >= finaleAt && minisAlive === 0 && !miniQueue.length) {
-    flagshipAt = time;
-  }
-  if (flagshipAt !== null && time >= flagshipAt) {
-    flagshipAt = null;
+  if (!finalSpawned && time >= finaleAt && minisAlive === 0 && !miniQueue.length) {
     spawnBoss('flagship');
   }
+  thinObjectiveSky();
   for (const enemy of enemies) {
     if (enemy.hp <= 0) continue;
     enemy.impact = Math.max(0, (enemy.impact || 0) - dt);
-    enemy.fire -= dt * STAGE_FIRE_SCALE;
     fly(enemy, dt);
+    if (state !== 'playing') return;
+    if (enemy.objective || enemy.withdrawn) continue;
+    enemy.fire -= dt * STAGE_FIRE_SCALE;
     if (!enemy.escaped && enemy.x >= 0 && enemy.x <= W && enemy.y > 15 && enemy.y < 440 && enemy.fire <= 0) shoot(enemy);
   }
   for (const shot of shots) {
@@ -835,10 +882,15 @@ function update(dt) {
     shot.x += shot.vx * dt;
     shot.y += shot.vy * dt;
     if (shot.dead) continue;
+    let missileImpact = null;
     for (const enemy of enemies) {
       if (enemy.hp <= 0 || enemy.escaped || !exposed(enemy)) continue;
       const hitAt = segmentHit(shot, enemy, shot.kind === 'missile' || shot.kind === 'homing' ? 6 : 0);
       if (!hitAt) continue;
+      if (shot.kind === 'missile') {
+        if (!missileImpact || hitAt.y > missileImpact.hitAt.y) missileImpact = { enemy, hitAt };
+        continue;
+      }
       if (shot.pierce) {
         if (shot.hit.includes(enemy)) continue;
         shot.hit.push(enemy);
@@ -847,9 +899,12 @@ function update(dt) {
         continue;
       }
       shot.dead = true;
-      if (shot.kind === 'missile') explodeMissile(shot, enemy, hitAt);
-      else harm(enemy, shot.dmg, hitAt.x, hitAt.y);
+      harm(enemy, shot.dmg, hitAt.x, hitAt.y);
       break;
+    }
+    if (missileImpact || (shot.kind === 'missile' && shot.y <= 0)) {
+      shot.dead = true;
+      explodeMissile(shot, missileImpact?.enemy, missileImpact?.hitAt || { x: shot.x, y: 0 });
     }
     if (state !== 'playing') break;
   }
@@ -864,7 +919,8 @@ function update(dt) {
     }
   }
   for (const enemy of enemies) {
-    if (enemy.hp > 0 && Math.hypot(enemy.x - player.x, enemy.y - player.y) < CRAFT[enemy.kind].touch) {
+    if (enemy.hp > 0 && !enemy.escaped && !enemy.objective && !enemy.withdrawn &&
+        Math.hypot(enemy.x - player.x, enemy.y - player.y) < CRAFT[enemy.kind].touch) {
       hit();
       if (state !== 'playing') return;
     }
@@ -1078,15 +1134,28 @@ function render() {
   g.save();
   if (shake > 0 && !reduceMotion.matches) g.translate(Math.sin(time * 115) * shake * 16, Math.cos(time * 120) * shake * 12);
   for (const enemy of enemies) {
-    if (enemy.hp <= 0) continue;
+    if (enemy.hp <= 0 || enemy.escaped) continue;
     const spec = CRAFT[enemy.kind];
     const bank = Math.cos(enemy.age * (largeCraft(enemy.kind) ? 1.1 : 2)) * .13;
+    if (enemy.withdrawn) {
+      const exit = enemy.withdrawn;
+      const age = time - exit.at;
+      if (!reduceMotion.matches && age < .48 && exit.y > 0) {
+        const side = exit.x < W / 2 ? -1 : 1;
+        g.save();
+        g.globalAlpha = 1 - age / .48;
+        craftSprite(enemy.kind, exit.x + age * side * 245, exit.y - age * 60, spec.size, side * .44);
+        g.restore();
+      }
+      continue;
+    }
     craftSprite(enemy.kind, enemy.x, enemy.y, spec.size, bank);
     if (enemy.objective) {
       g.fillStyle = '#ffcf79';
       g.font = 'bold 12px system-ui';
       g.textAlign = 'center';
-      g.fillText('TARGET · ' + Math.ceil(Math.max(0, targetSeconds - enemy.age)) + 's', enemy.x, enemy.y - spec.hy - 15);
+      const label = enemy.kind === 'bomber' ? 'BOMBERS' : 'SCOUT · ' + Math.ceil(Math.max(0, SCOUT_SECONDS - enemy.age)) + 's';
+      g.fillText(label, enemy.x, enemy.y - spec.hy - 15);
     }
     if (enemy.impact > 0) {
       g.globalAlpha = enemy.impact * 4;
@@ -1117,18 +1186,19 @@ function render() {
       g.fillRect(-1.5, 3, 3, 6);
       g.restore();
     } else if (s.kind === 'laser') {
-      g.strokeStyle = colors.ice;
+      const tail = s.primary ? Math.min(s.muzzleY, s.y + s.length) : s.y + s.length;
+      g.strokeStyle = s.primary ? '#ff304c' : colors.ice;
       g.globalAlpha = .45;
-      g.lineWidth = 7;
+      g.lineWidth = s.primary ? 11 : 7;
       g.beginPath();
-      g.moveTo(s.px, s.py);
+      g.moveTo(s.x, tail);
       g.lineTo(s.x, s.y);
       g.stroke();
       g.globalAlpha = 1;
-      g.strokeStyle = '#f4ffff';
-      g.lineWidth = 3;
+      g.strokeStyle = s.primary ? '#ff99a0' : '#f4ffff';
+      g.lineWidth = s.primary ? 4 : 3;
       g.beginPath();
-      g.moveTo(s.px, s.py);
+      g.moveTo(s.x, tail);
       g.lineTo(s.x, s.y);
       g.stroke();
 

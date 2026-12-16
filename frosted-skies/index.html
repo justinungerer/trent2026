@@ -5,6 +5,9 @@
 main{width:min(100vw,63.16dvh)}.card{background:linear-gradient(150deg,#172d40ef,#071727fa);border-color:#8fb5c263}.card small{color:#f5ca7e}.card p{margin:12px 0}.card button{min-height:48px}.sheet{background:linear-gradient(0deg,#071321cc,#07132120);align-items:end;padding-bottom:max(38px,env(safe-area-inset-bottom));overflow:auto}.hud>div{text-shadow:0 1px 8px #000}.bottom{text-shadow:0 1px 8px #000}
 .arms{position:absolute;left:14px;right:14px;top:max(64px,calc(env(safe-area-inset-top) + 52px));display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none;text-shadow:0 1px 8px #000}.arms button{pointer-events:auto;min-height:44px;min-width:72px;padding:8px 12px}#stack{display:flex;gap:4px}#stack span{width:32px;height:32px;display:grid;place-items:center;border:1px solid #83c3d9;border-radius:6px;background:#122b3ae6;font:800 13px system-ui;opacity:1}#weapon{display:block;margin-top:4px;max-width:68vw;font-size:11px;letter-spacing:.06em;line-height:1.35;color:#ffce71}#guard{display:block;margin-top:4px;color:#81f4ff;letter-spacing:.08em}
 
+#workshop-status { display: block; margin-top: 4px; color: #ffdc9b; font-size: 10px; }
+#workshop-hull { color: #ffdc9b; font-size: 15px; }
+
 #elite-alert {
   position: absolute;
   z-index: 6;
@@ -21,11 +24,11 @@ main{width:min(100vw,63.16dvh)}.card{background:linear-gradient(150deg,#172d40ef
   pointer-events: none;
 }
 </style>
-<main><div id="elite-alert" role="status" hidden>NAZI ELITE INCOMING</div><canvas width="480" height="760" aria-label="Frosted Skies sleigh shooter"></canvas><div class="hud"><div> SCORE<strong id="score">000000</strong></div><div>HULL<strong id="hull">◆◆◆</strong></div><button id="pause" aria-label="Menu">Menu</button></div><div class="arms"><div><div id="stack" aria-label="Weapon stack"></div><b id="weapon">LASER</b><b id="guard" hidden>SHIELD</b></div></div><div class="bottom" id="phase"></div><div class="sheet" id="sheet"><div class="card"><small>CHAPTER 02 / NORTH POLE AIRMAIL</small><h1 id="title">FROSTED SKIES</h1><ul class="game-steps">
+<main><div id="elite-alert" role="status" hidden>NAZI ELITE INCOMING</div><canvas width="480" height="760" aria-label="Frosted Skies sleigh shooter"></canvas><div class="hud"><div> SCORE<strong id="score">000000</strong></div><div>HULL<strong id="hull">◆◆◆</strong><div id="workshop-status" hidden>WORKSHOP<strong id="workshop-hull"></strong></div></div><button id="pause" aria-label="Menu">Menu</button></div><div class="arms"><div><div id="stack" aria-label="Weapon stack"></div><b id="weapon">LASER</b><b id="guard" hidden>SHIELD</b></div></div><div class="bottom" id="phase"></div><div class="sheet" id="sheet"><div class="card"><small>CHAPTER 02 / NORTH POLE AIRMAIL</small><h1 id="title">FROSTED SKIES</h1><ul class="game-steps">
           <li id="brief">Defeat the commander and final flagship.</li>
           <li>Drag to steer. All equipped weapons fire automatically.</li>
           <li>Dodge enemy fire. Pick up weapons, hearts, and shields. A shield lasts 7 seconds and does not add a weapon.</li>
         </ul>
         <button id="action">Launch the sleigh</button></div></div></main>
 <script src="../orientation.js?v=phone-layout"></script>
-<script src="../mission-bonus.js?v=film2"></script><script src="game.js?v=steady-flight-scenery"></script><script src="../level-retry.js"></script><script src="../playlist.js?v=chapter-level-music"></script><script src="../audio-settings.js?v=volume-menu"></script><script src="../sfx.js?v=volume-menu"></script><script src="../game-audio.js?v=volume-menu"></script></html>
+<script src="../mission-bonus.js?v=film2"></script><script src="game.js?v=workshop-defense"></script><script src="../level-retry.js"></script><script src="../playlist.js?v=chapter-level-music"></script><script src="../audio-settings.js?v=volume-menu"></script><script src="../sfx.js?v=nose-laser"></script><script src="../game-audio.js?v=volume-menu"></script></html>

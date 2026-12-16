@@ -1143,13 +1143,19 @@ function syncMissionLevel() {
   if (picker.value !== active.chapter.id) picker.value = active.chapter.id;
 }
 
+function confirmMissionExit() {
+  return window.confirm('Exit this level? Progress in the current run will be lost.');
+}
+
 function openMissionFrame(url, title) {
   document.getElementById('game').title = title;
   var menuButton = document.getElementById('mission-menu');
   var returnToMenu = active && active.returnToMenu;
   menuButton.textContent = returnToMenu === showSharedChapter ? 'Chapter start' : 'Chapter menu';
   menuButton.hidden = !returnToMenu;
-  menuButton.onclick = returnToMenu || null;
+  menuButton.onclick = returnToMenu ? function () {
+    if (confirmMissionExit()) returnToMenu();
+  } : null;
   var address = new URL(url, location.href);
   document.getElementById('mission').classList.toggle('final-fight', address.searchParams.get('stage') === 'final-fight');
   address.searchParams.set('layout', 'yard-beams-health');
@@ -1710,6 +1716,10 @@ document.getElementById('mission-level').addEventListener('change', function () 
   var chapter = byId(this.value);
   if (!chapter || chapter.number > unlockedThrough || chapter.id === active.chapter.id) {
     if (active && active.chapter) this.value = active.chapter.id;
+    return;
+  }
+  if (!confirmMissionExit()) {
+    this.value = active.chapter.id;
     return;
   }
   var back = active.returnToMenu;

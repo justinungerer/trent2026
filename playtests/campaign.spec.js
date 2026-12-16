@@ -419,6 +419,12 @@ for (const [chapter, [name, control, key]] of games.entries()) {
       await expect(game.getByRole('slider', { name: 'Sound effects' }).filter({ visible: true })).toHaveValue('50');
       await press(resume, hasTouch);
       await expect(resume).toBeHidden();
+      if (name === 'prologue' && level === 1) {
+        page.once('dialog', dialog => dialog.dismiss());
+        await press(page.locator('#mission-menu'), hasTouch);
+        await expect(page.locator('#mission')).toBeVisible();
+      }
+      page.once('dialog', dialog => dialog.accept());
       await press(page.locator('#mission-menu'), hasTouch);
       if (hasTouch) await page.setViewportSize(upright);
       await expect(page.locator('#test-mode')).toBeVisible();

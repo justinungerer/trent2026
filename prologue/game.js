@@ -36,6 +36,8 @@
   var SPEED = 450;
   var SHOT_SPEED = 700;
   var FIRE_GAP = 0.42;
+  var STAB_TIME = 0.34;
+  var STAB_REACH = 40;
   var SOLDIER_RANGE = 640;
   var TOTAL_METERS = 80;
   var stage = new URLSearchParams(location.search).get('stage');
@@ -51,6 +53,7 @@
   var SURF_ART_CREST_OFFSET = SURF_ART_WIDTH / 4;
 
   var obstacles = [];
+  var wireGaps = [];
   var waves = [];
 
   var smokes = [
@@ -99,6 +102,7 @@
   for (var column = 0; column < columns; column++) {
     var gateX = firstColumnX + column * columnSpacing;
     var gapY = openings[column % openings.length];
+    wireGaps.push({ x: gateX + 27, y: gapY + 80 });
     obstacles.push(
       { kind: 'wire', x: gateX, y: 0, w: 54, h: gapY },
       { kind: 'wire', x: gateX, y: gapY + 160, w: 54, h: BEACH_W - gapY - 160 },
@@ -141,15 +145,31 @@
     placed.push(item);
   });
   var hazardSmoke = [];
-  if (!rally && !breach) {
-    mines.slice().sort(function (a, b) { return a.x - b.x; }).forEach(function (mine, index) {
-      if (index % 5 === 2) markSmoke(mine, 94);
-    });
-    ['log', 'hedgehog', 'crater'].forEach(function (kind, type) {
-      obstacles.filter(function (obstacle) { return obstacle.kind === kind; }).forEach(function (obstacle, index) {
-        if (index % 7 === type * 2 + 1) markSmoke(obstacle, kind === 'log' ? 155 : 112);
+  if (!rally) {
+    coverGroup(mines, .20 * (breach ? 1.25 : 1), 94);
+    coverGroup(packs, .20, 94);
+    coverGroup(hearts, .20 * (breach ? 1.25 : 1), 94);
+    coverGroup(obstacles.filter(function (o) { return o.kind === 'log'; }), 1 / 7, 155);
+    coverGroup(obstacles.filter(function (o) { return o.kind === 'hedgehog'; }), (breach ? 1.25 : 1) / 7, 112);
+    coverGroup(obstacles.filter(function (o) { return o.kind === 'crater'; }), 1 / 7, 112);
+    coverGroup(wireGaps, .20, 106);
+    obstacles.filter(function (o) { return o.kind === 'wire' && o.h >= 110; })
+      .forEach(function (wire, index) {
+        if (index % 5 !== 1) return;
+        var section = { x: wire.x + wire.w / 2, y: wire.y + wire.h * (index % 2 ? .65 : .35) };
+        markSmoke(section, 105);
+        wire.smoke = section.smoke;
       });
-    });
+  }
+  var stabUntil = 0;
+  var stabFacing = 1;
+  var blood = [];
+  function coverGroup(items, rate, radius) {
+    var ordered = items.slice().sort(function (a, b) { return a.x - b.x; });
+    var count = Math.round(ordered.length * rate);
+    for (var i = 0; i < count; i++) {
+      markSmoke(ordered[Math.floor((i + .5) * ordered.length / count)], radius);
+    }
   }
   function markSmoke(item, radius) {
     item.smoke = { x: item.x + (item.w || 0) / 2, y: item.y + (item.h || 0) / 2, radius: radius };
@@ -233,6 +253,8 @@
   var trentWalkImg = new Image();
   var trentActionImg = new Image();
   var trentReactionImg = new Image();
+  var trentStabImg = new Image();
+  trentStabImg.src = 'art/painted-trent-stab.webp';
   trentReactionImg.src = 'art/painted-trent-beach-reactions.webp';
   trentWalkImg.src = 'art/painted-trent-walk.webp';
   trentActionImg.src = 'art/painted-trent-actions.webp';
@@ -314,6 +336,8 @@
   }
 
   function resetWorld() {
+    stabUntil = 0;
+    blood.length = 0;
     footprints.length = 0;
     lastPrint = null;
     dispatches.forEach(function (item) { item.taken = false; });
@@ -746,7 +770,8 @@
         t: 0,
         cool: 2 * (1.1 + (i % 4) * 0.45),
         facing: -1,
-        away: 1
+        away: 1,
+        smoke: breach && i % 5 === 2 ? { x: spots[i].x, y: home, radius: 94 } : null
       });
     }
     return list;
@@ -768,6 +793,10 @@
       soldier.hi = clamp(soldier.y + 72, 18, BEACH_W - 18);
       soldier.mode = 'stand';
       soldier.cool = 0.5 + (index % 3) * 0.35;
+      if (soldier.smoke) {
+        soldier.smoke.x = soldier.x;
+        soldier.smoke.y = soldier.y;
+      }
     });
     soldiers = fresh;
     hazards = [];
@@ -849,14 +878,15 @@
     return { x: aim.x / m, y: aim.y / m };
   }
 
-  function stopSoldier(s) {
+  function stopSoldier(s, stabbed) {
     s.t = 0;
     if (s.wrap && placePickup(s, mines.concat(packs, hearts, dispatches,
       soldiers.filter(function (other) { return other !== s && other.mode === 'parcel'; })))) {
       s.mode = 'parcel';
+      s.pickupAt = seaTime + (stabbed ? .1 : 0);
       return;
     }
-    s.mode = 'back';
+    s.mode = stabbed ? 'stabbed' : 'back';
     s.away = player.x <= s.x ? 1 : -1;
   }
 
@@ -900,6 +930,32 @@
     });
   }
 
+  function tryStab(beforeX, beforeY) {
+    if (seaTime < stabUntil) return;
+    var dx = player.x - beforeX;
+    var dy = player.y - beforeY;
+    var travel = Math.hypot(dx, dy);
+    if (!travel) return;
+    var nearest = STAB_REACH;
+    var target = null;
+    soldiers.forEach(function (soldier) {
+      if (soldier.mode !== 'stand') return;
+      var offsetX = soldier.x - beforeX;
+      var offsetY = soldier.y - beforeY;
+      if ((dx * offsetX + dy * offsetY) / travel < Math.hypot(offsetX, offsetY) * .5) return;
+      var dist = Math.hypot(soldier.x - player.x, soldier.y - player.y);
+      if (dist > nearest) return;
+      nearest = dist;
+      target = soldier;
+    });
+    if (!target) return;
+    stabFacing = Math.abs(dx) > .1 ? Math.sign(dx) : player.facing;
+    stabUntil = seaTime + STAB_TIME;
+    blood.push({ x: target.x, y: target.y, angle: Math.atan2(dy, dx), time: seaTime });
+    stopSoldier(target, true);
+    if (window.TrentSfx) window.TrentSfx.play('body', .72);
+  }
+
   function updateSoldiers(dt, allowFire) {
     var i;
     var s;
@@ -918,10 +974,12 @@
         if (s.t > 0.62) s.mode = 'gone';
         continue;
       }
-      if (s.mode === 'parcel') {
-        if (s.t < 1) s.t = Math.min(1, s.t + dt / 0.28);
+      if (s.mode === 'stabbed') {
+        s.t += dt;
+        if (s.t > .36) s.mode = 'gone';
         continue;
       }
+      if (s.mode === 'parcel') continue;
       s.facing = player.x < s.x ? -1 : 1;
       if (!allowFire) continue;
       s.cool -= dt;
@@ -1177,7 +1235,7 @@
     }
     for (i = soldiers.length - 1; i >= 0; i--) {
       s = soldiers[i];
-      if (s.mode !== 'parcel') continue;
+      if (s.mode !== 'parcel' || seaTime < s.pickupAt) continue;
       dx = player.x - s.x;
       dy = player.y - s.y;
       if (dx * dx + dy * dy > 40 * 40) continue;
@@ -1228,6 +1286,7 @@
     } else if (stick.x || stick.y) {
       movementNotice = 'Braced. Release Brace to walk.';
     }
+    tryStab(beforeX, beforeY);
     if (updateMinesAndPacks()) return;
     hearts.forEach(function (item) {
       if (!item.taken && player.stumbles > 0 && Math.hypot(player.x - item.x, player.y - item.y) < 38) {
@@ -1663,10 +1722,11 @@
     var x = worldToX(o.x);
     var w = o.w * scale;
     ctx.save();
-    ctx.globalAlpha = Math.max(.75, alpha);
     for (var y = o.y; y < o.y + o.h; y += 54) {
       var h = Math.min(54, o.y + o.h - y) * scale;
       var top = worldToY(y);
+      var patchCover = o.smoke && Math.abs(y + 27 - o.smoke.y) < o.smoke.radius ? hazardSmokeCover(o.smoke) : 0;
+      ctx.globalAlpha = Math.max(.75, alpha) * (1 - patchCover * .96);
       if (top + h > 0 && top < cssH) ctx.drawImage(image, x, top, w, h);
     }
     ctx.restore();
@@ -1988,27 +2048,10 @@
       if (!drawPainted(mineImg, mine.x, mine.y, 62)) drawCartoonMine(mine.x, mine.y);
       ctx.restore();
     }
-    // Cover the terrain and mines before drawing pickups, soldiers and their shots.
-    hazardSmoke.forEach(function (item) {
-      if (item.spent) return;
-      var patch = item.smoke;
-      var x = worldToX(patch.x), y = worldToY(patch.y), radius = patch.radius * scale;
-      if (x < -radius * 2 || x > cssW + radius * 2 || y < -radius || y > cssH + radius) return;
-      var alpha = hazardSmokeCover(patch);
-      if (alpha <= .015) return;
-      var drift = reduceMotion() ? 0 : Math.sin(visualTime * .69 + patch.x * .016) * radius * .18;
-      var fog = ctx.createRadialGradient(x, y, radius * .08, x, y, radius * 1.2);
-      fog.addColorStop(0, 'rgba(129,130,125,' + alpha * .73 + ')');
-      fog.addColorStop(1, 'rgba(129,130,125,0)');
-      ctx.fillStyle = fog;
-      ctx.fillRect(x - radius * 1.2, y - radius * 1.2, radius * 2.4, radius * 2.4);
-      drawWeatherEffect(1, x + drift * .7, y + radius * .27, radius * 2.3, alpha * .78);
-      drawWeatherEffect(1, x - radius * .55 + drift, y + radius * .06, radius * 1.4, alpha * .46);
-    });
     for (i = 0; i < packs.length; i++) {
       pack = packs[i];
       if (pack.taken) continue;
-      if (!drawPainted(ammoImg, pack.x, pack.y, 45)) drawAmmoFallback(pack.x, pack.y);
+      drawAmmo(pack);
     }
     dispatches.forEach(function (item) {
       if (item.taken) return;
@@ -2019,7 +2062,53 @@
       ctx.fillText('DISPATCH', worldToX(item.x), worldToY(item.y) - 34);
     });
     hearts.forEach(function (item) {
-      if (!item.taken) drawPainted(heartImg, item.x, item.y, 46);
+      if (item.taken) return;
+      ctx.save();
+      ctx.globalAlpha = 1 - hazardSmokeCover(item.smoke) * .96;
+      drawPainted(heartImg, item.x, item.y, 46);
+      ctx.restore();
+    });
+  }
+
+  function drawAmmo(item) {
+    ctx.save();
+    ctx.globalAlpha = 1 - hazardSmokeCover(item.smoke) * .96;
+    if (!drawPainted(ammoImg, item.x, item.y, 45)) drawAmmoFallback(item.x, item.y);
+    ctx.restore();
+  }
+
+  function drawCover(patch) {
+    var x = worldToX(patch.x), y = worldToY(patch.y), radius = patch.radius * scale;
+    if (x < -radius * 2 || x > cssW + radius * 2 || y < -radius || y > cssH + radius) return;
+    var alpha = hazardSmokeCover(patch);
+    if (alpha <= .015) return;
+    var drift = reduceMotion() ? 0 : Math.sin(visualTime * .69 + patch.x * .016) * radius * .18;
+    var fog = ctx.createRadialGradient(x, y, radius * .08, x, y, radius * 1.2);
+    fog.addColorStop(0, 'rgba(129,130,125,' + alpha * .73 + ')');
+    fog.addColorStop(1, 'rgba(129,130,125,0)');
+    ctx.fillStyle = fog;
+    ctx.fillRect(x - radius * 1.2, y - radius * 1.2, radius * 2.4, radius * 2.4);
+    drawWeatherEffect(1, x + drift * .7, y + radius * .27, radius * 2.3, alpha * .78);
+    drawWeatherEffect(1, x - radius * .55 + drift, y + radius * .06, radius * 1.4, alpha * .46);
+  }
+
+  function drawBlood() {
+    blood = blood.filter(function (hit) { return seaTime - hit.time < .28; });
+    blood.forEach(function (hit) {
+      var age = (seaTime - hit.time) / .28;
+      ctx.save();
+      ctx.translate(worldToX(hit.x), worldToY(hit.y) - 54 * unit());
+      ctx.rotate(hit.angle);
+      ctx.globalAlpha = (1 - age) * .84;
+      ctx.fillStyle = '#801c25';
+      for (var i = 0; i < 9; i++) {
+        var spread = (i % 2 ? -1 : 1) * i * 1.8;
+        ctx.beginPath();
+        ctx.ellipse((i * 2 + 2) * (.32 + age) * unit(), spread * (.35 + age) * unit(),
+          (3.7 - i * .28) * unit(), (2.5 - i * .15) * unit(), spread * .04, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     });
   }
 
@@ -2064,6 +2153,7 @@
     var face;
     var pose = state === 'pause' ? pausedState : state;
     var reaction = trentReaction(pose);
+    var stabbing = pose === 'play' && !isBracing() && seaTime < stabUntil && imageReady(trentStabImg);
     var walking = reaction < 0 && pose === 'play' && moving && !isBracing();
     var painted = walking ? trentWalkImg : trentActionImg;
     if (reaction < 0 && !imageReady(painted) && !imageReady(trentImg)) return;
@@ -2071,7 +2161,7 @@
     destH = 112 * unit();
     destW = destH * (TRENT.w / TRENT.h);
     s = destH / TRENT.h;
-    face = player.facing < 0 ? -1 : 1;
+    face = stabbing ? stabFacing : player.facing < 0 ? -1 : 1;
     ctx.save();
     var feetX = worldToX(player.x);
     var feetY = worldToY(player.y);
@@ -2085,7 +2175,13 @@
     if (!reduceMotion() && pose === 'play' && isBracing()) {
       ctx.rotate(-.075 + Math.sin(visualTime * 13) * (surfHold >= 0 ? .04 : .016));
     }
-    if (reaction >= 0) {
+    if (stabbing) {
+      var stabFrame = reduceMotion() ? 1 : clamp(Math.floor((seaTime - stabUntil + STAB_TIME) * 4 / STAB_TIME), 0, 3);
+      var stabCell = trentStabImg.naturalWidth / 2;
+      var stabSize = destH * 1.19;
+      ctx.drawImage(trentStabImg, stabFrame % 2 * stabCell, Math.floor(stabFrame / 2) * stabCell,
+        stabCell, stabCell, -stabSize * .42, -stabSize * .94, stabSize, stabSize);
+    } else if (reaction >= 0) {
       // Trim the atlas dividers. Align the planted boots with the existing shadow.
       var cell = trentReactionImg.naturalWidth / 2;
       var inset = 10;
@@ -2135,10 +2231,7 @@
 
   function soldierIndex(s) {
     var n;
-    if (s.mode === 'parcel') {
-      n = (!reduceMotion() && s.t < 0.14) ? 0 : 1;
-      return 8 + n;
-    }
+    if (s.mode === 'stabbed') return s.t < .12 ? 6 : 7;
     if (s.mode === 'back') {
       if (s.t < 0.24) {
         n = reduceMotion() ? 0 : (s.t < 0.12 ? 0 : 1);
@@ -2156,6 +2249,7 @@
   }
 
   function drawSoldier(s) {
+    if (s.mode === 'gone') return;
     var x;
     var y;
     var index;
@@ -2163,6 +2257,10 @@
     var destW;
     var sc;
     var face;
+    if (s.mode === 'parcel') {
+      drawAmmo(s);
+      return;
+    }
     if (!imageReady(soldierImg)) return;
     x = worldToX(s.x);
     y = worldToY(s.y);
@@ -2174,7 +2272,8 @@
     if (s.mode === 'back' && s.t >= 0.24) face = s.away < 0 ? -1 : 1;
     else face = s.facing < 0 ? -1 : 1;
     ctx.save();
-    ctx.globalAlpha = s.mode === 'back' ? Math.max(0, 1 - s.t / 0.62) : 1;
+    ctx.globalAlpha = (1 - hazardSmokeCover(s.smoke) * .96) *
+      (s.mode === 'stabbed' ? Math.max(0, 1 - s.t / .36) : s.mode === 'back' ? Math.max(0, 1 - s.t / .62) : 1);
     ctx.translate(x, y);
     ctx.scale(face, 1);
     ctx.drawImage(
@@ -2341,9 +2440,12 @@
     drawBlockingGround();
     drawMinesAndPacks();
     drawSoldiers();
+    hazardSmoke.forEach(function (item) { drawCover(item.smoke); });
+    soldiers.forEach(function (soldier) { if (soldier.smoke) drawCover(soldier.smoke); });
     drawHazards();
     drawShots();
     drawTrent();
+    drawBlood();
     drawAim();
     drawDispatchArrow();
   }
