@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 # Half the opening's original 74.24 px em at a reference width of 720 px.
@@ -50,6 +50,30 @@ def make_caption(text, width, font_path):
         (pad - left, pad - top), text, font=font, fill="#fff1dc", align="center", spacing=gap
     )
     return caption
+
+
+def make_continuity_caption(text, font_path):
+    font = ImageFont.truetype(str(font_path), 37)
+    lines = [""]
+    for word in text.split():
+        candidate = f"{lines[-1]} {word}".strip()
+        if lines[-1] and font.getlength(candidate) > 610:
+            lines.append(word)
+        else:
+            lines[-1] = candidate
+    text = "\n".join(lines)
+    canvas = Image.new("RGBA", (660, len(lines) * 49 + 24))
+    position = (330, 36)
+    ImageDraw.Draw(canvas).multiline_text(
+        position, text, font=font, fill=(0, 0, 0, 230),
+        anchor="ma", align="center", spacing=8, stroke_width=5,
+    )
+    canvas = canvas.filter(ImageFilter.GaussianBlur(5))
+    ImageDraw.Draw(canvas).multiline_text(
+        position, text, font=font, fill="#fff4e4", anchor="ma", align="center",
+        spacing=8, stroke_width=1, stroke_fill="#222222",
+    )
+    return canvas
 
 
 def burn(source, target, lines, font, scratch, ending=False):

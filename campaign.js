@@ -9,6 +9,7 @@ var PIN_KEY = 'trent-campaign-pin';
 var FILM_PLAYBACK_RATE = 1.15;
 var FILM_VERSION = 'trent-blonde-intro-1';
 var CONTINUITY_FILM_VERSION = 'continuity-portrait-1';
+var REVISED_FILM_VERSION = 'continuity-portrait-2';
 var CONTINUITY_FILM_SECONDS = {
   'above-the-lanterns': 53,
   'beat-the-blackout': 51,
@@ -212,6 +213,20 @@ var CHAPTERS = [
     line: 'The enemy plans to turn Rudolph into meat for hamburgers. White Rail is the race to stop that. Trent pumps a handcar through the snow and shifts tracks to miss crates, gaps, and a lowered signal arm. The yard mouth is the first half of the race.',
     filmSeconds: 43,
     captionFrames: [0, 110, 322, 451, 682, 820],
+    continuity: {
+      frameCount: 1968,
+      captionFrames: [0, 282, 432, 726, 912, 1230, 1428, 1722],
+      lines: [
+        "The workshop survived. With the raid broken, Trent can follow the old warning to the freight yard where Rudolph was taken.",
+        "Trent left the sleigh beneath the pines. Ahead, every mile belonged to the enemy.",
+        "New intelligence reveals Rudolph’s whereabouts, sending Trent on a side mission. He’ll need all the help he can get to rescue Santa.",
+        "Through the trees, Trent spots the railway that leads to Rudolph’s freight yard.",
+        "He can’t land the sleigh too close without being spotted. Luckily, a handcar waits beside the signal shed, its iron wheels rimmed with frost.",
+        "The valley fills with the drone of bombers as snow swallows the tracks ahead.",
+        "At the yard entrance, a lantern swings in the wind. Someone is still working in there, and Trent has to get inside.",
+        "Flying into the yard would give him away. The handcar gives him a way in beneath the trees."
+      ]
+    },
     lines: [
       "After saving the secret workshop, Trent resumes Operation Rescue Santa Claus.",
       "New intelligence reveals Rudolph’s whereabouts, sending Trent on a side mission. He’ll need all the help he can get to rescue Santa.",
@@ -1254,7 +1269,7 @@ function prepareIntroVideo(chapter, getElapsed, resetClock) {
     } else {
       if (!video.hasAttribute('src')) {
         var path = chapter.videoPath || './assets/intro-video/' + chapter.id + '.mp4';
-        video.src = path + '?v=' + CONTINUITY_FILM_VERSION;
+        video.src = path + '?v=' + (chapter.continuity ? REVISED_FILM_VERSION : CONTINUITY_FILM_VERSION);
       }
       playFilm(video).catch(function (error) {
         if (requested && error.name !== 'AbortError') {
@@ -1299,7 +1314,15 @@ function playIntro(chapter, done) {
   var canvas = document.getElementById('intro-canvas');
   var ctx = canvas.getContext('2d');
   var filmId = chapter.videoPath ? chapter.videoPath.split('/').pop().slice(0, -4) : chapter.id;
-  var duration = (CONTINUITY_FILM_SECONDS[filmId] || chapter.filmSeconds) * 1000;
+  var continuity = chapter.continuity;
+  if (continuity) {
+    chapter = Object.assign({}, chapter, {
+      lines: continuity.lines,
+      captionFrames: continuity.captionFrames,
+      filmSeconds: continuity.frameCount / 24
+    });
+  }
+  var duration = (continuity ? chapter.filmSeconds : CONTINUITY_FILM_SECONDS[filmId] || chapter.filmSeconds) * 1000;
   var progress = document.getElementById('intro-progress');
   var started = performance.now();
   var elapsed = 0;
@@ -1400,6 +1423,7 @@ function launchMissionLevel(run) {
       kicker: run.chapter.kicker + ' · Level ' + (run.levelIndex + 1),
       title: level.title,
       lines: level.lines,
+      continuity: level.continuity,
       filmSeconds: filmSeconds,
       captionFrames: level.lines.map(function (_, index) {
         return Math.floor(index * filmSeconds * 24 / level.lines.length);

@@ -37,6 +37,17 @@ window.TrentLevels = {
       "id": "the-broken-dispatch",
       "title": "The Broken Dispatch",
       "videoVersion": "night-blender-1",
+      "continuity": {
+        "frameCount": 1189,
+        "captionFrames": [0, 246, 486, 726, 966],
+        "lines": [
+          "Santa had been taken. The bombers were closing in. Saving Christmas had fallen to Trent.",
+          "The radio died before the full warning came through. The rest is in dispatch pouches on the mountain.",
+          "Two dispatch pouches were still out on the mountain, with a storm closing in.",
+          "Far below, one window still burned at the relay hut.",
+          "Trent will recover what the storm has scattered and carry it down to the relay hut."
+        ]
+      },
       "lines": [
         "The signal died before the warning was complete.",
         "Two dispatch pouches were still out on the mountain, with a storm closing in.",
@@ -47,6 +58,17 @@ window.TrentLevels = {
       "id": "lights-across-the-valley",
       "title": "Lights Across the Valley",
       "videoVersion": "night-blender-1",
+      "continuity": {
+        "frameCount": 1200,
+        "captionFrames": [0, 210, 450, 690, 930],
+        "lines": [
+          "The dispatch is whole now. It confirms that the bombers are coming for Santa’s workshop.",
+          "A blizzard rolled over the mountain. One by one, the ridges disappeared into the snow.",
+          "Through the storm, two Allied operators held their lanterns high.",
+          "The warning had to reach both of them before the valley went dark.",
+          "Two Allied operators are still on watch. Trent has to carry the warning to both before the valley goes dark."
+        ]
+      },
       "lines": [
         "The recovered pages confirmed the target. Santa’s workshop was next.",
         "Through the storm, two Allied operators held their lanterns high.",
@@ -58,6 +80,18 @@ window.TrentLevels = {
       "title": "Beat the Blackout",
       "videoVersion": "runway-raid",
       "filmSeconds": 34,
+      "continuity": {
+        "frameCount": 1212,
+        "captionFrames": [0, 174, 354, 540, 738, 918],
+        "lines": [
+          "The warning got through. The first bombers have reached the runway anyway.",
+          "On the far ridge, the first bombers broke through the clouds.",
+          "One by one, the valley lights went out. Only the trail lanterns remained.",
+          "Bombs tore into the runway. Across the ice, the workshop hangar was still standing.",
+          "The hangar doors opened. Trent’s war sleigh was waiting.",
+          "If Trent can cross the runway, he can meet the raid in the air."
+        ]
+      },
       "lines": [
         "On the far ridge, the first bombers broke through the clouds.",
         "One by one, the valley lights went out. Only the trail lanterns remained.",

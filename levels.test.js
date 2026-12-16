@@ -44,6 +44,13 @@ test('every campaign level plays its story before opening the correct game stage
       assert.equal(intro.title, level.title);
       assert.equal(intro.filmSeconds, extended ? 34 : 24);
       assert.deepEqual(Array.from(intro.captionFrames), extended ? [0, 204, 408, 612] : [0, 192, 384]);
+      if (level.continuity) {
+        assert.equal(intro.continuity, level.continuity);
+        const { frameCount, captionFrames, lines } = intro.continuity;
+        assert.equal(captionFrames.length, lines.length);
+        assert.equal(captionFrames[0], 0);
+        assert.ok(captionFrames.every((frame, i) => frame < (captionFrames[i + 1] ?? frameCount)));
+      }
       assert.equal(intro.videoPath, './assets/level-video/' + level.id + '.mp4');
       assert.equal(intro.musicLevel, level.original ? 'main' : level.id);
       finishIntro();

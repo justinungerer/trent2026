@@ -423,6 +423,7 @@ def read_level_films():
                 "captionFrames": [i * seconds * FPS // len(lines) for i in range(len(lines))],
                 "lines": lines,
                 "levelPlate": level_plates,
+                "continuity": level.get("continuity"),
             }
     return films
 
