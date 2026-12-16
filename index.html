@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#111b22">
 <title>Trent Saves Christmas</title>
 <link rel="stylesheet" href="./quiz.css?v=quiz-password">
-<link rel="stylesheet" href="./campaign.css?v=chapter-button">
+<link rel="stylesheet" href="./campaign.css?v=chapter-exit-dialog">
 </head>
 <body>
 <header>
@@ -29,6 +29,14 @@
   <select id="mission-level" hidden aria-label="Chapter"></select>
   <iframe id="game" title="Mission" allow="autoplay"></iframe>
 </div>
+<dialog id="mission-exit" aria-labelledby="mission-exit-title" aria-describedby="mission-exit-copy">
+  <h2 id="mission-exit-title">Leave this level?</h2>
+  <p id="mission-exit-copy">Progress in this run will be lost.</p>
+  <form method="dialog">
+    <button class="secondary" value="stay" autofocus>Stay in level</button>
+    <button class="primary" value="leave">Leave level</button>
+  </form>
+</dialog>
 <div id="ending" hidden>
   <div class="ending-gate" id="ending-gate">
     <p class="eyebrow">Ending</p>
@@ -52,7 +60,8 @@
 <script src="./trivia.js?v=equipment-and-people"></script>
 <script src="./orientation.js?v=phone-layout"></script>
 <script src="./levels.js?v=blackout-film-edits"></script>
-<script src="./campaign.js?v=blackout-and-rail-films"></script>
+<script src="./film-captions.js?v=caption-pass-1"></script>
+<script src="./campaign.js?v=chapter-exit-and-caption-pass"></script>
 <script src="./playlist.js?v=boss-soundtrack"></script>
 <script src="./music.js?v=volume-menu"></script>
 </body>

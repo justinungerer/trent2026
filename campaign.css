@@ -649,6 +649,22 @@ body {
 }
 
 /* Sit on the game, under the in-game Pause control, instead of reserving a bar. */
+#mission-exit {
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid #927047;
+  border-radius: 10px;
+  background: #15232e;
+  color: #fff1dc;
+  box-shadow: 0 16px 48px #000a;
+}
+#mission-exit::backdrop { background: #060b12c9; }
+#mission-exit h2 { margin: 0; font-size: 1.45rem; }
+#mission-exit p { margin: .55rem 0 1rem; }
+#mission-exit form { display: flex; flex-wrap: wrap; gap: 8px; }
+#mission-exit button { flex: 1 1 auto; min-height: 44px; }
+
 #mission-menu:not([hidden]) {
   position: fixed;
   z-index: 6;

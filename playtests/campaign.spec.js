@@ -114,7 +114,7 @@ async function playLevel(page, touch, chapter, level) {
       { chapterId: chapterFilms[chapter], level }
     );
     const movie = page.locator('#intro-video');
-    const filmVersion = chapter === 1 ? 'continuity-portrait-2' : 'continuity-portrait-1';
+    const filmVersion = chapter === 1 ? 'continuity-portrait-3' : 'continuity-portrait-1';
     await expect(movie).toHaveAttribute('src', `./assets/level-video/${expectedId}.mp4?v=${filmVersion}`);
     await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(46);
     await expect(movie).toHaveJSProperty('playbackRate', 1.15);
@@ -269,8 +269,7 @@ for (const [chapter, film] of chapterFilms.entries()) {
     await opening.tap();
     const movie = page.locator('#intro-video');
     const skip = page.locator('#intro-skip');
-    const filmVersion = film === 'rail' ? 'continuity-portrait-2' : 'continuity-portrait-1';
-    await expect(movie).toHaveAttribute('src', `./assets/intro-video/${film}.mp4?v=${filmVersion}`);
+    await expect(movie).toHaveAttribute('src', `./assets/intro-video/${film}.mp4?v=continuity-portrait-3`);
     await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(60);
     await expect.poll(() => movie.evaluate(video => video.currentTime), { timeout: 12000 }).toBeGreaterThan(.1);
     await expect(movie).toHaveJSProperty('playbackRate', 1.15);
@@ -422,12 +421,13 @@ for (const [chapter, [name, control, key]] of games.entries()) {
       await press(resume, hasTouch);
       await expect(resume).toBeHidden();
       if (name === 'prologue' && level === 1) {
-        page.once('dialog', dialog => dialog.dismiss());
         await press(page.locator('#mission-menu'), hasTouch);
+        await expect(page.getByRole('dialog', { name: 'Leave this level?' })).toBeVisible();
+        await press(page.getByRole('button', { name: 'Stay in level' }), hasTouch);
         await expect(page.locator('#mission')).toBeVisible();
       }
-      page.once('dialog', dialog => dialog.accept());
       await press(page.locator('#mission-menu'), hasTouch);
+      await press(page.getByRole('button', { name: 'Leave level', exact: true }), hasTouch);
       if (hasTouch) await page.setViewportSize(upright);
       await expect(page.locator('#test-mode')).toBeVisible();
       await expect(page.locator('#mission')).toBeHidden();

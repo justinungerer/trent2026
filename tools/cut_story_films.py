@@ -357,9 +357,9 @@ def render_film(film, data, output, font, blender=None):
     print(f"{film}: {data['filmSeconds']} seconds, {len(shots)} shots", flush=True)
 
 
-def render_blender(shots, scratch, output, font, blender, motion=False):
+def render_blender(shots, scratch, output, font, blender, motion=False, first_shot=0):
     raw = scratch / "story.mp4"
-    manifest = {"fps": FPS, "output": str(raw), "shots": [], "chapterOneMotion": motion}
+    manifest = {"fps": FPS, "output": str(raw), "shots": [], "chapterOneMotion": motion, "firstShot": first_shot}
     for index, (text, image, frames) in enumerate(shots):
         caption = scratch / f"caption-{index}.png" if text else None
         if caption:

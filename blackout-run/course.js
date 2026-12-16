@@ -851,7 +851,7 @@
       } else if (!crosses(marker, POUCH_RADIUS)) continue;
       run.collected.add(marker.id);
       sfx('paper');
-      announce(run, marker.type === 'post' ? 'Dispatch confirmed.' : 'Dispatch pouch recovered.');
+      announce(run, marker.type === 'post' ? 'Message relayed.' : 'Dispatch pouch recovered.');
     }
     if (!atRelay) run.relayHold = 0;
     for (const heart of run.course.hearts) {

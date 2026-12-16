@@ -80,7 +80,7 @@ h2 { font-size: 2.15rem; }
   font-size: 1rem;
 }
 
-#missed-warning {
+#missed-warning, #relay-confirmed {
   position: absolute;
   z-index: 3;
   top: 45%;
@@ -99,4 +99,10 @@ h2 { font-size: 2.15rem; }
   line-height: 1.05;
   text-align: center;
   pointer-events: none;
+}
+#relay-confirmed {
+  border-color: #ffd47e;
+  background: #122133ed;
+  color: #ffe4ad;
+  font-size: clamp(1.25rem, 5.5vw, 2.2rem);
 }

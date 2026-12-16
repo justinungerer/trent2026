@@ -1,12 +1,13 @@
 """Replace selected shots in the shipped portrait continuity films."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
 from burn_chapter_captions import make_continuity_caption
-from cut_story_films import plate, read_films, read_level_films, render_shot
+from cut_story_films import ROOT, plate, read_films, read_level_films, render_blender, render_shot
 
 
 # Caption index, original shot index, and the clean plate to render under the caption.
@@ -18,7 +19,7 @@ EDITS = {
 }
 
 
-def revise(source, target, film, font, data):
+def revise(source, target, film, font, data, edits, blender=None):
     stream = json.loads(subprocess.check_output([
         "ffprobe", "-v", "error", "-select_streams", "v:0",
         "-show_entries", "stream=width,height,r_frame_rate,nb_frames", "-of", "json", str(source),
@@ -42,13 +43,17 @@ def revise(source, target, film, font, data):
                     f"setpts=PTS-STARTPTS,setsar=1[shot{len(filters)}]"
                 )
 
-        for track, (caption_index, original_shot, key) in enumerate(EDITS[film], 1):
+        for track, (caption_index, original_shot, image) in enumerate(edits, 1):
             start, end = boundaries[caption_index:caption_index + 2]
             append_slice(position, start)
             caption = scratch / f"caption-{track}.png"
             movie = scratch / f"edit-{track}.mp4"
-            make_continuity_caption(data["lines"][caption_index], font).save(caption)
-            render_shot(plate(film, key), caption, end - start, movie, original_shot)
+            line = data["lines"][caption_index]
+            if blender:
+                render_blender([(line, image, end - start)], scratch, movie, font, blender, first_shot=original_shot)
+            else:
+                make_continuity_caption(line, font).save(caption)
+                render_shot(image, caption, end - start, movie, original_shot)
             inputs += ["-i", str(movie)]
             append_slice(0, end - start, track)
             position = end
@@ -70,18 +75,46 @@ def main():
     parser.add_argument("--source", required=True, type=Path, help="Original assets directory")
     parser.add_argument("--output", required=True, type=Path, help="Separate assets output directory")
     parser.add_argument("--font", required=True, type=Path, help="Arial TrueType font")
+    parser.add_argument("--caption-pass", action="store_true", help="Use the campaign-wide caption revision manifest")
+    parser.add_argument("--opening-font", type=Path, help="Segoe UI font for the opening film")
+    parser.add_argument("--blender", type=Path, help="Blender executable for the opening film")
+    parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("films", nargs="*")
     args = parser.parse_args()
     if args.source.resolve() == args.output.resolve():
         parser.error("Source and output must be separate directories.")
-    films = read_films()
     levels = read_level_films()
-    for film in args.films or EDITS:
-        if film not in EDITS:
-            parser.error(f"No continuity edits defined for {film}.")
+    films = read_films()
+    if args.caption_pass:
+        manifest = (ROOT / "film-captions.js").read_text(encoding="utf-8")
+        revisions = json.loads(manifest.split("window.TrentFilmCaptions = ", 1)[1].strip().removesuffix(";"))
+    else:
+        revisions = EDITS
+
+    def render(film):
         directory = "level-video" if film in levels else "intro-video"
-        cut = Path(directory) / f"{film}.mp4"
-        revise(args.source / cut, args.output / cut, film, args.font, (levels | films)[film]["continuity"])
+        cut = Path(f"{film}.mp4") if film == "opening" else Path(directory) / f"{film}.mp4"
+        if args.caption_pass:
+            revision = revisions[film]
+            rows = revision["shots"]
+            data = {"frameCount": revision["frameCount"], "captionFrames": [row[0] for row in rows],
+                    "lines": [row[1] for row in rows]}
+            edits = [(i, i, ROOT / row[2]) for i, row in enumerate(rows) if len(row) == 3]
+        else:
+            data = (levels | films)[film]["continuity"]
+            edits = [(caption, shot, plate(film, key)) for caption, shot, key in EDITS[film]]
+        boxed = film == "opening"
+        font = args.opening_font if boxed else args.font
+        revise(args.source / cut, args.output / cut, film, font, data, edits, args.blender if boxed else None)
+
+    selected = args.films or list(revisions)
+    for film in selected:
+        if film not in revisions:
+            parser.error(f"No continuity edits defined for {film}.")
+        if film == "opening" and not (args.opening_font and args.blender):
+            parser.error("--opening-font and --blender are required to render the opening.")
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        list(pool.map(render, selected))
 
 
 if __name__ == "__main__":

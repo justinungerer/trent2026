@@ -9,7 +9,7 @@ var PIN_KEY = 'trent-campaign-pin';
 var FILM_PLAYBACK_RATE = 1.15;
 var FILM_VERSION = 'trent-blonde-intro-1';
 var CONTINUITY_FILM_VERSION = 'continuity-portrait-1';
-var REVISED_FILM_VERSION = 'continuity-portrait-2';
+var REVISED_FILM_VERSION = 'continuity-portrait-3';
 var CONTINUITY_FILM_SECONDS = {
   'above-the-lanterns': 53,
   'beat-the-blackout': 51,
@@ -556,6 +556,8 @@ function releaseChapterSelect() {
 }
 
 function closeMission() {
+  var exitDialog = document.getElementById('mission-exit');
+  if (exitDialog.open) exitDialog.close('stay');
   releaseChapterSelect();
   if (window.TrentMusic) window.TrentMusic.endBoss();
   pendingMissionUrl = '';
@@ -953,6 +955,7 @@ function playFilm(video) {
 
 function showOpeningFilm(done, film) {
   film = film || OPENING_FILM;
+  var revision = filmCaptionRevision(film.id);
   var generation = ++introToken;
   clearOpeningFilm();
   campaignRoot.hidden = false;
@@ -971,8 +974,8 @@ function showOpeningFilm(done, film) {
   }
 
   openingVideo = section.querySelector('video');
-  openingVideo.setAttribute('aria-label', film.lines.join(' ').trim());
-  openingVideo.src = './assets/' + film.id + '.mp4?v=' + FILM_VERSION;
+  openingVideo.setAttribute('aria-label', (revision || film).lines.join(' ').trim());
+  openingVideo.src = './assets/' + film.id + '.mp4?v=' + (revision ? REVISED_FILM_VERSION : FILM_VERSION);
   openingVideo.addEventListener('ended', finishOpening);
   section.querySelector('button').onclick = finishOpening;
   campaignRoot.appendChild(section);
@@ -1158,8 +1161,22 @@ function syncMissionLevel() {
   if (picker.value !== active.chapter.id) picker.value = active.chapter.id;
 }
 
-function confirmMissionExit() {
-  return window.confirm('Exit this level? Progress in the current run will be lost.');
+function confirmMissionExit(onLeave) {
+  var dialog = document.getElementById('mission-exit');
+  if (dialog.open) return;
+  var run = active;
+  var frame = document.getElementById('game');
+  var doc = frame.contentDocument;
+  if (doc && !pauseCard(doc)) {
+    var pause = doc.getElementById('box-pause');
+    if (!pause || !pause.getClientRects().length) pause = doc.getElementById('pause');
+    if (pause && pause.getClientRects().length) pause.click();
+  }
+  dialog.returnValue = 'stay';
+  dialog.addEventListener('close', function () {
+    if (dialog.returnValue === 'leave' && active === run) onLeave();
+  }, { once: true });
+  dialog.showModal();
 }
 
 function openMissionFrame(url, title) {
@@ -1169,7 +1186,7 @@ function openMissionFrame(url, title) {
   menuButton.textContent = returnToMenu === showSharedChapter ? 'Chapter start' : 'Chapter menu';
   menuButton.hidden = !returnToMenu;
   menuButton.onclick = returnToMenu ? function () {
-    if (confirmMissionExit()) returnToMenu();
+    confirmMissionExit(returnToMenu);
   } : null;
   var address = new URL(url, location.href);
   document.getElementById('mission').classList.toggle('final-fight', address.searchParams.get('stage') === 'final-fight');
@@ -1310,13 +1327,24 @@ function prepareIntroVideo(chapter, getElapsed, resetClock) {
   return updateVideo;
 }
 
+function filmCaptionRevision(filmId) {
+  var revision = window.TrentFilmCaptions && window.TrentFilmCaptions[filmId];
+  if (!revision) return null;
+  return {
+    frameCount: revision.frameCount,
+    captionFrames: revision.shots.map(function (shot) { return shot[0]; }),
+    lines: revision.shots.map(function (shot) { return shot[1]; })
+  };
+}
+
 function playIntro(chapter, done) {
   var canvas = document.getElementById('intro-canvas');
   var ctx = canvas.getContext('2d');
   var filmId = chapter.videoPath ? chapter.videoPath.split('/').pop().slice(0, -4) : chapter.id;
-  var continuity = chapter.continuity;
+  var continuity = filmCaptionRevision(filmId) || chapter.continuity;
   if (continuity) {
     chapter = Object.assign({}, chapter, {
+      continuity: continuity,
       lines: continuity.lines,
       captionFrames: continuity.captionFrames,
       filmSeconds: continuity.frameCount / 24
@@ -1742,15 +1770,15 @@ document.getElementById('mission-level').addEventListener('change', function () 
     if (active && active.chapter) this.value = active.chapter.id;
     return;
   }
-  if (!confirmMissionExit()) {
-    this.value = active.chapter.id;
-    return;
-  }
+  this.value = active.chapter.id;
+  var picker = this;
   var back = active.returnToMenu;
   var score = active.score || 0;
-  this.dataset.hold = '1';
-  releaseChapterSelect();
-  launchGame(chapter, score, { returnToMenu: back, selectedLevel: 0 });
+  confirmMissionExit(function () {
+    picker.dataset.hold = '1';
+    releaseChapterSelect();
+    launchGame(chapter, score, { returnToMenu: back, selectedLevel: 0 });
+  });
 });
 window.addEventListener('resize', placeMissionMenu);
 setInterval(function () {

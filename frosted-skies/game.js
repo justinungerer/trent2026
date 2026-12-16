@@ -10,13 +10,14 @@ const LOADOUT_KEY = 'trent-frost-loadout';
 const scouts = stage === 'the-scout-screen';
 const workshop = stage === 'workshop-approach';
 const intercept = scouts || workshop;
-const SCOUT_SECONDS = 19;
+const SCOUT_SECONDS = 9.5;
 const WORKSHOP_HULL = 3;
 const OBJECTIVE_WAVES = scouts ? [1, 1, 1, 1, 1, 1] : [1, 2, 3, 4, 5, 5];
 const OBJECTIVE_START = 14;
 const OBJECTIVE_SPACING = 17;
 const OBJECTIVE_LANES = [112, W - 112, W / 2];
 const ui = Object.fromEntries(['score','hull','workshop-status','workshop-hull','phase','pause','sheet','title','brief','action','stack','weapon','guard'].map(id => [id, document.getElementById(id)]));
+const workshopAlert = document.getElementById('workshop-alert');
 const clamp = (n, a, b) => Math.max(a, Math.min(n, b));
 const colors = { red: '#e34751', gold: '#ffce71', ice: '#81f4ff', blue: '#4b899d', dark: '#203349', mint: '#b9ffe4' };
 const CRAFT = {
@@ -161,6 +162,7 @@ const largeCraft = kind => kind === 'boss' || kind === 'flagship';
 const keys = new Set();
 let state = 'intro', player, enemies, shots, bolts, sparks, parcels, time, score, wave, aim, drag, wraps, recoil, shake, kills;
 let nextWave, objectiveWave, workshopHull, bossesCleared, aimReleased;
+let workshopAlertUntil;
 let finalSpawned, clearAt;
 let regularSpawnCount, eliteWarningUntil, minisAlive, finaleAt, shieldDrops;
 let workshopDenseFlights;
@@ -172,12 +174,13 @@ const valleyFinale = 81 * (1 + 0.25 * 2) * 1.3;
 const stageTitle = scouts ? 'The Scout Screen' : 'Workshop Approach';
 const stageBrief = scouts
   ? 'Intercept six scouts. Each escape costs the workshop one hit. Defeat the final flagship.'
-  : 'Intercept six bomber waves. Each bomber that reaches the bottom costs the workshop one hit. Defeat the commander and final flagship.';
+  : 'Intercept six bomber waves. Destroy every bomber in a wave to prevent one hit to the workshop. Defeat the commander and final flagship.';
 const stars = Array.from({ length: 95 }, (_, i) => ({ x: (i * 179.31) % W, y: (i * 117.69) % H, s: 1 + i % 3 }));
 function reset() {
   nextWave = 1.35;
   objectiveWave = 0;
   workshopHull = WORKSHOP_HULL;
+  workshopAlertUntil = 0;
   bossesCleared = false;
   finalSpawned = false;
   regularSpawnCount = 0;
@@ -421,9 +424,10 @@ function spawnObjectiveWave() {
   // The old marked scout had 60 HP and the old marked hauler had 80 HP.
   const hp = scouts ? CRAFT.drone.hp * 5 * 3 * 2 : CRAFT.bomber.hp;
   const count = OBJECTIVE_WAVES[objectiveWave++];
+  const formation = { hitWorkshop: false };
   for (let i = 0; i < count; i++) {
     enemies.push({ kind, x, y: -50 - i * 84, base: x, side: x > W / 2 ? -1 : 1,
-      age: 0, hp, maxHp: hp, objective: true });
+      age: 0, hp, maxHp: hp, objective: true, formation });
   }
   ui.phase.textContent = `${scouts ? 'SCOUT' : 'BOMBER WAVE'} ${objectiveWave}/${OBJECTIVE_WAVES.length}`;
 }
@@ -517,13 +521,13 @@ function fly(enemy, dt) {
   if (enemy.objective) {
     if (enemy.kind === 'bomber') {
       enemy.y += spec.speed * dt;
-      if (enemy.y >= H) missObjective(enemy, 'BOMBER REACHED THE WORKSHOP');
+      if (enemy.y >= H) missObjective(enemy);
       return;
     }
     enemy.x = clamp(enemy.base + Math.sin(enemy.age * 1.4) * 86 * enemy.side, 37, W - 37);
     if (enemy.age < SCOUT_SECONDS - 2) enemy.y = Math.min(225, enemy.y + 75 * dt);
     else enemy.y -= 168 * dt;
-    if (enemy.age >= SCOUT_SECONDS) missObjective(enemy, 'SCOUT ESCAPED');
+    if (enemy.age >= SCOUT_SECONDS) missObjective(enemy);
     return;
   }
   if (largeCraft(enemy.kind)) {
@@ -555,13 +559,18 @@ function paintWorkshop() {
   ui['workshop-hull'].textContent = '◆'.repeat(workshopHull) + '◇'.repeat(WORKSHOP_HULL - workshopHull);
   ui['workshop-hull'].setAttribute('aria-label', `${workshopHull} of ${WORKSHOP_HULL} workshop hit points`);
 }
-function missObjective(enemy, message) {
+function missObjective(enemy) {
   enemy.escaped = true;
+  if (enemy.formation.hitWorkshop) return;
+  enemy.formation.hitWorkshop = true;
+  const message = enemy.kind === 'bomber' ? 'The workshop was bombed' : 'The scout exposed the workshop';
   workshopHull--;
   paintWorkshop();
-  ui.phase.textContent = message + ' · WORKSHOP HIT';
+  workshopAlert.textContent = message;
+  workshopAlertUntil = performance.now() + 3000;
+  ui.phase.textContent = 'WORKSHOP HIT';
   if (window.TrentSfx) window.TrentSfx.play('blast');
-  if (workshopHull === 0) overlay('lost', 'Game over', 'The workshop was destroyed.', 'Restart level');
+  if (workshopHull === 0) overlay('lost', 'Game over', message + '. The workshop was destroyed.', 'Restart level');
 }
 function fightingElite() {
   return enemies.some(enemy => enemy.kind === 'boss' && enemy.hp > 0 && !enemy.escaped);
@@ -1107,6 +1116,8 @@ function drawFlightScenery(scroll) {
 
 function render() {
   document.getElementById('elite-alert').hidden = state !== 'playing' || time >= eliteWarningUntil;
+  workshopAlert.hidden = (state !== 'playing' && !(state === 'lost' && workshopHull === 0)) ||
+    performance.now() >= workshopAlertUntil;
   const sky = g.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, '#11243d');
   sky.addColorStop(.55, '#28637d');
@@ -1151,11 +1162,16 @@ function render() {
     }
     craftSprite(enemy.kind, enemy.x, enemy.y, spec.size, bank);
     if (enemy.objective) {
-      g.fillStyle = '#ffcf79';
+      g.save();
+      g.fillStyle = '#ff626d';
+      g.strokeStyle = '#24101a';
+      g.lineWidth = 3;
       g.font = 'bold 12px system-ui';
       g.textAlign = 'center';
       const label = enemy.kind === 'bomber' ? 'BOMBERS' : 'SCOUT · ' + Math.ceil(Math.max(0, SCOUT_SECONDS - enemy.age)) + 's';
+      g.strokeText(label, enemy.x, enemy.y - spec.hy - 15);
       g.fillText(label, enemy.x, enemy.y - spec.hy - 15);
+      g.restore();
     }
     if (enemy.impact > 0) {
       g.globalAlpha = enemy.impact * 4;

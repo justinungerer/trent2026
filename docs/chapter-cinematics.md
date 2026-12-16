@@ -35,6 +35,18 @@ python -B tools/revise_continuity_films.py --source assets --output .\story-film
 
 The edit tool takes the expanded MP4s from the input assets directory, renders the specified shots from caption-free plates, and retains the other shots and all cut timings. The original cuts used for these edits are in commit `1eaf8ad`. Verify the outputs before copying the two output directories into `assets/`. For future releases, update the affected films’ media cache version in `campaign.js`.
 
+### Campaign-wide caption pass
+
+The audit covered the opening, cast, ending, and all chapter and level films. Twenty-two repeated captions across fifteen films received new text. The first appearance keeps its original caption. A continuous hold or pan on one illustration counts as a single shot. The opening keeps its boxed Segoe UI captions. The revised chapter and level films keep their warm-white Arial captions and soft shadow.
+
+`film-captions.js` records the shipped caption text and actual shot starts at 24 fps. A third field gives the clean artwork used for a replacement shot. The same text feeds the campaign’s reduced-motion captions and accessible transcript. Regenerate this pass from the pre-pass assets in commit `9848eab`.
+
+```powershell
+python -B tools/revise_continuity_films.py --caption-pass --source assets --output .\story-films --font C:/Windows/Fonts/arial.ttf --opening-font C:/Windows/Fonts/segoeui.ttf --blender "C:/path/to/blender.exe" --workers 3
+```
+
+When retitling a shot, start with the landmark or action that actually appears in the artwork. Use the following scene for its own reveal. Give short shots one compact thought the player can read at 1.15× speed.
+
 | Cut | Edited scene at source frame |
 | --- | --- |
 | The Broken Dispatch | 0 shows Trent receiving the responsibility for saving Christmas. 246 carries the original radio and dispatch-pouch message. |

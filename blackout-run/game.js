@@ -679,7 +679,7 @@
     return { x: point.x, y: point.y, w, h };
   }
 
-  function drawAirRaid(attack, view) {
+  function drawAirRaid(attack, view, throughBlizzard = false) {
     const progress = clamp((run.elapsed - attack.startedAt) / bombFlight(run.index), 0, 1);
     const planeWidth = width * 0.32;
     const span = width + planeWidth;
@@ -690,13 +690,15 @@
     if (plane && progress < 1) {
       const planeHeight = planeWidth * plane.height / plane.width;
       ctx.save();
+      // Add back a little silhouette contrast after the Level 2 whiteout.
+      if (throughBlizzard) ctx.globalAlpha = .063;
       ctx.translate(x, y);
       if (attack.side > 0) ctx.scale(-1, 1);
       ctx.drawImage(plane, -planeWidth / 2, -planeHeight / 2, planeWidth, planeHeight);
       ctx.restore();
     }
     const release = BOMB_RELEASE;
-    if (progress > release && art.bomb) {
+    if (!throughBlizzard && progress > release && art.bomb) {
       const drop = clamp((progress - release) / (1 - release), 0, 1);
       const releaseAlong = -planeWidth * 0.5 + release * span;
       const origin = attack.side < 0 ? releaseAlong : width - releaseAlong;
@@ -742,6 +744,10 @@
       x: geometry.x - attack.side * geometry.w * .43,
       y: geometry.y - geometry.h * (pose === 'gunner-fire' ? .82 : .80)
     };
+  }
+
+  function flyoverVisible(bomb) {
+    return bomb.kind === 'bomb' && bomb.startedAt && run.elapsed - bomb.startedAt <= bombFlight(run.index);
   }
 
   function drawAttack(view) {
@@ -808,7 +814,7 @@
       }
     }
     for (const bomb of run.course.attacks) {
-      if (bomb.kind !== 'bomb' || !bomb.startedAt || run.elapsed - bomb.startedAt > bombFlight(run.index)) continue;
+      if (!flyoverVisible(bomb)) continue;
       if (!bomb.resolved && bomb.z >= run.z - 8) {
         const distance = bomb.z - run.z;
         const target = project(bomb.x, Math.max(0, distance), view);
@@ -962,7 +968,12 @@
     drawAttack(view);
     drawSkier(view);
     for (const object of objects) if (object.z < run.z) drawObject(object, view);
-    if (run.index === 1) drawRelayBlizzard(view);
+    if (run.index === 1) {
+      drawRelayBlizzard(view);
+      for (const bomb of run.course.attacks) {
+        if (flyoverVisible(bomb)) drawAirRaid(bomb, view, true);
+      }
+    }
     drawSnowfall();
   }
 
@@ -991,6 +1002,7 @@
       if (warning.textContent !== message) warning.textContent = message;
     }
     warning.hidden = !missed;
+    el('relay-confirmed').hidden = state !== 'run' || !relayReply || run.elapsed - relayReply.time >= 3;
   }
 
   function updateHud() {

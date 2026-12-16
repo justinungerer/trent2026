@@ -28,7 +28,7 @@ def assemble(manifest):
     scene.render.filepath = manifest["output"]
 
     frame = 1
-    for index, shot in enumerate(manifest["shots"]):
+    for index, shot in enumerate(manifest["shots"], manifest.get("firstShot", 0)):
         last = frame + shot["frames"] - 1
         plate = strips.new_image(f"Shot {index + 1}", shot["image"], 1, frame)
         plate.frame_final_duration = shot["frames"]

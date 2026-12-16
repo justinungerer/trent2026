@@ -49,16 +49,13 @@ test('test-mode chapter select sits under the pause menu and follows the passwor
   expect(placed.belowButtons).toBe(true);
   expect(placed.top).toBeGreaterThan(80);
 
-  page.once('dialog', dialog => dialog.dismiss());
   await pausedSelect.selectOption('night');
+  await expect(page.getByRole('dialog', { name: 'Leave this level?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Stay in level' }).click();
   await expect(pausedSelect).toHaveValue('chimney');
   await expect(game.locator('#pause-sheet')).toBeVisible();
-  page.once('dialog', dialog => dialog.accept());
-  await page.evaluate(() => {
-    const chapterSelect = document.getElementById('game').contentDocument.getElementById('mission-level');
-    chapterSelect.value = 'night';
-    chapterSelect.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  await pausedSelect.selectOption('night');
+  await page.getByRole('button', { name: 'Leave level', exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('#intro-kicker')).toContainText('Chapter 1');
 });
