@@ -28,12 +28,16 @@
   var eaves = stage === 'the-eaves';
   var flags = stage === 'above-the-lanterns';
   var objectives = [];
+  var lanternDescent = [];
   var objectiveNoticeUntil = 0;
   var objectiveNotice = '';
 
   var VIEW_W = 844;
   var VIEW_H = 390;
   var FALL_INVINCIBILITY = 3;
+  var FALL_STREET_CUT = .42;
+  var FALL_IMPACT = .78;
+  var FALL_DURATION = 1.64;
   var WORLD_W = 8580;
   var WORLD_TOP = -620;
   var WORLD_BOTTOM = 1120;
@@ -123,7 +127,13 @@
         { x: 5225, y: 250, w: 210, name: 'The sleigh approach', role: 'main' },
         sleighRoof
       );
-      objectives = [{ x: 805, y: 528, roof: 2 }];
+      lanternDescent = [
+        { x: 906, y: 610, w: 220, name: 'The lower gutter walk', role: 'end' },
+        { x: 638, y: 692, w: 236, name: 'The snowbound gallery', role: 'end' },
+        { x: 902, y: 774, w: 256, name: 'The alley eave', role: 'end' }
+      ];
+      PLATFORMS.push.apply(PLATFORMS, lanternDescent);
+      objectives = [{ x: 1057, y: lanternDescent[2].y, roof: PLATFORMS.length - 1 }];
     }
     else {
       // The wide roofs form the route without the added terraces or narrow stairs.
@@ -272,7 +282,8 @@
       labelY: Math.min(before.y, after.y) - 78, phase: SEARCHLIGHTS.length * 1.7 });
   }
   var ROOF_BLOCKS = PLATFORMS.map(function (roof, index) {
-    if (roof.permanentRoute || (index % 4 === 0 && index !== 4) || index === GOAL || (eaves && (index === 1 || index === objectives[0].roof))) return null;
+    if (roof.permanentRoute || (index % 4 === 0 && index !== 4) || index === GOAL ||
+        (eaves && (index <= 2 || lanternDescent.includes(roof)))) return null;
     var height = 26 + (index % 3) * 7;
     var width = eaves ? height * .98 : Math.min(44, roof.w * .18);
     return { x: roof.x + roof.w * .58, y: roof.y - height, w: width, h: height, bottom: roof.y, roof: index };
@@ -344,11 +355,15 @@
   if (eaves) timberHouse.src = '../white-rail/art/painted-hut.webp';
   var roofImg = new Image();
   var trentImg = new Image();
+  var fallImg = new Image();
+  var impactStreetImg = new Image();
   var sleighImg = new Image();
   var crateImg = new Image();
   panoramaImg.src = 'art/panorama.webp';
   roofImg.src = 'art/roof.webp';
-  trentImg.src = 'art/painted-trent-roof.webp';
+  trentImg.src = 'art/painted-trent-roof-hd.webp';
+  fallImg.src = 'art/painted-trent-fall.webp';
+  impactStreetImg.src = 'art/painted-impact-street.webp';
   sleighImg.src = 'art/sleigh.webp';
   crateImg.src = 'art/crate.webp';
   var rooftopArt = {};
@@ -369,6 +384,7 @@
 
 
   var state = 'title';
+  var fallScene = null;
   var cssW = 844;
   var cssH = 390;
   var dpr = 1;
@@ -390,6 +406,7 @@
   var body = { x: 96, y: 300, vx: 0, vy: 0, face: 1, ground: true, runT: 0, climbing: false, climbT: 0 };
   var climbRoof = null;
   var climbSide = -1;
+  var grabDelay = 0;
   var held = { left: false, right: false, climb: false, down: false };
   var stepDirection = 0;
   var stepTime = 0;
@@ -509,6 +526,7 @@
 
     mark(PLATFORMS[0]);
     mark(PLATFORMS[GOAL]);
+    lanternDescent.forEach(mark);
     if (eaves && PLATFORMS[1]) mark(PLATFORMS[1]);
     smokeStacks.forEach(function (stack) {
       sameRoofFamily(stack.roof).forEach(mark);
@@ -763,6 +781,7 @@
     climbRoof = null;
     body.climbing = false;
     body.climbT = 0;
+    grabDelay = 0;
     body.x = spawnX(roof);
     body.y = roof.y;
     if (eaves && index === 0 && tutorialReachedTop && !tutorialPassed) {
@@ -790,6 +809,7 @@
     objectiveNotice = '';
     objectives.forEach(function (item) { item.taken = false; });
     falls = 0;
+    fallScene = null;
     played = 0;
     PLATFORMS.forEach(function (roof) { roof.destroyed = false; });
     fallingBomb = null; roofBlasts = []; bombNext = 3; bossBeaten = false;
@@ -872,14 +892,41 @@
   }
 
   function drop(reason) {
+    if (state !== 'play') return;
     if (eaves && tutorialAttempt && !tutorialPassed) {
       tutorialDoubleJumpHint = true;
       tutorialAttempt = false;
     }
     boardingHint.hidden = true;
     falls += 1;
-    if (window.TrentSfx) window.TrentSfx.play('snow');
-    if (!reduceMotion()) shake = 8;
+    releaseClimb();
+    held.left = held.right = held.climb = held.down = false;
+    body.ground = false;
+    body.vx = 0;
+    body.vy = Math.max(120, body.vy);
+    fallScene = { time: reduceMotion() ? FALL_IMPACT - .12 : 0, reason: reason,
+      x: clamp(body.x - camX, 235, VIEW_W - 235) };
+    state = 'falling';
+    say('Trent is falling.');
+    renderHud();
+  }
+
+  function updateFall(dt) {
+    var before = fallScene.time;
+    fallScene.time += dt;
+    if (fallScene.time < FALL_STREET_CUT) {
+      body.vy += GRAV * dt;
+      body.y += body.vy * dt;
+    }
+    if (before < FALL_IMPACT && fallScene.time >= FALL_IMPACT) {
+      if (window.TrentSfx) window.TrentSfx.play('foley-impact-b');
+      if (!reduceMotion()) shake = 13;
+    }
+    if (fallScene.time < FALL_DURATION) return;
+    finishFall();
+  }
+
+  function finishFall() {
     if (falls >= 3) {
       var line = window.TrentGameOver('chimney', eaves ? 0 : flags ? 1 : 2);
       var loseCopy = document.getElementById('lose-copy');
@@ -889,10 +936,12 @@
       say('Game over. ' + line);
       renderHud();
       return;
-    } else {
-      placeOn(cp, FALL_INVINCIBILITY);
-      say(reason || 'Back on the roof.');
     }
+    var reason = fallScene.reason;
+    fallScene = null;
+    placeOn(cp, FALL_INVINCIBILITY);
+    state = 'play';
+    say(reason || 'Back on the roof.');
     renderHud();
   }
 
@@ -902,7 +951,7 @@
     state = 'play';
     boardingSheet.hidden = true;
     lastFrame = performance.now();
-    say('Find the lantern you dropped on the lower coach-house roof, then return to the sleigh.');
+    say('Follow the lantern beneath the coach house, then climb back to the sleigh.');
   });
 
   function checkBoarding() {
@@ -969,6 +1018,12 @@
 
   function requestJump() {
     if (state !== 'play') return;
+    if (body.climbing) {
+      releaseClimb();
+      body.vy = HOP;
+      airJumps = 1;
+      return;
+    }
     if (eaves && tutorialReachedTop && !tutorialPassed && body.ground && stood === 0) tutorialAttempt = true;
     if (body.ground || coyote > 0) jumpQueued = 0.14 + jumpBonus;
     else airBuffer = 0.52;
@@ -994,9 +1049,24 @@
   }
 
   function releaseClimb() {
-    if (climbRoof && body.climbing) body.x = capX(climbRoof) + (climbSide < 0 ? -14 : 56);
+    if (climbRoof && body.climbing) {
+      body.x = capX(climbRoof) + (climbSide < 0 ? -14 : 56);
+      grabDelay = .22;
+    }
     climbRoof = null;
     body.climbing = false;
+  }
+
+  function grabChimney(roof) {
+    climbSide = body.x < capX(roof) + 21 ? -1 : 1;
+    climbRoof = roof;
+    body.x = capX(roof) + 21;
+    body.vx = body.vy = 0;
+    body.ground = false;
+    body.climbing = true;
+    body.climbT = 0;
+    jumpQueued = airBuffer = coyote = 0;
+    if (window.TrentSfx) window.TrentSfx.play('foley-cloth-b');
   }
 
   function stepClimb(dt) {
@@ -1004,8 +1074,8 @@
     var cap = chimneyUnderfoot();
     var descend = held.down && !held.climb && (body.climbing || cap);
     if (!held.climb && !descend) {
-      if (body.climbing) releaseClimb();
-      return false;
+      if (body.climbing && (climbSide < 0 ? held.left && !held.right : held.right && !held.left)) releaseClimb();
+      return body.climbing;
     }
     if (descend) {
       if (!climbRoof) {
@@ -1034,11 +1104,10 @@
       return true;
     }
     if (!climbRoof) {
-      climbRoof = nearChimney();
-      if (!climbRoof) { body.climbing = false; return false; }
-      if (window.TrentSfx) window.TrentSfx.play('foley-cloth-b');
-      climbSide = body.x < capX(climbRoof) + 21 ? -1 : 1;
-      body.climbT = 0;
+      if (grabDelay > 0) return false;
+      var anchor = nearChimney();
+      if (!anchor) return false;
+      grabChimney(anchor);
     }
     var top = climbRoof.y - climbRoof.chimneyHeight;
     body.x = capX(climbRoof) + 21;
@@ -1057,12 +1126,18 @@
   }
 
   function resolveChimneyWalls(prevX, prevY) {
-    PLATFORMS.forEach(function (roof) {
+    return PLATFORMS.some(function (roof) {
       if (roof.destroyed || !roof.cap) return;
       var x = capX(roof), top = roof.y - roof.chimneyHeight;
       if (prevY <= top + 1 || body.y <= top + 1 || body.y - 48 >= roof.y) return;
       if (body.x + 13 <= x || body.x - 13 >= x + 42) return;
-      if (prevX <= x + 21) body.x = x - 14;
+      var leftSide = prevX <= x + 21;
+      var pressingIn = leftSide ? held.right && !held.left : held.left && !held.right;
+      if (!body.ground && grabDelay <= 0 && pressingIn && body.y < roof.y - 1) {
+        grabChimney(roof);
+        return true;
+      }
+      if (leftSide) body.x = x - 14;
       else body.x = x + 56;
       body.vx = 0;
     });
@@ -1225,6 +1300,7 @@
   }
 
   function update(dt) {
+    grabDelay = Math.max(0, grabDelay - dt);
     var dir = 0;
     var box;
     var n;
@@ -1282,7 +1358,7 @@
       body.x += body.vx * dt;
       prevY = body.y;
       body.y += body.vy * dt;
-      resolveChimneyWalls(prevX, prevY);
+      if (resolveChimneyWalls(prevX, prevY)) return;
       body.ground = false;
       onCrate = false;
       best = null;
@@ -1958,6 +2034,10 @@
   function drawTrent() {
     var frame;
     var destH = 132;
+    if (state === 'falling' && imageReady(fallImg)) {
+      drawFallPose(fallScene.time < .2 ? 0 : 1, body.x - camX, body.y - camY, 124);
+      return;
+    }
     if (body.climbing && imageReady(climbHoldsImg)) {
       var goingDown = held.down && !held.climb;
       var crown = climbRoof.y - climbRoof.chimneyHeight;
@@ -2012,6 +2092,62 @@
     ctx.restore();
   }
 
+  function drawFallPose(frame, x, y, size) {
+    var cellW = fallImg.naturalWidth / 2;
+    var cellH = fallImg.naturalHeight / 2;
+    var width = size * cellW / cellH;
+    ctx.drawImage(fallImg, frame % 2 * cellW, Math.floor(frame / 2) * cellH, cellW, cellH,
+      x - width / 2, y - size, width, size);
+  }
+
+  function drawStreetImpact() {
+    drawSky();
+    if (imageReady(impactStreetImg)) {
+      ctx.drawImage(impactStreetImg, 0, 0, VIEW_W, VIEW_H);
+    } else {
+      drawPanorama();
+      ctx.fillStyle = '#65788d';
+      ctx.fillRect(0, 286, VIEW_W, 104);
+    }
+    var x = fallScene.x;
+    var streetY = 314;
+    var sinceImpact = fallScene.time - FALL_IMPACT;
+    if (sinceImpact < 0) {
+      var approach = clamp((fallScene.time - FALL_STREET_CUT) / (FALL_IMPACT - FALL_STREET_CUT), 0, 1);
+      if (imageReady(fallImg)) drawFallPose(1, x - 36 * (1 - approach), 45 + (streetY - 45) * approach * approach, 133);
+      return;
+    }
+
+    // An irregular pool stays on the snow while the airborne drops settle.
+    var spread = Math.min(1, .22 + Math.sqrt(sinceImpact) * 1.5);
+    ctx.fillStyle = '#5b111e';
+    ctx.beginPath();
+    ctx.ellipse(x + 11, streetY + 2, 86 * spread, 14 * spread, -.04, 0, Math.PI * 2);
+    ctx.fill();
+    for (var i = 0; i < 24; i++) {
+      var angle = i * 2.39996;
+      var distance = 43 + (i * 19 % 97);
+      var drift = Math.min(1, sinceImpact * (2.6 + i % 3));
+      var height = reduceMotion() ? 0 : Math.max(0, sinceImpact * (125 + i % 5 * 30) - sinceImpact * sinceImpact * 520);
+      ctx.fillStyle = i % 3 === 0 ? '#a42d3e' : '#751a29';
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(angle) * distance * drift,
+        streetY + Math.sin(angle) * distance * .18 * drift - height,
+        2 + i % 5, 1.5 + i % 3, angle, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (imageReady(fallImg)) {
+      drawFallPose(sinceImpact < .11 ? 2 : 3, x, streetY + 1, 133);
+    } else if (imageReady(trentImg)) {
+      ctx.save();
+      ctx.translate(x, streetY - 20);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(trentImg, 0, 0, trentImg.naturalWidth / 4, trentImg.naturalHeight / 2, -42, -64, 84, 115);
+      ctx.restore();
+    }
+    drawSnow();
+  }
+
   function drawSnow() {
     var f;
     if (reduceMotion()) return;
@@ -2035,6 +2171,10 @@
       dpr * (view.ox + Math.sin(visualTime * 34) * mag),
       dpr * (view.oy + (reduceMotion() ? 0 : Math.cos(visualTime * 29) * mag * 0.4))
     );
+    if (fallScene && fallScene.time >= FALL_STREET_CUT) {
+      drawStreetImpact();
+      return;
+    }
     drawSky();
     drawPanorama();
     if (eaves) drawEavesVillage();
@@ -2111,8 +2251,9 @@
     if (state === 'play') {
       played += dt;
       update(dt);
-      if (shake > 0) shake = Math.max(0, shake - dt * 14);
     }
+    if (state === 'falling' && !portraitWanted() && !document.hidden) updateFall(dt);
+    if (shake > 0 && (state === 'play' || state === 'falling' || state === 'lost')) shake = Math.max(0, shake - dt * 35);
     if (!reduceMotion() && state !== 'pause') {
       for (fi = 0; fi < flakes.length; fi++) {
         f = flakes[fi];

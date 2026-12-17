@@ -239,6 +239,39 @@ window.TrentFilmCaptions = {
       [1008, "The last parcels are moving now. Once they are aboard, the rooftop route is the only thing between the crew and home.", "assets/level-film-art/load-the-sleigh-roofs.webp"]
     ]
   },
+  "the-eaves": {
+    "frameCount": 1284,
+    "videoVersion": "chimney-story-2",
+    "shots": [
+      [0, "The sleigh’s lantern was the only light Trent could follow across the rooftops.", "assets/level-film-art/chimney-eaves-first-sight.webp"],
+      [256, "The lantern slipped from the sleigh and bounced off the gutter.", "assets/level-film-art/chimney-eaves-lantern-fall.webp"],
+      [513, "It came to rest three roofs below the old coach house, almost lost in the storm.", "assets/level-film-art/chimney-eaves-lower-roof.webp"],
+      [770, "Trent could still see its glow through the drifting snow.", "assets/level-film-art/chimney-eaves-lantern-glow.webp"],
+      [1027, "They couldn’t take off without it. Trent would have to bring the light back up himself.", "assets/level-film-art/chimney-eaves-return-route.webp"]
+    ]
+  },
+  "above-the-lanterns": {
+    "frameCount": 1272,
+    "videoVersion": "chimney-story-2",
+    "shots": [
+      [0, "The lantern burned again. Beyond its light, the roofs dropped away into darkness.", "assets/level-film-art/chimney-lanterns-returned.webp"],
+      [254, "Flags marked a passage across the roofs. Follow them and there was still a way through.", "assets/level-film-art/chimney-lanterns-passage.webp"],
+      [508, "One flew above the bell tower. Another hung far below the ridge.", "assets/level-film-art/chimney-lanterns-bell-tower.webp"],
+      [763, "The high walk and the eaves met again near the junction roof.", "assets/level-film-art/chimney-lanterns-junction.webp"],
+      [1017, "The last flag waited beyond the junction. Trent needed all three before he could go on.", "assets/level-film-art/chimney-lanterns-far-signal.webp"]
+    ]
+  },
+  "road-to-the-sleigh": {
+    "frameCount": 1260,
+    "videoVersion": "chimney-story-2",
+    "shots": [
+      [0, "The flags showed Trent the way. Now the bombing was taking the rooftops out from under him.", "assets/level-film-art/chimney-sleigh-raid.webp"],
+      [252, "The lantern was recovered and the roof flags marked the way onward.", "assets/level-film-art/chimney-sleigh-route-markers.webp"],
+      [504, "Trent climbed toward the waiting sleigh, with snowy gaps between the roofs.", "assets/level-film-art/chimney-sleigh-roof-climb.webp"],
+      [756, "Across the village, the sleigh’s light promised a way home for the whole team.", "assets/level-film-art/chimney-sleigh-light-home.webp"],
+      [1008, "Hitler reached the sleigh first. Santa and the gifts were ready. Trent had one last fight before they could leave.", "assets/level-film-art/chimney-sleigh-last-guard.webp"]
+    ]
+  },
   "wrap": {
     "frameCount": 1716,
     "shots": [

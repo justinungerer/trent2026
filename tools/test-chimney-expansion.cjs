@@ -113,11 +113,13 @@ window.testPermanentRoutePhysics=()=>{
     const downOverlap=target.y>source.y&&target.x<source.x+source.w&&target.x+target.w>source.x;
     const outward=variant?1:target.x+target.w>source.x+source.w?1:-1;
     body.x=downOverlap?(outward>0?source.x+source.w-18:source.x+18):clamp(center,source.x+18,source.x+source.w-18);body.y=source.y;body.ground=true;
-    held.left=held.right=held.climb=false;if(!downOverlap)requestJump();let second=false,departed=false;
-    for(let tick=0;tick<260;tick++){
+    held.left=held.right=held.climb=false;if(!downOverlap)requestJump();let second=false,departed=false,capJump=false;
+    for(let tick=0;tick<440;tick++){
      let aim=center;if(downOverlap&&body.y<source.y+18)aim=outward>0?source.x+source.w+30:source.x-30;
      const dx=aim-body.x-body.vx*.1;held.left=dx<-10;held.right=dx>10;
-     if(!downOverlap&&!second&&!body.ground&&body.vy>-70){requestJump();second=true;}
+     if(!downOverlap&&!second&&!body.ground&&!body.climbing&&body.vy>-70){requestJump();second=true;}
+     held.climb=body.climbing;
+     if(body.ground&&chimneyUnderfoot()&&!capJump){requestJump();second=false;capJump=true;}
      played+=.01;update(.01);
      if(state==='boxing')return {reachablePermanent:reached.size,trials,goalReached:true};
      if(!body.ground||stood!==queue[q])departed=true;
@@ -317,7 +319,7 @@ window.testMarkerRoutePhysics=()=>{
     for(let tick=0;tick<440;tick++){
      let aim=center;if(downOverlap&&body.y<source.y+18)aim=outward>0?source.x+source.w+30:source.x-30;
      const dx=aim-body.x-body.vx*.1;held.left=dx<-10;held.right=dx>10;
-     if(!downOverlap&&!second&&!body.ground&&body.vy>-70){requestJump();second=true;}
+     if(!downOverlap&&!second&&!body.ground&&!body.climbing&&body.vy>-70){requestJump();second=true;}
      held.climb=!!body.climbing||!!nearChimney();if(body.ground&&body.y<source.y-10&&!capJump){held.climb=false;requestJump();second=false;capJump=true;}played+=.01;update(.01);
      if(state==='boxing')return {reachablePermanent:reached.size,trials,goalReached:true};
      if(!body.ground||stood!==queue[q])departed=true;
@@ -393,7 +395,14 @@ window.testFlagGuides=()=>{
 };
 window.testFallProtection=()=>{
  beginRun();
+ const finishImpact=()=>{
+  if(state!=='falling'||!loseSheet.hidden)throw Error('A fall skipped the street impact');
+  updateFall(FALL_IMPACT+.05);
+  if(state!=='falling'||fallScene.time<FALL_IMPACT)throw Error('No street impact before resolution');
+  updateFall(FALL_DURATION-FALL_IMPACT);
+ };
  body.y=WORLD_BOTTOM;body.ground=false;update(0);
+ finishImpact();
  if(falls!==1||hurt!==3)throw Error('A missed roof did not activate three seconds of protection');
  bombNext=Infinity;fallingBomb=null;
  for(let i=0;i<59;i++)update(0.05);
@@ -410,12 +419,78 @@ window.testFallProtection=()=>{
  update(hurt+0.01);
  if(falls!==1||hurt!==0)throw Error('Protection did not expire clear of the snowball');
  standInSnow();
+ finishImpact();
  if(falls!==2||hurt!==3)throw Error('A hit after three seconds did not fall and renew protection');
  body.y=WORLD_BOTTOM;body.ground=false;update(0);
+ finishImpact();
  if(state!=='lost')throw Error('Three falls did not open the game over screen');
  document.getElementById('retry-lose').click();
  if(state!=='play'||falls!==0||hurt!==3)throw Error('Three falls did not grant protection on restart');
  return true;
+};
+window.testAutomaticGrab=()=>{
+ for(const side of [-1,1]){
+  beginRun();
+  const roof=PLATFORMS.find(r=>r.cap&&r.w>180);
+  const x=capX(roof);
+  body.x=x+(side<0?-20:62);
+  body.y=roof.y-65;
+  body.ground=false;body.vy=0;
+  held.right=side<0;held.left=side>0;
+  for(let n=0;n<12&&!body.climbing;n++)update(1/60);
+  if(!body.climbing||climbRoof!==roof)throw Error('No automatic chimney grab from side '+side);
+  held.left=held.right=false;
+  const height=body.y;
+  update(.1);
+  if(!body.climbing||body.y!==height)throw Error('Trent did not stay on the chimney');
+  held.climb=true;update(.1);held.climb=false;
+  if(body.y>=height)throw Error('Up did not climb after a grab');
+  held.down=true;update(.15);held.down=false;
+  if(body.y<=height)throw Error('Down did not descend after a grab');
+ }
+ return true;
+};
+window.testLanternDescent=()=>{
+ if(!eaves)return;
+ beginRun();
+ const route=[PLATFORMS[2],...lanternDescent];
+ const lantern=objectives[0];
+ if(lantern.roof!==PLATFORMS.indexOf(route[3])||lantern.y!==route[3].y||
+   route.some((roof,i)=>i>0&&roof.y-route[i-1].y!==82))
+  throw Error('Lantern is not three tiers below the coach house');
+ bombNext=Infinity;
+ function walk(right){
+  held.right=right;
+  held.left=!right;
+ }
+ function reach(roof){
+  const target=PLATFORMS.indexOf(roof);
+  for(let n=0;n<120;n++){
+   update(1/60);
+   if(state!=='play'||falls)break;
+   if(stood===target&&body.ground&&body.y===roof.y)return;
+  }
+  throw Error('Could not reach '+roof.name+' at '+Math.round(body.x)+','+Math.round(body.y));
+ }
+ placeOn(2);
+ body.x=route[0].x+route[0].w-26;
+ for(let tier=1;tier<=3;tier++){
+  walk(tier%2===1);
+  reach(route[tier]);
+ }
+ for(let n=0;n<60&&!lantern.taken;n++)update(1/60);
+ if(!lantern.taken)throw Error('Lantern could not be collected on the bottom tier');
+ for(let tier=3;tier>=1;tier--){
+  const right=tier%2===0;
+  const roof=route[tier];
+  const edge=right?roof.x+roof.w-25:roof.x+25;
+  walk(right);
+  for(let n=0;n<90&&(right?body.x<edge:body.x>edge);n++)update(1/60);
+  if(!body.ground||body.y!==roof.y)throw Error('Lantern return lost its takeoff roof');
+  requestJump();
+  reach(route[tier-1]);
+ }
+ return {tiers:3,returned:lantern.taken};
 };
 window.testDownLook=()=>{
  beginRun();
@@ -509,6 +584,8 @@ window.testFinalApproach=()=>{
   console.log('LANTERN GUIDE',await page.evaluate(()=>testLanternGuide()));
   console.log('FLAG GUIDES',await page.evaluate(()=>testFlagGuides()));
   console.log('FALL PROTECTION',await page.evaluate(()=>testFallProtection()));
+  console.log('AUTO GRAB',await page.evaluate(()=>testAutomaticGrab()));
+  console.log('LANTERN DESCENT',await page.evaluate(()=>testLanternDescent()));
   console.log('MAP',await page.evaluate(()=>testExpansion()));
   console.log('TIERS',await page.evaluate(()=>testTierAndTracer()));
   console.log('CONTACT',await page.evaluate(()=>testSearchlightContact()));

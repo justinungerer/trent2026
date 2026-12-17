@@ -351,7 +351,7 @@ window.TrentLevels = {
       "title": "The Eaves",
       "lines": [
         "A lantern slipped from the sleigh and bounced off the gutter.",
-        "It came to rest on a ledge well below the roofline.",
+        "It came to rest three roofs below the old coach house, almost lost in the storm.",
         "Trent could still see its glow through the drifting snow."
       ]
     },
@@ -359,9 +359,9 @@ window.TrentLevels = {
       "id": "above-the-lanterns",
       "title": "Above the Lanterns",
       "lines": [
-        "Two flags marked a passage between the roofs.",
+        "Flags marked a passage between the roofs.",
         "One flew above the bell tower. The other hung far below the ridge.",
-        "The high walk and the eaves met again near the junction roof."
+        "The high walk and the eaves met near the junction roof, with one last flag still ahead."
       ]
     },
     {
