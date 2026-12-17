@@ -26,7 +26,8 @@ const yardSections=[southwest,northwest,southeast,northeast];
 const inSection=(point,section)=>({...point,x:point.x+section.x,y:point.y+section.y});
 const inEachSection=items=>yardSections.flatMap(section=>items.map(item=>inSection(item,section)));
 const routeInSection=(route,section)=>route.map(([x,y])=>[x+section.x,y+section.y]);
-const depot=inSection(stable?{x:982,y:602}:{x:981,y:94},northeast);
+// Keep the exit and its label clear of the controls over the northeast corner.
+const depot=inSection(stable?{x:742,y:602}:{x:820,y:94},northeast);
 const shelves=inEachSection(freight?[
  {x:185,y:486,w:250,h:68},{x:528,y:468,w:261,h:72},
  {x:343,y:225,w:170,h:72},{x:699,y:267,w:250,h:70}

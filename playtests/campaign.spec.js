@@ -385,6 +385,45 @@ for (const [chapter, [name, control, key]] of games.entries()) {
           : { x: 0, y: 0, width: 844, height: 390 });
         if (chapter === 4) {
           await expect(game.locator('canvas')).toHaveCSS('height', '390px');
+          const exit = await game.locator('canvas').evaluate(canvas => {
+            // Render the exit from its approach using the game's own camera and label styling.
+            const { x, y } = run.player;
+            const fillText = ctx.fillText;
+            const rect = canvas.getBoundingClientRect();
+            const scale = rect.width / canvas.width;
+            let bounds;
+            ctx.fillText = function (text, x, y) {
+              if (/^(FREIGHT OFFICE|MAIL HATCH|SERVICE GATE)/.test(text)) {
+                const ink = ctx.measureText(text);
+                const stroke = ctx.lineWidth / 2;
+                const transform = ctx.getTransform();
+                const start = transform.transformPoint(new DOMPoint(
+                  x - ink.actualBoundingBoxLeft - stroke, y - ink.actualBoundingBoxAscent - stroke
+                ));
+                const end = transform.transformPoint(new DOMPoint(
+                  x + ink.actualBoundingBoxRight + stroke, y + ink.actualBoundingBoxDescent + stroke
+                ));
+                bounds = { x: rect.left + start.x * scale, y: rect.top + start.y * scale,
+                  width: (end.x - start.x) * scale, height: (end.y - start.y) * scale };
+              }
+              return fillText.call(ctx, text, x, y);
+            };
+            try {
+              run.player.x = depot.x - 120 * LEVEL_SCALE;
+              run.player.y = depot.y + 100 * LEVEL_SCALE;
+              render();
+              return bounds;
+            } finally {
+              ctx.fillText = fillText;
+              run.player.x = x;
+              run.player.y = y;
+            }
+          });
+          for (const control of [page.locator('#mission-menu'), pause]) {
+            const box = await control.boundingBox();
+            expect(exit.x + exit.width <= box.x || box.x + box.width <= exit.x ||
+              exit.y + exit.height <= box.y || box.y + box.height <= exit.y).toBe(true);
+          }
         }
         await expect(action).toBeVisible();
         await expectInsideViewport(action);
