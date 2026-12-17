@@ -281,6 +281,13 @@ button:focus-visible {
   pointer-events: none;
 }
 
+.belt-message.damage-warning {
+  z-index: 5;
+  border: 2px solid #ffaaa0;
+  background: #70251f;
+  font-size: clamp(15px, 2.7vw, 23px);
+}
+
 .belt-message.urgent {
   top: 50%;
   transform: translate(-50%, -50%);

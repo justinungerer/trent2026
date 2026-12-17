@@ -25,6 +25,7 @@
   var clearJamButton = document.getElementById('clear-jam');
   var cargoBays = document.getElementById('cargo-bays');
   var beltMessage = document.getElementById('belt-message');
+  var damageWarning = document.getElementById('damage-warning');
   var cargoButtons = Array.from(cargoBays.querySelectorAll('button'));
   var cargoLabels = cargoButtons.map(function (button) { return button.querySelector('strong'); });
   var upButton = document.getElementById('mark-up');
@@ -35,7 +36,10 @@
   var stage = new URLSearchParams(location.search).get('stage');
   var sorting = stage === 'sort-the-first-crates';
   var loading = stage === 'load-the-sleigh';
-  var NEED = 170;
+  var packing = !sorting && !loading;
+  var NEED = 275;
+  var MISSED_DAMAGE_COST = 2;
+  var DAMAGE_WARNING_SECONDS = 1.35;
   var BATCH_VALUE = 125;
   var SORT_GOAL = 72;
   var SORT_CRATES = 96;
@@ -78,8 +82,8 @@
     { id: 'plain', name: 'Plain', points: 1, weight: 4, src: 'art/present-plain.webp' },
     { id: 'ribbon', name: 'Ribbon', points: 3, weight: 3, src: 'art/present-ribbon.webp' },
     { id: 'gilt', name: 'Gilt', points: 5, weight: 2, src: 'art/present-gilt.webp' },
-    { id: 'torn', name: 'Torn', points: -5, weight: 2, src: 'art/present-torn.webp' },
-    { id: 'crushed', name: 'Crushed', points: -5, weight: 1, src: 'art/present-crushed.webp' }
+    { id: 'torn', name: 'Torn', points: -5, damaged: true, weight: 2, src: 'art/present-torn.webp' },
+    { id: 'crushed', name: 'Crushed', points: -5, damaged: true, weight: 1, src: 'art/present-crushed.webp' }
   ];
   var objective = sorting ? 'Sort ' + SORT_GOAL + ' crates in total. Both correct actions count.'
     : loading ? 'Load ' + BAY_CAPACITY + ' gifts into each of four bays, then load the oversized gift.'
@@ -101,6 +105,8 @@
     document.getElementById('wrap-score-label').textContent = sorting ? 'Sorted' : 'Loaded';
     if (loading) wrapButton.textContent = 'Load';
   } else {
+    rejectButton.textContent = 'Discard';
+    rejectButton.setAttribute('aria-keyshortcuts', 'X');
     document.getElementById('wrap-tip').textContent =
       'Every 3- or 5-point box comes with a 1-point box. Center wraps earn +1.';
   }
@@ -165,6 +171,7 @@
   var bowsLeft = 0;
   var bowT = 0;
   var missTime = 0;
+  var damageWarningTime = 0;
   var markY = 262;
   var lastWord = 'Wait';
   var lastKind = '';
@@ -204,7 +211,9 @@
     bowsEl.textContent = String(bowsLeft);
     lastEl.textContent = lastWord;
     lastEl.className = lastKind;
-    rejectButton.hidden = !sorting;
+    rejectButton.hidden = loading;
+    rejectButton.disabled = Boolean(jammed || departure);
+    damageWarning.hidden = state !== 'play' || damageWarningTime <= 0;
     clearJamButton.hidden = !jammed;
     wrapButton.disabled = Boolean(jammed || departure || state === 'play' && !bowsLeft);
     cargoBays.hidden = !loading || finalDispatch;
@@ -227,7 +236,7 @@
       message = 'Bay ' + (selectedBay + 1) + ' is full. Choose another bay.';
       urgent = true;
     } else if (batch) message = loading ? 'Section ' + batch + ' / ' + LOAD_SECTIONS.length : 'Batch ' + batch + ' / 3';
-    beltMessage.hidden = !message || state !== 'play';
+    beltMessage.hidden = !message || state !== 'play' || (!damageWarning.hidden && !urgent);
     beltMessage.classList.toggle('urgent', urgent);
     if (beltMessage.textContent !== message) beltMessage.textContent = message;
   }
@@ -252,24 +261,49 @@
     });
   }
 
-  function nextType(index) {
-    var i;
-    var n;
-    var swap;
-    var held;
-    if (sorting && index < 4) return PRESENT_TYPES[[0, 1, 3, 2][index]];
+  function shuffle(items) {
+    for (var i = items.length - 1; i > 0; i--) {
+      var swap = Math.floor(Math.random() * (i + 1));
+      var held = items[i];
+      items[i] = items[swap];
+      items[swap] = held;
+    }
+  }
+
+  function nextType() {
     if (!bag.length) {
-      for (i = 0; i < PRESENT_TYPES.length; i++) {
-        for (n = 0; n < PRESENT_TYPES[i].weight; n++) bag.push(PRESENT_TYPES[i]);
-      }
-      for (i = bag.length - 1; i > 0; i--) {
-        swap = Math.floor(Math.random() * (i + 1));
-        held = bag[i];
-        bag[i] = bag[swap];
-        bag[swap] = held;
-      }
+      PRESENT_TYPES.forEach(function (type) {
+        for (var n = 0; n < type.weight; n++) bag.push(type);
+      });
+      shuffle(bag);
     }
     return bag.pop();
+  }
+
+  function sortingShipment() {
+    var shipment = Array.from({ length: SORT_CRATES }, nextType);
+    var briefing = [0, 1, 3, 2];
+    briefing.forEach(function (type, index) {
+      var swap = shipment.findIndex(function (item, position) {
+        return position >= index && item === PRESENT_TYPES[type];
+      });
+      var held = shipment[index];
+      shipment[index] = shipment[swap];
+      shipment[swap] = held;
+    });
+    var eligible = [];
+    var intact = 0;
+    shipment.forEach(function (type, index) {
+      if (type.damaged) return;
+      intact++;
+      if (index >= briefing.length) eligible.push(index);
+    });
+    // Keep the slow tutorial examples and convert one quarter of the intact shipment.
+    shuffle(eligible);
+    eligible.slice(0, Math.round(intact / 4)).forEach(function (index, count) {
+      shipment[index] = Object.assign({}, PRESENT_TYPES[3 + count % 2], { points: shipment[index].points });
+    });
+    return shipment;
   }
 
   function travelTime(speed, windowWidth) {
@@ -286,10 +320,11 @@
         weave: weave });
     }
     if (sorting) {
+      var shipment = sortingShipment();
       for (var i = 0; i < SORT_CRATES; i++) {
         if (i === 4) next += travelTime(speed, 0) - travelTime(SPEED, 0);
         speed = i < 4 ? SPEED * 0.72 : SPEED;
-        add(nextType(i), i < 4 ? 2 : i * 3 % LANES.length);
+        add(shipment[i], i < 4 ? 2 : i * 3 % LANES.length);
         next += i < 4 ? 1.15 : INTERVAL;
       }
     } else if (loading) {
@@ -301,7 +336,7 @@
         for (var i = 0; i < section.count; i++) {
           var straight = i % 4 === 3;
           var lane = straight ? Math.floor(i / 4) % LANES.length : i * 3 % LANES.length;
-          add(nextType(i), lane, index + 1, false, straight ? 0 : section.weave);
+          add(nextType(), lane, index + 1, false, straight ? 0 : section.weave);
           next += INTERVAL;
         }
       });
@@ -312,7 +347,7 @@
         var value = 0;
         var index = 0;
         while (value < BATCH_VALUE) {
-          var type = nextType(index);
+          var type = nextType();
           var lane = number === 1 ? [1, 2, 1, 2, 3, 2][index % 6] : index * 3 % LANES.length;
           add(type, lane, number);
           value += Math.max(0, type.points);
@@ -356,6 +391,7 @@
     parcels = [];
     bowT = 0;
     missTime = 0;
+    damageWarningTime = 0;
     shake = 0;
     markY = 262;
     lastWord = 'Wait';
@@ -457,6 +493,14 @@
     else say(message + ' ' + lives + (lives === 1 ? ' life left.' : ' lives left.'));
   }
 
+  function missedDiscard() {
+    score -= MISSED_DAMAGE_COST;
+    lastWord = '-' + MISSED_DAMAGE_COST;
+    lastKind = 'bad';
+    damageWarningTime = DAMAGE_WARNING_SECONDS;
+    say(damageWarning.textContent);
+  }
+
   function meetPresent(parcel) {
     var points = parcel.type.points;
     parcel.hit = true;
@@ -470,7 +514,7 @@
       say('Final gift loaded. The sleigh is away!');
       return;
     }
-    if (points > 0) {
+    if (!parcel.type.damaged) {
       bowT = 0.36;
       lastKind = 'good';
       if (window.TrentSfx) window.TrentSfx.play(points > 1 ? 'bell' : 'bow');
@@ -498,9 +542,11 @@
       }
       return;
     }
-    if (!sorting && !loading) score += points;
-    lastWord = sorting || loading ? 'Damaged' : '-5';
-    lastKind = 'bad';
+    if (packing) missedDiscard();
+    else {
+      lastWord = 'Damaged';
+      lastKind = 'bad';
+    }
     parcel.explodedAt = visualTime;
     parcel.explodedX = parcel.x;
     if (!reduceMotion()) shake = 6;
@@ -527,7 +573,7 @@
     if (state !== 'play' || bowsLeft === 0 || jammed || departure) return;
     hintEl.hidden = true;
     var box = selectedParcel();
-    if (loading && !finalDispatch && box && box.type.points > 0 &&
+    if (loading && !finalDispatch && box && !box.type.damaged &&
         cargo[selectedBay].length === BAY_CAPACITY) {
       lastWord = 'Bay full';
       lastKind = 'bad';
@@ -552,20 +598,26 @@
   }
 
   function tryReject() {
-    if (!sorting || state !== 'play') return;
+    if (loading || state !== 'play' || jammed) return;
     var box = selectedParcel();
     if (!box) return;
     hintEl.hidden = true;
+    var damaged = Boolean(box.type.damaged);
+    if (packing && !damaged) {
+      say('That package is still good. Wrap it instead.');
+      return;
+    }
     box.rejectedAt = visualTime;
     box.judged = true;
-    var damaged = box.type.points < 0;
-    lastWord = damaged ? 'Rejected' : 'Good crate';
+    lastWord = damaged ? (sorting ? 'Rejected' : 'Discarded') : 'Good crate';
     lastKind = damaged ? 'good' : 'bad';
     if (damaged) {
-      sorted++;
-      say('Damaged crate sent to scrap. ' + sorted + ' sorted.');
       if (window.TrentSfx) window.TrentSfx.play('paper');
-      if (sorted >= SORT_GOAL) win();
+      if (sorting) {
+        sorted++;
+        say('Damaged crate sent to scrap. ' + sorted + ' sorted.');
+        if (sorted >= SORT_GOAL) win();
+      } else say('Damaged package sent to waste.');
     } else {
       if (window.TrentSfx) window.TrentSfx.play('miss');
       loseLife('That crate was intact.');
@@ -595,6 +647,7 @@
   function update(dt) {
     if (bowT > 0) bowT -= dt;
     if (missTime > 0) missTime -= dt;
+    if (damageWarningTime > 0) damageWarningTime -= dt;
     if (departure) {
       departure = Math.max(0, departure - dt);
       if (!departure) win();
@@ -651,10 +704,14 @@
         parcel.x = SPAWN_X;
         say('The oversized gift is coming around again.');
       }
+      if (packing && !parcel.jam && !parcel.judged && parcel.type.damaged && parcel.x < TARGET - HIT_HALF_WIDTH) {
+        parcel.judged = true;
+        missedDiscard();
+      }
       if (parcel.x < -90) parcels.splice(i, 1);
     }
-    if (timeLeft <= 0) {
-      if (!sorting && !loading && score >= NEED) win();
+    if (timeLeft <= 0 && damageWarningTime <= 0) {
+      if (packing && score >= NEED) win();
       else endRun('time');
     }
   }
@@ -784,7 +841,7 @@
   }
 
   function drawBox(parcel) {
-    var damaged = parcel.type.points < 0;
+    var damaged = parcel.type.damaged;
     var accent = damaged ? '#9a3538' : ({ plain: '#eee1bf', ribbon: '#44886f', gilt: '#e7b745' })[parcel.type.id];
     ctx.save();
     ctx.translate(parcel.x, parcel.y);
@@ -984,8 +1041,8 @@
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, (1 - fall) * 2.2));
         drawBox(Object.assign({}, parcel, {
-          x: sorting ? parcel.x + (SCRAP_X - parcel.x) * fall : parcel.x - 85 * fall,
-          y: sorting ? parcel.y + (SCRAP_Y - parcel.y) * fall * fall : parcel.y + fall * fall * 95
+          x: parcel.x + (SCRAP_X - parcel.x) * fall,
+          y: parcel.y + (SCRAP_Y - parcel.y) * fall * fall
         }));
         ctx.restore();
       } else if (parcel.explodedAt !== undefined) drawBoxBurst(parcel);
@@ -1139,7 +1196,7 @@
       var beltShake = jammed && !reduceMotion() ? Math.sin(visualTime * 32) * 2 : 0;
       ctx.drawImage(beltImg, 439 + beltShake, 320, 363, 64);
     }
-    if (sorting) drawScrapChute();
+    if (!loading) drawScrapChute();
     if (loading) drawCargo();
     if (!departure) {
       drawParcels();
@@ -1228,7 +1285,12 @@
       return;
     }
     if (state !== 'play') return;
-    if (event.code === 'Space' && event.target !== wrapButton && event.target !== upButton && event.target !== downButton) {
+    if (event.code === 'KeyX' && packing) {
+      event.preventDefault();
+      if (!event.repeat) tryReject();
+      return;
+    }
+    if (event.code === 'Space' && event.target !== rejectButton && event.target !== wrapButton && event.target !== upButton && event.target !== downButton) {
       event.preventDefault();
       if (!event.repeat) tryWrap();
       return;

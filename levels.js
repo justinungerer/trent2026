@@ -320,9 +320,9 @@ window.TrentLevels = {
       "id": "sort-the-first-crates",
       "title": "Sort the First Crates",
       "lines": [
-        "The first freight cartons reached the workshop in rough shape.",
-        "Some were crushed. The good ones still carried their colored tags.",
-        "Trent set aside enough to start all three stacks of presents."
+        "The first freight rolled into the workshop with the night still on it. The boxes had taken the worst of the journey.",
+        "He checked the seams and the colored tags. The intact cartons were the first ones he could send forward.",
+        "Three stacks rose beneath the lamps. What Trent saved tonight would be enough to start the wrapping line."
       ]
     },
     {

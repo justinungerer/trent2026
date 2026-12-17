@@ -206,6 +206,39 @@ window.TrentFilmCaptions = {
       [1434, "There is news inside the radio room. Beyond the green door is the only road Trent has to the camp."]
     ]
   },
+  "sort-the-first-crates": {
+    "frameCount": 1236,
+    "videoVersion": "wrap-story-2",
+    "shots": [
+      [0, "The first freight rolled into the workshop with the night still on it. The boxes had taken the worst of the journey.", "assets/level-film-art/sort-the-first-crates-1.webp"],
+      [247, "Trent opened the worst of the freight. A wooden horse lay whole under a crushed lid. The rest of the shipment deserved a closer look.", "assets/level-film-art/sort-the-first-crates-check.webp"],
+      [494, "He checked the seams and the colored tags. The intact cartons were the first ones he could send forward.", "assets/level-film-art/sort-the-first-crates-2.webp"],
+      [741, "Ruined boxes went down the scrap chute. Each good one that stayed on the belt bought the workshop a little more time.", "assets/level-film-art/sort-the-first-crates-scrap.webp"],
+      [988, "Three stacks rose beneath the lamps. What Trent saved tonight would be enough to start the wrapping line.", "assets/level-film-art/sort-the-first-crates-3.webp"]
+    ]
+  },
+  "packing-line": {
+    "frameCount": 1236,
+    "videoVersion": "wrap-story-2",
+    "shots": [
+      [0, "The usable cartons are through. Now the gifts have to be wrapped while the belt is still running.", "assets/level-film-art/packing-line-start.webp"],
+      [247, "The sorted crates fed the workshop's packing line once more.", "assets/level-film-art/packing-line-1.webp"],
+      [494, "Parcels rolled past as the rescued team prepared for the journey.", "assets/level-film-art/packing-line-2.webp"],
+      [741, "Trent set to work, helping get the presents ready for the sleigh.", "assets/level-film-art/packing-line-3.webp"],
+      [988, "They can hear the loading crew calling for the next stack. If the line stops, the sleigh has to wait.", "assets/level-film-art/packing-line-handoff.webp"]
+    ]
+  },
+  "load-the-sleigh": {
+    "frameCount": 1260,
+    "videoVersion": "wrap-story-2",
+    "shots": [
+      [0, "The gifts are wrapped. Trent still has to get them onto the sleigh for the children back home.", "assets/level-film-art/load-the-sleigh-start.webp"],
+      [252, "The sleigh stood in the loading bay with fresh runners and warm blankets.", "assets/level-film-art/load-the-sleigh-1.webp"],
+      [504, "Trent sorted the wrapped gifts into two loads for the flight home.", "assets/level-film-art/load-the-sleigh-2.webp"],
+      [756, "The kids would wake to find their presents where they belonged.", "assets/level-film-art/load-the-sleigh-3.webp"],
+      [1008, "The last parcels are moving now. Once they are aboard, the rooftop route is the only thing between the crew and home.", "assets/level-film-art/load-the-sleigh-roofs.webp"]
+    ]
+  },
   "wrap": {
     "frameCount": 1716,
     "shots": [
