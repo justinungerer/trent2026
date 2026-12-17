@@ -233,6 +233,12 @@
     window.TrentAddRoofTiers(PLATFORMS, tierAnchors, WORLD_W);
   }
   if (!escapeMode) window.TrentAddBombHole(PLATFORMS, authoredRoof(eaves ? 5 : 19));
+  var GOAL = PLATFORMS.findIndex(function (roof) { return roof.goal; });
+  var finalApproach = escapeMode ? PLATFORMS[GOAL].w : 0;
+  if (finalApproach) {
+    PLATFORMS[GOAL].w += finalApproach;
+    WORLD_W += finalApproach;
+  }
   PLATFORMS.forEach(function (roof, index) {
     if (roof.cap) roof.chimneyHeight = 108 * (index % 2 ? 3 : 2);
     roof.drawDepth = 55;
@@ -265,14 +271,13 @@
       y: sourceY, top: Math.min(before.y, after.y) - 360,
       labelY: Math.min(before.y, after.y) - 78, phase: SEARCHLIGHTS.length * 1.7 });
   }
-  var GOAL = PLATFORMS.findIndex(function (roof) { return roof.goal; });
   var ROOF_BLOCKS = PLATFORMS.map(function (roof, index) {
     if (roof.permanentRoute || (index % 4 === 0 && index !== 4) || index === GOAL || (eaves && (index === 1 || index === objectives[0].roof))) return null;
     var height = 26 + (index % 3) * 7;
     var width = eaves ? height * .98 : Math.min(44, roof.w * .18);
     return { x: roof.x + roof.w * .58, y: roof.y - height, w: width, h: height, bottom: roof.y, roof: index };
   }).filter(Boolean);
-  var SLEIGH_X = PLATFORMS[GOAL].x + 250;
+  var SLEIGH_X = PLATFORMS[GOAL].x + finalApproach + 250;
   var SLEIGH_W = 168;
   var GUARD_X = SLEIGH_X - 100;
   var bossBeaten = false;
@@ -503,6 +508,7 @@
     }
 
     mark(PLATFORMS[0]);
+    mark(PLATFORMS[GOAL]);
     if (eaves && PLATFORMS[1]) mark(PLATFORMS[1]);
     smokeStacks.forEach(function (stack) {
       sameRoofFamily(stack.roof).forEach(mark);
@@ -513,7 +519,6 @@
     });
     if (!escapeMode) {
       mark(hazardRoof('crate'));
-      if (GOAL >= 0) mark(PLATFORMS[GOAL]);
       objectives.forEach(function (item) {
         PLATFORMS.forEach(function (roof) {
           if (Math.abs(roof.y - item.y) < 1 && item.x >= roof.x && item.x <= roof.x + roof.w) mark(roof);

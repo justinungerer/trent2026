@@ -3,7 +3,7 @@ const {webkit}=require('playwright');
 const root=path.resolve(__dirname,'..'),hook=String.raw`
 window.testExpansion=()=>{
  beginRun();hurt=999;
- if(!crateBox().w||!snowball().r||!lanternBob().r||!ICE_PATCHES.length||!WIND_ZONES.length||!smokeList().length||
+ if(!crateBox().w||!snowballs()[0]?.r||!lanternBob().r||!ICE_PATCHES.length||!WIND_ZONES.length||!smokeList().length||
    !ROOF_BLOCKS.length||!SEARCHLIGHTS.length||!PLATFORMS.some(roof=>roof.cap)||!PLATFORMS.some(roof=>!roof.permanent))
   throw Error('Missing rooftop obstacle family');
  for(const zone of [...ICE_PATCHES,...WIND_ZONES])
@@ -12,9 +12,9 @@ window.testExpansion=()=>{
  const scale=flags?2:4;
  if(WORLD_BOTTOM-WORLD_TOP!==1740*scale)throw Error('Wrong vertical size');
  for(const roof of expansion.authored)if(Math.abs(roof.y-(300+(roof.authoredY-300)*scale))>.01)throw Error('Roof not vertically repositioned');
- if(escapeMode&&WORLD_W!==12870)throw Error('Escape not 1.5 times horizontal length');
+ if(escapeMode&&WORLD_W!==12870+630)throw Error('Escape width does not include the longer final roof');
  for(const item of objectives)if(!PLATFORMS.some(r=>Math.abs(r.y-item.y)<1&&item.x>=r.x&&item.x<=r.x+r.w))throw Error('Marker not on roof');
- if(flags&&(!crateBox().w||!snowball().r||smokeList().length!==2||!lanternBob().r))throw Error('Level 2 missing obstacle families');
+ if(flags&&(!crateBox().w||!snowballs()[0]?.r||smokeList().length!==2||!lanternBob().r))throw Error('Level 2 missing obstacle families');
  const smoke=smokeList(),icicles=[firstIcicle(),secondIcicle()];
  if(smoke.length!==2||Math.abs(smoke[0].x-smoke[1].x)<400)throw Error('Smoke stacks are too close together');
  if(smoke.some(stack=>icicles.some(ice=>Math.abs(stack.x-ice.x)<80)))throw Error('A smoke stack overlaps an icicle');
@@ -398,7 +398,7 @@ window.testFallProtection=()=>{
  bombNext=Infinity;fallingBomb=null;
  for(let i=0;i<59;i++)update(0.05);
  const standInSnow=()=>{
-  const ball=snowball();
+  const ball=snowballs()[0];
   if(!(ball.r>0))throw Error('Snowball is not available');
   body.x=ball.x;body.y=ball.roofY-8;body.vx=body.vy=0;body.ground=true;
   update(0.02);
@@ -455,6 +455,31 @@ window.testClimbDown=()=>{
  return {climbed:Math.round(roof.y-climbed), dropped:Math.round(body.y-climbed)};
 };
 window.boxAssetsReady=()=>!fight||fight.ready();window.previewBoss=()=>{beginRun();state="boxing";fight.start();fight.begin();render(.02)};window.refreshPreview=()=>render(.02);
+window.testFinalApproach=()=>{
+ if(!escapeMode)return true;
+ beginRun();
+ const roof=PLATFORMS[GOAL];
+ if(roof.w!==1260||GUARD_X-roof.x!==780||SLEIGH_X-roof.x!==880)
+  throw Error('The extra roof length must be before the guard and sleigh');
+ if(!roof.permanent||roof.cap||ROOF_BLOCKS.some(block=>block.roof===GOAL)||
+   ICE_PATCHES.some(patch=>patch.roof===roof)||WIND_ZONES.some(zone=>zone.roof===roof)||
+   LANTERNS.includes(roof)||SNOW_ROUTES.some(route=>route.from===roof||route.to===roof))
+  throw Error('The final roof should be clear of hazards');
+ placeOn(GOAL);
+ body.x=roof.x+20;
+ hurt=0;
+ held.right=true;
+ let visible=0;
+ for(let frame=0;frame<300&&state==='play';frame++){
+  played+=1/60;
+  update(1/60);
+  followCamera(1/60);
+  if(GUARD_X-camX>0&&GUARD_X-camX<VIEW_W)visible++;
+  if(falls||!body.ground)throw Error('The approach interrupted the run');
+ }
+ if(state!=='boxing'||visible<90)throw Error('The guard must be visible before the fight begins');
+ return {roofWidth:roof.w,visibleSeconds:visible/60};
+};
 `;
 (async()=>{const browser=await webkit.launch();try{
  const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});
@@ -491,6 +516,7 @@ window.boxAssetsReady=()=>!fight||fight.ready();window.previewBoss=()=>{beginRun
   console.log('STARTING ROOF',await page.evaluate(()=>testWideRoofStart()));
   console.log('MARKER ROUTE',await page.evaluate(()=>testMarkerRoutePhysics()));
   console.log('ROUTE',await page.evaluate(()=>testPermanentRoutePhysics()));
+  console.log('FINAL APPROACH',await page.evaluate(()=>testFinalApproach()));
   console.log('INCOMING',await page.evaluate(()=>testIncomingBoxingDamage()));
   console.log('BOSS',await page.evaluate(()=>testBoxing()));
  }
