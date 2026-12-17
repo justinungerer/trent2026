@@ -565,9 +565,7 @@ function update(dt){
   if(!guard.fleeing&&distance(guard,p)<29*LEVEL_SCALE&&p.shield<=run.time){
    p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
    if(!p.hull){
-    const farewell=freight?'The inspectors took Trent. The Intel stayed under the wagons, and Buddy’s name never left the manifest.'
-     :stable?'The inspectors shut the stall. Rudolph lifted his head once, and the red light behind the slats went out.'
-     :'The inspectors impounded Trent. The dispatches never reached the hatch, and Buddy stayed missing.';
+    const farewell=window.TrentGameOver('yard',freight?0:stable?2:1);
     show('lost','Game over',farewell,'Restart level');return;
    }
   }

@@ -459,7 +459,6 @@
   /* A failed run returns to the start. No victory event and no gore. */
   function showLose(title, copy, status) {
     if (state === 'win' || state === 'lose') return;
-    resetWorld();
     speed = 0;
     state = 'lose';
     if (loseTitleEl) loseTitleEl.textContent = title;
@@ -469,11 +468,7 @@
   }
 
   function failLine() {
-    var line = siding
-      ? 'The handcar left the rails and vanished in the drift. The pennants froze unread, and the safe way in was lost with them.'
-      : loadingSpur
-        ? 'The handcar ran off the spur. Buddy’s freight sat under the lantern until the snow buried the name on the crate.'
-        : 'The handcar broke apart in the cutting. Rudolph stayed in the yard, and the race to save him ended in the snow.';
+    var line = window.TrentGameOver('rail', siding ? 0 : loadingSpur ? 2 : 1);
     showLose('Game over', line, 'Game over. ' + line);
   }
 

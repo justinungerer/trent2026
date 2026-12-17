@@ -5,6 +5,7 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');
+const gameOver=fs.readFileSync(path.join(__dirname,'../game-over.js'),'utf8');
 
 function game(query=''){
  const listeners={};
@@ -15,7 +16,7 @@ function game(query=''){
  const sandbox={document:{getElementById:id=>elements[id],addEventListener(){},hidden:false},location:{search:query},parent:host,
   addEventListener:(type,fn)=>{listeners[type]=fn},URL,URLSearchParams,Math,Set,Image:class {},matchMedia:()=>({matches:false}),requestAnimationFrame(){}};
  sandbox.window=sandbox;
- vm.createContext(sandbox);vm.runInContext(source,sandbox);
+ vm.createContext(sandbox);vm.runInContext(gameOver,sandbox);vm.runInContext(source,sandbox);
  return {sandbox,host,listeners,elements,run:code=>vm.runInContext(code,sandbox)};
 }
 

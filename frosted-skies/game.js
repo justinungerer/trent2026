@@ -161,7 +161,7 @@ function craftSprite(kind, x, y, width, bank) {
 const largeCraft = kind => kind === 'boss' || kind === 'flagship';
 const keys = new Set();
 let state = 'intro', player, enemies, shots, bolts, sparks, parcels, time, score, wave, aim, drag, wraps, recoil, shake, kills;
-let nextWave, objectiveWave, workshopHull, bossesCleared, aimReleased;
+let nextWave, objectiveWave, workshopHull, aimReleased;
 let workshopAlertUntil;
 let finalSpawned, clearAt;
 let regularSpawnCount, eliteWarningUntil, minisAlive, finaleAt, shieldDrops;
@@ -181,7 +181,6 @@ function reset() {
   objectiveWave = 0;
   workshopHull = WORKSHOP_HULL;
   workshopAlertUntil = 0;
-  bossesCleared = false;
   finalSpawned = false;
   regularSpawnCount = 0;
   workshopDenseFlights = 0;
@@ -570,7 +569,7 @@ function missObjective(enemy) {
   workshopAlertUntil = performance.now() + 3000;
   ui.phase.textContent = 'WORKSHOP HIT';
   if (window.TrentSfx) window.TrentSfx.play('blast');
-  if (workshopHull === 0) overlay('lost', 'Game over', message + '. The workshop was destroyed.', 'Restart level');
+  if (workshopHull === 0) gameOver('workshop');
 }
 function fightingElite() {
   return enemies.some(enemy => enemy.kind === 'boss' && enemy.hp > 0 && !enemy.escaped);
@@ -607,18 +606,10 @@ function hit() {
   burst(player.x, player.y, colors.gold, 23);
   if (window.TrentSfx) window.TrentSfx.play('body');
   paintHull();
-  if (!player.hull) {
-    if (bossesCleared) {
-      clearFlight('Santa’s last broadcast is recovered.');
-    } else {
-      const farewell = scouts
-        ? 'The sleigh came apart in the searchlights. The scouts flew on, and the workshop never saw them coming.'
-        : workshop
-          ? 'Trent went down over the roofs. One by one, every lit window below went out.'
-          : 'The sleigh fell into the snow. Santa’s last broadcast ended in static, and the workshop burned with nobody left to see it.';
-      overlay('lost', 'Game over', farewell, 'Restart level');
-    }
-  }
+  if (!player.hull) gameOver();
+}
+function gameOver(reason) {
+  overlay('lost', 'Game over', window.TrentGameOver('frost', scouts ? 0 : workshop ? 1 : 2, reason), 'Restart level');
 }
 function grant(pod) {
   if (pod.kind === 'health') {
@@ -672,7 +663,6 @@ function fell(enemy) {
     ui.phase.textContent = 'ELITE DOWN';
   }
   if (enemy.kind === 'flagship') {
-    bossesCleared = true;
     clearAt = time + 2;
     player.shield = 3;
     bolts = [];
@@ -1116,8 +1106,7 @@ function drawFlightScenery(scroll) {
 
 function render() {
   document.getElementById('elite-alert').hidden = state !== 'playing' || time >= eliteWarningUntil;
-  workshopAlert.hidden = (state !== 'playing' && !(state === 'lost' && workshopHull === 0)) ||
-    performance.now() >= workshopAlertUntil;
+  workshopAlert.hidden = state !== 'playing' || performance.now() >= workshopAlertUntil;
   const sky = g.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, '#11243d');
   sky.addColorStop(.55, '#28637d');

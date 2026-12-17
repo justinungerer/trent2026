@@ -684,11 +684,7 @@
     var copy;
     if (state === 'lose' || state === 'win') return;
     copy = document.getElementById('lose-copy');
-    var line = rally
-      ? 'Trent never left the ramp. The dispatch drowned in his pocket, and the man on the ridge died waiting for it.'
-      : breach
-        ? 'Trent fell short of the shelter. The lamp inside burned down for a message that never arrived.'
-        : 'Trent went down in the surf and did not get up. The dispatch washed out unread.';
+    var line = window.TrentGameOver('prologue', rally ? 0 : breach ? 2 : 1);
     if (copy) copy.textContent = line;
     state = 'lose';
     loseSheet.hidden = false;

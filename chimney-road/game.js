@@ -876,11 +876,7 @@
     if (window.TrentSfx) window.TrentSfx.play('snow');
     if (!reduceMotion()) shake = 8;
     if (falls >= 3) {
-      var line = eaves
-        ? 'Trent fell from the gutter. The lantern kept glowing on the ledge, and nobody climbed down for it.'
-        : flags
-          ? 'Trent missed the ridge. One flag kept flying over an empty walk until the snow took it.'
-          : 'Trent fell between the roofs. The sleigh’s light stayed on for a team that never came home.';
+      var line = window.TrentGameOver('chimney', eaves ? 0 : flags ? 1 : 2);
       var loseCopy = document.getElementById('lose-copy');
       if (loseCopy) loseCopy.textContent = line;
       state = 'lost';

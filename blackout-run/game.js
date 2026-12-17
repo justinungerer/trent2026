@@ -146,12 +146,7 @@
   }
 
   function gameOver() {
-    const lines = [
-      'The warning froze on the mountain. Rudolph was made into hamburgers.',
-      'The lanterns went out one by one. Rudolph was made into hamburgers.',
-      'The runway went dark, and the hangar never opened. Rudolph was made into hamburgers.'
-    ];
-    el('gameover-copy').textContent = lines[selected] || lines[2];
+    el('gameover-copy').textContent = window.TrentGameOver('night', run.index);
     show('gameover');
   }
 
@@ -1089,8 +1084,8 @@
       motionPhase = (motionPhase + dt * (0.85 + run.speed / 85)) % 1;
       cameraX = run.x;
       updateHud();
-      if (run.finished) finish();
-      else if (run.failed) gameOver();
+      if (run.failed) gameOver();
+      else if (run.finished) finish();
     }
     if (width && height && !waitingForPortrait) draw();
     requestAnimationFrame(tick);

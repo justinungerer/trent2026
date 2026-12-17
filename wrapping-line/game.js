@@ -426,13 +426,10 @@
   }
 
   function endRun(reason) {
-    var line;
-    if (reason === 'lives') line = sorting ? 'The last sorting mistake cost your final life.' : 'A damaged box took the last life. The sleigh left empty.';
-    else if (reason === 'bows') line = 'The last bow was spent. The children woke to empty stockings.';
-    else if (reason === 'jam') line = 'The belt jammed. Tap Clear jam ' + JAM_TAPS + ' times within ' + JAM_SECONDS + ' seconds on your next try.';
-    else if (sorting) line = 'Too few crates made it through sorting. The workshop ran out of gifts.';
-    else if (loading) line = 'The belt stopped before Trent finished loading. The gifts never flew.';
-    else line = 'Time ran out before the line was wrapped. The sleigh left with gifts still waiting.';
+    var line = window.TrentGameOver('wrap', sorting ? 0 : loading ? 2 : 1);
+    var hint = document.getElementById('out-detail');
+    hint.hidden = reason !== 'jam';
+    if (!hint.hidden) hint.textContent = 'Tap Clear jam ' + JAM_TAPS + ' times within ' + JAM_SECONDS + ' seconds on your next try.';
     state = 'over';
     clearMovement();
     hintEl.hidden = true;

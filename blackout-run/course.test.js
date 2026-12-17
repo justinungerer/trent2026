@@ -39,3 +39,30 @@ test('rifle reports get louder as the skier approaches and stay below the old pe
     assert.equal(reports[4], .75);
   }
 });
+
+test('the last fall at the finish takes priority over a checkpoint or victory', () => {
+  const { createRun, step, center, FALL_SECONDS } = require('./course.js');
+  const run = createRun(0);
+  run.z = run.course.length - 1;
+  run.x = center(run.index, run.z);
+  run.target = run.x;
+  run.speed = 40;
+  run.damage = run.fallLimit - 1;
+  run.grace = 0;
+  run.course.obstacles = [{ z: run.course.length, x: run.x, radius: 4, type: 'rock' }];
+  run.course.attacks = [];
+  run.course.trees = [];
+  run.course.hearts = [];
+  run.course.markers.forEach(marker => run.collected.add(marker.id));
+
+  step(run, .1, { brake: false, steer: 0 });
+  assert.ok(run.z >= run.course.length);
+  assert.equal(run.damage, run.fallLimit);
+  assert.equal(run.checkpoint, 0);
+  assert.equal(run.finished, false);
+
+  step(run, FALL_SECONDS + .01, { brake: false, steer: 0 });
+  step(run, .01, { brake: false, steer: 0 });
+  assert.equal(run.failed, true);
+  assert.equal(run.finished, false);
+});

@@ -590,11 +590,7 @@
   function showLose() {
     if (state === 'lose' || state === 'win') return;
     state = 'lose';
-    var line = cellPassage
-      ? 'Santa sat down in the passage and did not get up. The brass key cooled in his hand, and the gate stayed locked.'
-      : gateFight
-        ? 'Santa went down between the lamps. The way home closed around him in the snow.'
-        : 'Santa sat in the snow until the wreath gate froze shut. His friends waited past the fence until the light went out.';
+    var line = window.TrentGameOver('camp', cellPassage ? 0 : gateFight ? 1 : 2);
     var loseCopy = document.getElementById('lose-copy');
     if (loseCopy) loseCopy.textContent = line;
     loseSheet.hidden = false;

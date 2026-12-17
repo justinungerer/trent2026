@@ -970,11 +970,11 @@
       announce(run, 'The valley lights are going out. Follow the trail lanterns.');
     }
     const nextCheckpoint = run.level.checkpoints.filter(z => z <= run.z).at(-1);
-    if (nextCheckpoint > run.checkpoint) {
+    if (!run.recoverAtCheckpoint && nextCheckpoint > run.checkpoint) {
       run.checkpoint = nextCheckpoint;
       run.damage = 0;
     }
-    if (!falling && !run.failed && run.z >= run.course.length && run.collected.size === run.level.markers.length) run.finished = true;
+    if (!falling && !run.recoverAtCheckpoint && !run.pendingReturn && run.z >= run.course.length && run.collected.size === run.level.markers.length) run.finished = true;
   }
 
   return { levels, DISTANCE, WARNING_DISTANCE, BOMB_RADIUS, BOMB_FLIGHT, bombFlight, BLACKOUT_POINTS, RUNWAY_HALF, GUN_SHOT_SPACING, RIFLE_SWEEP, FALL_SECONDS, POST_RADIUS, POST_APPROACH, clamp, center, trails, treeLine, createRun, retryCheckpoint, step };

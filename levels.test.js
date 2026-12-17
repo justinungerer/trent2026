@@ -83,3 +83,16 @@ test('the standalone final fight still opens without a level intro', () => {
   assert.equal(mission.searchParams.get('stage'), 'final-fight');
   assert.equal(mission.searchParams.has('sequence'), false);
 });
+
+
+test('every campaign level and final fight has a distinct three-sentence game over', () => {
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'game-over.js'), 'utf8'), { window });
+  const messages = [];
+  for (const [chapter, levels] of Object.entries(window.TrentLevels)) {
+    for (const [index] of levels.entries()) messages.push(window.TrentGameOver(chapter, index));
+  }
+  messages.push(window.TrentGameOver('final', 0));
+  messages.push(window.TrentGameOver('frost', 0, 'workshop'), window.TrentGameOver('frost', 1, 'workshop'));
+  for (const message of messages) assert.match(message, /^[^.!?]+[.!?] [^.!?]+[.!?] [^.!?]+[.!?]$/);
+  assert.equal(new Set(messages).size, messages.length);
+});

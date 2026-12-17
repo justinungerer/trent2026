@@ -241,7 +241,7 @@
         if (dodged && window.TrentSfx) window.TrentSfx.play('snow-step');
         bout.cue = dodged ? 'Good dodge. Get ready to counter.' : 'Blocked. Get ready to counter.';
       }
-      if (!bout.hp) { bout.mode = 'lost';modal('Game over', 'Hitler left Trent in the snow. The sleigh stayed guarded, and Christmas was cancelled with nobody left to tell the children why.', 'Restart level'); }
+      if (!bout.hp) { bout.mode = 'lost';modal('Game over', window.TrentGameOver('final', 0), 'Restart level'); }
     }
     function update(dt) {
       if (!bout) return;

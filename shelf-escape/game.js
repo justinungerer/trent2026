@@ -324,7 +324,14 @@ function updateDispatch(){
 }
 function update(dt){
  elapsed+=dt;alarmNotice=Math.max(0,alarmNotice-dt);player.shield=Math.max(0,player.shield-dt);player.fire=Math.max(0,player.fire-dt);
- if(player.dying){player.dying+=dt;if(player.dying>.8){updateHud();overlay('lost','Game over',cell?'A guard put Buddy back in the cell. His ribbon stayed on the bench, and Christmas stayed on the other side of the bars.':dispatch?'The shutters came down on Buddy. The camp route stayed folded in a coat that never reached the drop box.':'A guard put Buddy back on the shelf. The radio never called the Allies, and the orders mildewed in the freight.','Restart level')}return}
+ if(player.dying){
+  player.dying+=dt;
+  if(player.dying>.8){
+   updateHud();
+   overlay('lost','Game over',window.TrentGameOver('shelf',cell?0:dispatch?2:1),'Restart level');
+  }
+  return;
+ }
  const stickDown=sticks.move.y>.5&&Math.abs(sticks.move.x)<.35;
  const axis=(stickDown?0:sticks.move.x)+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
  player.moving=Math.abs(axis)>.1;

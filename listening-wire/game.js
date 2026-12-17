@@ -1137,11 +1137,7 @@
     state = 'lose';
     health = 0;
     releasePad();
-    var line = listening
-      ? 'Trent went down before the desk. The coded message stayed under it, and Rudolph stayed in the guards’ hands.'
-      : gatehouse
-        ? 'Trent never reached the key. Rudolph waited in the dark until the passage lamp burned out.'
-        : 'Trent fell short of the green door. The footsteps kept coming, and the door stayed shut.';
+    var line = window.TrentGameOver('wire', listening ? 0 : gatehouse ? 2 : 1);
     var loseCopy = document.getElementById('lose-copy');
     if (loseCopy) loseCopy.textContent = line;
     loseSheet.hidden = false;

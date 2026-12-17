@@ -9,10 +9,10 @@
     window.parent.postMessage({ type: 'trent:restart-minigame', runId: runId }, location.origin);
   }
 
-  function addRestartButton(selector) {
+  function addRestartButton(selector, retryLabel) {
     var retry = document.querySelector(selector);
     if (!retry) return;
-    retry.textContent = 'Retry Level';
+    if (retryLabel) retry.textContent = retryLabel;
     var restart = document.createElement('button');
     restart.type = 'button';
     restart.className = 'ghost';
@@ -21,7 +21,7 @@
     retry.after(restart);
   }
 
-  addRestartButton('#pause-sheet #restart, #pause-sheet #give-up');
+  addRestartButton('#pause-sheet #restart, #pause-sheet #give-up', 'Retry Level');
   addRestartButton('#lose-sheet #retry-lose, #out-sheet #out-retry, #lose-sheet #retry, #lose-sheet #again');
   var sharedSheetAction = document.querySelector('#sheet #action, #panel #start');
   if (sharedSheetAction) {
