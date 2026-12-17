@@ -47,7 +47,7 @@ test('all reachable quiz loadouts complete through the actual mission update loo
  }
 });
 
-test('Level 3 delivers the dispatch before collecting the key and escaping at the far right',()=>{
+test('Level 3 delivers the dispatch before collecting the key and returning to the exit to the left',()=>{
  const {run}=game('?stage=the-last-dispatch&charges=2&reload=slow&ribbon=plain');
  const result=JSON.parse(run(`start();player.x=exitX;update(0);
   const exitLocked=state==='playing';
@@ -100,7 +100,7 @@ test('Level 3 delivers the dispatch before collecting the key and escaping at th
    ledgers:documents.filter(doc=>doc.stamped).length,latches:locks.filter(lock=>lock.done).length,
    transmit,dispatchDelivered,x:player.x,exitX,bellVisits:[...bellVisits.values()],route:[...route]})`));
  const {x,exitX,bellVisits,route,...completed}=result;
- assert.ok(x>=exitX-4,JSON.stringify(result));
+ assert.ok(Math.abs(x-exitX)<32,JSON.stringify(result));
  assert.deepEqual(completed,{exitLocked:true,earlyShotIgnored:true,state:'won',papers:6,diverters:3,alarms:3,ledgers:3,latches:3,transmit:4,dispatchDelivered:true});
  assert.deepEqual(bellVisits,[[1880,1],[1880,-1],[1880,-1]]);
  assert.deepEqual(route,[[1040,-1],[2990,1],[5330,1],[7700,1],[6600,-1]]);
@@ -254,8 +254,8 @@ test('the exit key is the final pickup and is required in every level',()=>{
     player.x=exitKeyX;update(0);
     if(exitKeyFound)throw Error('The key unlocked before the dispatch was delivered.');
     player.x=dispatchDropX;update(0);
-    if(!dispatchDelivered||state!=='playing'||!(exitKeyX<dispatchDropX&&dispatchDropX<exitX)){
-     throw Error('The drop box must unlock the key to its left without ending the level.');
+    if(!dispatchDelivered||state!=='playing'||!(exitX<exitKeyX&&exitKeyX<dispatchDropX&&dispatchDropX-exitX===3*DESIGN_VIEW_WIDTH)){
+     throw Error('The drop box must unlock the key before the return to the exit three screens to the left.');
     }
    }
    player.x=exitX;update(0);

@@ -17,14 +17,16 @@ window.TrentFilmCaptions = {
   },
   "camp": {
     "frameCount": 1860,
+    "videoVersion": "camp-story-2",
     "shots": [
       [0, "Rudolph is free again. Buddy is with him outside the fence. And through the frost, Trent can see that Santa is alive."],
       [294, "Beyond the wire, Trent finds Santa alive in the frozen holding camp."],
       [468, "The yard falls quiet. A guard’s footsteps crunch across the snow by the gate."],
       [666, "Under the cover of the passage, Trent gets close enough to reach Santa’s cell."],
       [864, "Buddy and Rudolph wait outside the fence. The workshop is still standing."],
-      [1038, "Trent shows Santa where the passage comes out. The door is locked, and the guards still have the key."],
-      [1296, "This is as close as Trent can get. Santa will have to fight his way across the prison yard to the open gate."],
+      [1038, "Trent traced the route from the passage to the outer yard. This was as close as he could get.", "assets/story-film-art/camp-3.webp"],
+      [1158, "Trent would slip Santa the key to his cell. The building’s outer door was still locked.", "assets/chapter-film-art/camp-cell-key.webp"],
+      [1296, "Santa would have to find his way through the building before the guards returned. Beyond it lay the yard.", "assets/story-film-art/camp-2.webp"],
       [1449, "Buddy and Rudolph waited in the dark. The open gate was their last chance.", "assets/story-film-art/camp-4.webp"],
       [1602, "Trent can get this close and keep the way out clear. The next part of the escape is Santa’s."]
     ]
@@ -121,29 +123,38 @@ window.TrentFilmCaptions = {
   },
   "out-of-the-cell": {
     "frameCount": 1296,
-    "videoVersion": "shelf-story-2",
+    "videoVersion": "shelf-story-4",
     "shots": [
       [0, "The guards had put Buddy’s things on a bench outside his cell.", "assets/level-film-art/out-of-the-cell-1.webp"],
+      [216, "He waited for the sentry’s shadow to pass. Through the bars he could hear the depot working through the night.", "assets/level-film-art/out-of-the-cell-between-1.webp"],
       [432, "Through the bars, he could just see the familiar coil of ribbon.", "assets/level-film-art/out-of-the-cell-2.webp"],
-      [864, "The depot floor lay beyond the next two rooms.", "assets/level-film-art/out-of-the-cell-3.webp"]
+      [648, "Cold light from the waiting train found the workshop window. The doors inside were still locked.", "assets/level-film-art/out-of-the-cell-between-2.webp"],
+      [864, "The depot floor lay beyond the next two rooms.", "assets/level-film-art/out-of-the-cell-3.webp"],
+      [1080, "The outer key was at the far end. Buddy would have to come back through the dark to open the workshop door.", "assets/level-film-art/out-of-the-cell-between-3.webp"]
     ]
   },
   "depot-orders": {
     "frameCount": 1236,
-    "videoVersion": "shelf-story-2",
+    "videoVersion": "shelf-story-4",
     "shots": [
       [0, "Buddy retrieved his ribbon gun and slipped deeper into the depot.", "assets/level-film-art/depot-orders-1.webp"],
+      [206, "The wagons hid him from the floodlights. He followed their shadows toward the signal yard.", "assets/level-film-art/depot-orders-between-1.webp"],
       [412, "The guards had scattered his orders among the freight and signal yards.", "assets/level-film-art/depot-orders-2.webp"],
-      [824, "He would need those papers and a working radio to get word to the Allies.", "assets/level-film-art/depot-orders-3.webp"]
+      [618, "The torn scraps met along the same fold. Together they pointed to a road the enemy had tried to take off the map.", "assets/level-film-art/depot-orders-between-2.webp"],
+      [824, "He would need those papers and a working radio to get word to the Allies.", "assets/level-film-art/depot-orders-3.webp"],
+      [1030, "A single dial still glowed. Buddy listened for someone on the other side of the static.", "assets/level-film-art/depot-orders-between-3.webp"]
     ]
   },
   "the-last-dispatch": {
     "frameCount": 1272,
-    "videoVersion": "shelf-story-2",
+    "videoVersion": "shelf-story-4",
     "shots": [
       [0, "The camp route was folded small enough to fit inside Buddy’s coat.", "assets/level-film-art/the-last-dispatch-1.webp"],
+      [212, "The sorting belts kept moving as the shutters dropped. In the din, his footsteps went unheard.", "assets/level-film-art/the-last-dispatch-between-1.webp"],
       [424, "Under the lamp, the Allied drop box was waiting. Buddy had to get his messages into it before he could leave.", "assets/level-film-art/the-last-dispatch-2.webp"],
-      [848, "The shutters were coming down. One brass key would open the last door before the depot closed around him.", "assets/level-film-art/the-last-dispatch-3.webp"]
+      [636, "The dispatch slipped through the slot. Whatever happened to Buddy in that yard, the Allies had a chance to find Santa.", "assets/level-film-art/the-last-dispatch-between-2.webp"],
+      [848, "One brass key would open the last passage. It lay just left of the drop box.", "assets/level-film-art/the-last-dispatch-3.webp"],
+      [1060, "He turned back through the sorting bays. Far to the left, a green light marked the way out.", "assets/level-film-art/the-last-dispatch-between-3.webp"]
     ]
   },
   "tower": {
@@ -157,6 +168,27 @@ window.TrentFilmCaptions = {
       [999, "Trent took hold of the lever. One wrong switch would send the train away from Buddy.", "assets/chapter-film-art/tower-b.webp"],
       [1110, "Steam rolls across the glass as the train starts toward Buddy."],
       [1273, "Buddy is waiting at the depot. Trent has one train that can reach him and a yard full of people who can send it the wrong way."]
+    ]
+  },
+  "the-listening-post": {
+    "frameCount": 1351,
+    "videoVersion": "wire-story-2",
+    "shots": [
+      [0, "Buddy’s route brought Trent to the listening post. The operator had left a dispatch under the radio desk.", "assets/story-film-art/wire-1.webp"],
+      [234, "A lamp burned at the end of a branch off the main corridor. Trent followed the light.", "assets/story-film-art/wire-3.webp"],
+      [432, "The operator had hidden the coded sheet before abandoning his post. Trent drew it out from under the desk.", "assets/level-film-art/the-listening-post.webp"],
+      [622, "The guards had recaptured Rudolph after the freight-yard escape. Trent would have to free him again.", "assets/level-film-art/rudolph-recapture.webp"],
+      [816, "Below the report, a pencilled line led towards the inner gatehouse. The last set of patrol marks was still wet.", "assets/chapter-film-art/wire-b.webp"],
+      [1080, "Trent tucked the dispatch away and listened as the next patrol passed. At the green door, the trail led deeper underground.", "assets/story-film-art/wire-4.webp"]
+    ]
+  },
+  "the-cell-passage": {
+    "frameCount": 1236,
+    "videoVersion": "camp-story-2",
+    "shots": [
+      [0, "The cell lock gave. Santa waited at the threshold until the last footsteps faded.", "assets/level-film-art/camp-cell-threshold.webp"],
+      [412, "At the far end of the passage, the warden carried the key to the building’s outer door.", "assets/level-film-art/camp-warden-key.webp"],
+      [824, "The outer door was halfway back. If Santa could take the key from the warden, he would have to carry it back through the guards.", "assets/level-film-art/camp-outer-door.webp"]
     ]
   },
   "wire": {

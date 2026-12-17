@@ -1109,7 +1109,7 @@
 
   function win() {
     var seconds;
-    if (state === 'win' || state === 'lose') return;
+    if (state !== 'play' || !atExit() || !exitUnlocked()) return;
     seconds = Math.max(0, Math.round(played));
     state = 'win';
     releasePad();
@@ -1544,7 +1544,7 @@
   }
 
   function exitUnlocked() {
-    return gatehouse ? rudolphFreed : dispatchesFound === dispatchesNeeded;
+    return gatehouse ? hasCellKey && rudolphFreed : dispatchesFound === dispatchesNeeded;
   }
 
   function atExit() {

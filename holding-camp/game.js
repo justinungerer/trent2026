@@ -212,10 +212,13 @@
   var towerNote = document.getElementById('camp-towers');
   if (towerNote) {
     towerNote.hidden = cellPassage;
-    if (gateFight) towerNote.textContent = 'Stay out of the bright circle where the searchlight lands. The tower fires while you are in that circle.';
+    if (yardPassage) towerNote.textContent = 'Each searchlight exposure triggers one shot. Get clear before the light finds you again.';
+    if (gateFight) towerNote.textContent = 'Stay out of the bright circle where the searchlight lands. The tower fires brief bursts while you are in that circle.';
   }
 
   var LIGHT_R = 86;
+  var LIGHT_REARM_TIME = .18;
+  var outsideSearchlights = LIGHT_REARM_TIME;
   var towers = [];
   if (!cellPassage) {
     var towerGap = VIEW_W * 1.2;
@@ -250,6 +253,18 @@
   var impactDustImg = new Image();
   var guardBrawlImg = new Image();
   var santaContactImg = new Image();
+  var guardBlockImg = new Image();
+  var campSettingsImg = new Image();
+  var exitBayImg = new Image();
+  var exitBay = null;
+  var muzzleImg = new Image();
+  guardBlockImg.src = 'art/painted-guard-blocks.webp';
+  if (cellPassage || gateFight) {
+    campSettingsImg.src = 'art/painted-camp-settings.webp';
+    exitBayImg.src = cellPassage ? 'art/painted-passage-exit.webp' : 'art/painted-yard-exit.webp';
+  }
+  if (gateFight) muzzleImg.src = '../listening-wire/art/painted-rifle-flash.webp';
+  var guardBlockColumn = { light: 0, mid: 1, heavy: 2, warden: 3, enforcer: 4 };
   guardBrawlImg.src = 'art/painted-guard-brawl.webp';
   santaContactImg.src = 'art/painted-santa-contact.webp';
   var guardBrawlRows = { light: 0, mid: 1, heavy: 2 };
@@ -259,7 +274,7 @@
   var gateImg = new Image();
   var heartImg = new Image();
   var crateImg = new Image();
-  crateImg.src = cellPassage ? '../shelf-escape/art/props/wood-crate.webp' : '../white-rail/art/painted-crate.webp';
+  crateImg.src = '../white-rail/art/painted-crate.webp';
   var cookieImg = new Image();
   var clubImg = new Image();
   clubImg.src = 'art/billy-club.webp';
@@ -268,7 +283,7 @@
   cookieImg.src = 'art/stamina-cookie.webp';
   var keyImg = new Image();
   if (cellPassage) keyImg.src = '../shelf-escape/art/props/depot-key.webp';
-  yardImg.src = cellPassage ? 'art/cell-passage.webp' :
+  yardImg.src = cellPassage ? 'art/painted-passage-floor.webp' :
     gateFight ? 'art/gatehouse.webp' : 'art/brawl-yard.webp';
   gateImg.src = 'art/brawl-gate.webp';
   heartImg.src = '../chapter-2/art/painted-heart.webp';
@@ -740,7 +755,19 @@
       sfx('camp-glove-miss');
       return;
     }
-    hurtFoe(best, clip.dmg);
+    var weaponStrike = santa.atk === 'club' || santa.atk === 'knuckles';
+    var blocked = Math.random() < (KIND[best.kind].boss ? .30 : .15);
+    if (!blocked || weaponStrike) hurtFoe(best, clip.dmg);
+    if (blocked && best.hp > 0) {
+      best.state = 'block';
+      best.anim = 'hit';
+      best.animT = 0;
+      best.t = .24;
+      best.face = -santa.face;
+      best.cool = Math.max(best.cool, .24);
+      sfx('block');
+      if (!weaponStrike) say('The guard blocked the blow.');
+    }
     if (santa.atk === 'upper') sfx('foley-impact-a');
     if (santa.atk === 'club') sfx('foley-impact-b');
     if (santa.atk === 'knuckles') sfx('foley-metal-a');
@@ -898,7 +925,7 @@
       e.animT += dt;
       return;
     }
-    if (e.state === 'hurt') {
+    if (e.state === 'hurt' || e.state === 'block') {
       e.anim = 'hit';
       e.animT += dt;
       e.t -= dt;
@@ -1130,6 +1157,7 @@
   }
 
   function resetTowers() {
+    outsideSearchlights = LIGHT_REARM_TIME;
     towers.forEach(function (tower) {
       tower.aimX = tower.x;
       tower.aimY = BAND_TOP + BAND_H * 0.45;
@@ -1153,7 +1181,7 @@
       y: 108,
       tx: santa.x,
       ty: santa.y - 36,
-      life: 0.16
+      life: gateFight ? .26 : .16
     });
     hurtSanta({ x: tower.x, y: 108 }, 'Searchlight. ' + Math.max(0, santa.hp - 1) + ' hit points left.');
   }
@@ -1163,6 +1191,7 @@
     var tower;
     var bolt;
     var sweepTime = dt * (gateFight ? .5 : 1);
+    var firstSpot = null;
     for (i = 0; i < towers.length; i++) {
       tower = towers[i];
       tower.wander -= sweepTime;
@@ -1171,29 +1200,34 @@
       tower.aimX += (tower.destX - tower.aimX) * step;
       tower.aimY += (tower.destY - tower.aimY) * step;
       var spotted = santa.down <= 0 && towerSees(tower);
-      if (gateFight && !spotted) {
+      if (!gateFight) {
+        if (spotted && !firstSpot) firstSpot = tower;
+      } else if (!spotted) {
         tower.shotsLeft = 0;
         tower.hold = false;
-      }
-      if (tower.shotsLeft > 0) {
-        tower.shotIn -= dt;
-        if (tower.shotIn <= 0) {
-          fireTower(tower);
-          tower.shotsLeft -= 1;
-          if (tower.shotsLeft > 0) tower.shotIn = 1.5;
-          else tower.hold = true;
-        }
-      } else if (tower.hold) {
-        if (!spotted) tower.hold = false;
-      } else if (spotted) {
+      } else if (!tower.hold) {
+        tower.hold = true;
         tower.shotsLeft = 1;
         tower.shotIn = 1.5;
         fireTower(tower);
+      } else if (tower.shotsLeft > 0) {
+        tower.shotIn -= dt;
+        if (tower.shotIn <= 0) {
+          tower.shotsLeft = 0;
+          fireTower(tower);
+        }
       }
       for (bolt = tower.bolts.length - 1; bolt >= 0; bolt--) {
         tower.bolts[bolt].life -= dt;
         if (tower.bolts[bolt].life <= 0) tower.bolts.splice(bolt, 1);
       }
+    }
+    // Continuous contact across overlapping pools counts as one exposure.
+    if (!gateFight && firstSpot) {
+      if (outsideSearchlights >= LIGHT_REARM_TIME) fireTower(firstSpot);
+      outsideSearchlights = 0;
+    } else {
+      outsideSearchlights = Math.min(LIGHT_REARM_TIME, outsideSearchlights + dt);
     }
   }
 
@@ -1232,6 +1266,29 @@
     }
   }
 
+  function drawTowerBurst(shot, fade) {
+    var age = (1 - fade) * .26;
+    var phase = reduceMotion() ? 1 : Math.floor(age * 36) % 3;
+    var dx = shot.tx - shot.x;
+    var dy = shot.ty - shot.y;
+    ctx.save();
+    ctx.translate(shot.x - cam, shot.y);
+    ctx.rotate(Math.atan2(dy, dx));
+    ctx.globalAlpha = Math.min(1, fade * 1.65);
+    var length = [39, 88, 54][phase];
+    var height = [15, 44, 23][phase];
+    ctx.drawImage(muzzleImg, -length * .16, -height / 2, length, height);
+    if (!reduceMotion()) {
+      var distance = Math.hypot(dx, dy);
+      for (var pulse = 0; pulse < 3; pulse++) {
+        var along = (age - pulse * .045) * 7;
+        if (along <= 0 || along >= 1) continue;
+        ctx.drawImage(muzzleImg, distance * along, (pulse - 1) * 4 - 3, 21, 6);
+      }
+    }
+    ctx.restore();
+  }
+
   function drawTowers() {
     var i;
     var tower;
@@ -1261,27 +1318,32 @@
           ctx.fillRect(x - 16, 70, 10, 12);
           ctx.fillRect(x + 6, 70, 10, 12);
         }
-        ctx.save();
-        ctx.translate(x, 112);
-        ctx.rotate(Math.atan2(tower.aimY - 112, tower.aimX - tower.x));
-        ctx.fillStyle = '#584b36';
-        ctx.fillRect(-8, -7, 20, 14);
-        ctx.fillStyle = tower.shotsLeft > 0 ? '#ffe4a4' : '#d8c27a';
-        ctx.fillRect(9, -5, 5, 10);
-        ctx.restore();
+        if (!gateFight) {
+          ctx.save();
+          ctx.translate(x, 112);
+          ctx.rotate(Math.atan2(tower.aimY - 112, tower.aimX - tower.x));
+          ctx.fillStyle = '#584b36';
+          ctx.fillRect(-8, -7, 20, 14);
+          ctx.restore();
+        }
       }
       for (bolt = 0; bolt < tower.bolts.length; bolt++) {
         var shot = tower.bolts[bolt];
-        var fade = Math.max(0, shot.life / .16);
+        var fade = clamp(shot.life / (gateFight ? .26 : .16), 0, 1);
         ctx.save();
+        if (gateFight && imageReady(muzzleImg)) {
+          drawTowerBurst(shot, fade);
+        } else {
+          ctx.globalAlpha = fade;
+          ctx.strokeStyle = '#fff1b0';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(shot.x - cam, shot.y);
+          ctx.lineTo(shot.tx - cam, shot.ty);
+          ctx.stroke();
+        }
         ctx.globalAlpha = fade;
-        ctx.strokeStyle = '#fff1b0';
-        ctx.lineWidth = 5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(shot.x - cam, shot.y);
-        ctx.lineTo(shot.tx - cam, shot.ty);
-        ctx.stroke();
         if (!reduceMotion() && imageReady(impactDustImg)) {
           var spread = 20 + (1 - fade) * 46;
           var height = spread * impactDustImg.naturalHeight / impactDustImg.naturalWidth;
@@ -1301,7 +1363,7 @@
   }
 
   function drawYard() {
-    var fence = FR.yardHorizon || 0.39;
+    var fence = cellPassage ? .51 : FR.yardHorizon || .39;
     var drawH;
     var drawW;
     var originY;
@@ -1314,11 +1376,11 @@
     drawH = (VIEW_H - BAND_TOP) / (1 - fence);
     drawW = drawH * (yardImg.naturalWidth / yardImg.naturalHeight);
     originY = BAND_TOP - fence * drawH;
-    var offset = cellPassage ? 180 - drawW * 0.255 : 0;
+    var offset = 0;
     start = Math.floor((cam - offset) / drawW) - 1;
     for (i = start; i < start + 5; i++) {
       x = Math.round(offset + i * drawW - cam);
-      if (cellPassage || i % 2) {
+      if (i % 2) {
         ctx.save();
         ctx.translate(x + drawW, 0);
         ctx.scale(-1, 1);
@@ -1368,22 +1430,6 @@
     var progress = clamp((cam + VIEW_W / 2 - START_X) / WALK, 0, 1);
     var time = reduceMotion() ? 0 : visualTime;
     if (cellPassage) {
-      rearWall(backRooms, clamp((progress - .37) * 4, 0, .92));
-      for (var bay = Math.floor(cam / 510); bay <= (cam + VIEW_W) / 510; bay++) {
-        var x = bay * 510 - cam;
-        var shift = Math.sin(time * .38 + bay) * 12;
-        ctx.fillStyle = 'rgba(22,31,40,.16)';
-        for (var bar = 0; bar < 5; bar++) {
-          var px = x + bar * 29;
-          ctx.beginPath();
-          ctx.moveTo(px, 142);
-          ctx.lineTo(px + 7, 142);
-          ctx.lineTo(px + shift + 73, 284);
-          ctx.lineTo(px + shift + 58, 281);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
       var exit = EXIT_X - cam;
       if (exit > -95 && exit < VIEW_W + 95) {
         campGlow(exit, EXIT_Y - 202, 101, 64, keyTaken ? 'rgba(242,185,112,.59)' : 'rgba(139,156,168,.26)');
@@ -1391,7 +1437,7 @@
       var key = cellKey.x - cam;
       if (key > -85 && key < VIEW_W + 85) {
         campGlow(key, BAND_TOP + 24, 112, 82, 'rgba(191,159,111,.28)');
-        if (imageReady(crateImg)) ctx.drawImage(crateImg, key - 46, BAND_TOP - 7, 92, 61);
+        drawCampSetting(2, key, BAND_TOP + 54, 92, 59);
       }
       return;
     }
@@ -1472,8 +1518,8 @@
     ctx.restore();
   }
 
-  function drawBrawlPose(image, columns, rows, frame, x, y, face, height, alpha) {
-    if (!imageReady(image) || reduceMotion()) return false;
+  function drawBrawlPose(image, columns, rows, frame, x, y, face, height, alpha, stillAllowed) {
+    if (!imageReady(image) || (reduceMotion() && !stillAllowed)) return false;
     var sourceW = image.naturalWidth / columns;
     var sourceH = image.naturalHeight / rows;
     var width = height * sourceW / sourceH;
@@ -1488,6 +1534,11 @@
   }
 
   function drawGuardBrawl(e, height) {
+    if (e.state === 'block') {
+      var recoil = !reduceMotion() && e.animT >= .09 && e.animT < .18 ? 5 : 0;
+      return drawBrawlPose(guardBlockImg, 5, 2, guardBlockColumn[e.kind] + recoil,
+        e.x - cam, e.y, -e.face, height, e.alpha, true);
+    }
     var row = guardBrawlRows[e.kind];
     if (row === undefined) return false;
     var pose;
@@ -1515,18 +1566,76 @@
     ctx.fill();
   }
 
+  function drawCampSetting(frame, x, bottom, width, height) {
+    if (!imageReady(campSettingsImg)) return false;
+    var sw = campSettingsImg.naturalWidth / 2;
+    var sh = campSettingsImg.naturalHeight / 2;
+    ctx.drawImage(campSettingsImg, frame % 2 * sw, Math.floor(frame / 2) * sh, sw, sh,
+      x - width / 2, bottom - height, width, height);
+    return true;
+  }
+
+  function drawExitBay() {
+    var x = EXIT_X - cam;
+    if (!imageReady(exitBayImg)) return false;
+    var width = Math.round(VIEW_W * 1.52);
+    if (x < -width / 2 || x > VIEW_W + width / 2) return true;
+    if (!exitBay) {
+      exitBay = document.createElement('canvas');
+      exitBay.width = width;
+      exitBay.height = VIEW_H;
+      var paint = exitBay.getContext('2d');
+      var threshold = cellPassage ? EXIT_Y : BAND_TOP + 144;
+      var split = Math.round(exitBayImg.naturalHeight * (cellPassage ? .54 : .77));
+      var sw = exitBayImg.naturalWidth;
+      paint.drawImage(exitBayImg, 0, 0, sw, split, 0, 0, width, threshold);
+      paint.drawImage(exitBayImg, 0, split, sw, exitBayImg.naturalHeight - split,
+        0, threshold, width, VIEW_H - threshold);
+      var blend = paint.createLinearGradient(0, 0, width, 0);
+      blend.addColorStop(0, 'transparent');
+      blend.addColorStop(.29, '#fff');
+      blend.addColorStop(.71, '#fff');
+      blend.addColorStop(1, 'transparent');
+      paint.globalCompositeOperation = 'destination-in';
+      paint.fillStyle = blend;
+      paint.fillRect(0, 0, width, VIEW_H);
+    }
+    ctx.drawImage(exitBay, x - width / 2, 0);
+    return true;
+  }
+
   function drawGate() {
     if (cellPassage) {
       var doorX = EXIT_X - cam;
       var label = exitLabel();
-      if (imageReady(gateImg)) {
-        var doorHeight = VIEW_H * .33;
-        var doorWidth = doorHeight * gateImg.naturalWidth / gateImg.naturalHeight;
-        var open = keyTaken ? (reduceMotion() ? 1 : clamp((visualTime - keyTurnAt) / .4, 0, 1)) : 0;
-        var left = doorX - doorWidth / 2;
-        ctx.fillStyle = '#161e28';
-        ctx.fillRect(left, EXIT_Y - doorHeight, doorWidth, doorHeight);
-        ctx.drawImage(gateImg, left, EXIT_Y - doorHeight, doorWidth * (1 - open * .72), doorHeight);
+      var builtIn = drawExitBay();
+      if (!builtIn && !drawCampSetting(0, doorX, EXIT_Y + 3, 298, 168) && imageReady(gateImg)) {
+        ctx.drawImage(gateImg, doorX - 66, EXIT_Y - 165, 132, 168);
+      }
+      if (keyTaken) {
+        var open = reduceMotion() ? 1 : clamp((visualTime - keyTurnAt) / .6, 0, 1);
+        var doorwayWidth = 82;
+        var doorwayLeft = doorX - 36;
+        if (!builtIn && imageReady(backRooms)) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(doorwayLeft + doorwayWidth * (1 - open), EXIT_Y - 126, doorwayWidth * open, 104);
+          ctx.clip();
+          ctx.drawImage(backRooms, backRooms.naturalWidth * .43, backRooms.naturalHeight * .12,
+            backRooms.naturalWidth * .2, backRooms.naturalHeight * .56, doorwayLeft, EXIT_Y - 126, doorwayWidth, 104);
+          ctx.restore();
+        }
+        campGlow(doorX, EXIT_Y - 40, 53, 63, 'rgba(239,169,96,' + open * .34 + ')');
+      }
+      if (builtIn && !keyTaken) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(22,20,16,.87)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(doorX - 31, EXIT_Y - 56);
+        ctx.lineTo(doorX + 31, EXIT_Y - 56);
+        ctx.stroke();
+        ctx.restore();
       }
       ctx.save();
       ctx.font = 'bold 24px system-ui';
@@ -1538,10 +1647,13 @@
       ctx.fillText(label, doorX, EXIT_Y - 130);
       if (!keyTaken) {
         ctx.fillStyle = '#ffe4a3';
-        ctx.fillText(waveClear(waves[waves.length - 1]) ? 'Cell key' : 'Defeat the Key Warden', cellKey.x - cam, cellKey.y - 48);
+        ctx.fillText(waveClear(waves[waves.length - 1]) ? 'Building key' : 'Defeat the Key Warden', cellKey.x - cam, cellKey.y - 48);
         if (imageReady(keyImg)) ctx.drawImage(keyImg, cellKey.x - cam - 32, cellKey.y - 42, 64, 36);
       }
       ctx.restore();
+      return;
+    }
+    if (gateFight && (drawExitBay() || drawCampSetting(1, GATE_X - cam, BAND_BOT + 8, 404, 192))) {
       return;
     }
     if (!imageReady(gateImg)) return;
@@ -1599,6 +1711,14 @@
     var x = crate.x - cam;
     var bottom = crate.y + 24;
     shadow(x, bottom, 56, false);
+    if (cellPassage) {
+      var scale = depthMul(crate.y);
+      ctx.save();
+      ctx.filter = 'brightness(.78) sepia(.14)';
+      var embedded = drawCampSetting(Math.floor(crate.x / 420) % 2 + 2, x, bottom + 4, 150 * scale, 93 * scale);
+      ctx.restore();
+      if (embedded) return;
+    }
     if (imageReady(crateImg)) {
       var w = 136;
       var h = w * crateImg.naturalHeight / crateImg.naturalWidth;
@@ -1624,9 +1744,9 @@
       dpr * view.oy
     );
     drawYard();
+    drawGate();
     drawCampScenery();
     drawSearchlights();
-    drawGate();
     obstacles.forEach(function (crate) {
       if (Math.abs(crate.x - cam - VIEW_W / 2) < VIEW_W / 2 + 80) {
         list.push({ y: crate.y + 24, crate: crate });
@@ -1691,7 +1811,7 @@
           santa.x - cam - santa.face * hurtLean, santa.y, santa.face, h, santaAlpha);
       }
     }
-    if (!reduceMotion()) drawSnow();
+    if (!cellPassage && !reduceMotion()) drawSnow();
     drawTowers();
     if (state === 'play' && santa.areaWarning > 0) drawSantaNotice('Clear the area to move on');
     else if (santa.staminaWarning > 0) drawSantaNotice('Out of stamina');

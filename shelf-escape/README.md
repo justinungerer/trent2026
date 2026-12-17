@@ -26,7 +26,7 @@ where Level 1 begins.
 - **The Last Dispatch.** Buddy gets the route papers through the sorting
   bays, connects the radio, and leaves the physical messages in the Allied
   drop box. The exit key is just to its left in the same bay. With the key,
-  Buddy leaves through the door at the far right.
+  Buddy returns three screen widths to the left to the lit door in the annex wall.
 
 Use the adult Buddy from the chapter opening for film art. He has a dark
 burgundy wool cap and scarf, dark curly hair, pointed ears, an olive wool coat,
@@ -51,7 +51,7 @@ The built-in image generator supplied the portrait level plates under
 2. Buddy holding his recovered ribbon launcher alongside the freight cars,
    his hand gathering the scattered orders, then the radio’s far amber dial.
 3. Buddy folding the route into his coat, the handoff through the drop-box
-   slot, then Buddy carrying the key with the exit ahead and shutters behind.
+   slot, then Buddy carrying the key back through the sorting bays to the lit exit. Each long shot now has a second image for the connective story beat.
 
 The painted warehouse props under `art/props/` use frost-edged glass, a
 riveted gantry, copper pipes, sorting racks, steel rollers, and a weathered

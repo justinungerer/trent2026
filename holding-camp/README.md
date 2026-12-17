@@ -4,6 +4,24 @@ Santa walks out of a snowy cartoon yard. Night guards in knit caps and winter co
 
 The fight art is original painted strips in `art/brawl-*.webp`. `art/scene.webp`, `art/trent.webp`, and `art/santa.webp` stay as they were for the campaign intro.
 
+## Story continuity
+
+Chapter 7 ends after Trent frees Rudolph and reaches the corridor exit.
+Buddy and Rudolph wait beyond the camp fence while Trent reaches the barred
+window. Trent can slip Santa the cell key, but the building's outer door
+stays locked. Level 1 starts after the first lock opens. Santa takes the
+building key from the Key Warden and returns to the outer door. Level 2
+clears the gatehouse yard, and Level 3 takes Santa across the last yard to
+his friends.
+
+The opening's new film plate, `assets/chapter-film-art/camp-cell-key.webp`,
+shows the handoff about to happen at the locked building. The Level 1 plate
+`assets/level-film-art/camp-warden-key.webp` shows the separate building key
+on the warden's belt. Both use the opening's icy blue and amber lighting.
+The built-in image generator also painted the grounded crates, recessed
+doors, continuous painted corridor, and the two block poses for each guard. The exit bays are painted into their surrounding stonework and blended along the edges of the scrolling background. The watchtower burst reuses
+the Corridor's painted rifle flash.
+
 ## Open it
 
 Serve the repository root (the folder that contains `holding-camp/`), then open the holding-camp path. Links are relative, so the same files work on GitHub Pages under a repository subpath.
@@ -36,11 +54,11 @@ If the device asks for reduced motion, a hit does not shake the yard, the snow h
 
 Santa starts with 5 hit points. The lane he can walk up and down is three quarters of the screen height. The yard ahead is five times the old one-screen walk from Santa's start to the gate.
 
-Guards come in three sizes. The slim runner falls to 1 damage, the plump warden takes 2, and the big coat takes 3. One uppercut drops any of them. They walk in from the left or the right and punch back for 1 hit point.
+The three regular guard types block 15% of strikes. The Key Warden and Yard Enforcer block 30%. Bare-handed strikes deal no damage through a block. The club and brass knuckles deal their normal damage through it.
 
 Painted hearts restore 1 hit point, up to Santa’s current maximum. A heart stays put until Santa needs it.
 
-Santa cannot pass a group until that group has vanished. When the yard is clear he walks through the wreath gate. There is no time limit. If his hit points run out he sits, and the walk starts over. That sit-down does not open the gate.
+Santa cannot pass a group until that group has vanished. In Level 3, continuous contact with a searchlight triggers one shot, even where two lights overlap. Leaving the light briefly readies the next shot. When the yard is clear he walks through the wreath gate. There is no time limit. If his hit points run out he sits, and the walk starts over. That sit-down does not open the gate.
 
 ## Victory event
 

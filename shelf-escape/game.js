@@ -1,16 +1,17 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const canvas=$('world'),g=canvas.getContext('2d'),H=540;
-let W=960;
+const DESIGN_VIEW_WIDTH=960;
+let W=DESIGN_VIEW_WIDTH;
 const params=new URLSearchParams(location.search);
 const cell=params.get('stage')==='out-of-the-cell';
 const dispatch=params.get('stage')==='the-last-dispatch';
 const alternate=cell||dispatch;
 const routeEnd=cell?6340:dispatch?8030:14100;
 const worldEnd=alternate?routeEnd+250:14300;
-const exitX=cell?185:routeEnd;
-const secretPackageX=2450;
 const dispatchDropX=7590;
+const exitX=cell?185:dispatch?dispatchDropX-3*DESIGN_VIEW_WIDTH:routeEnd;
+const secretPackageX=2450;
 const exitKeyX=dispatch?7290:routeEnd-195;
 const dispatchBellX=1880;
 const lowShotY=420,highShotY=334;
@@ -31,7 +32,7 @@ const startingAmmo=params.get('weapon')==='locked'?0:params.get('charges')==='2'
 const damage=params.get('ribbon')==='plain'?1:2;
 const reload=params.get('reload')==='slow'?.57:.27;
 const art=Object.fromEntries(['elf-idle','elf-walk','elf-fire','elf-hurt','elf-die','guard-idle','guard-walk','guard-attack','guard-hurt'].map(name=>{const img=new Image();img.src='./art/animated/'+name+'.png';return [name,img]}));
-const props=Object.fromEntries(['alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','depot-wall','guard-types','painted-runner-atlas','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters','painted-shelf-reactions','depot-window','depot-winch','depot-pipes','sorting-rack','sorting-conveyor','allied-drop-box','dispatch-exit-door','captured-sentry'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
+const props=Object.fromEntries(['alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','depot-wall','guard-types','painted-runner-atlas','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters','painted-shelf-reactions','depot-window','depot-winch','depot-pipes','sorting-rack','sorting-conveyor','allied-drop-box','dispatch-exit-door','dispatch-exit-sign','captured-sentry'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
 const heart=new Image();
 heart.src='../chapter-2/art/painted-heart.webp';
 const steam=new Image();
@@ -207,7 +208,7 @@ function dispatchTarget(){
   };
   if(transmit<4)return {x:terminal.x,title:'Radio the recovered camp route',hint:'FIELD RADIO'};
   if(!dispatchDelivered)return {x:dispatchDropX,title:'Leave the messages in the Allied drop box',hint:'DROP BOX'};
-  return exitTarget('Unlock the exit at the far right','EXIT');
+  return exitTarget('Return left to the lit exit','EXIT');
  }
  const doc=documents[bay];
  const page=doc.pages.find(item=>!item.found);
@@ -265,7 +266,7 @@ function tryEscape(title,copy){
   if(window.TrentSfx)window.TrentSfx.play('foley-metal-a');
   interact(exitKeyX,376,'#f9d487',18);
  }
- const reachedExit=cell?Math.abs(player.x-exitX)<32:player.x>=exitX-4;
+ const reachedExit=alternate?Math.abs(player.x-exitX)<32:player.x>=exitX-4;
  if(!exitKeyFound||!reachedExit)return false;
  if(window.TrentSfx)window.TrentSfx.play('foley-metal-b');
  overlay('won',title,copy,session?'Continue the story':'Play again');
@@ -320,7 +321,7 @@ function updateDispatch(){
   }
   return false;
  }
- return tryEscape('DISPATCH DELIVERED','Buddy got the messages to the Allies and escaped through the far door.');
+ return tryEscape('DISPATCH DELIVERED','Buddy got the messages to the Allies and escaped through the passage.');
 }
 function update(dt){
  elapsed+=dt;alarmNotice=Math.max(0,alarmNotice-dt);player.shield=Math.max(0,player.shield-dt);player.fire=Math.max(0,player.fire-dt);
@@ -768,8 +769,23 @@ function drawDepotDepth(){
    depotLight(shutter.x,274,130,119,opening>0?`rgba(236,200,143,${opening*.36})`:'rgba(83,54,43,.20)');
   }
   depotLight(dispatchDropX,277,112,108,'rgba(213,165,101,.25)');
+  if(exitX>=camera-110&&exitX<=camera+W+110)drawDispatchExit(motion);
  }
  g.restore();
+}
+function drawDispatchExit(motion){
+ const lit=exitKeyFound?.72:.36;
+ const flicker=reduceMotion.matches?0:.12*Math.sin(motion*5.4)+.05*Math.sin(motion*14);
+ depotLight(exitX,316,77,114,'rgba(18,15,13,.64)');
+ painted('dispatch-exit-door',exitX,301,103,191);
+ depotLight(exitX,207,53,31,`rgba(161,205,137,${lit+flicker})`);
+ const sign=props['dispatch-exit-sign'];
+ if(sign.complete&&sign.naturalWidth){
+  g.save();
+  g.globalAlpha=.88+flicker*.6;
+  painted('dispatch-exit-sign',exitX,202,68,25);
+  g.restore();
+ }
 }
 function drawDispatchObjectives(){
  for(const doc of documents){
@@ -894,7 +910,7 @@ function render(){
  if(marker.hint==='EXIT KEY'){
   pickupGlow(exitKeyX,373,53);
   painted('depot-key',exitKeyX,373,34,56);
- }if(!marker.hideMarker&&marker.x!==terminal.x&&marker.x!==14100){const markerX=marker.action==='shoot'?locks.find(l=>!l.done).x:marker.x;const markerTop=marker.hint==='ALARM RELAY'?bellY-58:marker.hint==='SECRET PACKAGE'?258:marker.hint==='EXIT'?270:305;glow(markerX,markerTop,50,'#ffe29166');g.fillStyle='#ff3030';g.beginPath();g.moveTo(markerX,markerTop+29);g.lineTo(markerX-20,markerTop-7);g.lineTo(markerX+20,markerTop-7);g.closePath();g.fill()}
+ }if(!marker.hideMarker&&marker.x!==terminal.x&&marker.x!==14100&&!(dispatch&&marker.x===exitX)){const markerX=marker.action==='shoot'?locks.find(l=>!l.done).x:marker.x;const markerTop=marker.hint==='ALARM RELAY'?bellY-58:marker.hint==='SECRET PACKAGE'?258:marker.hint==='EXIT'?270:305;glow(markerX,markerTop,50,'#ffe29166');g.fillStyle='#ff3030';g.beginPath();g.moveTo(markerX,markerTop+29);g.lineTo(markerX-20,markerTop-7);g.lineTo(markerX+20,markerTop-7);g.closePath();g.fill()}
  for(const [supplyIndex,x] of supplies.entries()){if(collectedSupplies.has(supplyIndex))continue;pickupGlow(x,418,38,'#c7e9ae');if(!painted('ammo-box',x,418,62,46)){g.fillStyle='#6d5a32';g.fillRect(x-24,404,48,30);g.strokeStyle='#d7b15a';g.lineWidth=2;g.strokeRect(x-24,404,48,30);g.strokeStyle='#c4453a';g.beginPath();g.moveTo(x-14,412);g.quadraticCurveTo(x,424,x+14,412);g.stroke()}}
  for(const life of lifePickups)if(!life.found){
   pickupGlow(life.x,418,39,'#ffc2bc');
@@ -916,10 +932,9 @@ function render(){
   painted('allied-drop-box',dispatchDropX,383,68,78);
   drawLocationSign(dispatchDropX,327,'ALLIED DROP');
  }
- if(alternate){
+ if(cell){
   if(exitKeyFound)pickupGlow(exitX,393,74);
-  if(dispatch)painted('dispatch-exit-door',exitX,357,91,176);
-  else if(!paintedFrame('alternate-objectives',2,2,2,exitX,376,142,138))painted('mail-hatch',exitX,376,78,138);
+  if(!paintedFrame('alternate-objectives',2,2,2,exitX,376,142,138))painted('mail-hatch',exitX,376,78,138);
   drawLocationSign(exitX,240,'EXIT');
  }
  for(const {x,done,openedAt} of locks){
@@ -998,7 +1013,7 @@ const missionSteps=cell?[
  'In each bay, collect two papers and set the diverter. Return to the first bell and jump to silence it.',
  'Stamp the papers at the ledger and shoot the shutter latch.',
  'Connect both aerials and use the radio. Leave the messages in the Allied drop box.',
- 'Pick up the key just left of the drop box, then unlock the exit at the far right.'
+ 'Pick up the key just left of the drop box, then go back three sections to the lit exit.'
 ]:[
  'Collect the orders, key, and cipher. Jump into the alarm bells to open the yards.',
  'Connect the aerial, use the radio, and shoot both train locks.',

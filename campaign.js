@@ -316,7 +316,7 @@ var CHAPTERS = [
     number: 6,
     title: 'The shelf operative',
     kicker: 'Chapter 6',
-    line: 'The depot is where Buddy, the elf on the shelf, is held. The quiz builds his ribbon gun. Then Trent plays as Buddy: wrap the guards, disable the relays, and leave the messages at the Allied drop box, then unlock the far exit.',
+    line: 'The depot is where Buddy, the elf on the shelf, is held. The quiz builds his ribbon gun. Then Trent plays as Buddy: wrap the guards, disable the relays, and leave the messages at the Allied drop box, then take the key back to the lit exit.',
     filmSeconds: 34,
     captionFrames: [0, 93, 241, 399, 575, 686],
     lines: [
@@ -377,7 +377,7 @@ var CHAPTERS = [
     number: 8,
     title: 'The Holding Camp',
     kicker: 'Chapter 8',
-    line: 'Santa is held in a cartoon holding camp. Trent fights the cartoon guards in a brawl and frees him. Buddy and Rudolph are waiting beyond the gate. The secret workshop is next.',
+    line: 'Trent reaches Santa’s cell and can get him the first key. Santa has to get out of the locked building and fight through the yard. Buddy and Rudolph are waiting beyond the gate.',
     filmSeconds: 37,
     captionFrames: [0, 120, 259, 398, 518, 666],
     lines: [

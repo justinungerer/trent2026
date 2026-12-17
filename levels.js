@@ -247,7 +247,7 @@ window.TrentLevels = {
       "lines": [
         "The camp route was folded small enough to fit inside Buddy’s coat.",
         "Under the lamp, the Allied drop box was waiting. Buddy had to get his messages into it before he could leave.",
-        "The shutters were coming down. One brass key would open the last door before the depot closed around him."
+        "One brass key would open the last passage. It lay just left of the drop box."
       ]
     }
   ],
@@ -290,9 +290,9 @@ window.TrentLevels = {
       "id": "the-cell-passage",
       "title": "The Cell Passage",
       "lines": [
-        "Trent reached a barred window as the lights swept past.",
-        "Santa closed his hand around the brass key.",
-        "He listened until the guard’s boots receded down the passage."
+        "The cell lock gave. Santa waited at the threshold until the last footsteps faded.",
+        "At the far end of the passage, the warden carried the key to the building’s outer door.",
+        "The outer door was halfway back. If Santa could take the key from the warden, he would have to carry it back through the guards."
       ]
     },
     {
