@@ -593,9 +593,8 @@ function stopEndingVideo() {
   endingVideo.load();
 }
 
-function showChapterMenu(lastChapter, complete, canTest, quizAssist) {
+function showChapterMenu(lastChapter, complete, testPassword, quizAssist) {
   unlockedThrough = lastChapter;
-  if (!canTest) testMode = false;
   active = null;
   if (window.TrentTrivia) window.TrentTrivia.abort();
   clearInterval(pinTimer);
@@ -627,35 +626,29 @@ function showChapterMenu(lastChapter, complete, canTest, quizAssist) {
 
   var clips = document.createElement('div');
   clips.className = 'choices';
-  function back() { showChapterMenu(lastChapter, complete, canTest, quizAssist); }
-  if (canTest) {
+  function back() { showChapterMenu(lastChapter, complete, testPassword, quizAssist); }
+  if (testPassword) {
     clips.appendChild(button('Opening film', function () { showOpeningFilm(back); }, 'secondary'));
-    clips.appendChild(button('Ending video', complete ? showEnding : null, 'secondary'));
+    clips.appendChild(button('Ending video', complete ? function () { showEnding(testMode ? back : undefined); } : null, 'secondary'));
   }
-  var testControls = [];
-  if (canTest) {
-    var testToggle = button('Test mode', function () {
-      testMode = !testMode;
-      updateTestToggle();
-      testControls.forEach(function (update) { update(); });
-    }, 'secondary');
-    testToggle.id = 'test-mode';
-    function updateTestToggle() {
-      testToggle.setAttribute('aria-pressed', String(testMode));
-      testToggle.textContent = 'Test mode ' + (testMode ? 'on' : 'off');
-    }
-    updateTestToggle();
-    clips.appendChild(testToggle);
-  }
-  if (canTest) section.appendChild(clips);
+  var testToggle = button('Test mode ' + (testMode ? 'on' : 'off'), function () {
+    testMode = !testMode;
+    back();
+    document.getElementById('test-mode').focus({ preventScroll: true });
+  }, 'secondary');
+  testToggle.id = 'test-mode';
+  testToggle.setAttribute('aria-pressed', String(testMode));
+  clips.appendChild(testToggle);
+  section.appendChild(clips);
 
   var chapters = document.createElement('div');
   chapters.className = 'choices';
   CHAPTERS.forEach(function (chapter) {
     var unlocked = chapter.number <= lastChapter;
+    if (testMode && !unlocked) return;
     var row = document.createElement('div');
     row.className = 'chapter-menu-row';
-    if (!canTest) {
+    if (!testPassword && !testMode) {
       var chapterLabel = chapter.kicker + ' · ' + chapter.title;
       if (!unlocked) {
         var lockedChapter = button('', null, 'choice chapter-locked');
@@ -691,22 +684,24 @@ function showChapterMenu(lastChapter, complete, canTest, quizAssist) {
     }
     var chapterAction = chapter.number === lastChapter ? 'Continue at ' : 'Replay ';
     row.appendChild(button(chapterAction + chapter.kicker + ' · ' + chapter.title,
-      unlocked ? function () { openChapter(chapter.id); } : null, 'choice'));
+      unlocked ? function () {
+        openChapter(chapter.id, testMode ? { returnToMenu: back, highlightCorrect: quizAssist } : undefined);
+      } : null, 'choice'));
     var introButton = button('Cutscene only',
-      unlocked ? function () { playIntro(chapter, back); } : null, 'secondary');
+      unlocked ? function () { playIntro(chapter, back, back); } : null, 'secondary');
     var levelPicker;
-    var gameButton = button('Minigame only', unlocked ? function () {
+    var gameAction = testMode ? 'Play level' : 'Minigame only';
+    var gameButton = button(gameAction, unlocked ? function () {
       if (testMode && levelPicker && levelPicker.value === 'final-fight') launchFinalFight(chapter, back);
       else launchGame(chapter, 0, { returnToMenu: back, selectedLevel: testMode && levelPicker ? Number(levelPicker.value) : undefined });
     } : null, 'secondary chapter-minigame');
     if (unlocked) {
       introButton.setAttribute('aria-label', 'Cutscene only · ' + chapter.title);
-      gameButton.setAttribute('aria-label', 'Minigame only · ' + chapter.title);
+      gameButton.setAttribute('aria-label', gameAction + ' · ' + chapter.title);
     }
     row.append(introButton, gameButton);
-    var quizButton;
-    if (unlocked && chapter.number) {
-      quizButton = button('Quiz only', function () { launchQuizPractice(chapter, back); }, 'secondary');
+    if (testMode && unlocked && chapter.number) {
+      var quizButton = button('Quiz only', function () { launchQuizPractice(chapter, back); }, 'secondary');
       quizButton.setAttribute('aria-label', 'Quiz only · ' + chapter.title);
       row.appendChild(quizButton);
     }
@@ -715,7 +710,7 @@ function showChapterMenu(lastChapter, complete, canTest, quizAssist) {
       if (unlocked) finalFightButton.setAttribute('aria-label', 'Final fight only · ' + chapter.title);
       row.appendChild(finalFightButton);
     }
-    if (canTest && unlocked) {
+    if (testMode && unlocked) {
       levelPicker = document.createElement('select');
       levelPicker.className = 'chapter-level';
       levelPicker.setAttribute('aria-label', 'Test level · ' + chapter.title);
@@ -732,15 +727,6 @@ function showChapterMenu(lastChapter, complete, canTest, quizAssist) {
         levelPicker.appendChild(finalFightOption);
       }
       row.appendChild(levelPicker);
-      var update = function () {
-        levelPicker.hidden = !testMode;
-        if (quizButton) quizButton.hidden = !testMode;
-        var action = testMode ? 'Play level' : 'Minigame only';
-        gameButton.textContent = action;
-        gameButton.setAttribute('aria-label', action + ' · ' + chapter.title);
-      };
-      testControls.push(update);
-      update();
     }
     chapters.appendChild(row);
   });
@@ -1001,6 +987,7 @@ function fitFilmControls() {
   // rectangle can be smaller or panned on phones.
   var right = root.clientWidth - viewport.offsetLeft - viewport.width;
   root.style.setProperty('--film-visible-top', Math.max(0, viewport.offsetTop) + 'px');
+  root.style.setProperty('--film-visible-left', Math.max(0, viewport.offsetLeft) + 'px');
   root.style.setProperty('--film-visible-right', Math.max(0, right) + 'px');
   root.style.setProperty('--film-visible-width', viewport.width + 'px');
 }
@@ -1147,7 +1134,10 @@ function syncMissionLevel() {
   }
   var signature = String(unlockedThrough);
   if (picker.dataset.unlock !== signature) {
-    picker.replaceChildren();
+    var menu = document.createElement('option');
+    menu.value = 'chapter-menu';
+    menu.textContent = 'Return to chapter menu';
+    picker.replaceChildren(menu);
     CHAPTERS.forEach(function (chapter) {
       if (chapter.number > unlockedThrough) return;
       var option = document.createElement('option');
@@ -1337,7 +1327,7 @@ function filmCaptionRevision(filmId) {
   };
 }
 
-function playIntro(chapter, done) {
+function playIntro(chapter, done, back) {
   var canvas = document.getElementById('intro-canvas');
   var ctx = canvas.getContext('2d');
   var filmId = chapter.videoPath ? chapter.videoPath.split('/').pop().slice(0, -4) : chapter.id;
@@ -1367,6 +1357,9 @@ function playIntro(chapter, done) {
   cinema.dataset.chapter = chapter.id;
   var skip = document.getElementById('intro-skip');
   skip.textContent = testMode && chapter.videoPath ? 'Skip to gameplay' : 'Skip';
+  var menu = document.getElementById('intro-menu');
+  menu.hidden = !testMode || !back;
+  menu.onclick = menu.hidden ? null : back;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   cinema.hidden = false;
   campaignRoot.hidden = true;
@@ -1460,7 +1453,7 @@ function launchMissionLevel(run) {
       videoVersion: level.videoVersion
     }, function () {
       openMissionLevel(run, level.original ? undefined : level.id);
-    });
+    }, run.returnToMenu);
     return;
   }
   openMissionLevel(run);
@@ -1523,7 +1516,8 @@ function afterIntro(chapter, options) {
     testMode: testMode,
     highlightCorrect: options.highlightCorrect,
     onClear: function (correct) { showQuizPin(chapter, correct, options); },
-    onHome: options.quizHome || showStart
+    onHome: options.quizHome || (testMode && options.returnToMenu) || showStart,
+    homeLabel: testMode && options.returnToMenu ? 'Chapter menu' : undefined
   });
 }
 
@@ -1540,7 +1534,7 @@ function openChapter(id, options) {
   closeMission();
   stopEndingVideo();
   ending.hidden = true;
-  playIntro(chapter, function () { afterIntro(chapter, options); });
+  playIntro(chapter, function () { afterIntro(chapter, options); }, options.returnToMenu);
 }
 
 function showQuizPin(chapter, score, options) {
@@ -1549,6 +1543,14 @@ function showQuizPin(chapter, score, options) {
   section.innerHTML = '<p class="eyebrow"></p><h1 tabindex="-1">Quiz passed</h1>' +
     '<p class="pin-code"></p><p class="lead">Write down this quiz password. Enter it at the start screen to restart this chapter with correct answers highlighted in green.</p>' +
     '<button type="button" class="primary">Continue to minigame</button>';
+  if (testMode && options.returnToMenu) {
+    var menu = document.createElement('button');
+    menu.type = 'button';
+    menu.className = 'secondary';
+    menu.textContent = 'Chapter menu';
+    menu.onclick = options.returnToMenu;
+    section.appendChild(menu);
+  }
   section.querySelector('.eyebrow').textContent = chapter.kicker + ' · ' + score + ' of 10 correct';
   var code = section.querySelector('.pin-code');
   code.textContent = chapter.quizPin;
@@ -1765,12 +1767,14 @@ if (window.visualViewport) {
 document.addEventListener('visibilitychange', syncTurn);
 document.getElementById('mission-level').addEventListener('change', function () {
   if (!active || !active.chapter || !testMode || !active.returnToMenu) return;
-  var chapter = byId(this.value);
-  if (!chapter || chapter.number > unlockedThrough || chapter.id === active.chapter.id) {
-    if (active && active.chapter) this.value = active.chapter.id;
+  var choice = this.value;
+  this.value = active.chapter.id;
+  if (choice === 'chapter-menu') {
+    confirmMissionExit(active.returnToMenu);
     return;
   }
-  this.value = active.chapter.id;
+  var chapter = byId(choice);
+  if (!chapter || chapter.number > unlockedThrough || chapter.id === active.chapter.id) return;
   var picker = this;
   var back = active.returnToMenu;
   var score = active.score || 0;

@@ -198,6 +198,56 @@ test('chapter password, quiz, saved progress and level retries', async ({ page, 
   expect(await page.evaluate(() => localStorage.getItem('trent-campaign-pin'))).toBe('SWITCH');
 });
 
+test('test mode returns to the chapter menu within the entered password unlocks', async ({ page, hasTouch }) => {
+  await page.addInitScript(() => localStorage.setItem('trent-campaign-pin', 'HOME2026'));
+  await enterCode(page, hasTouch, 'RAIL');
+  const testMode = page.locator('#test-mode');
+  await expect(testMode).toHaveAttribute('aria-pressed', 'false');
+  await press(testMode, hasTouch);
+  const rows = page.locator('.chapter-menu-row');
+  await expect(rows).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Final fight only' })).toHaveCount(0);
+
+  const rail = rows.last();
+  await press(rail.getByRole('button', { name: /^Continue at Chapter 3/ }), hasTouch);
+  await expectInsideViewport(page.locator('#intro-menu'));
+  await press(page.locator('#intro-menu'), hasTouch);
+  await expect(testMode).toHaveAttribute('aria-pressed', 'true');
+
+  await press(rail.getByRole('button', { name: /^Continue at Chapter 3/ }), hasTouch);
+  await press(page.locator('#intro-skip'), hasTouch);
+  await press(page.getByRole('button', { name: 'Begin questions' }), hasTouch);
+  await press(page.getByRole('button', { name: 'Chapter menu', exact: true }), hasTouch);
+
+  const picker = rail.locator('.chapter-level');
+  await expect(picker.locator('option')).toHaveCount(3);
+  await picker.selectOption('1');
+  await press(rail.locator('.chapter-minigame'), hasTouch);
+  await press(page.locator('#intro-skip'), hasTouch);
+  const game = page.frameLocator('#game');
+  await expect(page.locator('#game')).toHaveAttribute('src', /sequence=2/);
+  await press(game.locator('#start'), hasTouch);
+  if (hasTouch) await page.setViewportSize(sideways);
+  await press(game.locator('#pause'), hasTouch);
+
+  const chapter = game.getByRole('combobox', { name: 'Chapter', exact: true });
+  await expect(chapter).toBeVisible();
+  expect(await chapter.locator('option').evaluateAll(options => options.map(option => option.value)))
+    .toEqual(['chapter-menu', 'prologue', 'night', 'frost', 'rail']);
+  await chapter.selectOption('chapter-menu');
+  await expect(page.getByRole('dialog', { name: 'Leave this level?' })).toBeVisible();
+  await press(page.getByRole('button', { name: 'Stay in level' }), hasTouch);
+  await expect(chapter).toHaveValue('rail');
+  await expect(page.locator('#mission')).toBeVisible();
+  await chapter.selectOption('chapter-menu');
+  await press(page.getByRole('button', { name: 'Leave level', exact: true }), hasTouch);
+  if (hasTouch) await page.setViewportSize(upright);
+  await expect(page.getByRole('heading', { name: 'Chapter menu' })).toBeVisible();
+  await expect(testMode).toHaveAttribute('aria-pressed', 'true');
+  await expect(rows).toHaveCount(4);
+  await expect(page.locator('#mission')).toBeHidden();
+});
+
 test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => {
   await page.goto('/');
   await press(page.locator('#campaign-start'), hasTouch);

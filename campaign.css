@@ -393,6 +393,16 @@ body {
   overflow-wrap: anywhere;
 }
 
+#intro-menu {
+  left: calc(var(--film-visible-left, 0px) + max(12px, env(safe-area-inset-left, 0px)));
+  right: auto;
+}
+
+#intro-menu:not([hidden]),
+#intro-menu:not([hidden]) + #intro-skip {
+  max-width: calc(var(--film-visible-width, 100vw) / 2 - 18px);
+}
+
 .ending-gate {
   box-sizing: border-box;
   width: min(40rem, 100%);

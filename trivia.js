@@ -490,17 +490,7 @@
       else renderFail(appRoot.trentTriviaHome, {
         kicker: 'Game over', title: 'Briefing failed',
         copy: 'You got ' + score + ' of ' + round.length + ' right. You need at least five correct answers to enter the minigame.'
-      });
-    }
-
-    function addPracticeExit(section) {
-      if (!hooks.onFinish || !hooks.onHome) return;
-      var exit = document.createElement('button');
-      exit.type = 'button';
-      exit.className = 'secondary';
-      exit.textContent = hooks.homeLabel;
-      exit.onclick = hooks.onHome;
-      section.appendChild(exit);
+      }, hooks.homeLabel);
     }
 
     function paintElf(button, question) {
@@ -605,7 +595,7 @@
         section.appendChild(source);
       });
       section.appendChild(next);
-      addPracticeExit(section);
+      addQuizExit(section, hooks);
       appRoot.replaceChildren(section);
       window.scrollTo(0, 0);
       focus(title);
@@ -682,7 +672,7 @@
       section.appendChild(strikeStatus);
       section.appendChild(choices);
       section.appendChild(elf);
-      addPracticeExit(section);
+      addQuizExit(section, hooks);
       appRoot.appendChild(section);
       window.scrollTo(0, 0);
       focus(prompt);
@@ -744,7 +734,17 @@
     if (modal) modal.remove();
   }
 
-  function renderStory(chapter, story, onBegin) {
+  function addQuizExit(section, hooks) {
+    if (!hooks.homeLabel || !hooks.onHome) return;
+    var exit = document.createElement('button');
+    exit.type = 'button';
+    exit.className = 'secondary';
+    exit.textContent = hooks.homeLabel;
+    exit.onclick = hooks.onHome;
+    section.appendChild(exit);
+  }
+
+  function renderStory(chapter, story, onBegin, hooks) {
     var section = document.createElement('section');
     var kicker = document.createElement('p');
     var title = document.createElement('h1');
@@ -767,6 +767,7 @@
     section.appendChild(title);
     section.appendChild(copy);
     section.appendChild(begin);
+    addQuizExit(section, hooks);
     appRoot.appendChild(section);
     window.scrollTo(0, 0);
     focus(title);
@@ -792,7 +793,7 @@
         if (token !== session) return;
         startRound(chapter, questions, hooks);
       }
-      if (story && !hooks.skipStory) renderStory(chapter, story, openRound);
+      if (story && !hooks.skipStory) renderStory(chapter, story, openRound, hooks);
       else openRound();
     }).catch(function () {
       if (token !== session) return;
