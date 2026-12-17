@@ -44,6 +44,7 @@ const rifleFirstAimScale=.5625,rifleWindupScale=.75,rifleIntervalScale=2;
 const alertedFire=3.5/1.3/firingRate*rifleIntervalScale,calmFire=5/1.3/firingRate*rifleIntervalScale;
 const hurdles=(cell?[1350,3280,4880]:dispatch?[890,1940,2860,3500,4780,5850,7090]:[1180,3920,5880,8360]).map(x=>({x,half:24,clear:52}));
 const bellY=188;
+const guardSpriteHeight=154;
 const wrapDuration=.7;
 const ammoDropTime=.28;
 const keys=new Set(),sticks={move:{id:null,x:0,y:0}};
@@ -564,10 +565,10 @@ function drawPaintedGuard(guard,motion,facing,fold=0){
  const runFrame=Math.floor(motion*12+guard.home/36)%6;
  const riflePose=!charging&&!fold&&!guard.stun&&(guard.attack>.39||guard.windup||guard.attack)
   ? guard.attack>.39?2:(guard.attack?guard.shotHeight===highShotY:guard.shotInCycle)?1:0 : -1;
- const paintedReaction=riflePose>=0&&paintedFrame('painted-shelf-reactions',riflePose,3,2,0,-77,154,154);
- if(!paintedReaction&&(!running||!paintedFrame('painted-runner-atlas',runFrame,3,2,0,-77,154,154))){
+ const paintedReaction=riflePose>=0&&paintedFrame('painted-shelf-reactions',riflePose,3,2,0,-guardSpriteHeight/2,guardSpriteHeight,guardSpriteHeight);
+ if(!paintedReaction&&(!running||!paintedFrame('painted-runner-atlas',runFrame,3,2,0,-guardSpriteHeight/2,guardSpriteHeight,guardSpriteHeight))){
   const fallback=running&&Math.floor(motion*10)%2?3:frame;
-  g.drawImage(image,fallback%2*sw,Math.floor(fallback/2)*sh,sw,sh,-117,-152.5,234,154);
+  g.drawImage(image,fallback%2*sw,Math.floor(fallback/2)*sh,sw,sh,-117,-152.5,234,guardSpriteHeight);
  }
  g.restore();
  return true;
@@ -945,7 +946,11 @@ function render(){
   const progress=reduceMotion.matches?1:Math.min(1,wrap.age/wrapDuration);
   if(progress<.8)drawPaintedGuard(wrap.guard,motion,wrap.facing,progress/.8);
   const scale=clamp((progress-.45)/.55,0,1);
-  if(scale>0)painted('captured-sentry',wrap.x,445-15*scale,92*scale,30*scale);
+  if(scale>0){
+   const length=guardSpriteHeight*scale;
+   const height=length/3;
+   painted('captured-sentry',wrap.x,445-height/2,length,height);
+  }
  }
  for(const drop of ammoDrops){
   if(drop.picked)continue;
