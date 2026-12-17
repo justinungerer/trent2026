@@ -9,6 +9,45 @@ The depot is a landscape, side-scrolling mission in three gated yards:
    signal-yard alarm. Connect the marked aerial, return to the radio to
    transmit, shoot two locks on the mail train, then collect the exit key and reach the mail hatch.
 
+## Chapter 6 story continuity
+
+Trent routes the rescue train to the depot at the end of Chapter 5. Inside,
+Buddy is the playable character and an Allied operative. His orders point to
+Santa’s holding camp. The dispatch he sends here gives Trent the lead he
+follows into Chapter 7.
+
+- **Out of the Cell.** Buddy retrieves the secret package from the workshop,
+  finds the far-end key, and returns to the door near his starting cell.
+- **The Shelf Operative.** Buddy recovers the orders scattered through the
+  three yards and radios the Allies before taking the mail hatch out.
+- **The Last Dispatch.** Buddy gets the route papers through the sorting
+  bays, connects the radio, and leaves the physical messages in the Allied
+  drop box. The exit key is just to its left in the same bay. With the key,
+  Buddy leaves through the door at the far right.
+
+Use the adult Buddy from the chapter opening for film art. He has a dark
+burgundy wool cap and scarf, dark curly hair, pointed ears, an olive wool coat,
+and a worn leather strap. Keep the depot in cold blue shadow with isolated
+amber lamps. The opening’s second shot alone mentions the rescue whistle.
+The other opening shots establish the handoff from Trent and the race to find Santa.
+
+The built-in image generator supplied the portrait level plates under
+`assets/level-film-art/`. Each caption has a separate shot listed in
+`film-captions.js`. The art briefs follow these beats in caption order.
+
+1. Bars and the bench outside Buddy’s cell, a close view of the ribbon kit,
+   then the two shadowed rooms that lead onto the depot floor.
+2. Buddy holding his recovered ribbon launcher alongside the freight cars,
+   his hand gathering the scattered orders, then the radio’s far amber dial.
+3. Buddy folding the route into his coat, the handoff through the drop-box
+   slot, then Buddy carrying the key with the exit ahead and shutters behind.
+
+The painted warehouse props under `art/props/` use frost-edged glass, a
+riveted gantry, copper pipes, sorting racks, steel rollers, and a weathered
+olive drop box and full-size oak exit door. The freight-yard plate omits the moon
+so the scrolling repeat does not duplicate it. The ribbon-wrapped sentry silhouette is distinct from the
+open ribbon ammunition box. Hearts reuse the painted Special Delivery pickup.
+
 Collecting each yard's objective triggers an alarm reinforcement while its
 relay is active. Defeated guards return only after their patrol and defeat
 positions have both scrolled out of view. Crates block low rifle shots. Pull down
@@ -23,7 +62,7 @@ there is no build step or external runtime dependency. Keep the `art/`
 directory alongside the game.
 Relative paths support GitHub Pages subpaths.
 
-The backdrop, cover and environmental effects are original Canvas artwork.
+The backdrop and cover use painted artwork composited on the canvas. Adjacent backdrop panels mirror their shared edge so the ground scrolls continuously.
 Interactive props (alarm bell, key, order page, cipher book, rail switch, generator, fuse, ribbon ammo box, gift, aerial, radio, padlock, mail hatch, and crate) are original painted WebP files in `art/props/`. Provenance is in `art/ART-SOURCES.md`.
 Snow, steam, lights and parallax animate; reduced-motion preference freezes
 snow and character idle cycling and disables moving steam. Characters use
@@ -48,9 +87,7 @@ the gun attack animation and a damaging projectile. A defeated guard folds into 
   assets; [OpenGameArt's FAQ](https://opengameart.org/content/oga-by-30-faq)
   explains the terms. The sprite sheets total approximately 0.97 MB.
 
-On a landscape phone, use the left stick to move. Tap Jump to clear crates, reach ribbon parcels, or reach an alarm bell. A relay counts when Buddy touches the bell at the top of his jump. Tap Fire to shoot straight in the direction Buddy faces. Pull the left stick down when a guard displays DUCK, or use it to hide behind a crate. Green supply boxes refill the earned magazine on entry;
-each box also restores one heart once per attempt. Leave and return for another
-ammo refill. Pause with
+On a landscape phone, use the left stick to move. Tap Jump to clear crates, reach the workshop package, or reach an alarm bell. A relay counts when Buddy touches the bell at the top of his jump. Tap Fire to shoot straight in the direction Buddy faces. Pull the left stick down when a guard displays DUCK, or use it to hide behind a crate. Green supply boxes add two shots and can restore one heart. They disappear after collection. Painted hearts restore one life or grant two shots if Buddy is already at full health. Pause with
 the pause button; switching tabs or losing focus also pauses. A
 retry restores health, the mission objectives, and the earned equipment.
 Physical iPhone Safari and Android testing is still needed.

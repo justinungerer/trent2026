@@ -246,8 +246,8 @@ window.TrentLevels = {
       "title": "The Last Dispatch",
       "lines": [
         "The camp route was folded small enough to fit inside Buddy’s coat.",
-        "Somewhere past the sorting racks, an Allied drop box stood under a lamp.",
-        "The shutters began to come down as he crossed the first aisle."
+        "Under the lamp, the Allied drop box was waiting. Buddy had to get his messages into it before he could leave.",
+        "The shutters were coming down. One brass key would open the last door before the depot closed around him."
       ]
     }
   ],

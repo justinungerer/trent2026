@@ -8,9 +8,10 @@ const dispatch=params.get('stage')==='the-last-dispatch';
 const alternate=cell||dispatch;
 const routeEnd=cell?6340:dispatch?8030:14100;
 const worldEnd=alternate?routeEnd+250:14300;
-const exitX=cell?185:dispatch?worldEnd/2:routeEnd;
-const secretPackageX=2160;
-const exitKeyX=routeEnd-195;
+const exitX=cell?185:routeEnd;
+const secretPackageX=2450;
+const dispatchDropX=7590;
+const exitKeyX=dispatch?7290:routeEnd-195;
 const dispatchBellX=1880;
 const lowShotY=420,highShotY=334;
 const playerSpeed=285;
@@ -24,15 +25,19 @@ const dispatchBays=[
 const dispatchRadioX=7440;
 const dispatchAerials=[7700,6600];
 const depotAerials=[9700];
-let packageFound=false,exitKeyFound=false;
+let packageFound=false,packageHintRevealed=false,dispatchDelivered=false,exitKeyFound=false;
 const maxAmmo=25;
 const startingAmmo=params.get('weapon')==='locked'?0:params.get('charges')==='2'?6:12;
 const damage=params.get('ribbon')==='plain'?1:2;
 const reload=params.get('reload')==='slow'?.57:.27;
 const art=Object.fromEntries(['elf-idle','elf-walk','elf-fire','elf-hurt','elf-die','guard-idle','guard-walk','guard-attack','guard-hurt'].map(name=>{const img=new Image();img.src='./art/animated/'+name+'.png';return [name,img]}));
-const props=Object.fromEntries(['alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','wrapped-guard','depot-wall','guard-types','painted-runner-atlas','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters','painted-shelf-reactions'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
+const props=Object.fromEntries(['alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','depot-wall','guard-types','painted-runner-atlas','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters','painted-shelf-reactions','depot-window','depot-winch','depot-pipes','sorting-rack','sorting-conveyor','allied-drop-box','dispatch-exit-door','captured-sentry'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
+const heart=new Image();
+heart.src='../chapter-2/art/painted-heart.webp';
+const steam=new Image();
+steam.src='../switch-tower/art/painted-engine-steam.webp';
 const stageScenery=new Image();
-stageScenery.src=cell?'./art/intake-rooms.webp':dispatch?'./art/sorting-annex-aligned.webp':'./art/freight-depot.webp';
+stageScenery.src=cell?'./art/intake-rooms.webp':dispatch?'./art/sorting-annex-aligned.webp':'./art/freight-depot-continuous.webp';
 const rifleRate=1.25;
 const firingRate=rifleRate*(dispatch?2:1);
 const rifleFirstAimScale=.5625,rifleWindupScale=.75,rifleIntervalScale=2;
@@ -44,7 +49,7 @@ const ammoDropTime=.28;
 const keys=new Set(),sticks={move:{id:null,x:0,y:0}};
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const snow=Array.from({length:80},(_,i)=>({x:(i*197.37)%W,y:(i*113.91)%H,size:0.6+i%3*.45,speed:14+i%4*11,depth:i%2?.28:.65}));
-const endWall=worldEnd-36, crates=alternate?[405,890,1510,2150,2670,3050,3850,4450,5050,5750,6150].filter(x=>x<routeEnd):[420,1000,1600,2300,3000,3500,4200,5000,5750,6300,7000,7800,8500,9200,9800,10400,11200,12200,13200,13800];
+const endWall=worldEnd-36, crates=alternate?[405,890,1510,2150,2670,3050,3850,4450,5050,5750,6150].filter(x=>x<routeEnd&&(!cell||x!==2150&&Math.abs(x-secretPackageX)>75)):[420,1000,1600,2300,3000,3500,4200,5000,5750,6300,7000,7800,8500,9200,9800,10400,11200,12200,13200,13800];
 const lowCover=[...crates.map(x=>({x,half:35})),...hurdles];
 /* Spaced ammo boxes, then half of them. Keep a box ahead of each hurdle when it fits. */
 const supplies=(()=>{
@@ -88,7 +93,7 @@ const supplies=(()=>{
  return chosen;
 })();
 const guardDropAmmo=2;
-const parcels=[{x:1880,y:292,need:52,found:false},{x:4680,y:276,need:64,found:false},{x:7420,y:300,need:48,found:false},{x:11920,y:284,need:58,found:false}];
+const lifePickups=[1810,4680,7420,11920].filter(x=>x<routeEnd).map(x=>({x,found:false}));
 let state='intro',player,guards,shots,guardShots,particles,wraps,ammoDrops,relays,documents,gates,locks,terminal,elapsed,camera,ammo,shotsUsed,nextShot,transmit,finished,session,collectedSupplies=new Set(),alarmNotice,fireQueued=false,spaceWasDown=false,jumpQueued=false,pendingFire=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const addAmmo=amount=>{ammo=Math.min(maxAmmo,ammo+amount);};
@@ -146,6 +151,8 @@ function clearRiflePosition(x){
 }
 function reset(){
  exitKeyFound=false;
+ packageHintRevealed=false;
+ dispatchDelivered=false;
  player={x:100,y:0,vy:0,hp:3,shield:0,face:1,fire:0,dying:0,moving:false,duckPose:0};
  const baseline=cell?3:dispatch?4:16;
  guards=Array.from({length:Math.ceil(baseline*1.5)},(_,index)=>{
@@ -155,7 +162,7 @@ function reset(){
  });
  shots=[];guardShots=[];particles=[];wraps=[];ammoDrops=[];
  documents=[{x:1600,name:'transport orders',found:false,pages:[{x:1350,found:false},{x:2250,found:false}]},{x:4300,name:'switchyard key',found:false,routes:[3150,4850],route:0},{x:7000,name:'radio cipher',found:false,power:[7700,6600],step:0}];
- relays=[950,3500,6200].map(x=>({x,progress:0,done:false}));gates=[2600,5400,8100];locks=[10650,12650].map(x=>({x,done:false}));terminal={x:9000};elapsed=0;camera=0;ammo=startingAmmo;shotsUsed=0;nextShot=0;transmit=0;finished=false;collectedSupplies=new Set();alarmNotice=0;for(const parcel of parcels)parcel.found=false;clearInput();
+ relays=[950,3500,6200].map(x=>({x,progress:0,done:false}));gates=[2600,5400,8100];locks=[10650,12650].map(x=>({x,done:false}));terminal={x:9000};elapsed=0;camera=0;ammo=startingAmmo;shotsUsed=0;nextShot=0;transmit=0;finished=false;collectedSupplies=new Set();alarmNotice=0;for(const life of lifePickups)life.found=false;clearInput();
  if(alternate){
   packageFound=false;
   documents=[{found:true,pages:[]},{found:true,routes:[]},{found:true,power:[]}];
@@ -198,7 +205,8 @@ function dispatchTarget(){
    x:dispatchAerials[transmit],title:'Connect the radio aerial',hint:`AERIAL ${transmit+1}/${dispatchAerials.length}`
   };
   if(transmit<4)return {x:terminal.x,title:'Radio the recovered camp route',hint:'FIELD RADIO'};
-  return exitTarget('Reach the Allied drop box','DROP BOX');
+  if(!dispatchDelivered)return {x:dispatchDropX,title:'Leave the messages in the Allied drop box',hint:'DROP BOX'};
+  return exitTarget('Unlock the exit at the far right','EXIT');
  }
  const doc=documents[bay];
  const page=doc.pages.find(item=>!item.found);
@@ -211,7 +219,9 @@ function dispatchTarget(){
 function missionTarget(){
  if(dispatch)return dispatchTarget();
  if(cell){
-  if(!packageFound)return {x:secretPackageX,title:'The secret package is hidden in the workshop',hideMarker:true};
+  if(!packageFound)return packageHintRevealed
+   ?{x:secretPackageX,title:'Go back for the secret package',hint:'SECRET PACKAGE'}
+   :{x:secretPackageX,title:'The secret package is hidden in the workshop',hideMarker:true};
   return exitKeyFound?exitTarget('Return to the exit at the start','EXIT')
    :{x:exitKeyX,title:'Find the exit key at the far end',hint:'EXIT KEY'};
  }
@@ -231,7 +241,8 @@ function setHudText(id,text){
 }
 function updateHud(){
  const count=relays.filter(r=>r.done).length,target=missionTarget();
- const progress=dispatch?`Sorting bays ${locks.filter(lock=>lock.done).length} / ${dispatchBays.length} · Papers ${documents.reduce((total,doc)=>total+doc.pages.filter(page=>page.found).length,0)} / 6`
+ const progress=dispatch?(dispatchDelivered?(exitKeyFound?'Messages delivered · Exit unlocked':'Messages delivered · Find the exit key')
+  :`Sorting bays ${locks.filter(lock=>lock.done).length} / ${dispatchBays.length} · Papers ${documents.reduce((total,doc)=>total+doc.pages.filter(page=>page.found).length,0)} / 6`)
   :cell?(exitKeyFound?'Exit unlocked':packageFound?'Secret package recovered':'Find the secret package')
   :alarmNotice>0?'ALARM · REINFORCEMENT INBOUND':count<3?`${['Freight yard','Switchyard','Signal yard'][count]} · ${count} / 3 relays`:transmit<depotAerials.length?'Find the radio aerial' :transmit<4?'Return to the radio':locks.some(l=>!l.done)?`${locks.filter(l=>l.done).length} / ${locks.length} locks`:exitKeyFound?'Exit is open':'Find the exit key';
  setHudText('objective',target.title);
@@ -253,7 +264,7 @@ function tryEscape(title,copy){
   if(window.TrentSfx)window.TrentSfx.play('foley-metal-a');
   interact(exitKeyX,376,'#f9d487',18);
  }
- const reachedExit=alternate?Math.abs(player.x-exitX)<32:player.x>=exitX-4;
+ const reachedExit=cell?Math.abs(player.x-exitX)<32:player.x>=exitX-4;
  if(!exitKeyFound||!reachedExit)return false;
  if(window.TrentSfx)window.TrentSfx.play('foley-metal-b');
  overlay('won',title,copy,session?'Continue the story':'Play again');
@@ -299,7 +310,16 @@ function updateDispatch(){
   if(window.TrentSfx)window.TrentSfx.play('depot-radio');
   interact(terminal.x,350,'#8feafa',20);
  }
- return transmit===4&&tryEscape('DISPATCH DELIVERED','The camp route is in Allied hands.');
+ if(transmit<4)return false;
+ if(!dispatchDelivered){
+  if(Math.abs(player.x-dispatchDropX)<32){
+   dispatchDelivered=true;
+   if(window.TrentSfx)window.TrentSfx.play('paper');
+   interact(dispatchDropX,374,'#f9d487',18);
+  }
+  return false;
+ }
+ return tryEscape('DISPATCH DELIVERED','Buddy got the messages to the Allies and escaped through the far door.');
 }
 function update(dt){
  elapsed+=dt;alarmNotice=Math.max(0,alarmNotice-dt);player.shield=Math.max(0,player.shield-dt);player.fire=Math.max(0,player.fire-dt);
@@ -327,6 +347,7 @@ function update(dt){
  if(dispatch){
   if(updateDispatch())return;
  }else if(cell){
+  if(!packageFound&&player.x>=exitKeyX-32)packageHintRevealed=true;
   if(!packageFound&&Math.abs(player.x-secretPackageX)<36&&player.y>48){
    packageFound=true;transmit=4;burst(secretPackageX,350,'#f9d487',18);
   }
@@ -350,7 +371,12 @@ function update(dt){
   if(player.hp<3)player.hp++;
   interact(x,390,'#c7e9ae',8);
  });
- for(const parcel of parcels)if(!parcel.found&&Math.abs(player.x-parcel.x)<36&&player.y>=parcel.need){parcel.found=true;if(player.hp<3)player.hp++;else addAmmo(2);interact(parcel.x,parcel.y,'#f9d487',14)}
+ for(const life of lifePickups)if(!life.found&&Math.abs(player.x-life.x)<36&&player.y<55){
+  life.found=true;
+  if(player.hp<3)player.hp++;
+  else addAmmo(2);
+  interact(life.x,418,'#ffc7b2',14);
+ }
  const spaceDown=keys.has(' '),wantsShot=fireQueued||(spaceDown&&!spaceWasDown);spaceWasDown=spaceDown;fireQueued=false;
  if(wantsShot&&elapsed>=nextShot&&ammo>0){
   const y=394-player.y;
@@ -534,7 +560,7 @@ function drawPaintedGuard(guard,motion,facing,fold=0){
  g.rotate(facing*fold*.95);
  const scale=1-fold*.48;
  g.scale(facing>0?-scale:scale,scale);
- g.globalAlpha=fold?1-fold:guard.stun?.65:1;
+ g.globalAlpha=fold?1-fold:1;
  const runFrame=Math.floor(motion*12+guard.home/36)%6;
  const riflePose=!charging&&!fold&&!guard.stun&&(guard.attack>.39||guard.windup||guard.attack)
   ? guard.attack>.39?2:(guard.attack?guard.shotHeight===highShotY:guard.shotInCycle)?1:0 : -1;
@@ -593,9 +619,9 @@ function building(x,y,w,h,roof){
  g.strokeStyle='#d9eced';g.lineWidth=7;g.beginPath();g.moveTo(x-5,y-3);g.lineTo(x+w/2,y-51);g.lineTo(x+w+5,y-3);g.stroke();
  for(let a=x+23;a<x+w-12;a+=46){g.fillStyle='#f3c76e';g.fillRect(a,y+27,24,35);g.strokeStyle='#855e45';g.lineWidth=3;g.strokeRect(a,y+27,24,35);g.beginPath();g.moveTo(a+12,y+27);g.lineTo(a+12,y+62);g.moveTo(a,y+44);g.lineTo(a+24,y+44);g.stroke()}
 }
-function drawAlignedInterior(){
+function drawContinuousScenery(){
  const width=H*stageScenery.naturalWidth/stageScenery.naturalHeight;
- // Mirror alternate panels so the same wall and floor edges meet as the room scrolls.
+ // Mirrored neighbors share the same wall and ground edges across the scroll.
  for(let tile=Math.floor(camera/width);tile*width<camera+W;tile++){
   const mirrored=tile%2===1;
   g.save();
@@ -607,11 +633,7 @@ function drawAlignedInterior(){
 }
 function scenery(){
  if(stageScenery.complete&&stageScenery.naturalWidth){
-  if(alternate){drawAlignedInterior();return;}
-  const width=Math.max(W,H*stageScenery.naturalWidth/stageScenery.naturalHeight);
-  const height=width*stageScenery.naturalHeight/stageScenery.naturalWidth;
-  const offset=(camera*.34)%width;
-  for(let i=-1;i<=1;i++)g.drawImage(stageScenery,i*width-offset,(H-height)*.83,width+1,height);
+  drawContinuousScenery();
   return;
  }
  const sky=g.createLinearGradient(0,0,0,360);sky.addColorStop(0,'#1b385c');sky.addColorStop(1,'#7896a4');g.fillStyle=sky;g.fillRect(0,0,W,H);
@@ -635,11 +657,6 @@ function depotLight(x,y,rx,ry,color){
  const gradient=g.createRadialGradient(0,0,0,0,0,1);
  gradient.addColorStop(0,color);gradient.addColorStop(1,'transparent');
  g.fillStyle=gradient;g.fillRect(-1,-1,2,2);g.restore();
-}
-function depotStencil(x,y,text){
- g.save();
- g.font='800 20px monospace';g.textAlign='center';
- g.fillStyle='#d5c6a1a1';g.fillText(text,x,y);g.restore();
 }
 function scuffDepotPanel(x,y,w,h){
  if(!stageScenery.complete||!stageScenery.naturalWidth)return;
@@ -695,81 +712,46 @@ function drawIntakeDepth(x,motion){
  g.fillStyle='#5c5141';g.beginPath();g.ellipse(0,63,22,7,0,Math.PI,0);g.fill();
  g.restore();
 }
-function drawOperationalBay(x,motion){
- const sector=x<2600?0:x<5400?1:2;
- g.save();g.translate(x,0);
+function drawOperationalBay(tile,width,motion){
+ const origin=tile*width;
+ const sector=origin<2600?0:origin<5400?1:2;
+ const anchor=[.068,.358,.913][sector];
+ const x=origin+(tile%2?1-anchor:anchor)*width;
  if(sector===0){
-  g.fillStyle='#4256677d';g.fillRect(-130,80,260,61);
-  for(let pane=-123;pane<=123;pane+=43){
-   g.fillStyle='#a0b1bb64';g.fillRect(pane,85,34,50);
-   g.fillStyle='#35495c';g.fillRect(pane,109,34,3);
-  }
-  g.globalAlpha=.47;
-  painted('wood-crate',-85,306,83,65);painted('wood-crate',-25,309,90,59);
-  g.globalAlpha=1;
-  g.strokeStyle='#776e5b';g.lineWidth=2.5;
-  for(let link=-20;link<=132;link+=13){
-   const y=link+(motion*20)%13;
-   if(y<38||y>132)continue;
-   g.beginPath();g.ellipse(111,y,4,7,0,0,Math.PI*2);g.stroke();
-  }
+  painted('depot-window',x,201,65,109);
  }else if(sector===1){
-  g.strokeStyle='#453f3b';g.lineWidth=7;
-  g.beginPath();g.moveTo(-194,105);g.lineTo(194,105);
-  g.moveTo(-194,142);g.lineTo(194,142);
-  for(let gantry=-182;gantry<180;gantry+=54){g.moveTo(gantry,105);g.lineTo(gantry+39,142);}
-  g.stroke();
-  g.fillStyle='#716c60';g.beginPath();g.arc(30,155,17,0,Math.PI*2);g.fill();
-  g.strokeStyle='#373631';g.lineWidth=3;
-  g.beginPath();g.moveTo(24,158);g.lineTo(24,232);g.lineTo(36,232);g.lineTo(36,158);g.stroke();
+  const swing=reduceMotion.matches?0:Math.sin(motion*1.5+x*.003)*.03;
+  g.save();g.translate(x,160);g.rotate(swing);
+  painted('depot-winch',0,24,148,117);
+  g.restore();
  }else{
-  g.strokeStyle='#66746f';g.lineWidth=4;
-  g.beginPath();g.moveTo(-183,161);g.lineTo(-58,161);g.lineTo(-58,203);g.lineTo(122,203);
-  g.moveTo(-183,174);g.lineTo(-71,174);g.lineTo(-71,215);g.lineTo(122,215);g.stroke();
-  g.fillStyle='#4b5652';g.fillRect(100,184,36,49);
-  g.globalAlpha=.50;
-  painted('field-radio',20,264,105,62);
-  g.globalAlpha=1;
-  depotLight(56,259,24,17,transmit>=4?'rgba(113,180,144,.56)':'rgba(192,143,80,.50)');
+  painted('depot-pipes',x,281,89,89);
+  depotLight(x+25,269,22,19,transmit>=4?'rgba(113,180,144,.42)':'rgba(192,143,80,.32)');
  }
- g.restore();
  const alarm=relays[sector];
- depotLight(x+144,164,133,104,alarm?.done?'rgba(195,198,181,.17)':'rgba(147,68,55,.23)');
+ depotLight(x,214,133,104,alarm?.done?'rgba(195,198,181,.17)':'rgba(147,68,55,.23)');
 }
 function drawSortingDepth(x,motion){
- g.save();g.translate(x,0);
- g.strokeStyle='#49392e';g.lineWidth=5;
- g.beginPath();g.moveTo(-190,91);g.lineTo(0,61);g.lineTo(190,91);
- g.moveTo(-190,99);g.lineTo(190,99);g.stroke();
- g.fillStyle='#403a34a0';g.fillRect(-148,131,296,87);
- g.fillStyle='#7763549c';
- for(let upright=-144;upright<151;upright+=47)g.fillRect(upright,129,4,92);
- for(let shelf=143;shelf<217;shelf+=22)g.fillRect(-146,shelf,292,3);
- scuffDepotPanel(-148,131,296,87);
- const bay=Math.max(1,Math.ceil(x/2350));
- depotStencil(0,125,'SORTING BAY '+bay);
- g.fillStyle='#635950';g.fillRect(-167,256,334,13);
- for(let roller=-150;roller<=152;roller+=24){
-  g.fillStyle='#8e8174';g.beginPath();g.ellipse(roller,255,9,6,0,0,Math.PI*2);g.fill();
-  g.strokeStyle='#4f4943';g.lineWidth=2;
-  g.beginPath();g.moveTo(roller-4,255+Math.sin(motion*5+roller)*4);g.lineTo(roller+5,255-Math.sin(motion*5+roller)*4);g.stroke();
+ painted('sorting-rack',x-74,300,249,197);
+ painted('sorting-conveyor',x+58,344,286,93);
+ if(!reduceMotion.matches)for(let slip=0;slip<3;slip++){
+  const travel=(motion*.22+slip*.33)%1;
+  painted('order-page',x-54+travel*224,300+Math.sin(travel*Math.PI)*3,19,15);
  }
- if(!reduceMotion.matches)for(let slip=0;slip<4;slip++){
-  const travel=(motion*.22+slip*.27)%1;
-  g.fillStyle='rgba(221,208,175,'+Math.sin(travel*Math.PI)*.58+')';
-  g.fillRect(-148+travel*295,249-Math.sin(travel*Math.PI)*31+slip*3,11,6);
- }
- g.restore();
 }
 function drawDepotDepth(){
  const motion=reduceMotion.matches?0:elapsed;
- const spacing=cell?710:dispatch?880:1050;
  g.save();g.translate(-camera,0);
- for(let tile=Math.max(0,Math.floor((camera-230)/spacing));tile*spacing<camera+W+220;tile++){
-  const x=tile*spacing+320;
-  if(cell)drawIntakeDepth(x,motion);
-  else if(dispatch)drawSortingDepth(x,motion);
-  else drawOperationalBay(x,motion);
+ if(alternate){
+  const spacing=cell?710:880;
+  for(let tile=Math.max(0,Math.floor((camera-230)/spacing));tile*spacing<camera+W+220;tile++){
+   const x=tile*spacing+320;
+   if(cell)drawIntakeDepth(x,motion);
+   else drawSortingDepth(x,motion);
+  }
+ }else if(stageScenery.complete&&stageScenery.naturalWidth){
+  const width=H*stageScenery.naturalWidth/stageScenery.naturalHeight;
+  for(let tile=Math.floor(camera/width);tile*width<camera+W;tile++)drawOperationalBay(tile,width,motion);
  }
  if(dispatch){
   for(const shutter of locks){
@@ -777,8 +759,7 @@ function drawDepotDepth(){
    const opening=shutter.done?(reduceMotion.matches?1:clamp((elapsed-shutter.openedAt)/.48,0,1)):0;
    depotLight(shutter.x,274,130,119,opening>0?`rgba(236,200,143,${opening*.36})`:'rgba(83,54,43,.20)');
   }
-  depotStencil(exitX,149,'ALLIED DROP');
-  depotLight(exitX,206,112,81,'rgba(145,175,183,.27)');
+  depotLight(dispatchDropX,277,112,108,'rgba(213,165,101,.25)');
  }
  g.restore();
 }
@@ -789,16 +770,16 @@ function drawDispatchObjectives(){
    pickupGlow(page.x,370,52);
    if(!paintedFrame('alternate-objectives',1,2,2,page.x,370,58,55))painted('order-page',page.x,370,46,48);
   }
-  if(!doc.diverted)pickupGlow(doc.diverterX,348,44);
-  painted('rail-switch',doc.diverterX,348,34,62);
+  if(!doc.diverted)pickupGlow(doc.diverterX,409,44);
+  painted('rail-switch',doc.diverterX,411,40,70);
   const ledgerReady=doc.alarmCleared&&!doc.stamped;
   if(ledgerReady)pickupGlow(doc.ledgerX,358,48);
   painted('cipher-book',doc.ledgerX,358,48,52);
  }
  if(locks.every(lock=>lock.done)){
   for(const [index,x] of dispatchAerials.entries()){
-   if(transmit===index)pickupGlow(x,323,48);
-   painted('radio-aerial',x,318,36,86);
+   if(transmit===index)pickupGlow(x,395,48);
+   painted('radio-aerial',x,393,43,104);
   }
  }
 }
@@ -819,15 +800,23 @@ function drawBell({x,done,openedAt}){
  g.restore();
 }
 function drawShutter(x,done,openedAt){
- const lift=reduceMotion.matches||openedAt===undefined?1:clamp((elapsed-openedAt)/.38,0,1);
- if(!done||lift===1)return paintedFrame('sorting-shutters',done?1:0,2,1,x,340,142,210);
+ if(!paintedFrame('sorting-shutters',done?1:0,2,1,x,340,142,210))return false;
+ if(!done||reduceMotion.matches||openedAt===undefined)return true;
+ const lift=clamp((elapsed-openedAt)/.38,0,1);
+ if(lift>=1)return true;
+ const img=props['sorting-shutters'];
+ const aperture={x:.24,y:.29,w:.52,h:.67};
+ const width=142*aperture.w,height=210*aperture.h;
+ const left=x-71+142*aperture.x,top=235+210*aperture.y;
  g.save();
  g.beginPath();
- g.rect(x-71,235,142,210);
+ g.rect(left,top,width,height);
  g.clip();
- const drawn=paintedFrame('sorting-shutters',0,2,1,x,340-lift*170,142,210);
+ g.drawImage(img,img.naturalWidth*.5*aperture.x,img.naturalHeight*aperture.y,
+  img.naturalWidth*.5*aperture.w,img.naturalHeight*aperture.h,
+  left,top-height*lift,width,height);
  g.restore();
- return drawn;
+ return true;
 }
 
 function drawLocationSign(x,y,text){
@@ -856,30 +845,24 @@ function render(){
   g.fillStyle=flake.depth>.5?'#d9f4f4aa':'#d7e9ef66';
   g.beginPath();g.ellipse(x,y,flake.size,flake.size*1.5,.15,0,Math.PI*2);g.fill();
  }
- if(!reduceMotion.matches){
-  const width=630,shift=(camera*.62)%width;
-  for(let i=-1;i<4;i++){
+ if(!alternate&&!reduceMotion.matches&&steam.complete&&steam.naturalWidth){
+  const width=630,shift=camera%width;
+  for(let i=-1;i<Math.ceil(W/width)+1;i++){
    const base=i*width-shift+14;
-   for(let j=0;j<4;j++){
-    const phase=(elapsed*.19+j*.25+i*.12+10)%1;
-    g.globalAlpha=Math.sin(phase*Math.PI)*.22;
-    g.fillStyle='#edf8ef';g.beginPath();g.ellipse(base+Math.sin(phase*4+i)*12,255-phase*100,12+phase*18,7+phase*12,0,0,Math.PI*2);g.fill();
+   for(let j=0;j<3;j++){
+    const phase=(elapsed*.19+j/3+i*.12+10)%1;
+    const size=36+phase*55;
+    g.globalAlpha=Math.sin(phase*Math.PI)*.28;
+    g.drawImage(steam,base+Math.sin(phase*4+i)*12,255-phase*100,size,size*.47);
    }
   }
   g.globalAlpha=1;
  }
  g.save();g.translate(-camera,0);
- if(sceneryReady&&!alternate){
-  const tileWidth=H*stageScenery.naturalWidth/stageScenery.naturalHeight;
-  const sourceY=stageScenery.naturalHeight*.72;
-  for(let x=Math.floor(camera/tileWidth)*tileWidth;x<camera+W+tileWidth;x+=tileWidth){
-   g.drawImage(stageScenery,0,sourceY,stageScenery.naturalWidth,stageScenery.naturalHeight-sourceY,x,386,tileWidth+1,154);
-  }
- }else if(!sceneryReady){
- g.fillStyle='#769598';g.fillRect(0,386,worldEnd,154);g.fillStyle='#b8d2cf';g.fillRect(0,386,worldEnd,13);g.strokeStyle='#506e73';g.lineWidth=4;
- for(let x=0;x<worldEnd;x+=86){if(x<camera-100||x>camera+W)continue;g.beginPath();g.moveTo(x,454);g.lineTo(x+76,454);g.stroke()}g.fillStyle='#4b686e';g.fillRect(0,471,worldEnd,7);g.fillRect(0,509,worldEnd,7);
+ if(!sceneryReady){
+  g.fillStyle='#769598';g.fillRect(0,386,worldEnd,154);g.fillStyle='#b8d2cf';g.fillRect(0,386,worldEnd,13);g.strokeStyle='#506e73';g.lineWidth=4;
+  for(let x=0;x<worldEnd;x+=86){if(x<camera-100||x>camera+W)continue;g.beginPath();g.moveTo(x,454);g.lineTo(x+76,454);g.stroke()}g.fillStyle='#4b686e';g.fillRect(0,471,worldEnd,7);g.fillRect(0,509,worldEnd,7);
  }
-
  if(!sceneryReady){
  for(let x=160;x<worldEnd;x+=470){if(x<camera-500||x>camera+W+50)continue;
   g.fillStyle='#5e4140';g.fillRect(x,170,11,214);g.fillStyle='#a7754a';g.fillRect(x-19,185,49,12);g.fillStyle='#f7d58d';g.fillRect(x-10,197,30,30);glow(x+5,213,50,'#f9d77544');
@@ -895,41 +878,41 @@ function render(){
  for(const p of documents[0].pages)if(!p.found){pickupGlow(p.x,352,47);if(!paintedFrame('alternate-objectives',1,2,2,p.x,352,58,55)&&!painted('order-page',p.x,352,40,46)){g.fillStyle='#f4e2b8';g.fillRect(p.x-14,336,28,32);g.fillStyle='#c4453a';g.beginPath();g.arc(p.x,352,6,0,7);g.fill()}}
  if(!documents[1].found){pickupGlow(documents[1].x,358,48);if(!painted('depot-key',documents[1].x,358,28,48)){g.strokeStyle='#e2b44a';g.fillStyle='#e2b44a';g.lineWidth=4;g.beginPath();g.arc(documents[1].x,342,8,0,7);g.stroke();g.fillRect(documents[1].x-2,348,4,22);g.fillRect(documents[1].x-2,364,8,3);g.fillRect(documents[1].x-2,370,6,3)}}
  if(!documents[2].found){pickupGlow(documents[2].x,356,48);if(!painted('cipher-book',documents[2].x,356,40,46)){g.fillStyle='#2f6a52';g.fillRect(documents[2].x-16,338,32,38);g.fillStyle='#d7b15a';g.fillRect(documents[2].x+6,346,8,16)}}
- for(let i=0;i<documents[1].routes.length;i++){const x=documents[1].routes[i];if(!painted('rail-switch',x,348,34,62)){g.fillStyle='#5c534c';g.fillRect(x-12,368,24,8);g.fillRect(x-2,332,5,38);g.fillStyle=i<documents[1].route?'#5eac80':'#d23b32';g.beginPath();g.arc(x,328,6,0,7);g.fill()}}
- for(let i=0;i<documents[2].power.length;i++){const x=documents[2].power[i];if(i){if(documents[2].found&&documents[2].step===i)pickupGlow(x,360,45);if(!painted('signal-fuse',x,360,52,18)){g.fillStyle='#d7b15a';g.fillRect(x-22,354,10,12);g.fillRect(x+12,354,10,12);g.fillStyle='#d5e7ef';g.fillRect(x-12,356,24,8);g.fillStyle='#f0b14a';g.fillRect(x-8,359,16,2)}}else if(!painted('generator',x,352,52,52)){g.fillStyle='#5f6b3e';g.fillRect(x-22,336,44,40);g.fillStyle='#e2b44a';g.beginPath();g.arc(x,328,7,0,7);g.fill();g.strokeStyle='#2c2a28';g.lineWidth=3;g.beginPath();g.arc(x+16,354,7,0,7);g.stroke()}}
+ for(let i=0;i<documents[1].routes.length;i++){const x=documents[1].routes[i];if(!painted('rail-switch',x,411,40,70)){g.fillStyle='#5c534c';g.fillRect(x-12,368,24,8);g.fillRect(x-2,332,5,38);g.fillStyle=i<documents[1].route?'#5eac80':'#d23b32';g.beginPath();g.arc(x,328,6,0,7);g.fill()}}
+ for(let i=0;i<documents[2].power.length;i++){const x=documents[2].power[i];if(i){if(documents[2].found&&documents[2].step===i)pickupGlow(x,360,45);if(!painted('signal-fuse',x,360,52,18)){g.fillStyle='#d7b15a';g.fillRect(x-22,354,10,12);g.fillRect(x+12,354,10,12);g.fillStyle='#d5e7ef';g.fillRect(x-12,356,24,8);g.fillStyle='#f0b14a';g.fillRect(x-8,359,16,2)}}else if(!painted('generator',x,414,64,62)){g.fillStyle='#5f6b3e';g.fillRect(x-22,336,44,40);g.fillStyle='#e2b44a';g.beginPath();g.arc(x,328,7,0,7);g.fill();g.strokeStyle='#2c2a28';g.lineWidth=3;g.beginPath();g.arc(x+16,354,7,0,7);g.stroke()}}
  }
  if(dispatch)drawDispatchObjectives();
  const marker=missionTarget();
  if(marker.hint==='EXIT KEY'){
   pickupGlow(exitKeyX,373,53);
   painted('depot-key',exitKeyX,373,34,56);
- }if(!marker.hideMarker&&marker.x!==terminal.x&&marker.x!==14100){const markerX=marker.action==='shoot'?locks.find(l=>!l.done).x:marker.x;const markerTop=marker.hint==='ALARM RELAY'?bellY-58:305;glow(markerX,markerTop,50,'#ffe29166');g.fillStyle='#ff3030';g.beginPath();g.moveTo(markerX,markerTop+29);g.lineTo(markerX-20,markerTop-7);g.lineTo(markerX+20,markerTop-7);g.closePath();g.fill()}
+ }if(!marker.hideMarker&&marker.x!==terminal.x&&marker.x!==14100){const markerX=marker.action==='shoot'?locks.find(l=>!l.done).x:marker.x;const markerTop=marker.hint==='ALARM RELAY'?bellY-58:marker.hint==='SECRET PACKAGE'?258:marker.hint==='EXIT'?270:305;glow(markerX,markerTop,50,'#ffe29166');g.fillStyle='#ff3030';g.beginPath();g.moveTo(markerX,markerTop+29);g.lineTo(markerX-20,markerTop-7);g.lineTo(markerX+20,markerTop-7);g.closePath();g.fill()}
  for(const [supplyIndex,x] of supplies.entries()){if(collectedSupplies.has(supplyIndex))continue;pickupGlow(x,418,38,'#c7e9ae');if(!painted('ammo-box',x,418,62,46)){g.fillStyle='#6d5a32';g.fillRect(x-24,404,48,30);g.strokeStyle='#d7b15a';g.lineWidth=2;g.strokeRect(x-24,404,48,30);g.strokeStyle='#c4453a';g.beginPath();g.moveTo(x-14,412);g.quadraticCurveTo(x,424,x+14,412);g.stroke()}}
- for(const drop of ammoDrops){
-  if(drop.picked)continue;
-  const fall=Math.min(1,drop.age/ammoDropTime);
-  const y=382+36*fall*fall;
-  pickupGlow(drop.x,y,31,'#c7e9ae');
-  if(!painted('ammo-box',drop.x,y,40,34)){
-   g.fillStyle='#6d5a32';g.fillRect(drop.x-16,y-12,32,24);
-  }
+ for(const life of lifePickups)if(!life.found){
+  pickupGlow(life.x,418,39,'#ffc2bc');
+  if(heart.complete&&heart.naturalWidth)g.drawImage(heart,life.x-19,399,38,38);
  }
- for(const parcel of parcels)if(!parcel.found){pickupGlow(parcel.x,parcel.y,40);if(!painted('gift-parcel',parcel.x,parcel.y,36,36)){g.fillStyle='#f7e7c2';g.fillRect(parcel.x-12,parcel.y-14,24,24);g.fillStyle='#d4534c';g.fillRect(parcel.x-12,parcel.y-4,24,5);g.fillRect(parcel.x-3,parcel.y-14,6,24)}}
  for(const box of hurdles){if(!painted('wood-crate',box.x,445-box.clear/2,box.half*2+22,box.clear+10)){g.fillStyle='#8c5c3b';g.fillRect(box.x-box.half,445-box.clear,box.half*2,box.clear);g.strokeStyle='#3d2a22';g.strokeRect(box.x-box.half,445-box.clear,box.half*2,box.clear)}}
  for(let i=0;i<gates.length;i++){
   const x=gates[i],done=relays[i].done;
   if(drawShutter(x,done,relays[i].openedAt))continue;
   g.fillStyle=done?'#5c8b74':'#9a4a4b';g.fillRect(x-7,250,14,done?140:195);g.fillStyle=done?'#97e4a4':'#f6b36a';g.beginPath();g.arc(x,249,10,0,7);g.fill();if(!done){g.strokeStyle='#e9aa81';g.lineWidth=5;g.beginPath();g.moveTo(x-60,370);g.lineTo(x+60,370);g.stroke()}
  }
- glow(terminal.x,348,70,transmit===4?'#87eadbaa':'#87eadb55');if(!painted('field-radio',terminal.x,356,78,52)){g.fillStyle='#4e6840';g.fillRect(terminal.x-28,338,56,36);g.fillStyle='#1d2420';g.fillRect(terminal.x-18,346,18,16);g.fillStyle='#e6d3a4';g.beginPath();g.arc(terminal.x+12,354,8,0,7);g.fill()}
- if(!alternate&&relays.every(r=>r.done)&&transmit<depotAerials.length){for(let i=0;i<depotAerials.length;i++){const x=depotAerials[i],active=transmit===i;if(active)glow(x,330,48,'#ffe29188');if(!painted('radio-aerial',x,318,36,86)){g.strokeStyle=active?'#ffe291':'#8aa9a5';g.lineWidth=4;g.beginPath();g.moveTo(x,360);g.lineTo(x,286);g.moveTo(x-12,304);g.lineTo(x+12,304);g.moveTo(x-9,292);g.lineTo(x+9,292);g.stroke()}}}
+ glow(terminal.x,415,62,transmit===4?'#87eadbaa':'#87eadb55');painted('field-radio',terminal.x,416,82,57);
+ if(!alternate&&relays.every(r=>r.done)&&transmit<depotAerials.length){for(let i=0;i<depotAerials.length;i++){const x=depotAerials[i],active=transmit===i;if(active)glow(x,330,48,'#ffe29188');if(!painted('radio-aerial',x,393,43,104)){g.strokeStyle=active?'#ffe291':'#8aa9a5';g.lineWidth=4;g.beginPath();g.moveTo(x,360);g.lineTo(x,286);g.moveTo(x-12,304);g.lineTo(x+12,304);g.moveTo(x-9,292);g.lineTo(x+9,292);g.stroke()}}}
  if(cell&&!packageFound&&!paintedFrame('alternate-objectives',0,2,2,secretPackageX,305,58,55)){
   painted('gift-parcel',secretPackageX,305,46,48);
  }
+ if(dispatch){
+  if(!dispatchDelivered&&transmit===4)pickupGlow(dispatchDropX,385,65);
+  painted('allied-drop-box',dispatchDropX,383,68,78);
+  drawLocationSign(dispatchDropX,327,'ALLIED DROP');
+ }
  if(alternate){
   if(exitKeyFound)pickupGlow(exitX,393,74);
-  if(!paintedFrame('alternate-objectives',cell?2:3,2,2,exitX,cell?376:398,cell?142:82,cell?138:94))painted(dispatch?'mail-hatch':'wood-crate',exitX,356,70,84);
-  if(cell)drawLocationSign(exitX,254,'EXIT');
+  if(dispatch)painted('dispatch-exit-door',exitX,357,91,176);
+  else if(!paintedFrame('alternate-objectives',2,2,2,exitX,376,142,138))painted('mail-hatch',exitX,376,78,138);
+  drawLocationSign(exitX,240,'EXIT');
  }
  for(const {x,done,openedAt} of locks){
   if(!done&&!painted('padlock',x,392,30,40)){
@@ -962,18 +945,21 @@ function render(){
   const progress=reduceMotion.matches?1:Math.min(1,wrap.age/wrapDuration);
   if(progress<.8)drawPaintedGuard(wrap.guard,motion,wrap.facing,progress/.8);
   const scale=clamp((progress-.45)/.55,0,1);
-  if(scale>0)painted('wrapped-guard',wrap.x,444-20*scale,48*scale,40*scale);
+  if(scale>0)painted('captured-sentry',wrap.x,445-15*scale,92*scale,30*scale);
+ }
+ for(const drop of ammoDrops){
+  if(drop.picked)continue;
+  const fall=Math.min(1,drop.age/ammoDropTime);
+  const y=382+36*fall*fall;
+  pickupGlow(drop.x,y,31,'#c7e9ae');
+  if(!painted('ammo-box',drop.x,y,40,34)){
+   g.fillStyle='#6d5a32';g.fillRect(drop.x-16,y-12,32,24);
+  }
  }
  g.fillStyle='#071a1a88';g.beginPath();g.ellipse(player.x,447,Math.max(14,33-player.y*.1),8,0,0,7);g.fill();
  g.save();g.globalAlpha=buddyOpacity();drawBuddy(motion);g.restore();
  for(const x of crates){if(!painted('wood-crate',x,424,74,50)){g.fillStyle='#8c5c3b';g.strokeStyle='#533c34';g.lineWidth=4;g.fillRect(x-35,406,70,42);g.strokeRect(x-35,406,70,42);g.beginPath();g.moveTo(x-30,410);g.lineTo(x+30,444);g.moveTo(x+30,410);g.lineTo(x-30,444);g.stroke()}}
- if(endWall-camera<W+50){
-  painted('depot-wall',endWall-78,285,186,323);
-  g.fillStyle='#352e30';g.fillRect(endWall,92,worldEnd-endWall,355);
-  g.strokeStyle='#82716a';g.lineWidth=2;
-  for(let row=0;row<15;row++){const y=96+row*23;g.beginPath();g.moveTo(endWall,y);g.lineTo(worldEnd,y);g.stroke()}
-  g.fillStyle='#242228';g.fillRect(endWall,92,5,355);
- }
+ if(!dispatch&&endWall-camera<W+50)painted('depot-wall',endWall-30,273,186,346);
  if(player.hidden){g.fillStyle='#e8f7e9';g.font='bold 12px system-ui';g.fillText('HIDDEN',player.x-25,330)}
  for(const s of shots){glow(s.x,s.y,18,'#8cf8ff88');g.fillStyle='#d8ffff';g.beginPath();g.arc(s.x,s.y,4,0,7);g.fill()}
  for(const s of guardShots){g.fillStyle='#ffd38a';g.beginPath();g.ellipse(s.x,s.y,s.y===highShotY?8:6,3,0,0,7);g.fill()}
@@ -999,7 +985,8 @@ const missionSteps=cell?[
 ]:dispatch?[
  'In each bay, collect two papers and set the diverter. Return to the first bell and jump to silence it.',
  'Stamp the papers at the ledger and shoot the shutter latch.',
- 'Connect both aerials and use the radio. Bring the far-end key back to the center drop box.'
+ 'Connect both aerials and use the radio. Leave the messages in the Allied drop box.',
+ 'Pick up the key just left of the drop box, then unlock the exit at the far right.'
 ]:[
  'Collect the orders, key, and cipher. Jump into the alarm bells to open the yards.',
  'Connect the aerial, use the radio, and shoot both train locks.',

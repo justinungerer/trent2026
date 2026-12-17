@@ -103,10 +103,11 @@ window.TrentFilmCaptions = {
   },
   "shelf": {
     "frameCount": 1957,
+    "videoVersion": "shelf-story-2",
     "shots": [
-      [0, "Trent got the train to the depot. Inside, Buddy hears it arrive. This part of the rescue is his."],
+      [0, "Behind iron bars, the depot kept its secrets. Trent had brought the rescue this far. The rest was Buddy’s.", "assets/story-film-art/shelf-1.webp"],
       [258, "The whistle reaches Buddy inside the depot. The rescue train is close, and he still has to get past the guards."],
-      [540, "Buddy hears a train pull in beyond the depot wall. Its whistle sounds like home."],
+      [540, "A winter sky hung over the depot. Before dawn, Buddy had to find the road to Santa.", "assets/story-film-art/shelf-2.webp"],
       [750, "Hidden among the crates are the orders the guards took from him when he was caught."],
       [861, "Buddy heard the yard stirring. He had to move before the guards looked his way.", "assets/chapter-film-art/shelf-a.webp"],
       [972, "A mail hatch opens onto the alley. A dispatch points to the camp where Santa is being held."],
@@ -114,6 +115,33 @@ window.TrentFilmCaptions = {
       [1218, "Buddy knows he must get a message to the Allied forces."],
       [1381, "His papers are somewhere out there. Buddy steps into the depot to find the road to Santa."],
       [1615, "The guards took his orders. Somewhere in those papers is the road to Santa, and Buddy will have to get there before they move him again."]
+    ]
+  },
+  "out-of-the-cell": {
+    "frameCount": 1296,
+    "videoVersion": "shelf-story-2",
+    "shots": [
+      [0, "The guards had put Buddy’s things on a bench outside his cell.", "assets/level-film-art/out-of-the-cell-1.webp"],
+      [432, "Through the bars, he could just see the familiar coil of ribbon.", "assets/level-film-art/out-of-the-cell-2.webp"],
+      [864, "The depot floor lay beyond the next two rooms.", "assets/level-film-art/out-of-the-cell-3.webp"]
+    ]
+  },
+  "depot-orders": {
+    "frameCount": 1236,
+    "videoVersion": "shelf-story-2",
+    "shots": [
+      [0, "Buddy retrieved his ribbon gun and slipped deeper into the depot.", "assets/level-film-art/depot-orders-1.webp"],
+      [412, "The guards had scattered his orders among the freight and signal yards.", "assets/level-film-art/depot-orders-2.webp"],
+      [824, "He would need those papers and a working radio to get word to the Allies.", "assets/level-film-art/depot-orders-3.webp"]
+    ]
+  },
+  "the-last-dispatch": {
+    "frameCount": 1272,
+    "videoVersion": "shelf-story-2",
+    "shots": [
+      [0, "The camp route was folded small enough to fit inside Buddy’s coat.", "assets/level-film-art/the-last-dispatch-1.webp"],
+      [424, "Under the lamp, the Allied drop box was waiting. Buddy had to get his messages into it before he could leave.", "assets/level-film-art/the-last-dispatch-2.webp"],
+      [848, "The shutters were coming down. One brass key would open the last door before the depot closed around him.", "assets/level-film-art/the-last-dispatch-3.webp"]
     ]
   },
   "tower": {

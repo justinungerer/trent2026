@@ -46,7 +46,7 @@ test('all reachable quiz loadouts complete through the actual mission update loo
  }
 });
 
-test('Level 3 reuses the same alarm bell and returns the far-end key to the center exit',()=>{
+test('Level 3 delivers the dispatch before collecting the key and escaping at the far right',()=>{
  const {run}=game('?stage=the-last-dispatch&charges=2&reload=slow&ribbon=plain');
  const result=JSON.parse(run(`start();player.x=exitX;update(0);
   const exitLocked=state==='playing';
@@ -97,10 +97,10 @@ test('Level 3 reuses the same alarm bell and returns the far-end key to the cent
   JSON.stringify({exitLocked,earlyShotIgnored,state,papers:documents.flatMap(doc=>doc.pages).filter(page=>page.found).length,
    diverters:documents.filter(doc=>doc.diverted).length,alarms:documents.filter(doc=>doc.alarmCleared).length,
    ledgers:documents.filter(doc=>doc.stamped).length,latches:locks.filter(lock=>lock.done).length,
-   transmit,x:player.x,center:worldEnd/2,bellVisits:[...bellVisits.values()],route:[...route]})`));
- const {x,center,bellVisits,route,...completed}=result;
- assert.ok(Math.abs(x-center)<32,JSON.stringify(result));
- assert.deepEqual(completed,{exitLocked:true,earlyShotIgnored:true,state:'won',papers:6,diverters:3,alarms:3,ledgers:3,latches:3,transmit:4});
+   transmit,dispatchDelivered,x:player.x,exitX,bellVisits:[...bellVisits.values()],route:[...route]})`));
+ const {x,exitX,bellVisits,route,...completed}=result;
+ assert.ok(x>=exitX-4,JSON.stringify(result));
+ assert.deepEqual(completed,{exitLocked:true,earlyShotIgnored:true,state:'won',papers:6,diverters:3,alarms:3,ledgers:3,latches:3,transmit:4,dispatchDelivered:true});
  assert.deepEqual(bellVisits,[[1880,1],[1880,-1],[1880,-1]]);
  assert.deepEqual(route,[[1040,-1],[2990,1],[5330,1],[7700,1],[6600,-1]]);
 });
@@ -248,16 +248,40 @@ test('the exit key is the final pickup and is required in every level',()=>{
    const earlyKeyIgnored=!exitKeyFound;
    if(cell)packageFound=true;
    else{transmit=4;relays.forEach(relay=>relay.done=true);locks.forEach(lock=>lock.done=true);}
+   const waitsForDrop=dispatch?missionTarget().hint==='DROP BOX':true;
+   if(dispatch){
+    player.x=exitKeyX;update(0);
+    if(exitKeyFound)throw Error('The key unlocked before the dispatch was delivered.');
+    player.x=dispatchDropX;update(0);
+    if(!dispatchDelivered||state!=='playing'||!(exitKeyX<dispatchDropX&&dispatchDropX<exitX)){
+     throw Error('The drop box must unlock the key to its left without ending the level.');
+    }
+   }
    player.x=exitX;update(0);
    const locked=state==='playing'&&missionTarget().hint==='EXIT KEY';
    player.x=exitKeyX;update(0);
    const collected=exitKeyFound&&missionTarget().x===exitX;
-   if(dispatch){player.x=routeEnd;update(0);}
-   const farEndIsNotExit=state==='playing';
+   if(dispatch){player.x=dispatchDropX;update(0);}
+   const stillPlaying=state==='playing';
    player.x=exitX;update(0);
-   JSON.stringify({earlyKeyIgnored,locked,collected,farEndIsNotExit,state})`));
-  assert.deepEqual(result,{earlyKeyIgnored:true,locked:true,collected:true,farEndIsNotExit:true,state:'won'},stage);
+   JSON.stringify({earlyKeyIgnored,waitsForDrop,locked,collected,stillPlaying,state})`));
+  assert.deepEqual(result,{earlyKeyIgnored:true,waitsForDrop:true,locked:true,collected:true,stillPlaying:true,state:'won'},stage);
  }
+});
+
+test('Level 1 has no crate under the package and reveals a return arrow at the far end',()=>{
+ const {run}=game('?stage=out-of-the-cell');
+ const result=JSON.parse(run(`start();guards=[];
+  const startsHidden=missionTarget().hideMarker;
+  player.x=routeEnd;update(0);
+  const target=missionTarget();
+  const clear=!crates.some(x=>Math.abs(x-secretPackageX)<70);
+  const guided=target.x===secretPackageX&&target.hint==='SECRET PACKAGE'&&target.x<player.x;
+  player.x=secretPackageX;player.y=60;update(0);
+  const next=missionTarget().hint;
+  reset();
+  JSON.stringify({startsHidden,clear,guided,next,resetHidden:missionTarget().hideMarker})`));
+ assert.deepEqual(result,{startsHidden:true,clear:true,guided:true,next:'EXIT KEY',resetHidden:true});
 });
 
 test('collecting the order pages triggers one alarm reinforcement',()=>{

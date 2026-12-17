@@ -316,7 +316,7 @@ var CHAPTERS = [
     number: 6,
     title: 'The shelf operative',
     kicker: 'Chapter 6',
-    line: 'The depot is where Buddy, the elf on the shelf, is held. The quiz builds his ribbon gun. Then Trent plays as Buddy: wrap the guards, disable the relays, and leave through the mail hatch with the way to Santa.',
+    line: 'The depot is where Buddy, the elf on the shelf, is held. The quiz builds his ribbon gun. Then Trent plays as Buddy: wrap the guards, disable the relays, and leave the messages at the Allied drop box, then unlock the far exit.',
     filmSeconds: 34,
     captionFrames: [0, 93, 241, 399, 575, 686],
     lines: [
@@ -1276,7 +1276,7 @@ function prepareIntroVideo(chapter, getElapsed, resetClock) {
     } else {
       if (!video.hasAttribute('src')) {
         var path = chapter.videoPath || './assets/intro-video/' + chapter.id + '.mp4';
-        video.src = path + '?v=' + (chapter.continuity ? REVISED_FILM_VERSION : CONTINUITY_FILM_VERSION);
+        video.src = path + '?v=' + (chapter.continuity ? chapter.continuity.videoVersion || REVISED_FILM_VERSION : CONTINUITY_FILM_VERSION);
       }
       playFilm(video).catch(function (error) {
         if (requested && error.name !== 'AbortError') {
@@ -1322,6 +1322,7 @@ function filmCaptionRevision(filmId) {
   if (!revision) return null;
   return {
     frameCount: revision.frameCount,
+    videoVersion: revision.videoVersion,
     captionFrames: revision.shots.map(function (shot) { return shot[0]; }),
     lines: revision.shots.map(function (shot) { return shot[1]; })
   };

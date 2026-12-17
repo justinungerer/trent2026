@@ -114,7 +114,7 @@ async function playLevel(page, touch, chapter, level) {
       { chapterId: chapterFilms[chapter], level }
     );
     const movie = page.locator('#intro-video');
-    const filmVersion = chapter === 1 ? 'continuity-portrait-3' : 'continuity-portrait-1';
+    const filmVersion = chapter === 6 ? 'shelf-story-2' : chapter === 1 ? 'continuity-portrait-3' : 'continuity-portrait-1';
     await expect(movie).toHaveAttribute('src', `./assets/level-video/${expectedId}.mp4?v=${filmVersion}`);
     await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(46);
     await expect(movie).toHaveJSProperty('playbackRate', 1.15);
@@ -319,7 +319,8 @@ for (const [chapter, film] of chapterFilms.entries()) {
     await opening.tap();
     const movie = page.locator('#intro-video');
     const skip = page.locator('#intro-skip');
-    await expect(movie).toHaveAttribute('src', `./assets/intro-video/${film}.mp4?v=continuity-portrait-3`);
+    const filmVersion = film === 'shelf' ? 'shelf-story-2' : 'continuity-portrait-3';
+    await expect(movie).toHaveAttribute('src', `./assets/intro-video/${film}.mp4?v=${filmVersion}`);
     await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(60);
     await expect.poll(() => movie.evaluate(video => video.currentTime), { timeout: 12000 }).toBeGreaterThan(.1);
     await expect(movie).toHaveJSProperty('playbackRate', 1.15);
