@@ -42,6 +42,8 @@
   var TRACK_COUNT = loadingSpur ? 5 : 3;
   var CENTER_LANE = (TRACK_COUNT - 1) / 2;
   var FINISH = 1560;
+  var BRIDGE_START = 485;
+  var BRIDGE_END = 545;
   var DENSITY_SCALE = FINISH / 1200 * TRACK_COUNT / 3;
   var BOMBER_COUNT = Math.round((siding ? 16 : loadingSpur ? 36 * 0.5 : 26) * DENSITY_SCALE);
   var TANK_COUNT = siding ? 0 : Math.round(3 * TRACK_COUNT * (middleLevel ? 1.5 : 1));
@@ -483,7 +485,7 @@
     gap = sincePump;
     pumpCool = PUMP_COOLDOWN;
     pumpAnim = 0;
-    if (window.TrentSfx) window.TrentSfx.play('lever');
+    if (window.TrentSfx) window.TrentSfx.play('lever', .75);
     hintDismissed = true;
     sincePump = 0;
     if (gap > 4) return;
@@ -1114,6 +1116,7 @@
     if (!imageReady(image)) return;
     var width = worldWidth * position.scale;
     var height = width * image.naturalHeight / image.naturalWidth;
+    if (position.x + width / 2 < 0 || position.x - width / 2 > VIEW_W || position.y - height > VIEW_H) return;
     ctx.drawImage(image, position.x - width / 2, position.y - height, width, height);
   }
 
@@ -1125,6 +1128,127 @@
   groundSnow.src = '../blackout-run/art/snow.webp';
   var freightTrain = new Image();
   freightTrain.src = '../switch-tower/art/train.webp';
+  var railPaintings = {};
+  ['firs', 'granite', 'signal-house', 'timber', 'water-tower', 'freight-wagon',
+    'cliff', 'freight-stack', 'semaphore', 'ravine'].forEach(function (name) {
+    var image = new Image();
+    image.src = 'art/painted-rail-' + name + '.webp';
+    railPaintings[name] = image;
+  });
+  var sceneryWidths = {
+    firs: 139, granite: 106, 'signal-house': 140, timber: 106, 'water-tower': 107,
+    'freight-wagon': 170, cliff: 158, 'freight-stack': 122, semaphore: 54
+  };
+  var woodlandScenery = ['firs', 'granite', 'firs', 'timber', 'signal-house', 'cliff', 'semaphore'];
+  var cuttingScenery = ['cliff', 'granite', 'firs', 'cliff', 'timber', 'semaphore', 'signal-house'];
+  var yardScenery = ['freight-stack', 'freight-wagon', 'water-tower', 'timber',
+    'signal-house', 'freight-wagon', 'semaphore', 'granite'];
+
+  function drawPaintedTrackside() {
+    var spacing = siding ? 15 : 13;
+    var near = Math.max(1, Math.ceil((distance - 7) / spacing));
+    var far = Math.floor(Math.min(FINISH, distance + VIEW_DEPTH) / spacing);
+    for (var slot = far; slot >= near; slot--) {
+      var at = slot * spacing;
+      if (siding && at >= BRIDGE_START - 13 && at <= BRIDGE_END + 13) continue;
+      var palette = loadingSpur || (middleLevel && at > FINISH * .72) ? yardScenery
+        : middleLevel && at > FINISH * .22 ? cuttingScenery : woodlandScenery;
+      for (var side = 0; side < 2; side++) {
+        var name = palette[(slot * 3 + side * 4 + Math.floor(slot / 5)) % palette.length];
+        var offset = .99 + (slot * 7 + side * 3) % 5 * .11;
+        var p = project(at, side ? TRACK_COUNT - 1 + offset : -offset);
+        var width = sceneryWidths[name] * (.9 + ((slot + side) % 4) * .08);
+        drawTracksideProp(railPaintings[name], p, width);
+      }
+    }
+  }
+
+  function bridgeSpan(start, end) {
+    var near = Math.max(start, distance - 8);
+    var far = Math.min(end, distance + VIEW_DEPTH);
+    return far > near ? { near: near, far: far } : null;
+  }
+
+  function drawBridgeBed() {
+    if (!siding) return;
+    var bankStart = BRIDGE_START - 13;
+    var bankEnd = BRIDGE_END + 13;
+    var river = bridgeSpan(bankStart, bankEnd);
+    if (!river) return;
+    var image = railPaintings.ravine;
+    var nearY = project(river.near, CENTER_LANE).y;
+    var farY = project(river.far, CENTER_LANE).y;
+    if (imageReady(image)) {
+      var sourceY = (bankEnd - river.far) / (bankEnd - bankStart) * image.naturalHeight;
+      var sourceH = (river.far - river.near) / (bankEnd - bankStart) * image.naturalHeight;
+      ctx.drawImage(image, 0, sourceY, image.naturalWidth, sourceH, 0, farY, VIEW_W, nearY - farY);
+    }
+    var deck = bridgeSpan(BRIDGE_START, BRIDGE_END);
+    if (!deck) return;
+    var left = -.44;
+    var right = TRACK_COUNT - .56;
+    var nearLeft = project(deck.near, left);
+    var nearRight = project(deck.near, right);
+    var farLeft = project(deck.far, left);
+    var farRight = project(deck.far, right);
+    ctx.fillStyle = '#554b45';
+    ctx.beginPath();
+    ctx.moveTo(nearLeft.x, nearLeft.y);
+    ctx.lineTo(farLeft.x, farLeft.y);
+    ctx.lineTo(farRight.x, farRight.y);
+    ctx.lineTo(nearRight.x, nearRight.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    var deckHalf = (CENTER_LANE - left) * TRACK_SPACING;
+    var timber = obstacleArt.track;
+    for (var board = Math.floor(deck.near / 2.6); board * 2.6 < deck.far; board++) {
+      var a = project(Math.max(deck.near, board * 2.6), CENTER_LANE);
+      var b = project(Math.min(deck.far, (board + 1) * 2.6), CENTER_LANE);
+      if (imageReady(timber)) {
+        var x = Math.min(a.x - deckHalf * a.scale, b.x - deckHalf * b.scale);
+        var rightEdge = Math.max(a.x + deckHalf * a.scale, b.x + deckHalf * b.scale);
+        ctx.drawImage(timber, timber.naturalWidth * .36, timber.naturalHeight * (.036 + board % 3 * .003),
+          timber.naturalWidth * .26, timber.naturalHeight * .015, x, b.y, rightEdge - x, a.y - b.y + .6);
+      }
+      lineAcross(b, deckHalf, '#302922', Math.max(.6, 1.5 * b.scale));
+    }
+    ctx.restore();
+  }
+
+  function drawBridgeRails() {
+    if (!siding) return;
+    var span = bridgeSpan(BRIDGE_START, BRIDGE_END);
+    if (!span) return;
+    [-.44, TRACK_COUNT - .56].forEach(function (side) {
+      for (var start = BRIDGE_START; start < BRIDGE_END; start += 7.5) {
+        var near = Math.max(start, span.near);
+        var far = Math.min(start + 7.5, span.far);
+        if (far <= near) continue;
+        var a = project(near, side);
+        var b = project(far, side);
+        var topA = a.y - 44 * a.scale;
+        var topB = b.y - 44 * b.scale;
+        ctx.lineWidth = Math.max(1, 5.5 * b.scale);
+        ctx.strokeStyle = '#353a42';
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(a.x, topA);
+        ctx.lineTo(b.x, topB);
+        ctx.lineTo(b.x, b.y);
+        ctx.lineTo(a.x, a.y);
+        ctx.lineTo(b.x, topB);
+        ctx.stroke();
+        ctx.strokeStyle = '#b9c9d2';
+        ctx.lineWidth = Math.max(.65, 2 * b.scale);
+        ctx.beginPath();
+        ctx.moveTo(a.x, topA - 2 * a.scale);
+        ctx.lineTo(b.x, topB - 2 * b.scale);
+        ctx.stroke();
+      }
+    });
+  }
 
   function railHaze(p, width, height, color) {
     ctx.save();
@@ -1258,6 +1382,7 @@
       marker >= Math.max(1, Math.ceil((distance - 2) / spacing)); marker--) {
       var at = marker * spacing;
       if (at > FINISH + 6) continue;
+      if (siding && at >= BRIDGE_START - 13 && at <= BRIDGE_END + 13) continue;
       var side = marker % 2 ? -1 : 1;
       var lane = side < 0 ? -.98 : TRACK_COUNT - .02;
       if (siding) drawSidingScenery(at, lane, marker);
@@ -1291,6 +1416,7 @@
       var side = marker % 2 ? -1 : 1;
       var lane = side < 0 ? -1.38 : TRACK_COUNT + .38;
       var at = marker * spacing;
+      if (siding && at >= BRIDGE_START - 13 && at <= BRIDGE_END + 13) continue;
       drawTracksideProp(obstacleArt.snowbank, project(at, lane), 132);
       if (marker % 3 === 0) drawTracksideProp(obstacleArt.telegraph, project(at - 9, lane), 34);
     }
@@ -1489,9 +1615,12 @@
 
   function drawWorld() {
     drawSky();
+    drawBridgeBed();
+    drawPaintedTrackside();
     drawRailScenery();
     flyovers.forEach(drawPlaneAt);
     drawTracks();
+    drawBridgeRails();
     drawTrackside();
     var visible = obstacles.filter(function (ob) { return inView(ob.x); })
       .sort(function (a, b) { return b.x - a.x; });

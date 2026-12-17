@@ -176,6 +176,7 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const radius=14*LEVEL_SCALE;
 let mode='intro',run,stick,last=0;
 let escapeTime=0;
+const exitNotice=document.getElementById('exit-notice');
 const goal=freight?'Collect all three pieces of Intel and reach the freight office.'
  :stable?'Find Rudolph’s stall, the gate key, and five supply parcels, then reach the service gate.'
  :'Find Buddy’s five dispatches';
@@ -198,7 +199,7 @@ function reset(notice){
   hearts:hearts.map(p=>({...p,taken:false})),
   bones:macBones.map(p=>({...p,taken:false})),
   mail:caches.map(p=>({...p,taken:false})),prints:[],count:0,macUses:MAC_USES,mac:null,time:0,inSpotlight:false,flash:notice?0.45:0,
-  notice:notice||goal,noticeUntil:notice?3.5:5};
+  notice:notice||goal,noticeUntil:notice?3.5:5,exitNoticeUntil:0};
  camera.x=spawn.x;camera.y=spawn.y;sync();
 }
 function sync(){
@@ -588,9 +589,13 @@ function update(dt){
   if(stable&&item===run.mail[1]&&!run.mail[0].taken)continue;
   if(!item.taken&&distance(p,item)<30*LEVEL_SCALE){
    item.taken=true;run.count++;
-   announce(stable?(item===run.mail[0]?'Rudolph is here. Find the gate key and supply parcels.':item===run.mail[1]?'Gate key found. Collect the remaining supplies.':'Supply parcel found · '+run.count+'/'+caches.length)
-    :freight?(run.count===caches.length?'All Intel collected. Reach the freight office.':'Intel collected · '+run.count+'/'+caches.length)
-    :run.count===caches.length?'All dispatches found. Head to the mail hatch.':'Dispatch found · '+run.count+'/'+caches.length);
+   if(run.count===caches.length){
+    run.exitNoticeUntil=performance.now()+1500;
+    run.noticeUntil=0;
+   }else{
+    announce(stable?(item===run.mail[0]?'Rudolph is here. Find the gate key and supply parcels.':item===run.mail[1]?'Gate key found. Collect the remaining supplies.':'Supply parcel found · '+run.count+'/'+caches.length)
+     :freight?'Intel collected · '+run.count+'/'+caches.length:'Dispatch found · '+run.count+'/'+caches.length);
+   }
    if(window.TrentSfx)window.TrentSfx.play('paper');
    sync();
   }
@@ -1057,6 +1062,7 @@ function frame(now){
   if(window.TrentSfx&&Math.floor(escapeTime*6)>hoofBefore)window.TrentSfx.play('snow-step');
   if(escapeTime>=2)finishDelivery();
  }
+ exitNotice.hidden=mode!=='play'||now>=run.exitNoticeUntil;
  render();requestAnimationFrame(frame);
 }
 reset();resize();requestAnimationFrame(frame);
