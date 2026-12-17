@@ -89,8 +89,10 @@
 
   /* Trent atlas: idle and three walking poses, then four pull poses. */
   var TRENT = { w: 384, h: 480, anchorX: 176, anchorY: 470, columns: 4 };
-  var TRENT_H = 158;
-  var TRENT_LEVER_OFFSET = 55;
+  var SABOTEUR_H = 208;
+  // Match the visible standing heights, accounting for padding in Trent's atlas.
+  var TRENT_H = 224;
+  var TRENT_LEVER_OFFSET = 67;
   var PULL_MS = 480;
   var WALK_FRAMES = [1, 2, 3, 2];
 
@@ -119,10 +121,18 @@
   var couplingRod = new Image();
   var engineSteam = new Image();
   var maintenanceShed = new Image();
+  var inspectionTarp = new Image();
+  var yardTrestle = new Image();
   var rescueHouse = new Image();
   var yardCrate = new Image();
-  if (inspection) maintenanceShed.src = '../white-rail/art/painted-hut.webp';
-  if (rescue) rescueHouse.src = '../blackout-run/art/hangar.webp';
+  if (inspection) {
+    maintenanceShed.src = '../white-rail/art/painted-hut.webp';
+    inspectionTarp.src = 'art/painted-inspection-tarp.webp';
+  } else if (rescue) {
+    rescueHouse.src = '../blackout-run/art/hangar.webp';
+  } else {
+    yardTrestle.src = 'art/painted-yard-trestle.webp';
+  }
   if (inspection || rescue) yardCrate.src = '../white-rail/art/painted-crate.webp';
   driveWheel.src = 'art/painted-drive-wheel.webp';
   tenderWheel.src = 'art/painted-tender-wheel.webp';
@@ -476,7 +486,15 @@
     soldier.x = soldier.target - clamp(distance, -160, 160);
   }
 
+  function correctLevers() {
+    var pattern = currentPattern();
+    return LEVER_X.map(function (_, index) { return index; }).filter(function (index) {
+      return levers[index] === pattern[index];
+    });
+  }
+
   function flipLever(soldier, index) {
+    if (index < 0 || levers[index] !== currentPattern()[index]) return;
     levers[index] = 1 - levers[index];
     soldier.flipT = 0;
     leverChangedAt[index] = visualTime;
@@ -492,13 +510,15 @@
       if (soldier.timer <= 0) soldier.timer = nextFlipInterval();
       soldier.timer -= dt;
       if (rescue && soldier.timer <= SABOTEUR_MOVE_TIME && soldier.lever < 0) {
-        var candidates = LEVER_X.map(function (_, index) { return index; }).filter(function (index) {
-          return LEVER_X[index] + 52 !== soldier.target && !soldiers.some(function (other) {
+        var candidates = correctLevers().filter(function (index) {
+          return !soldiers.some(function (other) {
             return other !== soldier && other.lever === index;
           });
         });
-        soldier.lever = candidates[Math.floor(Math.random() * candidates.length)];
-        moveSoldierToLever(soldier, soldier.lever);
+        if (candidates.length) {
+          soldier.lever = candidates[Math.floor(Math.random() * candidates.length)];
+          moveSoldierToLever(soldier, soldier.lever);
+        }
       }
       if (soldier.timer <= 0) {
         soldier.timer += nextFlipInterval();
@@ -507,9 +527,12 @@
           if (Math.random() < 0.5) flipLever(soldier, soldier.lever);
           soldier.lever = -1;
         } else {
-          var index = Math.floor(Math.random() * LEVER_X.length);
-          moveSoldierToLever(soldier, index);
-          flipLever(soldier, index);
+          var eligible = correctLevers();
+          if (eligible.length) {
+            var index = eligible[Math.floor(Math.random() * eligible.length)];
+            moveSoldierToLever(soldier, index);
+            flipLever(soldier, index);
+          }
         }
       }
     }
@@ -660,56 +683,35 @@
         ctx.drawImage(yardCrate, 539 + index * 23, ground - 29 - (index % 2) * 7, 29, 27);
       }
     }
-    ctx.save();
-    ctx.translate(567, ground - 33);
-    var lift = reduceMotion() ? 0 : Math.sin(visualTime * 4.2) * 6;
-    ctx.fillStyle = '#565b56';
-    ctx.beginPath();
-    ctx.moveTo(-24, -14);
-    ctx.lineTo(40, -16);
-    ctx.quadraticCurveTo(61, 2 + lift, 69, 18 + lift);
-    ctx.quadraticCurveTo(33, 16, -27, 11);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#abb8b8';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.restore();
+    if (imageReady(inspectionTarp)) {
+      var x = 536;
+      var y = ground - 49;
+      var width = 105;
+      var height = 36;
+      if (reduceMotion()) {
+        ctx.drawImage(inspectionTarp, x, y, width, height);
+      } else {
+        var strips = 24;
+        var sourceWidth = inspectionTarp.naturalWidth / strips;
+        var sourceHeight = inspectionTarp.naturalHeight;
+        var stripWidth = width / strips;
+        for (var strip = 0; strip < strips; strip++) {
+          var t = strip / (strips - 1);
+          // The left side rests on the crates while the loose edge catches the wind.
+          var lift = Math.sin(visualTime * 4.2 - t * 2.4) * 6 * t * t;
+          ctx.drawImage(inspectionTarp, strip * sourceWidth, 0, sourceWidth, sourceHeight,
+            x + strip * stripWidth, y + lift, stripWidth + (strip < strips - 1 ? .4 : 0), height);
+        }
+      }
+    }
     yardGlow(453, ground - 58, 37, 29, 'rgba(220,176,108,.42)');
   }
 
   function drawElevatedYard() {
     var base = sceneY(410);
-    ctx.save();
-    ctx.translate(869, base);
-    ctx.strokeStyle = '#627485';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(-36, 0);
-    ctx.lineTo(386, -84);
-    ctx.moveTo(-36, -8);
-    ctx.lineTo(386, -92);
-    ctx.stroke();
-    ctx.fillStyle = '#657584';
-    ctx.beginPath();
-    ctx.moveTo(-30, -4);ctx.lineTo(386, -88);ctx.lineTo(386, -75);ctx.lineTo(-30, 8);ctx.closePath();ctx.fill();
-    ctx.strokeStyle = '#9babb5';
-    ctx.lineWidth = 3;
-    ctx.beginPath();ctx.moveTo(-30, -5);ctx.lineTo(386, -89);ctx.stroke();
-    ctx.strokeStyle = '#3b5267';
-    ctx.lineWidth = 9;
-    ctx.beginPath();
-    ctx.moveTo(42, -13);
-    ctx.lineTo(42, -103);
-    ctx.lineTo(250, -142);
-    ctx.lineTo(250, -49);
-    ctx.moveTo(42, -48);
-    ctx.lineTo(250, -97);
-    ctx.moveTo(42, -103);
-    ctx.lineTo(250, -97);
-    ctx.stroke();
-    ctx.restore();
-    yardGlow(1101, base - 112, 21, 16, 'rgba(213,175,118,.35)');
+    if (imageReady(yardTrestle)) {
+      ctx.drawImage(yardTrestle, 824, base - 137, 442, 148);
+    }
     yardSteam(345, sceneY(207), 137, .48);
   }
 
@@ -953,7 +955,7 @@
     var footY = GROUND_Y - 2;
     ctx.fillStyle = 'rgba(20, 32, 48, 0.25)';
     ctx.beginPath();
-    ctx.ellipse(trentX, footY + 2, 22, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(trentX, footY + 2, 30, 6, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.save();
     ctx.translate(trentX, footY);
@@ -1007,7 +1009,7 @@
       var frame = operating ? 3 : walking ? [0, 1, 0, 2][walkFrame] : 0;
       var sw = atlas.naturalWidth / 2;
       var sh = atlas.naturalHeight / 2;
-      var height = 208;
+      var height = SABOTEUR_H;
       var width = height * sw / sh;
       ctx.save();
       ctx.translate(soldier.x, ground - bob);

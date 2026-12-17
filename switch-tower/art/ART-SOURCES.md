@@ -79,3 +79,10 @@ The saboteur prompt was “A hand painted 2 by 2 animation sprite sheet of one f
 - `painted-rescue-saboteur.webp` is a four-pose original painted atlas for the second saboteur on Level 3, with a shorter slate coat, sheepskin collar, and field cap.
 
 - The driving wheel, tender wheel, coupling rod, and steam sprites are original painted cutouts based on the existing locomotive atlas. Wheel and rod phase is driven by train position.
+
+## Painted Switch Tower scenery
+
+The built-in image generator supplied transparent cutouts for these two assets.
+
+- `painted-inspection-tarp.webp` is a hand-painted olive-gray canvas tarp over an invisible stack of supplies. The prompt called for stitched hems, frost, cold blue shadows, warm lamp highlights, and a loose right edge in a winter railway yard. The left side rests on the crates while the right edge ripples in the wind.
+- `painted-yard-trestle.webp` is a hand-painted 1940s railway trestle with exposed rails and sleepers, braced riveted steel, stone footings, packed snow, and an amber lamp in blue twilight. The prompt called for a side view with the rails rising to the right.
