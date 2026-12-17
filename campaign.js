@@ -327,7 +327,7 @@ var CHAPTERS = [
       "Buddy knows he must get a message to the Allied forces.",
       "He tucks the papers under his coat and steps out of the shadows."
     ],
-    story: "Buddy hears the rescue train. The papers hidden in the depot could lead him to Santa.",
+    story: "The guards seized Buddy’s dispatch before it reached the Allies. Buddy is locked in a depot cell. His ribbon kit is on the bench outside, and the papers hidden in the depot could lead him to Santa.",
     event: null,
     path: './shelf-escape/',
     pin: 'DEPOT',

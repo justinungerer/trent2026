@@ -102,8 +102,8 @@ window.TrentFilmCaptions = {
     ]
   },
   "shelf": {
-    "frameCount": 1957,
-    "videoVersion": "shelf-story-2",
+    "frameCount": 2293,
+    "videoVersion": "shelf-story-3",
     "shots": [
       [0, "Behind iron bars, the depot kept its secrets. Trent had brought the rescue this far. The rest was Buddy’s.", "assets/story-film-art/shelf-1.webp"],
       [258, "The whistle reaches Buddy inside the depot. The rescue train is close, and he still has to get past the guards."],
@@ -113,8 +113,10 @@ window.TrentFilmCaptions = {
       [972, "A mail hatch opens onto the alley. A dispatch points to the camp where Santa is being held."],
       [1095, "Buddy held the dispatch close. Outside, the alley was his only road to the Allies.", "assets/chapter-film-art/shelf-b.webp"],
       [1218, "Buddy knows he must get a message to the Allied forces."],
-      [1381, "His papers are somewhere out there. Buddy steps into the depot to find the road to Santa."],
-      [1615, "The guards took his orders. Somewhere in those papers is the road to Santa, and Buddy will have to get there before they move him again."]
+      [1381, "At the mail hatch, Buddy listened for a break in the patrol.", "assets/chapter-film-art/shelf-b.webp"],
+      [1615, "He reached for the latch. Beyond it was the alley and the only chance to get his warning out.", "assets/chapter-film-art/shelf-b.webp"],
+      [1957, "The sentries cut him off at the hatch. His warning never reached the Allies.", "assets/chapter-film-art/shelf-intercepted.webp"],
+      [2125, "They took the dispatch and locked Buddy in a depot cell. His ribbon kit lay on the bench outside.", "assets/chapter-film-art/shelf-locked-in.webp"]
     ]
   },
   "out-of-the-cell": {

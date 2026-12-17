@@ -319,9 +319,12 @@ for (const [chapter, film] of chapterFilms.entries()) {
     await opening.tap();
     const movie = page.locator('#intro-video');
     const skip = page.locator('#intro-skip');
-    const filmVersion = film === 'shelf' ? 'shelf-story-2' : 'continuity-portrait-3';
+    const filmVersion = film === 'shelf' ? 'shelf-story-3' : 'continuity-portrait-3';
     await expect(movie).toHaveAttribute('src', `./assets/intro-video/${film}.mp4?v=${filmVersion}`);
-    await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(60);
+    await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(film === 'shelf' ? 95 : 60);
+    if (film === 'shelf') {
+      await expect(page.locator('#intro-title')).toHaveAttribute('aria-description', /His warning never reached the Allies.*His ribbon kit lay on the bench outside/);
+    }
     await expect.poll(() => movie.evaluate(video => video.currentTime), { timeout: 12000 }).toBeGreaterThan(.1);
     await expect(movie).toHaveJSProperty('playbackRate', 1.15);
     for (const size of [smallPhone, { width: 390, height: 690 }, upright]) {

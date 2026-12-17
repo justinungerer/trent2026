@@ -14,7 +14,10 @@ The depot is a landscape, side-scrolling mission in three gated yards:
 Trent routes the rescue train to the depot at the end of Chapter 5. Inside,
 Buddy is the playable character and an Allied operative. His orders point to
 Santa’s holding camp. The dispatch he sends here gives Trent the lead he
-follows into Chapter 7.
+follows into Chapter 7. In the opening, sentries intercept Buddy at the mail
+hatch before he can deliver the warning. They confiscate the dispatch and lock
+him in the depot cell, leaving his ribbon kit on the bench outside. That is
+where Level 1 begins.
 
 - **Out of the Cell.** Buddy retrieves the secret package from the workshop,
   finds the far-end key, and returns to the door near his starting cell.
@@ -29,7 +32,15 @@ Use the adult Buddy from the chapter opening for film art. He has a dark
 burgundy wool cap and scarf, dark curly hair, pointed ears, an olive wool coat,
 and a worn leather strap. Keep the depot in cold blue shadow with isolated
 amber lamps. The opening’s second shot alone mentions the rescue whistle.
-The other opening shots establish the handoff from Trent and the race to find Santa.
+The other opening shots establish the handoff from Trent and the race to find
+Santa. The final two plates use the same adult Buddy and amber-and-blue depot
+lighting. The built-in image generator used the original opening as the
+character reference and Level 1 as the cell reference.
+
+- `assets/chapter-film-art/shelf-intercepted.webp` shows plain-coated sentries
+  blocking the mail alley while Buddy still holds the dispatch.
+- `assets/chapter-film-art/shelf-locked-in.webp` shows Buddy behind the bars,
+  with his confiscated ribbon kit on the workshop bench in the foreground.
 
 The built-in image generator supplied the portrait level plates under
 `assets/level-film-art/`. Each caption has a separate shot listed in
