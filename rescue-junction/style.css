@@ -24,66 +24,6 @@ button {
 }
 button:focus-visible, a:focus-visible { outline: 3px solid #ffca75; outline-offset: 2px; }
 button:active { background: #415c76; }
-.yard-ui { position: absolute; inset: 0; overflow: hidden; }
-.hud, .controls {
-  position: absolute;
-  z-index: 1;
-  left: max(8px, env(safe-area-inset-left), var(--yard-safe-left, 0px));
-  right: max(8px, env(safe-area-inset-right), var(--yard-safe-right, 0px));
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-.hud {
-  top: max(6px, env(safe-area-inset-top), var(--yard-safe-top, 0px));
-  align-items: flex-start;
-}
-.hud h1 { font-size: clamp(17px, 3vw, 25px); line-height: 1.1; }
-#objective { color: #ffca75; font-weight: 700; line-height: 1.15; }
-#map {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-  outline: none;
-}
-.control-readout {
-  align-self: center;
-  min-width: 0;
-  max-width: 470px;
-  padding: 3px 7px;
-  border-radius: 4px;
-  background: #0e1929eb;
-  text-align: center;
-  pointer-events: none;
-}
-.status {
-  color: #edf3f9;
-  font-size: clamp(11px, 2.3vw, 14px);
-  line-height: 1.15;
-}
-.controls {
-  bottom: max(6px, env(safe-area-inset-bottom), var(--yard-safe-bottom, 0px));
-  align-items: flex-end;
-  -webkit-user-select: none;
-  user-select: none;
-}
-.control-group { display: flex; gap: 6px; }
-.control-group button { touch-action: none; }
-#nearby {
-  margin-top: 2px;
-  color: #ffca75;
-  font-size: .8rem;
-  line-height: 1.15;
-}
-#nearby:empty { display: none; }
-#steam[data-ready="true"] {
-  box-shadow:0 0 15px #ffca7588;
-  background: #ffca75;
-  border-color: #ffca75;
-  color: #142237;
-}
 .sheet {
   position: absolute;
   z-index: 4;
@@ -121,25 +61,18 @@ button:active { background: #415c76; }
 .card button, .card a { display: inline-block; margin: 10px 4px 0 0; }
 .card a { color: #ffca75; }
 #start, #resume, #next, #done { background: #ffca75; border-color: #ffca75; color: #142237; }
-@media (max-height: 350px) {
-  .yard-ui { font-size: 12px; }
-}
 
-.hud > div {background:#081729e8;padding:5px 10px;border-left:3px solid #ffca75;border-radius:4px}
-.hud h1 {font-size:clamp(14px,2.5vw,21px)}
-#objective,#status,#nearby {font-size:clamp(11px,2vw,16px)}
-.controls {align-items:center}
-.control-group button {padding:4px;min-width:clamp(58px,11vw,126px);height:clamp(46px,15vh,82px);font-size:clamp(13px,2.4vw,21px);background:linear-gradient(#39556d,#172c41);box-shadow:inset 0 -4px #071625}
-.control-group button:active {transform:translateY(2px)}
-button:disabled {opacity:.68}
-select {font:inherit;padding:5px;max-width:100%}
-#status {font-weight:bold}
-.card {box-shadow:0 10px 42px #0008}
-#start-sheet {background-image:linear-gradient(#09182f66,#09182fc9),url('../switch-tower/art/scene.webp')}
-
-
-.control-readout {position:fixed;top:max(8px,var(--yard-safe-top,0px));left:54%;transform:translateX(-50%);max-width:37vw;padding:5px 10px}
-.controls {pointer-events:none}
-.control-group {pointer-events:auto}
-#nearby {margin:0}
-@media(max-width:620px){.control-readout{left:59%;padding:3px 6px}.eyebrow{font-size:10px}}
+body{background:linear-gradient(#071526bb,#081928ef),url('../switch-tower/art/scene.webp') center/cover;user-select:none}
+.yard-ui{position:absolute;inset:var(--yard-safe-top,0px) var(--yard-safe-right,0px) var(--yard-safe-bottom,0px) var(--yard-safe-left,0px);display:flex;flex-direction:column;align-items:center;padding:max(4px, calc(124px - 13vh)) 4px 7px;gap:4px}
+#map{width:100%;min-height:0;flex:1;object-fit:contain;outline:none;touch-action:none}
+#pause{position:absolute;right:8px;top:4px;background:#11283b;border-color:#d4a268}
+.controls{width:min(100%,490px);display:grid;grid-template-columns:1fr 1.55fr 1fr 1.35fr 1.18fr;gap:4px}
+.controls button{font-size:clamp(13px,3.7vw,17px);padding:0 2px;height:clamp(48px,8vh,72px);background:linear-gradient(#355878,#132841);box-shadow:inset 0 -4px #081724;touch-action:none}
+.controls button:active{transform:translateY(2px)}
+#rotate,#drop,#start,#next{background:#ffcc77;color:#17283c;border-color:#ffe1a0}
+#drop{background:#8ee5ca}
+button:disabled{opacity:.55}
+#status{position:absolute;clip-path:inset(100%)}
+select{font:inherit;padding:6px}
+#tip{margin:12px 0 3px;color:#ffda97}
+.card h1{font-size:clamp(23px,7vw,32px)}

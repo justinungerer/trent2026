@@ -4,32 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#111c27">
-  <title>Chapter X · Rescue Rush</title>
-  <link rel="stylesheet" href="style.css?v=rush3">
+  <title>Chapter X · Midnight Freight</title>
+  <link rel="stylesheet" href="style.css?v=freight1">
 </head>
 <body>
   <main>
     <div id="yard-ui" class="yard-ui" hidden>
-      <header class="hud">
-        <div>
-          <p id="level-number" class="eyebrow"></p>
-          <h1 id="yard-title">Rescue Rush</h1>
-          <p id="objective"></p>
-        </div>
-        <button id="pause" type="button">Pause</button>
-      </header>
-      <canvas id="map" width="1350" height="585" aria-label="Three parallel tracks. Switch to the glowing green track."></canvas>
-      <div class="controls" aria-label="Trent’s controls">
-        <div class="control-group">
-          <button id="up">▲ Up</button><button id="down">▼ Down</button>
-        </div>
-        <div class="control-readout"><p id="status" role="status"></p><p id="nearby"></p></div>
-        <div class="control-group"><button id="brake">Brake</button><button id="steam">Steam</button></div>
+      <canvas id="map" width="840" height="1560" aria-label="Falling cargo on a nine-column freight wagon"></canvas>
+      <button id="pause">Pause</button>
+      <div class="controls">
+        <button id="left" aria-label="Move left">◀</button>
+        <button id="rotate">↻ Turn</button>
+        <button id="right" aria-label="Move right">▶</button>
+        <button id="swap">Swap</button>
+        <button id="drop">Drop</button>
       </div>
+      <p id="status" role="status"></p>
     </div>
     <div id="locked" class="sheet">
       <section class="card">
-        <h1>Rescue Rush</h1>
+        <h1>Midnight Freight</h1>
         <p>Open Chapter X from the master-password Test Mode menu.</p>
         <a href="../" target="_top">Back to the start screen</a>
       </section>
@@ -37,38 +31,39 @@
     <div id="start-sheet" class="sheet" hidden>
       <section class="card">
         <p class="eyebrow">Chapter X</p>
-        <h1>Rescue Rush</h1>
-        <p>Buddy is trapped at the depot. Take the switches in Trent’s tower and clear a path for the rescue locomotive.</p>
+        <h1>Midnight Freight</h1>
+        <p>Three trains stand between Trent and Buddy’s depot. Clear cargo to send each train away.</p>
         <ul class="game-steps">
-          <li>Tap a lever or rail, or use ▲ / ▼ to switch.</li>
-          <li id="tip"></li>
-          <li id="utility"></li>
+          <li>Use ◀ and ▶ to move. <b>Turn</b> rotates the load. <b>Drop</b> sets it on the dotted outline.</li>
+          <li>Fill rows to empty the wagon. Swap with the next load before the stack reaches the roof.</li>
+          <li>Special crates fire on landing. <b>✹</b> blasts nearby blocks, <b>❄</b> slows the fall for 12 seconds and <b>ϟ</b> clears a column.</li>
         </ul>
-        <label>Test run <select id="level"><option>1 · Clear the Points</option><option>2 · Hold the Tower</option><option>3 · Rescue Express</option></select></label><br>
-        <button id="start" type="button">Throw the signal</button>
+        <label>Train <select id="level"><option>1 · Parcel Local</option><option>2 · Frost Freight</option><option>3 · Rescue Express</option></select></label>
+        <p id="tip"></p>
+        <button id="start">Take the switches</button>
       </section>
     </div>
     <div id="pause-sheet" class="sheet" hidden>
       <section class="card">
-        <h1>Paused</h1>
+        <h1>Paused</h1><p>Arrows move left or right. ↑ turns, Space drops, S swaps. Clear the cargo before the wagon fills.</p>
         <button id="resume" type="button">Resume</button>
-        <button id="restart" type="button">Restart run</button>
+        <button id="restart" type="button">Restart train</button>
       </section>
     </div>
     <div id="result-sheet" class="sheet" hidden>
       <section class="card">
         <h1 id="result-title" tabindex="-1"></h1>
         <p id="result-copy"></p>
-        <button id="next" type="button" hidden>Next run</button>
+        <button id="next" type="button" hidden>Next train</button>
         <button id="done" type="button">Back to the chapter menu</button>
-        <button id="retry" type="button">Retry run</button>
+        <button id="retry" type="button">Retry train</button>
       </section>
     </div>
   </main>
-  <script src="../orientation.js?v=phone-layout"></script>
+  <script src="../orientation.js?v=freight"></script>
   <script src="../audio-settings.js?v=volume-menu"></script>
   <script src="../sfx.js?v=volume-menu"></script>
-  <script src="yard.js?v=rush3"></script>
-  <script src="game.js?v=rush3"></script>
+  <script src="yard.js?v=freight1"></script>
+  <script src="game.js?v=freight1"></script>
 </body>
 </html>

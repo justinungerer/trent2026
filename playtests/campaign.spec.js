@@ -284,7 +284,7 @@ test('Chapter X is a standalone prototype at the bottom of master Test Mode only
   const rows = page.locator('.chapter-menu-row');
   await expect(rows).toHaveCount(12);
   await expect(rows.nth(5).locator('.chapter-level option')).toHaveCount(3);
-  const prototype = rows.last().getByRole('button', { name: 'Chapter X · Rescue Rush' });
+  const prototype = rows.last().getByRole('button', { name: 'Chapter X · Midnight Freight' });
   await expect(prototype).toBeVisible();
   const savedPin = await page.evaluate(() => localStorage.getItem('trent-campaign-pin'));
   await press(prototype, hasTouch);
@@ -292,44 +292,30 @@ test('Chapter X is a standalone prototype at the bottom of master Test Mode only
   const game = page.frameLocator('#game');
   await expect(game.locator('#locked')).toBeHidden();
   await press(game.locator('#start'), hasTouch);
-  if (hasTouch) {
-    await expect(page.locator('#turn-gate')).toBeVisible();
-    await page.setViewportSize({ width: 568, height: 320 });
-  }
   await expect(page.locator('#turn-gate')).toBeHidden();
   await expect(game.locator('#start-sheet')).toBeHidden();
-  await expect(game.locator('#objective')).toContainText('Clear the Points');
-  const view = await page.locator('#game').boundingBox();
-  expect(await game.locator('#map').boundingBox()).toEqual(view);
-  if (hasTouch) expect(view).toEqual({ x: 0, y: 0, width: 568, height: 320 });
-  for (const button of ['#up', '#down', '#brake', '#steam']) {
-    await expectInsideViewport(game.locator(button));
-  }
+  await expect(game.locator('#map')).toBeVisible();
   if (hasTouch) {
-    await page.setViewportSize({ width: 844, height: 390 });
+    await page.setViewportSize(smallPhone);
     const mission = page.locator('#mission');
-    await mission.evaluate(node => {
-      node.style.setProperty('--yard-safe-left', '44px');
-      node.style.setProperty('--yard-safe-right', '44px');
-      node.style.setProperty('--yard-safe-bottom', '21px');
-    });
-    await expect.poll(async () => (await game.locator('#up').boundingBox()).x).toBe(44);
-    const use = await game.locator('#steam').boundingBox();
-    expect(use.x + use.width).toBe(844 - 44);
-    expect(use.y + use.height).toBe(390 - 21);
-    expect(await game.locator('#map').boundingBox()).toEqual({ x: 0, y: 0, width: 844, height: 390 });
-    await mission.evaluate(node => {
-      for (const side of ['left', 'right', 'bottom']) node.style.removeProperty('--yard-safe-' + side);
-    });
-    await page.setViewportSize({ width: 568, height: 280 });
-    for (const button of ['#up', '#down', '#brake', '#steam']) {
-      await expectInsideViewport(game.locator(button));
-    }
+    await mission.evaluate(node => node.style.setProperty('--yard-safe-bottom','21px'));
+    await expect.poll(async () => {
+      const drop = await game.locator('#drop').boundingBox();
+      return drop.y + drop.height;
+    }).toBeLessThanOrEqual(547);
   }
-  await press(game.locator('#steam'), hasTouch);
-  await expect(game.locator('#status')).toContainText('Steam');
-  await expect(game.locator('#objective')).toContainText('Clear the Points');
-
+  for (const button of ['#left', '#rotate', '#right', '#swap', '#drop']) {
+    await expectInsideViewport(game.locator(button));
+    await press(game.locator(button),hasTouch);
+  }
+  await expect(game.locator('#swap')).toHaveText('Swap 2');
+  if (hasTouch) {
+    await page.setViewportSize(sideways);
+    await expect(page.locator('#turn-gate')).toBeVisible();
+    await page.setViewportSize(upright);
+    await expect(page.locator('#turn-gate')).toBeHidden();
+    if (await game.locator('#resume').isVisible()) await press(game.locator('#resume'),hasTouch);
+  }
   await expect(async () => {
     const menu = await page.locator('#mission-menu').boundingBox();
     const pause = await game.locator('#pause').boundingBox();

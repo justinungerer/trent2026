@@ -1,11 +1,15 @@
-# Chapter X · Rescue Rush
+# Chapter X · Midnight Freight
 
-Open master Test Mode and choose Chapter X. The test run selector lets you start on any of the three runs. A win offers the next run. No campaign progress or film files are changed.
+Open the master Test Mode menu and choose Midnight Freight. The train selector starts any stage. Normal play advances from one train to the next without changing campaign saves.
 
-Trent pulls the three levers at the bottom of the screen. Tap a lever or rail, or use the arrow keys. Space activates Steam or Pull. B activates the level’s special ability.
+Trent operates the five levers under the wagon. Tap the levers or buttons, or use Left and Right, Up to rotate, S to swap with the next load and Space to drop. Hold either direction to repeat. Complete nine-crate rows. The train departs when its counter reaches the target. A blocked spawn or overflow ends the current attempt.
 
-1. **Clear the Points** — Switch rails at 14 crossings. Dodge oncoming engines, collect two stars for a shield, and blast ice in the gold zone. Two brakes slow the train.
-2. **Hold the Tower** — Aim each rail’s steam jet at the nearest guard. Stop three waves of five, seven and nine guards. Heavy guards take two hits. Whistle freezes the guards for 2.5 seconds while you keep firing. Three breaches end the defense.
-3. **Rescue Express** — After six crossings the guard engine targets your track. Dodge to green, then switch onto its track and fire into the gold vent. The three vents take one, two and three hits. Damage persists between openings. Clear the last six crossings and pull the middle departure signal to reach Buddy’s line.
+| Train | Crates | Seconds per step | Swaps | Extra challenge |
+| --- | ---: | ---: | ---: | --- |
+| Parcel Local | 144 | 0.54 | 3 | Empty wagon |
+| Frost Freight | 189 | 0.38 | 2 | Three partial rows of ice |
+| Rescue Express | 243 | 0.28 | 1 | A new ice row every 14 loads |
 
-Run the simulation tests with `node --test rescue-junction/yard.test.js`.
+Every fifth load carries one special crate. Blast clears a 3 by 3 area. Freeze doubles the fall interval for 12 seconds. Bolt clears one column. Cargo settles after blasts and bolts, then any newly completed rows clear.
+
+The seeded simulation in yard.test.js uses a three-second placement cadence to check the 7–10 minute target. Faster drops, mistakes, retries and waiting for gravity change the actual time.
