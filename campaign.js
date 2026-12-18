@@ -727,6 +727,15 @@ function showChapterMenu(lastChapter, complete, testPassword, quizAssist) {
         levelPicker.appendChild(finalFightOption);
       }
       row.appendChild(levelPicker);
+      var levelClosing = button('Level closing', function () {
+        var index = Number(levelPicker.value);
+        playChapterScenes(chapter, index, back, back);
+      }, 'secondary');
+      levelClosing.setAttribute('aria-label', 'Level closing · ' + chapter.title);
+      levelPicker.addEventListener('change', function () {
+        levelClosing.disabled = levelPicker.value === 'final-fight';
+      });
+      row.appendChild(levelClosing);
     }
     chapters.appendChild(row);
   });
@@ -1212,11 +1221,16 @@ function fitCanvas(canvas) {
   }
 }
 
-function drawFallbackIntroCaption(ctx, chapter, elapsed) {
-  var width = ctx.canvas.width;
-  var height = ctx.canvas.height;
+function introShotAt(chapter, elapsed) {
   var index = chapter.captionFrames.length - 1;
   while (index > 0 && chapter.captionFrames[index] * 1000 / 24 > elapsed) index -= 1;
+  return index;
+}
+
+function drawFallbackIntroCaption(ctx, chapter, elapsed, width, height) {
+  width = width || ctx.canvas.width;
+  height = height || ctx.canvas.height;
+  var index = introShotAt(chapter, elapsed);
   var line = chapter.lines[index];
   var size = Math.round(Math.min(width * 37.12 / 720, height * 0.092));
   var rows = [''];
@@ -1238,6 +1252,55 @@ function drawFallbackIntroCaption(ctx, chapter, elapsed) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   rows.forEach(function (line, i) { ctx.fillText(line, width / 2, top + (i + 0.5) * lineHeight); });
+}
+
+function preparePaintedIntro(chapter) {
+  var images = chapter.artwork.map(function (path) {
+    var image = new Image();
+    image.decoding = 'async';
+    image.src = path;
+    return image;
+  });
+  var waitingShot = -1;
+  var waitingSince = 0;
+  return {
+    ready: function (elapsed, now) {
+      var shot = introShotAt(chapter, elapsed);
+      if (images[shot].complete) return true;
+      if (waitingShot !== shot) {
+        waitingShot = shot;
+        waitingSince = now;
+      }
+      return now - waitingSince >= 6000;
+    },
+    draw: function (ctx, elapsed) {
+      var shot = introShotAt(chapter, elapsed);
+      var image = images[shot];
+      var canvas = ctx.canvas;
+      var width = Math.min(canvas.width, canvas.height * 9 / 16);
+      var height = width * 16 / 9;
+      var frame = elapsed * 24 / 1000;
+      var start = chapter.captionFrames[shot];
+      var end = chapter.captionFrames[shot + 1] || chapter.filmSeconds * 24;
+      var progress = Math.max(0, Math.min(1, (frame - start) / (end - start)));
+      var drift = reduceMotion.matches ? 0 : progress * progress * (3 - 2 * progress);
+      var zoom = 1 + drift * 0.073;
+      ctx.fillStyle = '#071018';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.translate((canvas.width - width) / 2, (canvas.height - height) / 2);
+      ctx.beginPath();
+      ctx.rect(0, 0, width, height);
+      ctx.clip();
+      if (image.complete && image.naturalWidth) {
+        var excess = zoom - 1;
+        var pan = shot % 2 ? 0.77 : 0.23;
+        ctx.drawImage(image, -width * excess * pan, -height * excess * 0.43, width * zoom, height * zoom);
+      }
+      drawFallbackIntroCaption(ctx, chapter, elapsed, width, height);
+      ctx.restore();
+    }
+  };
 }
 
 function prepareIntroVideo(chapter, getElapsed, resetClock) {
@@ -1332,7 +1395,7 @@ function playIntro(chapter, done, back) {
   var canvas = document.getElementById('intro-canvas');
   var ctx = canvas.getContext('2d');
   var filmId = chapter.videoPath ? chapter.videoPath.split('/').pop().slice(0, -4) : chapter.id;
-  var continuity = filmCaptionRevision(filmId) || chapter.continuity;
+  var continuity = chapter.artwork ? null : filmCaptionRevision(filmId) || chapter.continuity;
   if (continuity) {
     chapter = Object.assign({}, chapter, {
       continuity: continuity,
@@ -1341,13 +1404,14 @@ function playIntro(chapter, done, back) {
       filmSeconds: continuity.frameCount / 24
     });
   }
-  var duration = (continuity ? chapter.filmSeconds : CONTINUITY_FILM_SECONDS[filmId] || chapter.filmSeconds) * 1000;
+  var duration = (continuity || chapter.artwork ? chapter.filmSeconds : CONTINUITY_FILM_SECONDS[filmId] || chapter.filmSeconds) * 1000;
   var progress = document.getElementById('intro-progress');
   var started = performance.now();
   var elapsed = 0;
   var last = started;
   var token;
   var updateVideo;
+  var painted;
   stopIntro();
   token = introToken;
   document.getElementById('intro-kicker').textContent = chapter.kicker;
@@ -1357,7 +1421,7 @@ function playIntro(chapter, done, back) {
   progress.style.transform = 'scaleX(0)';
   cinema.dataset.chapter = chapter.id;
   var skip = document.getElementById('intro-skip');
-  skip.textContent = testMode && chapter.videoPath ? 'Skip to gameplay' : 'Skip';
+  skip.textContent = testMode && chapter.videoPath && !chapter.artwork ? 'Skip to gameplay' : 'Skip';
   var menu = document.getElementById('intro-menu');
   menu.hidden = !testMode || !back;
   menu.onclick = menu.hidden ? null : back;
@@ -1365,10 +1429,19 @@ function playIntro(chapter, done, back) {
   cinema.hidden = false;
   campaignRoot.hidden = true;
   syncTurn();
-  updateVideo = prepareIntroVideo(chapter, function () { return elapsed; }, function () {
-    last = performance.now();
-  });
-  updateVideo();
+  if (chapter.artwork) {
+    painted = preparePaintedIntro(chapter);
+    var resetPaintedClock = function () { last = performance.now(); };
+    document.addEventListener('visibilitychange', resetPaintedClock);
+    cleanupIntroVideo = function () {
+      document.removeEventListener('visibilitychange', resetPaintedClock);
+    };
+  } else {
+    updateVideo = prepareIntroVideo(chapter, function () { return elapsed; }, function () {
+      last = performance.now();
+    });
+    updateVideo();
+  }
   if (window.TrentMusic) {
     if (chapter.musicLevel) window.TrentMusic.startLevel(chapter.id, chapter.musicLevel);
     else window.TrentMusic.startChapter(chapter.id);
@@ -1383,17 +1456,22 @@ function playIntro(chapter, done, back) {
     if (introToken !== token) return;
     syncTurn();
     if (document.hidden || turnNeeded()) {
-      updateVideo();
+      if (updateVideo) updateVideo();
       last = now;
       introRaf = requestAnimationFrame(tick);
       return;
     }
-    elapsed += Math.max(0, now - last);
+    var delta = Math.max(0, now - last);
+    var nextElapsed = elapsed + (painted ? Math.min(delta, 100) : delta);
+    if (!painted || painted.ready(nextElapsed, now)) elapsed = nextElapsed;
     last = now;
-    updateVideo();
-    var fallback = updateVideo.useFallback();
+    if (updateVideo) updateVideo();
+    var fallback = painted || updateVideo.useFallback();
     var playbackDuration = fallback ? duration : duration / FILM_PLAYBACK_RATE;
-    if (fallback) {
+    if (painted) {
+      fitCanvas(canvas);
+      painted.draw(ctx, elapsed);
+    } else if (fallback) {
       fitCanvas(canvas);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       drawFallbackIntroCaption(ctx, chapter, elapsed * chapter.filmSeconds * 1000 / duration);
@@ -1711,20 +1789,49 @@ function playEnding() {
   playFilm(endingVideo).catch(endingPlaybackFailed);
 }
 
+function playChapterScenes(chapter, levelIndex, done, back) {
+  var levels = window.TrentLevels[chapter.id];
+  var chapterComplete = levelIndex === levels.length - 1;
+  var stories = window.TrentChapterScenes && window.TrentChapterScenes[chapter.id];
+  var shots = stories && stories[chapterComplete ? 'chapterEnd' : levelIndex === 0 ? 'afterFirst' : 'afterSecond'];
+  if (!shots) {
+    done();
+    return;
+  }
+  var secondsPerShot = 7;
+  var level = levels[levelIndex];
+  playIntro({
+    id: chapter.id,
+    musicLevel: level.original ? 'main' : level.id,
+    kicker: chapter.kicker + (chapterComplete ? ' · Complete' : ' · Level ' + (levelIndex + 1) + ' complete'),
+    title: chapterComplete ? chapter.title : level.title,
+    filmSeconds: shots.length * secondsPerShot,
+    captionFrames: shots.map(function (_, index) { return index * secondsPerShot * 24; }),
+    lines: shots.map(function (shot) { return shot.line; }),
+    artwork: shots.map(function (shot) { return './assets/chapter-scenes/' + shot.art; })
+  }, done, back);
+}
+
 function finishMission() {
   var run = active;
   if (run.practice) {
     run.returnToMenu();
     return;
   }
-  if (run.levelIndex + 1 < run.levels.length) {
-    run.levelIndex++;
-    launchMissionLevel(run);
-    return;
+  var chapterComplete = run.levelIndex + 1 === run.levels.length;
+  if (chapterComplete && !run.returnToMenu && run.chapter.pin) {
+    storePin(run.chapter.nextId ? byId(run.chapter.nextId).pin : COMPLETION_PIN);
   }
-  if (run.replayEnding) showEnding(run.returnToMenu);
-  else if (run.returnToMenu) run.returnToMenu();
-  else finishChapter(run.chapter);
+  run.runId = null;
+  closeMission();
+  playChapterScenes(run.chapter, run.levelIndex, function () {
+    if (!chapterComplete) {
+      run.levelIndex++;
+      launchMissionLevel(run);
+    } else if (run.replayEnding) showEnding(run.returnToMenu);
+    else if (run.returnToMenu) run.returnToMenu();
+    else finishChapter(run.chapter);
+  }, run.returnToMenu);
 }
 
 function finishChapter(chapter) {

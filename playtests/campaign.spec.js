@@ -199,6 +199,75 @@ test('chapter password, quiz, saved progress and level retries', async ({ page, 
   expect(await page.evaluate(() => localStorage.getItem('trent-campaign-pin'))).toBe('SWITCH');
 });
 
+test('Test Mode uses one button to preview the closing for the selected level', async ({ page, hasTouch }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const loaded = new Set();
+  page.on('response', response => {
+    const pathname = new URL(response.url()).pathname;
+    if (response.ok() && pathname.includes('/assets/chapter-scenes/')) loaded.add(pathname.split('/').pop());
+  });
+  await enterCode(page, hasTouch, 'RAIL');
+  await press(page.locator('#test-mode'), hasTouch);
+  await expect(page.locator('.chapter-menu-row')).toHaveCount(4);
+  const row = page.locator('.chapter-menu-row').nth(3);
+  await row.locator('.chapter-level').selectOption('1');
+  await press(row.getByRole('button', { name: /^Level closing/ }), hasTouch);
+  await expect(page.locator('#intro-kicker')).toHaveText('Chapter 3 · Level 2 complete');
+  await expect.poll(() => [...loaded].sort()).toEqual(['rail-03.webp', 'rail-04.webp']);
+  const artwork = () => page.locator('#intro-canvas').evaluate(canvas => {
+    const thumb = document.createElement('canvas');
+    thumb.width = thumb.height = 24;
+    const ctx = thumb.getContext('2d');
+    ctx.drawImage(canvas, 0, 0, thumb.width, thumb.height);
+    const pixels = ctx.getImageData(0, 0, thumb.width, thumb.height).data;
+    return { colors: new Set(pixels).size, pixels: Array.from(pixels).join(',') };
+  });
+  await expect.poll(async () => (await artwork()).colors).toBeGreaterThan(12);
+  const initialFrame = (await artwork()).pixels;
+  await expect.poll(async () => (await artwork()).pixels).not.toBe(initialFrame);
+  await expect(page.locator('#mission')).toBeHidden();
+  if (hasTouch) await expectInsideViewport(page.locator('#intro-skip'));
+  await press(page.locator('#intro-skip'), hasTouch);
+  await expect(page.getByRole('heading', { name: 'Chapter menu' })).toBeVisible();
+
+  await row.locator('.chapter-level').selectOption('2');
+  await press(row.getByRole('button', { name: /^Level closing/ }), hasTouch);
+  await expect(page.locator('#intro-kicker')).toHaveText('Chapter 3 · Complete');
+  await expect.poll(() => [...loaded].sort()).toEqual([
+    'rail-03.webp', 'rail-04.webp', 'rail-05.webp', 'rail-06.webp',
+    'rail-07.webp', 'rail-08.webp', 'rail-09.webp'
+  ]);
+  await press(page.locator('#intro-menu'), hasTouch);
+  await expect(page.getByRole('heading', { name: 'Chapter menu' })).toBeVisible();
+  await expect(row.getByRole('button', { name: /^Level closing/ })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('trent-campaign-pin'))).toBe('RAIL');
+});
+
+test('regular campaign displays both level closings before the chapter ending and password', async ({ page, hasTouch }) => {
+  test.setTimeout(50000);
+  await enterCode(page, hasTouch, 'BEACH');
+  await expect(page.getByRole('button', { name: /^Level closing/ })).toHaveCount(0);
+  await press(page.getByRole('button', { name: /^Continue at Prologue/ }), hasTouch);
+  await press(page.locator('#intro-skip'), hasTouch);
+  const chapters = ['ramp-and-rally', 'normandy-crossing', 'through-the-seawall'];
+  for (const [index, level] of chapters.entries()) {
+    await expect(page.locator('#intro-video')).toHaveAttribute('src', new RegExp(level + '\\.mp4'));
+    await press(page.locator('#intro-skip'), hasTouch);
+    const game = page.frameLocator('#game');
+    await expect(game.locator('#start, #action')).toBeVisible();
+    await game.locator('#start, #action').evaluate(element => {
+      const gameWindow = element.ownerDocument.defaultView;
+      const runId = new URL(gameWindow.location.href).searchParams.get('runId');
+      gameWindow.parent.postMessage({ type: 'prologue:complete', runId }, gameWindow.location.origin);
+    });
+    await expect(page.locator('#mission')).toBeHidden();
+    await expect(page.locator('#intro-kicker')).toHaveText(index === 2 ? 'Prologue · Complete' : 'Prologue · Level ' + (index + 1) + ' complete');
+    if (index !== 1) await press(page.locator('#intro-skip'), hasTouch);
+    else await expect(page.locator('#intro-kicker')).toHaveText('Prologue · Level 3', { timeout: 21000 });
+  }
+  await expect(page.locator('.pin-code')).toHaveText('NIGHT');
+});
+
 test('test mode returns to the chapter menu within the entered password unlocks', async ({ page, hasTouch }) => {
   await page.addInitScript(() => localStorage.setItem('trent-campaign-pin', 'HOME2026'));
   await enterCode(page, hasTouch, 'RAIL');

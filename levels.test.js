@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -82,6 +83,92 @@ test('the standalone final fight still opens without a level intro', () => {
   context.launchFinalFight(chapters.find(chapter => chapter.id === 'chimney'), true);
   assert.equal(mission.searchParams.get('stage'), 'final-fight');
   assert.equal(mission.searchParams.has('sequence'), false);
+});
+
+test('every chapter ending and level transition uses its own painted shots', () => {
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'chapter-scenes.js'), 'utf8'), { window });
+  const scenes = window.TrentChapterScenes;
+  const art = new Set();
+  for (const chapter of chapters) {
+    const { afterFirst, afterSecond, chapterEnd } = scenes[chapter.id];
+    assert.deepEqual([afterFirst.length, afterSecond.length, chapterEnd.length], [2, 2, 5]);
+    for (const shot of [...afterFirst, ...afterSecond, ...chapterEnd]) {
+      assert.ok(shot.line.trim() && shot.direction.trim());
+      const bytes = fs.readFileSync(path.join(root, 'assets', 'chapter-scenes', shot.art));
+      assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', shot.art);
+      const hash = createHash('sha256').update(bytes).digest('hex');
+      assert.ok(!art.has(hash), shot.art + ' repeats another shot');
+      art.add(hash);
+    }
+  }
+  assert.equal(art.size, 99);
+});
+
+test('closing scenes run during campaign progression and are optional in practice', () => {
+  const state = {};
+  const context = {
+    window,
+    COMPLETION_PIN: 'HOME2026',
+    closeMission() {},
+    byId: chapterId => chapters.find(chapter => chapter.id === chapterId),
+    storePin: pin => { state.savedPin = pin; },
+    finishChapter: chapter => { state.finished = chapter.id; },
+    showEnding: () => { state.ending = true; },
+    launchMissionLevel: run => { state.next = run.levelIndex; },
+    playIntro(scene, done, back) { Object.assign(state, { scene, done, back }); }
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'chapter-scenes.js'), 'utf8'), { window });
+  vm.runInNewContext(campaign.slice(
+    campaign.indexOf('function playChapterScenes('),
+    campaign.indexOf('function finishChapter(')
+  ), context);
+
+  const chapter = chapters[0];
+  const active = { chapter, levelIndex: 0, levels: window.TrentLevels[chapter.id], runId: 'first' };
+  context.active = active;
+  context.finishMission();
+  assert.equal(active.runId, null);
+  assert.equal(state.scene.artwork.length, 2);
+  assert.deepEqual(Array.from(state.scene.captionFrames), [0, 168]);
+  assert.equal(state.next, undefined);
+  state.done();
+  assert.equal(state.next, 1);
+
+  active.levelIndex = 2;
+  context.finishMission();
+  assert.equal(state.scene.artwork.length, 5);
+  assert.equal(state.savedPin, chapters[1].pin);
+  assert.equal(state.finished, undefined);
+  state.done();
+  assert.equal(state.finished, chapter.id);
+
+  active.levelIndex = 1;
+  active.practice = true;
+  active.returnToMenu = () => { state.menu = true; };
+  state.scene = null;
+  context.finishMission();
+  assert.equal(state.scene, null);
+  assert.equal(state.menu, true);
+  assert.equal(active.levelIndex, 1);
+
+  active.finalFight = true;
+  state.scene = null;
+  state.menu = false;
+  context.finishMission();
+  assert.equal(state.scene, null);
+  assert.equal(state.menu, true);
+
+  const finalChapter = chapters.at(-1);
+  context.active = {
+    chapter: finalChapter,
+    levels: window.TrentLevels[finalChapter.id],
+    levelIndex: 2
+  };
+  context.finishMission();
+  assert.equal(state.savedPin, 'HOME2026');
+  assert.equal(state.scene.artwork.length, 5);
+  state.done();
+  assert.equal(state.finished, finalChapter.id);
 });
 
 
