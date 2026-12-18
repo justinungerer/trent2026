@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#111c27">
   <title>Chapter X · Rescue Rush</title>
-  <link rel="stylesheet" href="style.css?v=rush1">
+  <link rel="stylesheet" href="style.css?v=rush2">
 </head>
 <body>
   <main>
@@ -18,7 +18,7 @@
         </div>
         <button id="pause" type="button">Pause</button>
       </header>
-      <canvas id="map" width="640" height="320" aria-label="Three parallel tracks. Switch to the glowing green track."></canvas>
+      <canvas id="map" width="1350" height="585" aria-label="Three parallel tracks. Switch to the glowing green track."></canvas>
       <div class="controls" aria-label="Trent’s controls">
         <div class="control-group">
           <button id="up">▲ Up</button><button id="down">▼ Down</button>
@@ -40,8 +40,8 @@
         <h1>Rescue Rush</h1>
         <p>Buddy is trapped at the depot. Take the switches in Trent’s tower and clear a path for the rescue locomotive.</p>
         <ul class="game-steps">
-          <li>Tap a track or use <strong>▲ / ▼</strong> to switch rails. Follow the green arrows. Three hits end the run.</li>
-          <li>Blast <strong>Steam (Space)</strong> to smash ice or drive off guards when they enter the gold zone. Red barriers must be dodged.</li>
+          <li>Tap a lever or track or use <strong>▲ / ▼</strong> to switch rails. Follow the green arrows. Dodge oncoming trains on either open rail. Grab two stars for a shield.</li>
+          <li>Blast <strong>Steam (Space)</strong> to smash ice or drive off guards when they enter the gold zone. Dodge red barriers. Double guards need two blasts.</li>
           <li><strong>Brake (B)</strong> slows the train twice per run. At the final signal, switch to the middle and hit <strong>Pull (Space)</strong> in the gold zone.</li>
         </ul>
         <label>Test run <select id="level"><option>1 · Clear the Points</option><option>2 · The Switch Tower</option><option>3 · Send the Rescue Train</option></select></label><br>
@@ -68,7 +68,7 @@
   <script src="../orientation.js?v=phone-layout"></script>
   <script src="../audio-settings.js?v=volume-menu"></script>
   <script src="../sfx.js?v=volume-menu"></script>
-  <script src="yard.js?v=rush1"></script>
-  <script src="game.js?v=rush1"></script>
+  <script src="yard.js?v=rush2"></script>
+  <script src="game.js?v=rush2"></script>
 </body>
 </html>

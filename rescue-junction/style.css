@@ -137,3 +137,9 @@ select {font:inherit;padding:5px;max-width:100%}
 .card {box-shadow:0 10px 42px #0008}
 #start-sheet {background-image:linear-gradient(#09182f66,#09182fc9),url('../switch-tower/art/scene.webp')}
 
+
+.control-readout {position:fixed;top:max(8px,var(--yard-safe-top,0px));left:54%;transform:translateX(-50%);max-width:37vw;padding:5px 10px}
+.controls {pointer-events:none}
+.control-group {pointer-events:auto}
+#nearby {margin:0}
+@media(max-width:620px){.control-readout{left:59%;padding:3px 6px}.eyebrow{font-size:10px}}
