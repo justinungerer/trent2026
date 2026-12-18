@@ -109,6 +109,7 @@ test('closing scenes run during campaign progression and are optional in practic
   const context = {
     window,
     COMPLETION_PIN: 'HOME2026',
+    CHAPTER_CLOSING_ART_VERSION: 'test-art',
     closeMission() {},
     byId: chapterId => chapters.find(chapter => chapter.id === chapterId),
     storePin: pin => { state.savedPin = pin; },
@@ -129,6 +130,7 @@ test('closing scenes run during campaign progression and are optional in practic
   context.finishMission();
   assert.equal(active.runId, null);
   assert.equal(state.scene.artwork.length, 2);
+  assert.equal(state.scene.artwork[0], './assets/chapter-scenes/prologue-01.webp?v=test-art');
   assert.deepEqual(Array.from(state.scene.captionFrames), [0, 168]);
   assert.equal(state.next, undefined);
   state.done();

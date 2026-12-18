@@ -8,6 +8,7 @@
 var PIN_KEY = 'trent-campaign-pin';
 var FILM_PLAYBACK_RATE = 1.15;
 var FILM_VERSION = 'trent-blonde-intro-1';
+var CHAPTER_CLOSING_ART_VERSION = 'blonde-trent-1';
 var CONTINUITY_FILM_VERSION = 'continuity-portrait-1';
 var REVISED_FILM_VERSION = 'continuity-portrait-3';
 var CONTINUITY_FILM_SECONDS = {
@@ -1708,7 +1709,7 @@ function showPin(chapter) {
   var next = document.createElement('button');
   next.type = 'button';
   next.className = 'primary';
-  next.textContent = nextId ? 'Continue' : 'Watch the ending';
+  next.textContent = nextId ? 'Continue' : 'Replay the flight home';
   next.onclick = function () {
     if (chapter.id === 'prologue' && nextId) showCaptureCard(nextId);
     else if (nextId) openChapter(nextId);
@@ -1830,7 +1831,9 @@ function playChapterScenes(chapter, levelIndex, done, back) {
     filmSeconds: shots.length * secondsPerShot,
     captionFrames: shots.map(function (_, index) { return index * secondsPerShot * 24; }),
     lines: shots.map(function (shot) { return shot.line; }),
-    artwork: shots.map(function (shot) { return './assets/chapter-scenes/' + shot.art; })
+    artwork: shots.map(function (shot) {
+      return './assets/chapter-scenes/' + shot.art + '?v=' + CHAPTER_CLOSING_ART_VERSION;
+    })
   }, done, back);
 }
 
