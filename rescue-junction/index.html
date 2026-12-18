@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#111c27">
   <title>Chapter X · Midnight Freight</title>
-  <link rel="stylesheet" href="style.css?v=painted2">
+  <link rel="stylesheet" href="style.css?v=dispatch2">
 </head>
 <body>
   <main>
@@ -15,9 +15,10 @@
       <div class="controls">
         <button id="left" aria-label="Move left">◀</button>
         <button id="rotate">↻ Turn</button>
-        <button id="right" aria-label="Move right">▶</button>
         <button id="swap">Swap</button>
         <button id="drop">Drop</button>
+        <button id="steam" aria-label="Release steam or pull the departure lever">0%</button>
+        <button id="right" aria-label="Move right">▶</button>
       </div>
       <p id="status" role="status"></p>
     </div>
@@ -32,38 +33,40 @@
       <section class="card">
         <p class="eyebrow">Chapter X</p>
         <h1>Midnight Freight</h1>
-        <p>Three trains stand between Trent and Buddy’s depot. Clear cargo to send each train away.</p>
+        <p>Rudolph can’t fly. Clear the yard and send the rescue train to Buddy’s depot.</p>
         <ul class="game-steps">
-          <li>Use ◀ and ▶ to move. <b>Turn</b> rotates the load. <b>Drop</b> sets it on the dotted outline.</li>
-          <li>Fill rows to empty the wagon. Swap with the next load before the stack reaches the roof.</li>
-          <li>Special crates fire on landing. <b>✹</b> blasts nearby blocks, <b>❄</b> slows the fall for 12 seconds and <b>ϟ</b> clears a column.</li>
+          <li>Use the switches or drag across the wagon. Tap to turn. Swipe down to drop onto the dotted outline.</li>
+          <li>Fill rows to clear cargo. Swap trades your load for the next one. Special crates activate on landing. Pause for their effects.</li>
+          <li>At 100%, tap <b>Steam</b> to clear the bottom rows and drive guards away. Tap guards directly to stop sabotage.</li>
         </ul>
-        <label>Train <select id="level"><option>1 · Parcel Local</option><option>2 · Frost Freight</option><option>3 · Rescue Express</option></select></label>
+        <label>Level <select id="level"><option>1 · Clear the Points</option><option>2 · The Switch Tower</option><option>3 · Send the Rescue Train</option></select></label>
         <p id="tip"></p>
         <button id="start">Take the switches</button>
       </section>
     </div>
     <div id="pause-sheet" class="sheet" hidden>
       <section class="card">
-        <h1>Paused</h1><p>Arrows move left or right. ↑ turns, Space drops, S swaps. Clear the cargo before the wagon fills.</p>
+        <h1>Paused</h1><p>← → move, ↑ turns, Space drops, S swaps. E releases steam or pulls the final lever. Q and W stop guards.</p>
+        <p>✹ Blast clears nearby cargo. ϟ Bolt clears a column. ❄ Slow doubles fall time. ◆ Coal adds 30% pressure. ♨ Thaw melts ice. ↔ Flare clears a row. ⚙ Gear restores a swap.</p>
+        <p>Ice and steel crack on a single clear. Clear multiple rows or blast them to break through immediately.</p>
         <button id="resume" type="button">Resume</button>
-        <button id="restart" type="button">Restart train</button>
+        <button id="restart" type="button">Restart level</button>
       </section>
     </div>
     <div id="result-sheet" class="sheet" hidden>
       <section class="card">
         <h1 id="result-title" tabindex="-1"></h1>
         <p id="result-copy"></p>
-        <button id="next" type="button" hidden>Next train</button>
+        <button id="next" type="button" hidden>Next level</button>
         <button id="done" type="button">Back to the chapter menu</button>
-        <button id="retry" type="button">Retry train</button>
+        <button id="retry" type="button">Retry level</button>
       </section>
     </div>
   </main>
   <script src="../orientation.js?v=freight"></script>
   <script src="../audio-settings.js?v=volume-menu"></script>
   <script src="../sfx.js?v=volume-menu"></script>
-  <script src="yard.js?v=painted2"></script>
-  <script src="game.js?v=painted2"></script>
+  <script src="yard.js?v=dispatch2"></script>
+  <script src="game.js?v=dispatch2"></script>
 </body>
 </html>

@@ -2,9 +2,21 @@
 (function(root){
   const W=9,H=16;
   const stages=[
-    {title:'Parcel Local',goal:144,speed:.54,tip:'Start with an empty wagon. Complete rows to unload nine crates at a time.'},
-    {title:'Frost Freight',goal:189,speed:.38,tip:'Three rows of ice are already aboard. Fill the gaps or blast them clear.'},
-    {title:'Rescue Express',goal:243,speed:.28,tip:'Clear the line to Buddy. A new row rises every 14 loads. Watch the countdown.'}
+    {title:'Clear the Points',ends:[27,63,99,144],speed:.55,
+      routes:['East line','West line','Frozen points','Main junction'],
+      tip:'Light four inspection lamps. Every green signal releases a train. Your stack stays for the next route.'},
+    {title:'The Switch Tower',ends:[27,54,81,108,144,174,210],speed:.43,
+      routes:['Freight','Coal run','Steel cargo','Ice freight','Express','Guard patrol','Depot line'],
+      tip:'Dispatch seven trains. Ice and steel crack on the first clear. Tap approaching guards before they add steel cargo.'},
+    {title:'Rescue Express',ends:[72,162,225],speed:.36,
+      routes:['Service spur','Departure track','Rescue line'],
+      tip:'Clear the spur, then the track. Watch both sides for guards. Pull the departure lever to send the marked engine to Buddy.'}
+  ];
+  for(const stage of stages)stage.goal=stage.ends.at(-1);
+  const powers=[
+    ['blast','freeze','coal','bolt'],
+    ['coal','blast','fire','gear','bolt','flare','freeze'],
+    ['fire','coal','bolt','flare','blast','gear','freeze']
   ];
   const shapes=['111/010','11/11','100/111','011/110','1111','11/10','111','001/111','110/011','11'];
   const width=cells=>1+Math.max(...cells.map(p=>p.x));
@@ -12,6 +24,8 @@
   function createRun(level,notify=()=>{},random=Math.random){
     const stage=stages[level];
     const s={level,stage,board:Array.from({length:H},row),result:'',seconds:0,cleared:0,loads:0,
+      route:0,version:0,pressure:0,transit:0,signal:false,junk:0,
+      guards:[{wait:6,active:false},{wait:5,active:false}],
       slow:0,lines:0,score:0,combo:0,swaps:3-level,delay:0};
     let bag=[],gravity=0,ground=0,serial=0;
     function piece(){
@@ -20,7 +34,16 @@
       shapes[type].split('/').forEach((line,y)=>[...line].forEach((bit,x)=>{
         if(bit==='1') cells.push({x,y,color:type%7+1});
       }));
-      if(++serial%5===0) cells[0].power=['blast','freeze','bolt'][(serial/5-1)%3];
+      serial++;
+      const pool=powers[level];
+      const cadence=level===2 && s.route===2?3:level===0?5:4;
+      if(serial%cadence===0)cells[0].power=pool[(Math.floor(serial/cadence)-1)%pool.length];
+      if(level===1 && s.route===1 && serial%3===0)cells[0].power='coal';
+      if((level===1 && s.route===2) || (level===2 && s.route===1)){
+        if(serial%2===0)cells.at(-1).color=9;
+      }else if((level===0 && s.route===2 || level===1 && s.route===3 || level===2) && serial%2===0){
+        cells.at(-1).color=8;
+      }
       return cells;
     }
     function fits(cells,x,y){
@@ -28,7 +51,8 @@
     }
     function spawn(){
       s.cells=s.next;
-      s.next=piece();
+      s.next=s.after;
+      s.after=piece();
       s.x=Math.floor((W-width(s.cells))/2);
       s.y=gravity=ground=0;
       if(!fits(s.cells,s.x,0)) s.result='lost';
@@ -44,53 +68,157 @@
       while(fits(s.cells,s.x,y+1)) y++;
       return y;
     }
-    // Count a crate once even if a special hits a completed row.
-    function lock(){
-      s.loads++;
-      let special,lines=0;
-      const removed=[];
-      for(const p of s.cells){
-        const x=s.x+p.x,y=s.y+p.y;
-        s.board[y][x]=p.color;
-        if(p.power) special={x,y,power:p.power};
+    function settle(){
+      for(let x=0;x<W;x++){
+        const stack=s.board.map(r=>r[x]).filter(Boolean);
+        for(let y=H-1;y>=0;y--) s.board[y][x]=stack.pop()||0;
       }
-      if(special?.power==='freeze') s.slow=12;
-      if(special && special.power!=='freeze'){
-        s.board.forEach((r,y)=>{
-          const full=r.every(Boolean);
-          if(full) lines++;
-          r.forEach((color,x)=>{
-            if(color && (full || (special.power==='bolt' ? special.x===x :
-              Math.abs(x-special.x)<=1 && Math.abs(y-special.y)<=1))){
-              removed.push({x,y,color});
-              r[x]=0;
-            }
-          });
-        });
-        for(let x=0;x<W;x++){
-          const column=s.board.map(r=>r[x]).filter(Boolean);
-          for(let y=H-1;y>=0;y--) s.board[y][x]=column.pop()||0;
+    }
+    function warnGuards(dt){
+      if(!level || (level===1 && s.route<3)) return;
+      const count=level===2 && s.route>0 ? 2 : 1;
+      for(let i=0;i<count;i++){
+        const guard=s.guards[i];
+        guard.wait-=dt;
+        if(guard.wait>0) continue;
+        if(!guard.active){
+          guard.active=true;
+          guard.wait=level===1?5:s.route===2?3.1:4;
+          guard.duration=guard.wait;
+          notify('warning',i);
+        }else{
+          guard.active=false;
+          guard.wait=11-level*2;
+          s.junk=Math.min(6,s.junk+3);
+          notify('sabotage');
         }
       }
-      s.board=s.board.filter((r,y)=>{
-        if(!r.every(Boolean)) return true;
-        lines++;
-        r.forEach((color,x)=>removed.push({x,y,color}));
-        return false;
-      });
-      while(s.board.length<H) s.board.unshift(row());
+    }
+    function repel(i){
+      const g=s.guards[i];
+      if(!g.active || s.result || s.signal) return false;
+      g.active=false;
+      g.wait=level===1?13:9-s.route;
+      s.score+=75;
+      s.pressure=Math.min(100,s.pressure+5);
+      notify('repel',i);
+      return true;
+    }
+    function advance(){
+      if(s.cleared<stage.ends[s.route])return;
+      const last=s.route===stage.ends.length-1;
+      if(level===2){
+        if(last){
+          s.signal=true;
+          s.guards.forEach(g=>g.active=false);
+          notify('signal');
+          return;
+        }
+        s.route++;
+        s.delay=1.25;
+        notify('phase');
+      }else if(last){
+        s.result='won';
+      }else{
+        s.route++;
+        s.transit=2.2;
+        s.delay=2.2;
+        notify('dispatch');
+      }
+    }
+    // Ice and steel crack on a single line. Explosions and multiple lines
+    // bypass that armor. Recheck after each collapse for chain reactions.
+    function resolve(special){
+      const power=special?.power, steam=power==='steam';
+      const removed=[], waves=[];
+      let lines=0;
+      if(power==='freeze')s.slow=12;
+      if(power==='gear')s.swaps++;
+      if(power==='coal')s.pressure+=30;
+      if(steam){
+        s.pressure=0;
+        s.junk=0;
+        for(const g of s.guards){g.active=false;g.wait=12;}
+      }
+      let first=true;
+      while(true){
+        const full=s.board.map(r=>r.every(Boolean));
+        const n=full.filter(Boolean).length;
+        const before=removed.length;
+        if(n)lines+=n;
+        s.board.forEach((r,y)=>r.forEach((color,x)=>{
+          if(!color)return;
+          const hit=first && special && (
+            (steam && (y>=H-(level===2?3:2) || (level===2 && color===8))) ||
+            (power==='blast' && Math.abs(x-special.x)<=1 && Math.abs(y-special.y)<=1) ||
+            (power==='bolt' && x===special.x) ||
+            (power==='flare' && y===special.y) ||
+            (power==='fire' && (color===8 || (x===special.x && y>=special.y)))
+          );
+          if(!full[y] && !hit)return;
+          if(!hit && n===1 && (color===8 || color===9)){r[x]=10;return;}
+          removed.push({x,y,color,wave:waves.length});
+          r[x]=0;
+        }));
+        if(removed.length===before && !n)break;
+        waves.push(removed.length-before);
+        settle();
+        first=false;
+      }
       s.lines+=lines;
       s.cleared+=removed.length;
       s.combo=removed.length?s.combo+1:0;
-      s.score+=removed.length*10*Math.max(1,lines)+Math.max(0,s.combo-1)*50;
-      notify('lock',{removed,power:special?.power,lines});
-      s.delay=removed.length ? .38 : .16;
-      if(s.cleared>=stage.goal){ s.result='won'; return; }
-      if(level===2 && s.loads%14===0){ raise(); notify('rise'); }
-      if(!s.result) spawn();
+      const chain=Math.max(0,waves.length-1);
+      s.score+=removed.length*10*Math.max(1,lines)+Math.max(0,s.combo-1)*50+chain*100;
+      s.pressure=Math.min(100,s.pressure+(steam?0:[0,10,25,45,75][Math.min(4,lines)]+chain*12+Math.floor(removed.length/3)));
+      s.delay=removed.length ? .38+.13*chain : .16;
+      s.version++;
+      notify('lock',{removed,power,lines,chain,special});
+      advance();
+    }
+    function lock(){
+      s.loads++;
+      let special;
+      for(const p of s.cells){
+        const x=s.x+p.x,y=s.y+p.y;
+        s.board[y][x]=p.color;
+        if(p.power)special={x,y,power:p.power};
+      }
+      resolve(special);
+      if(s.result || s.signal)return;
+      if(s.junk){
+        // The sabotage penalty lands only between pieces, never on a falling load.
+        if(s.board[0].some(Boolean)){s.result='lost';return;}
+        s.board.shift();
+        const first=Math.floor(random()*W);
+        s.board.push(row().map((_,i)=>(i+W-first)%W<s.junk?9:0));
+        s.junk=0;
+        notify('rise');
+      }
+      spawn();
+      if(s.result==='lost' && s.pressure===100){
+        s.result='';
+        resolve({power:'steam'});
+        if(!s.signal && !s.result && !fits(s.cells,s.x,0))s.result='lost';
+        notify('save');
+      }
     }
     function act(key){
-      if(s.result || s.delay>0) return false;
+      if(s.result)return false;
+      if(key==='guard0'||key==='guard1')return repel(Number(key.at(-1)));
+      if(s.signal){
+        if(key!=='steam')return false;
+        s.signal=false;
+        s.result='won';
+        notify('pull');
+        return true;
+      }
+      if(s.delay>0)return false;
+      if(key==='steam'){
+        if(s.pressure<100)return false;
+        resolve({power:'steam'});
+        return true;
+      }
       if(key==='drop'){ s.y=landing(); lock(); return true; }
       if(key==='swap'){
         const x=Math.min(s.x,W-width(s.next));
@@ -115,19 +243,28 @@
     }
     function tick(dt){
       if(s.result) return;
+      if(s.signal)return;
       s.seconds+=dt;
+      s.transit=Math.max(0,s.transit-dt);
       s.slow=Math.max(0,s.slow-dt);
-      if(s.delay>0){ s.delay=Math.max(0,s.delay-dt); return; }
+      if(s.delay>0){
+        s.delay=Math.max(0,s.delay-dt);
+        // A large cascade can pay for two routes. Show each departure in order.
+        if(!s.delay && s.cleared>=stage.ends[s.route])advance();
+        return;
+      }
+      warnGuards(dt);
       if(!fits(s.cells,s.x,s.y+1)){
         ground+=dt;
         if(ground>=.42) lock();
       } else {
         gravity+=dt;
-        if(gravity>=stage.speed*(s.slow?2:1)){ gravity=0; s.y++; }
+        if(gravity>=stage.speed*(1-.18*s.cleared/stage.goal)*(level===1 && s.route===4 ? .77 : 1)*(s.slow?2:1)){ gravity=0; s.y++; }
       }
     }
-    if(level===1) for(let i=0;i<3;i++) raise();
+    for(let i=0;i<[0,1,3][level];i++)raise();
     s.next=piece();
+    s.after=piece();
     spawn();
     return {s,act,tick,landing};
   }

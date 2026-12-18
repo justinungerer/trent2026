@@ -17,7 +17,7 @@ test('turns preserve the special crate and kick safely at the wall',()=>{
 });
 test('a completed load clears nine crates and sends only its train away',()=>{
   const r=fixed(0),s=r.s;
-  s.cleared=s.stage.goal-W;
+  s.route=3;s.cleared=s.stage.goal-W;
   s.board[H-1].fill(1);
   s.board[H-1][4]=0;
   s.cells=[{x:0,y:0,color:3}];s.x=4;
@@ -27,12 +27,12 @@ test('a completed load clears nine crates and sends only its train away',()=>{
   assert.equal(s.cleared,s.stage.goal);
   assert.equal(r.act('drop'),false);
 });
-test('swap is limited and three preloaded rows appear only on train two',()=>{
+test('swap is limited and ice builds up on later levels',()=>{
   const r=fixed(1);
-  assert.equal(r.s.board.flat().filter(Boolean).length,21);
+  assert.equal(r.s.board.flat().filter(Boolean).length,7);
   assert.ok(r.act('swap')); assert.ok(r.act('swap'));
   assert.equal(r.act('swap'),false);
-  assert.equal(fixed(2).s.board.flat().filter(Boolean).length,0);
+  assert.equal(fixed(2).s.board.flat().filter(Boolean).length,21);
 });
 test('blast, bolt and freeze activate when the marked crate lands',()=>{
   for(const power of ['blast','bolt','freeze']){
@@ -47,13 +47,54 @@ test('blast, bolt and freeze activate when the marked crate lands',()=>{
     }
   }
 });
-test('rescue train raises a row and ends if pushed through the roof',()=>{
+test('guard warnings allow a counter and missed guards queue steel until lock',()=>{
   const r=fixed(2),s=r.s;
-  s.loads=13;r.act('drop');
-  assert.equal(s.board[15].filter(Boolean).length,7);
-  wait(r,.5);
-  s.loads=27;s.board[0][0]=1;r.act('drop');
-  assert.equal(s.result,'lost');
+  wait(r,6.2);
+  assert.ok(r.act('guard0'));
+  assert.equal(s.pressure,5);
+  s.guards[0].active=true;s.guards[0].wait=.01;
+  r.tick(.02);
+  assert.equal(s.junk,3);
+  r.act('drop');
+  assert.equal(s.board.at(-1).filter(v=>v===9).length,3);
+});
+test('steam removes cargo, cancels sabotage and does not spend the falling piece',()=>{
+  const r=fixed(2),s=r.s;
+  s.junk=3;s.guards[0].active=true;
+  assert.ok(!r.act('steam'));
+  s.pressure=100;
+  const cells=s.cells;
+  assert.ok(r.act('steam'));
+  assert.equal(s.cleared,21);
+  assert.equal(s.pressure,0);
+  assert.equal(s.junk,0);
+  assert.equal(s.guards[0].active,false);
+  assert.equal(s.cells,cells);
+});
+test('final signal stops play until the player pulls',()=>{
+  const r=fixed(2),s=r.s;
+  s.cleared=220;s.route=2;s.pressure=100;
+  r.act('steam');
+  assert.equal(s.signal,true);
+  assert.ok(!r.act('drop'));
+  assert.equal(s.result,'');
+  assert.ok(r.act('steam'));
+  assert.equal(s.result,'won');
+});
+test('single rows crack armor, multi-clears destroy it',()=>{
+  for(const count of [1,2]){
+    const r=fixed(0),s=r.s;
+    s.cells=[];
+    for(let y=0;y<count;y++){
+      s.board[15-y].fill(1);
+      s.board[15-y][0]=9;
+      s.board[15-y][4]=0;
+      s.cells.push({x:0,y,color:3});
+    }
+    s.x=4;r.act('drop');
+    assert.equal(s.cleared,count===1?8:18);
+    assert.equal(s.board[15][0],count===1?10:0);
+  }
 });
 test('all levels overflow without input',()=>{
   for(const level of stages.keys()){
@@ -94,7 +135,12 @@ test('a paced player can dispatch all trains using ordinary placements',t=>{
     let seed=391;
     const r=createRun(level,()=>{},()=>((seed=seed*16807%2147483647)/2147483647)),s=r.s;
     while(!s.result && s.loads<150){
+      if(s.signal){r.act("steam");break;}
+      if(s.delay>.42)wait(r,s.delay+.02);
+      for(const i of [0,1])r.act("guard"+i);
+      if(s.pressure===100 && !s.delay)r.act("steam");
       wait(r,.42);
+      if(s.result || s.signal)continue;
       const plan=choose(r);
       for(let i=0;i<plan.turns;i++)r.act('rotate');
       for(let i=0;i<W && s.x!==plan.x;i++)r.act(s.x<plan.x?'right':'left');
@@ -106,4 +152,29 @@ test('a paced player can dispatch all trains using ordinary placements',t=>{
     assert.equal(s.result,'won');
   }
   assert.ok(total>=420 && total<=600);
+});
+test('a large cascade carries through two dispatches without another drop',()=>{
+  const r=fixed(0),s=r.s;
+  s.cleared=26;
+  for(let y=12;y<16;y++)s.board[y].fill(1);
+  s.cells=[{x:0,y:0,color:1,power:'blast'}];
+  s.x=0;
+  r.act('drop');
+  assert.equal(s.route,1);
+  assert.equal(r.act('drop'),false);
+  wait(r,2.3);
+  assert.equal(s.route,2);
+  assert.ok(s.transit>0);
+});
+test('falling columns can complete a second row after the first clear',()=>{
+  const r=fixed(0),s=r.s;
+  s.board[15].fill(1);s.board[15][0]=0;
+  for(let x=0;x<W;x++)s.board[x%2?13:14][x]=1;
+  s.x=0;s.cells=[{x:0,y:0,color:2}];
+  s.board[14][0]=s.board[13][0]=0;
+  s.cells.push({x:0,y:1,color:2});
+  r.act('drop');
+  assert.equal(s.lines,2);
+  assert.equal(s.cleared,18);
+  assert.equal(s.board.flat().filter(Boolean).length,0);
 });
