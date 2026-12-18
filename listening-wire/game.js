@@ -36,7 +36,8 @@
   var furnishedWallBase;
   var JAIL_LEFT_TILE = 13;
   var JAIL_RIGHT_TILE = 15;
-  var PAINTED_LANDMARK_COUNT = 34;
+  var PAINTED_LANDMARK_ART_COUNT = 34;
+  var LANDMARKS_PER_WALKABLE_TILE = 34 / 163; // The Listening Post has 163 walkable tiles.
   var floorTiles = [];
   var sceneryFaces = new Map();
   var sceneryTextures = {};
@@ -902,13 +903,34 @@
     return best.row;
   }
 
+  function chooseRepeatedLandmarkArt(landmark, positionsByArt) {
+    var best = 0;
+    var bestDistance = -1;
+    var fewestPlacements = Infinity;
+    positionsByArt.forEach(function (positions, art) {
+      if ((art >= JAIL_LEFT_TILE && art <= JAIL_RIGHT_TILE) || positions.length > fewestPlacements) return;
+      var distance = Math.min.apply(null, positions.map(function (position) {
+        return Math.abs(position.x - landmark.x) + Math.abs(position.y - landmark.y);
+      }));
+      if (positions.length < fewestPlacements || distance > bestDistance) {
+        best = art;
+        fewestPlacements = positions.length;
+        bestDistance = distance;
+      }
+    });
+    return best;
+  }
+
   function placePaintedLandmarks() {
     var jail = placePaintedJail();
     var candidates = [];
+    var walkable = 0;
     var cell = LEVEL.cell;
     for (var y = 1; y < MAP_H - 1; y++) for (var x = 1; x < MAP_W - 1; x++) {
+      if (MAP[y][x] === 1) continue;
+      walkable += 1;
       var key = y * MAP_W + x;
-      if (MAP[y][x] !== 0 || landmarkCells.has(key) || x + y < 5) continue;
+      if (landmarkCells.has(key) || x + y < 5) continue;
       if (jail.some(function (spot) { return spot.x === x && spot.y === y; })) continue;
       if (cell && Math.abs(x + .5 - cell.x) + Math.abs(y + .5 - cell.y) < 3) continue;
       var walls = PATROL_STEPS.map(function (step, face) {
@@ -932,7 +954,9 @@
         return Math.abs(anchor.x - candidate.x) + Math.abs(anchor.y - candidate.y);
       }));
     });
-    for (var i = 0; i < PAINTED_LANDMARK_COUNT && candidates.length; i++) {
+    var target = Math.round(walkable * LANDMARKS_PER_WALKABLE_TILE);
+    var positionsByArt = Array.from({ length: PAINTED_LANDMARK_ART_COUNT }, function () { return []; });
+    for (var i = 0; paintedLandmarkFaces.size < target && candidates.length; i++) {
       if (jail.length && i >= JAIL_LEFT_TILE && i <= JAIL_RIGHT_TILE) continue;
       var best = 0;
       var bestScore = -1;
@@ -944,7 +968,9 @@
         }
       });
       var landmark = candidates.splice(best, 1)[0];
-      paintedLandmarkFaces.set(landmark.faceKey, i);
+      var art = i < PAINTED_LANDMARK_ART_COUNT ? i : chooseRepeatedLandmarkArt(landmark, positionsByArt);
+      paintedLandmarkFaces.set(landmark.faceKey, art);
+      positionsByArt[art].push(landmark);
       candidates.forEach(function (candidate) {
         var distance = Math.abs(landmark.x - candidate.x) + Math.abs(landmark.y - candidate.y);
         candidate.distance = Math.min(candidate.distance, distance);
