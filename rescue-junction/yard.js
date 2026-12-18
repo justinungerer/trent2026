@@ -4,10 +4,10 @@
   const stages=[
     {title:'Clear the Points',ends:[27,63,99,144],speed:.55,
       routes:['East line','West line','Frozen points','Main junction'],
-      tip:'Light four inspection lamps. Every green signal releases a train. Your stack stays for the next route.'},
+      tip:'Light four inspection lamps. Every green signal releases a train. Land a bone and tap Mac to clear two rows.'},
     {title:'The Switch Tower',ends:[27,54,81,108,144,174,210],speed:.43,
       routes:['Freight','Coal run','Steel cargo','Ice freight','Express','Guard patrol','Depot line'],
-      tip:'Dispatch seven trains. Ice and steel crack on the first clear. Tap approaching guards before they add steel cargo.'},
+      tip:'Dispatch seven trains. Ice and steel crack on the first clear. Tap guards to stop them. Mac catches one you miss.'},
     {title:'Rescue Express',ends:[72,162,225],speed:.36,
       routes:['Service spur','Departure track','Rescue line'],
       tip:'Clear the spur, then the track. Watch both sides for guards. Pull the departure lever to send the marked engine to Buddy.'}
@@ -24,7 +24,7 @@
   function createRun(level,notify=()=>{},random=Math.random,bonus=0){
     const stage=stages[level];
     const s={level,stage,board:Array.from({length:H},row),result:'',seconds:0,cleared:0,loads:0,
-      route:0,version:0,pressure:[0,0,50,100][bonus],transit:0,signal:false,junk:0,
+      bone:false,macSave:true,route:0,version:0,pressure:[0,0,50,100][bonus],transit:0,signal:false,junk:0,
       guards:[{wait:6,active:false},{wait:5,active:false}],
       slow:0,lines:0,score:0,combo:0,swaps:3-level+(bonus?2:0),delay:0};
     let bag=[],gravity=0,ground=0,serial=0;
@@ -44,7 +44,12 @@
       }else if((level===0 && s.route===2 || level===1 && s.route===3 || level===2) && serial%2===0){
         cells.at(-1).color=8;
       }
-      return cells;
+      if(serial%13===6)cells[0].power='bone';
+    if(level && serial%(level===1?19:14)===10){
+      // A double-width pallet. The bracing splits into ordinary cargo after one hit.
+      return Array.from({length:8},(_,i)=>({x:i%4,y:i>>2,color:11}));
+    }
+    return cells;
     }
     function fits(cells,x,y){
       return cells.every(p=>x+p.x>=0 && x+p.x<W && y+p.y>=0 && y+p.y<H && !s.board[y+p.y][x+p.x]);
@@ -84,12 +89,15 @@
         if(!guard.active){
           guard.active=true;
           guard.wait=level===1?5:s.route===2?3.1:4;
-          guard.duration=guard.wait;
+          guard.duration=guard.wait;guard.warned=true;
           notify('warning',i);
         }else{
           guard.active=false;
           guard.wait=11-level*2;
-          s.junk=Math.min(6,s.junk+3);
+          if(s.macSave && guard.warned){
+          s.macSave=false;notify('chase',i);continue;
+        }
+        s.junk=Math.min(6,s.junk+3);
           notify('sabotage');
         }
       }
@@ -97,7 +105,7 @@
     function repel(i){
       const g=s.guards[i];
       if(!g.active || s.result || s.signal) return false;
-      g.active=false;
+      g.active=false;g.warned=false;
       g.wait=level===1?13:9-s.route;
       s.score+=75;
       s.pressure=Math.min(100,s.pressure+5);
@@ -132,6 +140,7 @@
       const power=special?.power, steam=power==='steam';
       const removed=[], waves=[];
       let lines=0;
+      if(power==='bone')s.bone=true;
       if(power==='freeze')s.slow=12;
       if(power==='gear')s.swaps++;
       if(power==='coal')s.pressure+=30;
@@ -145,10 +154,12 @@
         const full=s.board.map(r=>r.every(Boolean));
         const n=full.filter(Boolean).length;
         const before=removed.length;
+        const split=[];
         if(n)lines+=n;
         s.board.forEach((r,y)=>r.forEach((color,x)=>{
           if(!color)return;
           const hit=first && special && (
+            (power==='mac'&&y>=H-2) ||
             (steam && (y>=H-(level===2?3:2) || (level===2 && color===8))) ||
             (power==='blast' && Math.abs(x-special.x)<=1 && Math.abs(y-special.y)<=1) ||
             (power==='bolt' && x===special.x) ||
@@ -156,10 +167,21 @@
             (power==='fire' && (color===8 || (x===special.x && y>=special.y)))
           );
           if(!full[y] && !hit)return;
-          if(!hit && n===1 && (color===8 || color===9)){r[x]=10;return;}
+          if(color===11)split.push([x,y]);
+        if(!hit && n===1 && (color===8 || color===9)){r[x]=10;return;}
           removed.push({x,y,color,wave:waves.length});
           r[x]=0;
         }));
+        // Break only the contiguous frame struck by this wave.
+        if(split.length){
+          for(const [x,y] of split){
+            for(const [u,v] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+              if(s.board[v]?.[u]!==11)continue;
+              s.board[v][u]=10;split.push([u,v]);
+            }
+          }
+          notify('split');
+        }
         if(removed.length===before && !n)break;
         waves.push(removed.length-before);
         settle();
@@ -214,6 +236,10 @@
         return true;
       }
       if(s.delay>0)return false;
+      if(key==='mac'){
+        if(!s.bone)return false;
+        s.bone=false;resolve({power:'mac'});notify('lever');return true;
+      }
       if(key==='steam'){
         if(s.pressure<100)return false;
         resolve({power:'steam'});

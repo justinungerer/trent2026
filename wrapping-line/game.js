@@ -403,6 +403,7 @@
     lives = readLives();
   }
 
+  var scrapsUntil=0;
   var beltPost, checkedShipment;
   function canResumeBelt(){
     // A checkpoint must leave enough usable packages for a winning run.
@@ -420,7 +421,7 @@
     window.Field?.checkpoint('Belt checkpoint');
   }
   function beginRun() {
-    checkedShipment=-1;
+    scrapsUntil=0;checkedShipment=-1;
     if(state!=='over')beltPost=null;
     window.Field?.begin(!!beltPost);
     clearMovement();
@@ -753,6 +754,11 @@
       if (packing && !parcel.jam && !parcel.judged && parcel.type.damaged && parcel.x < TARGET - HIT_HALF_WIDTH) {
         parcel.judged = true;
         missedDiscard();
+      }
+      if(!parcel.jam&&parcel.type.damaged&&!parcel.hit&&!parcel.rejectedAt && parcel.x<148){
+        scrapsUntil=visualTime+.86;parcels.splice(i,1);
+        window.TrentSfx?.play('paper',.65);
+        continue;
       }
       if (parcel.x < -90) parcels.splice(i, 1);
     }
@@ -1150,6 +1156,8 @@
         drawGift(type, x + (i % 8 - 3.5) * 18 * depth,
           y - Math.floor(i / 8) * 13 * depth, 37 * depth);
       });
+      const p=Math.min(1,progress*1.9);
+      Winter.mac(ctx,p<1?7:0,x-26*depth-(1-p)*204,y-62*depth+(1-p)*97-Math.sin(p*Math.PI)*71,89*depth);
       drawGift(PRESENT_TYPES[2], x + 42 * depth, y - 18 * depth, 51 * depth);
       return;
     }
@@ -1267,6 +1275,15 @@
       drawParcels();
       drawBow();
       drawTrent();
+      const chew=scrapsUntil-visualTime;
+      Winter.mac(ctx,chew>0?8:0,140,362+(chew>0?Math.sin(chew*26)*4:0),76);
+      if(chew>0){
+        for(let n=0;n<12;n++){
+          const age=.86-chew;
+          ctx.fillStyle=n%2?'#c38446':'#ec5041';
+          ctx.fillRect(161+Math.cos(n*2)*age*72,336-age*(139+n*4)+211*age*age,7,5);
+        }
+      }
       drawMiss();
     }
   }

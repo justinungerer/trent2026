@@ -564,7 +564,9 @@
   }
 
   var campPost;
+  var flying=[],tracks=[];
   function beginRun() {
+    flying=[];tracks=[];
     if(state!=='lose')campPost=null;
     window.Field?.begin(!!campPost);
     arrivalLamps = [null, null];
@@ -758,6 +760,84 @@
     }
   }
 
+  function launch(c,face){
+    c.hit=visualTime;c.broken=true;
+    flying.push({x:c.x,y:c.y,t:0,face,type:c.type});
+  }
+  function yardAction(dt){
+    const last=tracks[tracks.length-1];
+    if(!last||Math.hypot(santa.x-last.x,santa.y-last.y)>26)
+      tracks.push({x:santa.x,y:santa.y,t:visualTime,side:last?-last.side:1});
+    tracks=tracks.filter(p=>visualTime-p.t<12).slice(-90);
+    flying=flying.filter(p=>p.t<1);
+    for(const p of flying){
+      p.t+=dt;
+      const barrel=p.type==='barrel';
+      if(barrel && p.t<.27 || p.spent)continue;
+      if(!barrel)p.x+=p.face*496*dt;
+      for(const e of foes){
+        if(!e.hp||e.state==='gone'||KIND[e.kind].boss)continue;
+        if(Math.hypot(e.x-p.x,(e.y-p.y)*1.2)<(barrel?218:58)){
+          hurtFoe(e,barrel?4:2);
+          if(!barrel){p.t=1;break;}
+        }
+      }
+      for(const c of obstacles)if(!c.broken&&Math.hypot(c.x-p.x,c.y-p.y)<(barrel?270:65)){
+        launch(c,p.face);if(!barrel)p.t=1;
+      }
+      if(barrel){p.spent=true;sfx('foley-impact-b');if(!reduceMotion())shake=8;}
+    }
+  }
+  function yardLife(){
+    ctx.save();
+    for(const p of tracks){
+      const t=visualTime-p.t;
+      ctx.fillStyle='rgba(26,51,74,'+.38*(1-t/12)+')';
+      ctx.beginPath();ctx.ellipse(p.x-cam,p.y+4*p.side,9,3,.18*p.side,0,7);ctx.fill();
+      if(t<.5&&!reduceMotion())Winter.vapor(ctx,p.x-cam,p.y,t*2,.68,-p.side);
+    }
+    const x=START_X+WALK*.20-cam,y=BAND_TOP-5;
+    if(x>-120&&x<VIEW_W+120){
+      const t=reduceMotion()?0:visualTime;
+      const flurry=t%7,duck=Math.max(0,1-Math.abs(flurry-1.14)*2.8);
+      const speaking=Math.sin(t*4)>0;
+      Winter.soldier(ctx,2,x-41-8*duck,y,86+Math.sin(t*2)-duck*10);
+      Winter.soldier(ctx,3,x+30+8*duck,y,85+Math.sin(t*3)-duck*9);
+      if(!reduceMotion()&&flurry<1.7){
+        // A clump falls from the roof and both sentries jump back.
+        ctx.fillStyle='#e3effc';
+        for(let i=0;i<15;i++){
+          const dt=flurry-1,spread=Math.max(0,dt);
+          ctx.beginPath();ctx.arc(x+(i-7)*(1.25+spread*18),y-28+Math.min(0,dt)*185-spread*(48+i*4)+spread*spread*191,2+i%4,0,7);ctx.fill();
+        }
+      }
+      if(speaking)Winter.vapor(ctx,x+24,y-72,t*3,.54,-1);
+      Winter.vapor(ctx,x-31,y-76,t,.72,1);
+      ctx.fillStyle='#402e29';ctx.fillRect(x-19,y-24,34,24);
+      for(let j=0;j<9;j++){
+        ctx.fillStyle=j%2?'#ffcb54':'#f88131';ctx.beginPath();
+        ctx.ellipse(x-15+3*j,y-25,4,6+4*Math.sin(t*7+j),.2,0,7);ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  function airborne(){
+    for(const p of flying){
+      ctx.save();ctx.translate(p.x-cam,p.y-38);
+      if(p.type==='barrel'){
+        const radius=18+Math.max(0,p.t-.27)*283;
+        const flash=ctx.createRadialGradient(0,0,0,0,0,radius);
+        flash.addColorStop(0,'#fff1ac');flash.addColorStop(.44,'#ff861bba');flash.addColorStop(1,'#a5441400');
+        ctx.fillStyle=flash;ctx.globalAlpha=Math.max(0,1-p.t);ctx.fillRect(-radius,-radius,2*radius,2*radius);
+      }else if(imageReady(crateImg)){
+        ctx.translate(0,-Math.sin(Math.PI*p.t)*40);
+        if(!reduceMotion())ctx.rotate(p.t*p.face*10);
+        const h=p.type==='crate'?58:17;
+        ctx.drawImage(crateImg,0,0,crateImg.width,crateImg.height*h/58,-38,-h/2,76,h);
+      }
+      ctx.restore();
+    }
+  }
   function strike() {
     var clip = CLIP.santa[santa.atk];
     var i;
@@ -785,7 +865,8 @@
         sfx('foley-metal-a');if(!reduceMotion())shake=5;
         if(crate.broken){
           santa.stamina=MAX_STAMINA;
-          window.Field?.note('Supply cache • Stamina restored',950);
+          launch(crate,santa.face);
+          window.Field?.note(crate.type==='barrel'?'Barrel ignited!':'Flying timber  •  Stamina restored',950);
         }
         return;
       }
@@ -1108,6 +1189,7 @@
   }
 
   function update(dt) {
+    yardAction(dt);
     var mx = 0;
     var my = 0;
     var moving;
@@ -1851,6 +1933,7 @@
     drawYard();
     drawGate();
     drawCampScenery();
+    if(!cellPassage)yardLife();
     drawSearchlights();
     obstacles.forEach(function (crate) {
       if (Math.abs(crate.x - cam - VIEW_W / 2) < VIEW_W / 2 + 80) {
@@ -1931,7 +2014,11 @@
         }
       }
     }
-    if (!cellPassage && !reduceMotion()) drawSnow();
+    airborne();
+    if (!cellPassage && !reduceMotion()){
+      drawSnow();Winter.weather(ctx,VIEW_W,VIEW_H,visualTime);
+      if(santa)Winter.vapor(ctx,santa.x-cam+santa.face*19,santa.y-SANTA_H*.79,visualTime,.8,santa.face);
+    }
     drawTowers();
     if (state === 'play' && santa.areaWarning > 0) drawSantaNotice('Clear the area to move on');
     else if (santa.staminaWarning > 0) drawSantaNotice('Out of stamina');

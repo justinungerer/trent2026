@@ -590,7 +590,8 @@ function update(dt){
   const y=394-player.y;
   shots.push({x:player.x+player.face*24,y,vx:player.face*560});
   if(window.TrentSfx)window.TrentSfx.play('whiz');
-  ammo--;shotsUsed++;nextShot=elapsed+reload;player.fire=.35;
+  if(!player.flock||elapsed-player.flock.t>5)player.flock={x:player.x+player.face*203,t:elapsed};
+ ammo--;shotsUsed++;nextShot=elapsed+reload;player.fire=.35;
   burst(player.x+player.face*25,y,'#ffd895',5);
  }
  for(const shot of shots){
@@ -732,7 +733,9 @@ function updateDefeatedGuards(dt){
   return false;
  });
 }
-function interact(x,y,color,n=12){burst(x,y,color,n)}
+function interact(x,y,color,n=12){
+ if(Math.abs(player.x-x)<50&&Math.abs(370-player.y-y)<86)player.reach={x,y,t:elapsed};
+ burst(x,y,color,n)}
 function painted(name,x,y,w,h){const img=props[name];if(!img.complete||!img.naturalWidth)return false;g.drawImage(img,x-w/2,y-h/2,w,h);return true}
 function glow(x,y,r,color){const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,color);gr.addColorStop(1,'#0000');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}
 function paintedFrame(name,frame,columns,rows,x,y,w,h){
@@ -796,6 +799,10 @@ function drawBuddy(motion){
  const bob=reduceMotion.matches?0:player.moving&&player.y===0?Math.sin(motion*24)*1.5:0;
  const recoil=player.fire&&!reduceMotion.matches?Math.min(5,player.fire*16):0;
  g.translate(player.x-player.face*recoil,445-player.y+bob);
+ if(player.reach&&!reduceMotion.matches&&elapsed-player.reach.t<.37){
+  const k=Math.sin(Math.PI*(elapsed-player.reach.t)/.37);
+  g.translate((player.reach.x-player.x)*.36*k,0);g.rotate(player.face*.21*k);g.scale(1,1-.11*k);
+ }
  g.scale(player.face,1);
  const crouching=!player.dying&&player.y===0&&(player.ducking||player.duckPose>0);
  const duckFrame=reduceMotion.matches?2:Math.min(2,Math.floor(player.duckPose/.06));
@@ -1311,6 +1318,8 @@ function render(){
   }
  }
  if(!passage)depotLight(player.x,440,Math.max(16,43-player.y*.1),10,'#050b10dc');
+ if(!passage&&player.flock)Winter.birds(g,player.flock.x,204,elapsed-player.flock.t,.8);
+ if(!passage&&player.moving&&!player.y)Winter.vapor(g,player.x-28*player.face,442,elapsed*4,.8,-player.face);
  drawToys();
  g.save();g.globalAlpha=buddyOpacity();
  if(player.spin>elapsed&&!reduceMotion.matches){

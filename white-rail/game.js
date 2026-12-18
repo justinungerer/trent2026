@@ -469,7 +469,7 @@
 
   }
   function resetWorld() {
-    distance = 0;
+    distance = 0;lastBark=0;
     flyovers = [];
     nextFlyover = 0;
     speed = 0;
@@ -1750,6 +1750,29 @@
     }
   }
 
+  var lastBark=0;
+  function sidingTracks(){
+    if(!loadingSpur||distance<FINISH-120)return;
+    if(distance>FINISH-88 && visualTime>=lastBark){
+      lastBark=visualTime+8;window.TrentSfx?.play('bark',.43,.73);
+    }
+    const at=project(FINISH,CENTER_LANE);
+    const left=visualLane()>CENTER_LANE;
+    const x=clamp(at.x+(left?-1:1)*310*at.scale,112,VIEW_W-115);
+    const y=at.y+10;
+    ctx.save();ctx.translate(x,y);ctx.scale(at.scale,at.scale);
+    const car=railPaintings['freight-wagon'];
+    const shade=ctx.createRadialGradient(0,0,1,0,0,102);
+    shade.addColorStop(0,'#071426');shade.addColorStop(.63,'#13212def');shade.addColorStop(1,'#13212d00');
+    ctx.save();ctx.translate(0,-18);ctx.scale(1,.27);
+    ctx.fillStyle=shade;ctx.fillRect(-103,-103,206,206);ctx.restore();
+    if(imageReady(car))ctx.drawImage(car,-103,-12-206*car.height/car.width,206,206*car.height/car.width);
+    for(let i=0;i<9;i++)Winter.paw(ctx,(left?1:-1)*(16+i*10),8+i*8+(i%2)*5,5,left?-.8:.8);
+    if(distance>FINISH-43 && visualTime%3.2<2.5){
+      for(const a of [-7,7]){ctx.fillStyle='#ffd375';ctx.beginPath();ctx.arc(a,-10,4,0,7);ctx.fill();}
+    }
+    ctx.restore();
+  }
   function drawWorld() {
     CART_Y=siding?339:339-70*clamp(Math.min(distance-280,1270-distance)/30,0,1);
     drawSky();
@@ -1779,10 +1802,20 @@
         ctx.restore();
       }
     }
+    sidingTracks();
     drawPatrol();
     drawHandcar();
     visible.forEach(function (ob) { if (ob.x < distance) drawTrackObstacle(ob); });
+    if(!reduceMotion()&&!inTunnel()&&imageReady(sidingPine)){
+      const phase=(distance%164)/164;
+      if(phase>.55){
+        const k=(phase-.55)/.45,side=Math.floor(distance/164)%2;
+        const w=118+235*k,x=side?VIEW_W-63+k*176:63-k*176;
+        ctx.drawImage(sidingPine,x-w/2,VIEW_H+36-w*1.65,w,w*1.85);
+      }
+    }
     drawSnow();
+    Winter.weather(ctx,VIEW_W,VIEW_H,visualTime);
   }
 
   function drawVignette() {

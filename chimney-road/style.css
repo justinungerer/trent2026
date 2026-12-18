@@ -330,3 +330,5 @@ button:focus-visible {
   }
   #box-guard { margin-bottom: 1px; }
 }
+
+.boxing-ui.ringside :is(.boxing-left,.boxing-right,.boxing-cue){visibility:hidden;pointer-events:none}

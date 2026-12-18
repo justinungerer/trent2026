@@ -346,7 +346,7 @@
     lastPrint = null;
     dispatches.forEach(function (item) { item.taken = false; });
     hearts.forEach(function (item) { item.taken = false; });
-    mines.forEach(function (mine) { mine.spent = false; });
+    mines.forEach(function (mine) { mine.spent = false;mine.fuse=0; });
     waves = [];
     nextWave = 1.2;
     waveLane = 0;
@@ -515,6 +515,7 @@
   }
 
   function tryMove(dx, dy) {
+    if(rally && player.x<740){dx*=player.x<500?.56:.68;dy*=.62;}
     var nx = player.x + dx;
     var ny = player.y + dy;
     if (nx > GOAL_X) {
@@ -652,7 +653,7 @@
       window.TrentSfx?.play('whistle');
     }
     if (!shell || shell.spent || seaTime < shell.land) return;
-    shell.spent = true;
+    shell.spent = true;blastNearby(shell.x,shell.y);
     hazards.push({kind:'burst',mine:true,x:shell.x,y:shell.y,t:0,r:66,life:.38,spent:true});
     window.TrentSfx?.play('blast');
     if (!reduceMotion()) shake=9;
@@ -669,6 +670,64 @@
     braceUntil=seaTime+1.2;
     window.TrentSfx?.play('block');
     window.Field?.note('Braced • Held ground',700);
+  }
+  var casualty=null,cases=[],detonations=[],rampAge=0;
+  function setupLanding(restore){
+    cases=[];detonations=[];rampAge=restore?2:0;casualty=null;
+    if(rally&&!restore){player.x=350;window.Field?.note('Move right · Wade ashore',2000);}
+    const start=restore?player.x+520:1040;
+    for(let x=start;x<Math.min(start+1250,GOAL_X-200)&&!casualty;x+=48){
+      for(const y of [340,430,250,530,160,615]){
+        if([0,30,60,90,120,150].some(d=>blocked(x+d,y)||mines.some(m=>Math.hypot(m.x-x-d,m.y-y)<74)))continue;
+        casualty={x,y,coverY:y,safe:x+148,drag:false,saved:false};break;
+      }
+    }
+  }
+  function beachRescue(dt,stick){
+    const a=casualty;
+    rampAge+=dt;
+    if(!a||a.saved)return;
+    if(!a.drag&&Math.hypot(player.x-a.x,player.y-a.y)<68){
+      movementNotice='Hold Brace and move right to rescue';
+      if(isBracing())a.drag=true;
+    }
+    if(!a.drag)return;
+    if(!isBracing()){a.drag=false;return;}
+    tryMove(stick.x*SPEED*dt*.6,stick.y*SPEED*dt*.6);
+    a.x=player.x-32;a.y=player.y+4;
+    movementNotice='Drag to the marked log';
+    if(Math.hypot(player.x-a.safe,player.y-a.coverY)<57){
+      a.saved=true;a.drag=false;player.stumbles=Math.max(0,player.stumbles-1);ammo+=4;
+      window.Field?.note('Soldier safe · +4 ammo',1700);window.TrentSfx?.play('bell');renderHud();
+    }
+  }
+  function blastNearby(x,y){
+    for(const mine of mines)if(!mine.spent && !mine.fuse && Math.hypot(x-mine.x,y-mine.y)<145)mine.fuse=seaTime+.23;
+  }
+  function beachDebris(){
+    const a=casualty;
+    if(a&&Math.abs(worldToX(a.x)-cssW/2)<cssW){
+      const x=worldToX(a.x),y=worldToY(a.y),s=unit();
+      const tx=worldToX(a.safe),ty=worldToY(a.coverY);
+      if(imageReady(logImg))ctx.drawImage(logImg,tx-46*s,ty+7*s,106*s,35*s);
+      Winter.soldier(ctx,a.drag?0:1,x-(a.drag?15*s:0),y,86*s);
+      if(!a.saved){
+        ctx.save();ctx.textAlign='center';ctx.font='bold 13px system-ui';
+        const px=a.drag?tx:x,py=(a.drag?ty:y)-85*s;
+        ctx.fillStyle='#102437eb';ctx.fillRect(px-43,py-15,86,23);
+        ctx.fillStyle='#ffe6a8';ctx.fillText(a.drag?'COVER ↓':'✚ HELP',px,py+1);ctx.restore();
+      }
+    }
+    if(!reduceMotion())for(const mark of cases){
+      const t=Math.min(.55,seaTime-mark.t);
+      ctx.save();ctx.translate(worldToX(mark.x)-mark.face*63*t,worldToY(mark.y)-43-92*t+308*t*t);
+      ctx.rotate(t*22);ctx.fillStyle='#edbc66';ctx.fillRect(-3,-1,6,2);ctx.restore();
+    }
+    for(const d of detonations){
+      const age=seaTime-d.t;
+      ctx.fillStyle='#311d1499';ctx.beginPath();ctx.ellipse(worldToX(d.x),worldToY(d.y),13*unit(),6*unit(),0,0,7);ctx.fill();
+      if(!reduceMotion()&&age<1)drawWeatherEffect(0,worldToX(d.x)-25,worldToY(d.y)-age*34,54,.65*(1-age));
+    }
   }
   function drawSquad(){
     if (!imageReady(trentWalkImg)) return;
@@ -704,6 +763,7 @@
       dispatches.forEach((d,i)=>d.taken=restore.dispatch[i]);
       window.Field?.note('Back at the rally point');
     }else beachPost=null;
+    setupLanding(restore);
     nextShell=seaTime+5;braceUntil=0;shell=null;sprint=false;
     runStart = performance.now();
     pauseAccum = 0;
@@ -1213,6 +1273,8 @@
       hit = false;
       shot = shots[i];
       shot.life -= dt;
+      const live=mines.find(m=>!m.spent&&!m.fuse&&Math.hypot(m.x-shot.x,m.y-shot.y)<28);
+      if(live){live.fuse=seaTime+.05;shots.splice(i,1);continue;}
       shot.x += shot.vx * dt;
       shot.y += shot.vy * dt;
       k = Math.hypot(shot.vx, shot.vy) || 1;
@@ -1223,7 +1285,8 @@
         s = soldiers[j];
         if (s.mode !== 'stand') continue;
         if (shotMeetsSoldier(x0, y0, shot.x, shot.y, s)) {
-          stopSoldier(s);
+          detonations.push({x:s.x,y:s.y,t:seaTime});
+        stopSoldier(s);
           shots.splice(i, 1);
           hit = true;
           break;
@@ -1245,6 +1308,7 @@
     if (!fireQueued && !keyFire && !firePointer) return;
     fireQueued = false;
     if (ammo <= 0) return;
+    cases.push({x:player.x,y:player.y,face:player.facing,t:seaTime});if(cases.length>28)cases.shift();
     ammo -= 1;
     renderHud();
     fireLeft = FIRE_GAP;
@@ -1294,10 +1358,17 @@
     for (i = 0; i < mines.length; i++) {
       mine = mines[i];
       if (mine.spent) continue;
+      if(mine.fuse&&seaTime>=mine.fuse){
+        mine.spent=true;blastNearby(mine.x,mine.y);
+        hazards.push({kind:'burst',mine:true,x:mine.x,y:mine.y,r:52,t:0,life:.35,spent:true});
+        window.TrentSfx?.play('blast',.72);
+        obstacles=obstacles.filter(o=>o.kind!=='log'||Math.hypot(o.x-mine.x,o.y-mine.y)>122);
+        continue;
+      }
       dx = player.x - mine.x;
       dy = player.y - mine.y;
       if (dx * dx + dy * dy > (mine.r + RADIUS) * (mine.r + RADIUS)) continue;
-      mine.spent = true;
+      mine.spent = true;blastNearby(mine.x,mine.y);
       hazards.push({ kind: 'burst', mine: true, x: mine.x, y: mine.y, r: 52, t: 0, life: .3, spent: true });
       if (!reduceMotion()) shake = 12;
       startStumble();
@@ -1358,6 +1429,7 @@
     } else if (stick.x || stick.y) {
       movementNotice = 'Braced. Release Brace to walk.';
     }
+    beachRescue(dt,stick);
     tryStab(beforeX, beforeY);
     if (updateMinesAndPacks()) return;
     hearts.forEach(function (item) {
@@ -1748,11 +1820,13 @@
     w = 260 * unit();
     h = w * (craftImg.naturalHeight / craftImg.naturalWidth);
     rampX = worldToX(500);
-    baseY = worldToY(START_Y + 90);
+    baseY = worldToY(START_Y) + 43*unit();
     var surge = reduceMotion() ? 0 : Math.sin(visualTime * 2.2);
     drawWeatherEffect(0, rampX - w * .45 + surge * w * .07, baseY - h * .07,
       w * (1.02 + surge * .08), .45 + surge * .13);
-    ctx.drawImage(craftImg, rampX - w, baseY - h + surge * 2 * unit(), w, h);
+    ctx.save();ctx.translate(rampX-w*.31,baseY-h*.35+surge*2*unit());
+    if(!reduceMotion())ctx.rotate(-.09*Math.max(0,1-rampAge/.86));
+    ctx.drawImage(craftImg,-w*.69,-h*.65,w,h);ctx.restore();
   }
 
   function drawCrater(o, alpha) {
@@ -2501,6 +2575,18 @@
     ctx.clearRect(0, 0, cssW, cssH);
     ctx.translate(jx, jy);
     drawBeach();
+    if(!reduceMotion()){
+      for(let i=0;i<3;i++){
+        const t=(seaTime+i*2.19)%6.8,x=cssW*(.22+i*.29),y=cssH*.14;
+        if(t<.5){
+          ctx.fillStyle='#ffdd97';ctx.fillRect(x+t*215,y-12*Math.sin(t*6),15,1);
+        }else if(t<2.4){
+          const k=t-.5;
+          if(k<.18){ctx.fillStyle='#ffd17b';ctx.beginPath();ctx.arc(x+107,y,5,0,7);ctx.fill();}
+          drawWeatherEffect(0,x+90-9*k,y-10*k,32+k*12,.56-k*.28);
+        }
+      }
+    }
     if (rally) drawTidalBeach();
     else if (breach) drawBreachGround();
     else drawShingleRidge();
@@ -2511,7 +2597,7 @@
     drawSurf();
     drawBlockingGround();
     drawMinesAndPacks();
-    drawSquad();
+    drawSquad();beachDebris();
     drawSoldiers();
     drawBarrage();
     hazardSmoke.forEach(function (item) { drawCover(item.smoke); });
@@ -2519,9 +2605,19 @@
     drawHazards();
     drawShots();
     drawTrent();
+    if(rally&&player.x<740){
+      const x=worldToX(player.x),y=worldToY(player.y);
+      if(player.x>=500){
+        for(let i=0;i<3;i++){
+          const p=(seaTime*1.6+i/3)%1;ctx.strokeStyle='rgba(231,250,255,'+(1-p)+')';
+          ctx.beginPath();ctx.ellipse(x,y-6,15+28*p,4+8*p,0,0,7);ctx.stroke();
+        }
+        drawWeatherEffect(0,x-35,y-15,70,.47);
+      }
+    }
     drawBlood();
     drawAim();
-    drawDispatchArrow();
+    if(!casualty||casualty.saved||Math.hypot(player.x-casualty.x,player.y-casualty.y)>90)drawDispatchArrow();
   }
 
   function drawDispatchArrow() {

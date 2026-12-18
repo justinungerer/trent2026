@@ -769,6 +769,8 @@ for (const level of [1, 2, 3]) {
       const shot = () => rayWall(Math.atan2(door.dy, door.dx));
       const before = shot();
       raiseHatch(door, guard, .35);
+      if (door.lift !== 0 || door.warnedAt == null) throw Error('Mac must warn before the door opens');
+      raiseHatch(door, guard, .55);
       paintWorld();
       const protectedDuringLift = door.lift > 0 && door.lift < 1 && shot() === before;
       for (let i = 0; i < 100 && guard.office; i++) raiseHatch(door, guard, .025);

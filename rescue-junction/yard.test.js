@@ -187,3 +187,32 @@ test('each campaign attempt restores the earned quiz rewards',()=>{
     }
   }
 });
+
+
+test('bone is earned on landing, persists through a checkpoint and clears two rows once',()=>{
+  const r=fixed(0),s=r.s;
+  assert.equal(r.act('mac'),false);
+  s.cells=[{x:0,y:0,color:2,power:'bone'}];
+  r.act('drop');wait(r,.3);
+  const post=r.snapshot();
+  s.bone=false;r.restore(post);
+  for(let y=H-3;y<H;y++)s.board[y][0]=9;
+  assert.equal(r.act('mac'),true);
+  assert.equal(s.board.flat().filter(Boolean).length,1);
+  wait(r,.6);assert.equal(r.act('mac'),false);
+});
+test('Mac stops only the first unattended guard',()=>{
+  const r=fixed(2),s=r.s;
+  for(const expected of [0,3]){
+    s.guards[0].wait=.01;r.tick(.02);
+    assert.equal(s.guards[0].active,true);
+    s.guards[0].wait=.01;r.tick(.02);
+    assert.equal(s.junk,expected);assert.equal(s.macSave,false);
+  }
+});
+test('a power clears one end of a pallet and loosens only its connected cargo',()=>{
+  const r=fixed(0),s=r.s;
+  s.board[H-3][0]=s.board[H-2][0]=s.board[H-1][0]=11;
+  s.board[H-4][W-1]=11;s.bone=true;r.act('mac');
+  assert.equal(s.board[H-1][0],10);assert.equal(s.board[H-1][W-1],11);
+});

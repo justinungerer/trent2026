@@ -185,9 +185,29 @@ pulse.style.cssText='position:absolute;right:12px;bottom:max(28px,env(safe-area-
 canvas.after(pulse);
 let pulseAt, wreckage, passId, exposure, cloudCover, scanned, debris;
 function cloudPosition(t){return {x:W/2+130*Math.sin(t*.82),y:515+88*Math.sin(t*1.17)}}
-function ridgeWidth(y){
- return Math.min(1, (time%12)*.65,(12-time%12)*.65)*(62+26*Math.sin(y*.022+time*1.4));
-}
+let bridgePassed=-1;
+  function bend(y){return 64*Math.sin((y-time*225)*.008);}
+  function ridgeWidth(y,side){
+    const k=Math.min(1,(time%12)*.65,(12-time%12)*.65);
+    return k*(119-side*bend(y)+12*Math.sin((y-time*225)*.022));
+  }
+  function bridge(){
+    const span=Math.floor(time%12/6),y=(time%6-1)*225;
+    return {y,x:W/2+bend(y),id:passId*2+span};
+  }
+  function overpass(){
+    const b=bridge(),a=Winter.image('frosted-skies/art/viaduct.webp');
+    if(b.y<-80||b.y>H+80||!a.naturalWidth)return;
+    g.save();g.translate(b.x,b.y);
+    g.shadowColor='#020913';g.shadowBlur=14;g.shadowOffsetY=10;
+    g.drawImage(a,-372,-128,744,256);g.shadowOffsetY=0;
+    for(const x of [-73,73]){
+      g.fillStyle='#fff5cc';g.shadowColor='#ffae39';g.shadowBlur=10;
+      g.fillRect(x-3,-28,6,50);
+      polygon('#ffce79',[[x-8,31],[x+8,31],[x,40]]);
+    }
+    g.restore();
+  }
 function lampAt(y,side){
  const pivot=side<0?0:W;
  return pivot+(240+Math.cos(time*1.3)*190-pivot)*(1-y/H);
@@ -196,15 +216,22 @@ function flyPass(dt){
  const id=Math.floor(time/12);
  if(id!==passId){
   passId=id;exposure=0;
-  if(id%3)window.Field?.note(id%3===1?'Cloud cover · Hide from enemy fire':'Mountain pass · Evade the searchlights',1650);
+  if(id%3)window.Field?.note(id%3===1?'Cloud cover · Hide from enemy fire':'Fly between the bridge lights for a shield',1650);
  }
  cloudCover=scanned=false;
  if(id%3===1){
   const c=cloudPosition(time);
   cloudCover=Math.hypot((player.x-c.x)/98,(player.y-c.y)/65)<1;
  }else if(id%3===2){
-  const edge=ridgeWidth(player.y)+25;
-  player.x=clamp(player.x,edge,W-edge);
+  player.x=clamp(player.x,ridgeWidth(player.y,-1)+25,W-ridgeWidth(player.y,1)-25);
+      const b=bridge();
+      if(b.y>=player.y&&bridgePassed!==b.id){
+        bridgePassed=b.id;
+        if(Math.abs(player.x-b.x)<73){
+          player.shield=Math.max(player.shield,2);score+=100;
+          window.Field?.note('Under the bridge  +100  •  Shield',1100);
+        }else exposure=.85;
+      }
   scanned=[-1,1].some(side=>Math.abs(player.x-lampAt(player.y,side))<16+60*(1-player.y/H));
   exposure=clamp(exposure+(scanned?dt:-dt*1.6),0,.85);
  }
@@ -258,7 +285,7 @@ let flightPost;
     const restore=state==='lost' && flightPost;
     if(!restore)flightPost=null;
     window.Field?.begin(!!restore);
-  wreckage=[];debris=[];passId=0;exposure=0;cloudCover=scanned=false;pulseAt=-10;pulse.disabled=false;pulse.style.opacity='1';pulse.textContent='Pulse ×1';
+  wreckage=[];debris=[];bridgePassed=-1;passId=0;exposure=0;cloudCover=scanned=false;pulseAt=-10;pulse.disabled=false;pulse.style.opacity='1';pulse.textContent='Pulse ×1';
   nextWave = 1.35;
   objectiveWave = 0;
   workshopHull = WORKSHOP_HULL;
@@ -1248,8 +1275,15 @@ function render() {
   if(pass===2)for(const side of [-1,1]){
     const ridge=side<0?0:W;
     g.fillStyle='#172b48ae';g.beginPath();g.moveTo(ridge,0);
-    for(let i=0;i<42;i++)g.lineTo(ridge-side*ridgeWidth(i*19),i*19);
+    for(let i=0;i<42;i++)g.lineTo(ridge-side*ridgeWidth(i*19,side),i*19);
     g.lineTo(ridge,H);g.fill();
+      g.save();g.clip();
+      const cliffs=Winter.image('white-rail/art/painted-rail-cliff.webp');
+      if(cliffs.naturalWidth){
+        g.globalAlpha=.77;
+        for(let y=time*225%400-400;y<H;y+=400)g.drawImage(cliffs,ridge-220,y,440,402);
+      }
+      g.restore();
     const beam=240+Math.cos(time*1.3)*190;
     polygon(scanned?'rgba(255,128,64,.31)':'rgba(255,231,161,.22)',[[ridge-16,H],[beam-76,0],[beam+76,0],[ridge+16,H]]);
   }
@@ -1457,6 +1491,7 @@ function render() {
       g.fillRect(x + dx - 15, y - 38, 30, 30);
     });
   }
+    if(passId%3===2)overpass();
   for (const w of wraps) {
     const t = w.age / .8;
     const spec = CRAFT[w.kind] || CRAFT.drone;

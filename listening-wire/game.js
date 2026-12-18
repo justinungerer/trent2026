@@ -1202,7 +1202,7 @@
 
   function beginRun() {
     window.Field?.begin();
-    for(const r of offices){r.lift=0;MAP[r.y][r.x]=1;}
+    for(const r of offices){r.warnedAt=null;r.lift=0;MAP[r.y][r.x]=1;}
     rallyPoint = null;
     dispatchesFound = 0;
     hasCellKey = false;
@@ -2476,6 +2476,14 @@
     const hallX=room.x+.5-room.dx,hallY=room.y+.5-room.dy;
     if(!room.lift){
       if(Math.hypot(player.x-hallX,player.y-hallY)>2.8||!sees(hallX,hallY))return;
+      if(room.warnedAt==null){
+        room.warnedAt=played;
+        window.TrentSfx?.play('mac-growl',.9,panTo(e));
+        window.Field?.note('Mac growls · '+(panTo(e)<-.22?'Door on the left':panTo(e)>.22?'Door on the right':'Door ahead'),940);
+        room.warning=.85;
+      }
+      room.warning-=dt;
+      if(room.warning>0)return;
       window.TrentSfx?.play('depot-shutter',.65,panTo(e));
     }
     room.lift=Math.min(1,room.lift+dt*1.35);
