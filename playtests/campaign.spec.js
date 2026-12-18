@@ -284,7 +284,7 @@ test('Chapter X is a standalone prototype at the bottom of master Test Mode only
   const rows = page.locator('.chapter-menu-row');
   await expect(rows).toHaveCount(12);
   await expect(rows.nth(5).locator('.chapter-level option')).toHaveCount(3);
-  const prototype = rows.last().getByRole('button', { name: 'Chapter X · The Passing Siding' });
+  const prototype = rows.last().getByRole('button', { name: 'Chapter X · Rescue Rush' });
   await expect(prototype).toBeVisible();
   const savedPin = await page.evaluate(() => localStorage.getItem('trent-campaign-pin'));
   await press(prototype, hasTouch);
@@ -298,11 +298,11 @@ test('Chapter X is a standalone prototype at the bottom of master Test Mode only
   }
   await expect(page.locator('#turn-gate')).toBeHidden();
   await expect(game.locator('#start-sheet')).toBeHidden();
-  await expect(game.locator('#objective')).toHaveText('Throw Entry to Siding');
+  await expect(game.locator('#objective')).toContainText('Clear the Points');
   const view = await page.locator('#game').boundingBox();
   expect(await game.locator('#map').boundingBox()).toEqual(view);
   if (hasTouch) expect(view).toEqual({ x: 0, y: 0, width: 568, height: 320 });
-  for (const button of ['#left', '#right', '#jump', '#interact']) {
+  for (const button of ['#up', '#down', '#brake', '#steam']) {
     await expectInsideViewport(game.locator(button));
   }
   if (hasTouch) {
@@ -313,8 +313,8 @@ test('Chapter X is a standalone prototype at the bottom of master Test Mode only
       node.style.setProperty('--yard-safe-right', '44px');
       node.style.setProperty('--yard-safe-bottom', '21px');
     });
-    await expect.poll(async () => (await game.locator('#left').boundingBox()).x).toBe(44);
-    const use = await game.locator('#interact').boundingBox();
+    await expect.poll(async () => (await game.locator('#up').boundingBox()).x).toBe(44);
+    const use = await game.locator('#steam').boundingBox();
     expect(use.x + use.width).toBe(844 - 44);
     expect(use.y + use.height).toBe(390 - 21);
     expect(await game.locator('#map').boundingBox()).toEqual({ x: 0, y: 0, width: 844, height: 390 });
@@ -322,13 +322,13 @@ test('Chapter X is a standalone prototype at the bottom of master Test Mode only
       for (const side of ['left', 'right', 'bottom']) node.style.removeProperty('--yard-safe-' + side);
     });
     await page.setViewportSize({ width: 568, height: 280 });
-    for (const button of ['#left', '#right', '#jump', '#interact']) {
+    for (const button of ['#up', '#down', '#brake', '#steam']) {
       await expectInsideViewport(game.locator(button));
     }
   }
-  await press(game.locator('#interact'), hasTouch);
-  await expect(game.locator('#status')).toContainText('Stand beside a lever');
-  await expect(game.locator('#objective')).toHaveText('Throw Entry to Siding');
+  await press(game.locator('#steam'), hasTouch);
+  await expect(game.locator('#status')).toContainText('Steam');
+  await expect(game.locator('#objective')).toContainText('Clear the Points');
 
   await expect(async () => {
     const menu = await page.locator('#mission-menu').boundingBox();

@@ -746,7 +746,7 @@ function showChapterMenu(lastChapter, complete, testPassword, quizAssist) {
   if (testMode && masterTestSession) {
     var prototypeRow = document.createElement('div');
     prototypeRow.className = 'chapter-menu-row';
-    prototypeRow.appendChild(button('Chapter X · The Passing Siding', function () {
+    prototypeRow.appendChild(button('Chapter X · Rescue Rush', function () {
       launchRescueJunction(back);
     }, 'choice'));
     chapters.appendChild(prototypeRow);
@@ -1534,8 +1534,8 @@ function launchRescueJunction(returnToMenu) {
   active = { prototype: 'rescue-junction', runId: runId, returnToMenu: returnToMenu };
   var url = new URL('./rescue-junction/', location.href);
   url.searchParams.set('runId', runId);
-  if (window.TrentMusic) window.TrentMusic.startLevel('rescue-junction', 'main');
-  openMissionFrame(url.href, 'Chapter X · The Passing Siding');
+  if (window.TrentMusic) window.TrentMusic.startLevel('tower', 'main');
+  openMissionFrame(url.href, 'Chapter X · Rescue Rush');
 }
 
 function launchMissionLevel(run) {

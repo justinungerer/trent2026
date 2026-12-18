@@ -8,340 +8,244 @@
     return;
   }
 
-  const { createYard, stages, width, height, switchRails, pointOn, carSpacing } = window.RescueYard;
+  const { stages, createRun, reach } = window.Rush;
   const byId = id => document.getElementById(id);
-  const canvas = byId('map');
-  const ctx = canvas.getContext('2d');
-  const status = byId('status');
-  const objective = byId('objective');
-  const nearby = byId('nearby');
-  const use = byId('interact');
+  const canvas = byId('map'), c = canvas.getContext('2d');
   const startSheet = byId('start-sheet');
-  const pauseSheet = byId('pause-sheet');
-  const resultSheet = byId('result-sheet');
-  const keys = new Set();
-  const pointers = new Map();
-  let level = 0;
-  let yard = createYard();
-  let mode = 'briefing';
-  let last = 0;
-  let animationId = 0;
-  let elapsed = 0;
-  let walking = false;
-  let throwUntil = 0;
-
-  function rect(color, x, y, w, h) {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const art = ['inspection-yard','scene','scene','train','painted-saboteur-atlas','painted-rescue-saboteur'].map(name => {
+    const image = new Image();
+    image.src = '../switch-tower/art/' + name + '.webp';
+    return image;
+  });
+  const y = lane => 124 + lane * 76;
+  const nose = 207;
+  let departure, crossing, run, mode, last, frameId, flash, burst, message, messageTime;
+  function text(id, value) {
+    if (byId(id).textContent !== value) byId(id).textContent = value;
   }
-
-  function label(text, x, y, color = '#fff1ca') {
-    ctx.font = 'bold 12px monospace';
-    ctx.textAlign = 'center';
-    const half = Math.ceil(ctx.measureText(text).width / 2);
-    rect('#0e1929', x - half - 4, y - 11, half * 2 + 8, 15);
-    ctx.fillStyle = color;
-    ctx.fillText(text, x, y);
+  function effect(sound, copy) {
+    window.TrentSfx?.play(sound);
+    if (sound === 'lever') crossing = { from: run.s.position, at: run.s.distance };
+    if (sound === 'knock') flash = .38;
+    if (sound === 'whiz') burst = .42;
+    if (copy) { message = copy; messageTime = .85; }
   }
-
-  function sound(name) {
-    window.TrentSfx?.play(name);
+  function rect(color,x,top,w,h) {
+    c.fillStyle = color;
+    c.fillRect(x,top,w,h);
   }
-
-  function drawTrack(points, color, size) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = size;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-    ctx.stroke();
+  function dot(color,x,top,r) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.arc(x,top,r,0,Math.PI*2);
+    c.fill();
   }
-
-  function drawYard() {
-    const { rails, platforms, controls, station } = yard.layout;
-    const sky = ['#182941', '#25304b', '#192c39'][level];
-    rect(sky, 0, -50, width, height + 50);
-    rect('#b9d2db', 555, 30, 24, 24);
-    rect(sky, 552, 27, 14, 20);
-    for (let i = 0; i < 54; i++) {
-      const x = (i * 89 + Math.floor(elapsed * (4 + i % 4))) % width;
-      const y = (i * 47 + Math.floor(elapsed * (8 + i % 5))) % height;
-      rect(i % 5 ? '#7d95a7' : '#bfced7', x, y, i % 5 ? 1 : 2, 1);
+  function badge(label,color,x,top) {
+    c.font = 'bold 18px system-ui';
+    c.textAlign = 'center';
+    const w = c.measureText(label).width + 18;
+    rect('#061827',x-w/2,top-20,w,27);
+    c.fillStyle = color;
+    c.fillText(label,x,top);
+  }
+  function drawSwitch(s,speed) {
+    if (!crossing) return;
+    const x = nose - (s.distance-crossing.at)*speed;
+    if (x < -90) return;
+    const a = y(crossing.from), b = y(s.lane);
+    c.save();
+    for (const offset of [-10,8]) {
+      c.beginPath();
+      c.moveTo(x-130,a+offset);
+      c.bezierCurveTo(x-48,a+offset,x-48,b+offset,x+44,b+offset);
+      c.strokeStyle='#11283a';
+      c.lineWidth=10;
+      c.stroke();
+      c.strokeStyle='#9affd4';
+      c.lineWidth=4;
+      c.stroke();
     }
-    for (let x = 0; x < width; x += 29) {
-      const top = 115 + x * 13 % 39;
-      rect('#233951', x + 10, top, 8, 61);
-      rect('#233951', x + 6, top + 8, 16, 43);
-      rect('#233951', x + 2, top + 16, 24, 37);
-    }
-    rect('#627d98', 0, 166, width, 98);
-    rect('#495f77', 0, 213, width, 51);
-    for (let x = 0; x < width; x += 19) {
-      rect('#92aabc', x, 174 + x * 19 % 83, 8, 2);
-    }
-    for (const points of rails) drawTrack(points, '#1d2c3d', 11);
-    ctx.setLineDash([2, 5]);
-    for (const points of rails) drawTrack(points, '#9e8880', 9);
-    ctx.setLineDash([]);
-    for (const points of rails) drawTrack(points, '#c5cbd2', 4);
-    for (const key of Object.keys(controls)) {
-      const selectedRail = switchRails[key]?.[yard.state[key]];
-      if (selectedRail) drawTrack(selectedRail, '#ffca75', 4);
-    }
-
-    for (const { left, right, y } of platforms) {
-      const span = right - left;
-      const deck = y === platforms[0].y;
-      for (let x = left + 3; x < right - 3; x += deck ? 49 : span - 10) {
-        rect('#26394b', x, y + 4, 4, deck ? 13 : 21);
-        rect('#425773', x + 4, y + 5, 2, deck ? 12 : 20);
-      }
-      if (y === 129 && left < 530) {
-        rect('#694e48', left + 1, y + 4, span - 2, 21);
-        rect('#9b7360', left + 5, y + 8, span - 10, 3);
-        rect('#9b7360', left + 5, y + 17, span - 10, 3);
-      }
-      rect('#a9bfce', left, y, span, 3);
-      rect('#425773', left, y + 3, span, 5);
-    }
-
-    rect('#483e4b', 552, 151, 61, 18);
-    rect('#bb9a79', 550, 147, 66, 4);
-    rect('#5e4650', 594, 123, 24, 22);
-    rect('#d1dce1', 592, 120, 28, 4);
-    rect('#ffce7e', 603, 127, 9, 10);
-    if (level === 0) drawPerson(570, 147, '#599963', '#cf5c50', 0, 0, 1);
-    if (level === 2) {
-      for (let x = 540; x < 600; x += 14) {
-        rect('#6f818b', x, 180, 3, 22);
-        rect('#283f4c', x + 3, 180, 2, 22);
+    c.restore();
+  }
+  function drawGate(gate,x,current) {
+    c.save();
+    c.globalAlpha = current ? 1 : .66;
+    for (let lane=0; lane<3; lane++) {
+      const base = y(lane);
+      if (gate.lane !== lane) {
+        for (const offset of [-22,16]) rect('#452b30',x+offset,base-36,7,44);
+        rect('#721a24',x-32,base-31,64,22);
+        rect('#ed4743',x-32,base-29,64,16);
+        c.save();
+        c.translate(x,base-29);
+        c.transform(1,0,-.5,1,0,0);
+        for (let j=-22;j<30;j+=18) rect('#fff1cf',j,0,8,16);
+        c.restore();
+        dot('#ff474744',x,base-42,14);
+        dot('#ff6256',x,base-42,7);
+        dot('#fff8ce',x,base-42,3);
+      } else {
+        rect('#44ffac44',x-53,base-12,106,25);
+        const kind = gate.cleared ? '' : gate.kind;
+        if (kind === 'Guard') {
+          const img = art[4 + Number(run.s.level===2 && gate.lane===2)];
+          const inRange = gate.at-run.s.distance<=reach;
+          const pose = reduced ? 0 : inRange ? 3 : [0,1,0,2][Math.floor(run.s.distance*9)%4];
+          const w=img.naturalWidth/2, h=img.naturalHeight/2;
+          if (w) c.drawImage(img,pose%2*w,Math.floor(pose/2)*h,w,h,x-34,base-67,68,76);
+        } else if (kind === 'Departure') {
+          rect('#111e2a',x-6,base-63,12,63);
+          dot('#071b2c',x,base-51,18);
+          dot('#ffbf44',x,base-51,11);
+        } else if (kind === 'Ice') {
+          for (let j=-1;j<=1;j++) {
+            const h = j ? 34 : 48;
+            rect('#5cc7f4',x+j*17-9,base-h,18,h+6);
+            rect('#eaffff',x+j*17-9,base-h,18,6);
+            rect('#bcf5ff',x+j*17-8,base-h,5,h);
+          }
+        }
+        badge(!kind ? '❯❯' : kind === 'Departure' ? 'PULL' : 'STEAM',kind ? '#ffd16d' : '#68ffb3',x,base-7);
       }
     }
-    label(station, level === 2 ? 591 : 570, 111);
-    label('SPUR', 600, 206, '#cbdce7');
-    label('SHED', 601, 230, '#cbdce7');
+    c.restore();
   }
-
-  function drawControl(key) {
-    const { x, y, positions, label: name, labelY = y - 36 } = yard.layout.controls[key];
-    const close = yard.nearby() === key;
-    if (!positions) {
-      const green = yard.signalGreen(key);
-      rect('#284157', x - 4, y - 24, 8, 24);
-      rect('#0e1929', x - 8, y - 30, 16, 16);
-      rect(green ? '#98ef9c' : '#f57a72', x - 4, y - 26, 8, 8);
-      label(name.toUpperCase(), x, labelY, close ? '#ffcc79' : undefined);
+  function render() {
+    const s = run.s, speed = 190 + s.level*28;
+    const gate = s.gates[s.index];
+    const ready = gate && gate.kind && !gate.cleared && gate.at-s.distance <= reach;
+    c.setTransform(canvas.width/900,0,0,canvas.height/390,0,0);
+    rect('#1b3549',0,0,900,390);
+    if (art[s.level].naturalWidth) c.drawImage(art[s.level],0,0,900,420);
+    rect('#081c34aa',0,86,900,304);
+    for (let i=0;i<3;i++) {
+      const base = y(i);
+      rect('#07121eaa',0,base-15,900,30);
+      for (let x=-(s.distance*speed%30);x<900;x+=30) rect('#7b645a',x,base-17,10,34);
+      for (const d of [-10,8]) {
+        rect('#26334a',0,base+d,900,6);
+        rect(i===s.lane?'#79ffcb':'#b0c3d0',0,base+d,900,3);
+      }
+    }
+    drawSwitch(s,speed);
+    rect('#ffc44e26',nose,80,reach*speed,226);
+    rect('#ffcf68',nose+reach*speed,80,3,226);
+    for (let i=s.index;i<s.gates.length;i++) {
+      const x = nose+(s.gates[i].at-s.distance)*speed;
+      if (x>960) break;
+      drawGate(s.gates[i],x,i===s.index);
+    }
+    c.save();
+    c.translate(880 * departure * departure,0);
+    const base = y(s.position);
+    if (art[3].naturalWidth) c.drawImage(art[3],nose-134,base-74,139,85);
+    if (s.level===2) badge('★','#ffca75',110,base-24);
+    if (!reduced) {
+      for(let i=0;i<10;i++) {
+        const t=(i/10+s.distance*1.3)%1;
+        dot('rgba(238,248,255,'+(.6-t*.6)+')',180-t*133,base-65-t*32,5+t*12);
+      }
+    }
+    c.restore();
+    if (!reduced) {
+      for(let i=0;i<92;i++) dot('#ffffff99',(i*177+900-(s.distance*85)%900)%900,(i*53+s.distance*43)%390,1+i%2);
+    }
+    if (burst>0) for(let i=0;i<18;i++) dot('rgba(206,245,255,'+burst+')',nose+i*14,base-23+Math.sin(i)*13,8+i*.9);
+    if (flash>0) rect('rgba(218,45,32,'+flash+')',0,0,900,390);
+    rect('#0c1928',0,0,900,5);
+    rect('#ffc967',0,0,900*s.distance/s.gates.at(-1).at,5);
+    text('level-number','CHAPTER X  /  0'+(s.level+1)+'   •   '+s.score+' PTS');
+    text('yard-title','♥'.repeat(s.lives)+'   '+s.index+' / '+s.gates.length+'   ×'+s.combo);
+    text('objective',stages[s.level].title);
+    const pull = gate?.kind==='Departure';
+    text('steam',pull?'Pull':'Steam');
+    if (ready && s.lane===gate.lane) badge(pull?'PULL NOW':'STEAM NOW','#ffca75',370,52);
+    byId('steam').dataset.ready = String(!!ready && gate.lane===s.lane);
+    byId('steam').disabled = s.cooldown>0;
+    byId('brake').disabled = !s.brakes || s.slow>0;
+    text('brake',s.slow ? s.slow.toFixed(1)+'s' : 'Brake '+s.brakes);
+    if (!gate) return;
+    const target = ['▲ Upper','◆ Middle','▼ Lower'][gate.lane];
+    text('status',messageTime>0 ? message : target);
+    text('nearby',gate.kind && !gate.cleared ? (ready && s.lane===gate.lane ? (pull?'PULL NOW':'STEAM NOW') : target+' · '+gate.kind) : s.slow ? 'Braking' : 'Follow green');
+  }
+  function frame(now) {
+    if (mode!=='play') return;
+    const dt = Math.min(.05,(now-last)/1000);
+    last = now;
+    flash-=dt; burst-=dt; messageTime-=dt;
+    run.tick(dt);
+    const s = run.s;
+    if (s.result==='won' && !reduced) {
+      if (!departure) effect('rail');
+      departure = Math.min(1, departure + dt / 1.25);
+    }
+    render();
+    if (departure && departure<1) {
+      text('status',s.level===2 ? 'To Buddy’s depot!' : 'Line clear!');
+      text('nearby','');
+      frameId=requestAnimationFrame(frame);
       return;
     }
-    const setting = yard.state[key];
-    const right = setting === positions[1];
-    const locked = yard.locked(key);
-    rect('#283847', x - 10, y - 5, 20, 5);
-    rect('#c8d2d5', x - 2, y - 13, 4, 10);
-    rect('#c8d2d5', x + (right ? 0 : -7), y - 17, 7, 5);
-    rect(locked ? '#e57870' : '#ffca75', x + (right ? 5 : -10), y - 21, 5, 6);
-    const labelX = key === 'exit' && canvas.clientWidth < 650 ? x - 48 : x;
-    label(name.toUpperCase() + ' · ' + setting.toUpperCase(), labelX, labelY,
-      locked ? '#f4a299' : close ? '#ffcc79' : undefined);
+    if (!s.result) { frameId=requestAnimationFrame(frame); return; }
+    mode='result';
+    const won=s.result==='won';
+    text('result-title',won ? ['Points clear','Main line open','Next stop, Buddy’s depot!'][s.level] : 'Train stopped');
+    text('result-copy', (won ? '' : s.lives ? 'Switch to the middle and hit Pull in the gold zone. ' : 'Three impacts stopped the train. ') +
+      s.score+' points · Best streak '+s.best);
+    byId('next').hidden=!won || s.level===2;
+    byId('result-sheet').hidden=false;
+    byId('result-title').focus();
+    if (won) effect('whistle');
   }
-
-  function drawPerson(x, y, coat, hat, step, reach, facing) {
-    rect('#202331', x - 5, y - 8, 4, 8 - step);
-    rect('#202331', x + 1, y - 8, 4, 8 + step);
-    rect(coat, x - 6, y - 19, 12, 12);
-    rect('#f1ba92', x - 4, y - 26, 8, 8);
-    rect(hat, x - 6, y - 29, 12, 5);
-    rect(hat, x + (facing > 0 ? 4 : -8), y - 25, 4, 2);
-    if (reach) rect('#f1ba92', x + (facing > 0 ? 4 : -13), y - 16, 9, 3);
-  }
-
-  function drawTrain(train) {
-    if (train.motion === 'queued' || train.motion === 'departed') return;
-    for (let car = train.cars; car >= 0; car--) {
-      const distance = train.distance - car * carSpacing;
-      if (distance < 0) continue;
-      if (distance > train.track.length) continue;
-      const p = pointOn(train.track, distance);
-      ctx.save();
-      ctx.translate(Math.round(p.x), Math.round(p.y));
-      ctx.rotate(p.angle);
-      rect('#172332', -13, -5, 26, 7);
-      rect(train.color[0], -12, car ? -15 : -13, 24, car ? 11 : 9);
-      rect(train.color[1], -11, -14, 20, 2);
-      rect('#222934', -10, -1, 5, 4);
-      rect('#222934', 5, -1, 5, 4);
-      if (!car) {
-        rect('#2b3b4c', 4, -19, 4, 7);
-        rect('#e8bd80', 9, -11, 4, 3);
-      }
-      ctx.restore();
-    }
-  }
-
-  function draw() {
-    rect('#495f77', 0, 0, canvas.width, canvas.height);
-    ctx.save();
-    ctx.translate(0, 38);
-    ctx.scale(1, .88);
-    drawYard();
-    for (const train of Object.values(yard.state.trains)) drawTrain(train);
-    Object.keys(yard.layout.controls).forEach(drawControl);
-    const { x, y, grounded, facing } = yard.state.player;
-    const step = walking && grounded ? Math.round(Math.sin(elapsed * 48) * 2) : 0;
-    drawPerson(x, y, '#48768f', '#d7ad67', step, elapsed < throwUntil, facing);
-    ctx.restore();
-  }
-
-  function write(node, value) {
-    if (node.textContent !== value) node.textContent = value;
-  }
-
-  function render() {
-    const key = yard.nearby();
-    write(status, yard.state.message);
-    write(objective, yard.objective());
-    write(byId('level-number'), 'Level ' + (level + 1) + ' of ' + stages.length +
-      ' · ' + yard.state.completed + ' / ' + yard.layout.plan.length + ' moves');
-    const control = yard.layout.controls[key];
-    write(nearby, control ? control.label + (control.positions ? ' lever' : '') + ' in reach' : '');
-    use.dataset.ready = String(Boolean(key));
-    draw();
-  }
-
-  function frame(now) {
-    if (mode !== 'play') return;
-    const dt = Math.max(0, Math.min(.033, (now - last) / 1000));
-    last = now;
-    elapsed += dt;
-    const direction = Number(keys.has('right') || Array.from(pointers.values()).includes('right')) -
-      Number(keys.has('left') || Array.from(pointers.values()).includes('left'));
-    walking = direction !== 0;
-    yard.tick(dt, direction);
-    render();
-    if (yard.state.won) {
-      stop('result');
-      const next = stages[level + 1];
-      write(byId('result-title'), yard.layout.result);
-      write(byId('result-copy'), next?.opening || yard.state.message);
-      byId('next').hidden = !next;
-      if (next) write(byId('next'), 'Next yard: ' + next.title);
-      byId('done').hidden = Boolean(next);
-      resultSheet.hidden = false;
-      byId('result-title').focus();
-      sound('bell');
-    } else {
-      animationId = requestAnimationFrame(frame);
-    }
-  }
-
-  function play() {
-    mode = 'play';
-    last = performance.now();
-    animationId = requestAnimationFrame(frame);
-  }
-
-  function stop(nextMode) {
-    mode = nextMode;
-    cancelAnimationFrame(animationId);
-    keys.clear();
-    pointers.clear();
-  }
-
-  function begin() {
-    stop('briefing');
-    yard = createYard(level);
-    write(byId('yard-title'), yard.layout.title);
-    elapsed = throwUntil = 0;
-    walking = false;
-    startSheet.hidden = pauseSheet.hidden = resultSheet.hidden = true;
-    byId('yard-ui').hidden = false;
-    window.parent.postMessage({ type: 'rescue-junction:ready', runId }, location.origin);
-    render();
-    play();
+  function resume() {
+    if (document.hidden || window.TrentOrientation.blocked(true)) return;
+    byId('pause-sheet').hidden=true;
+    mode='play';
+    last=performance.now();
+    frameId=requestAnimationFrame(frame);
     canvas.focus();
   }
-
+  function begin(level) {
+    cancelAnimationFrame(frameId);
+    run=createRun(level,effect);
+    departure=0;
+    crossing=null;
+    flash=burst=messageTime=0;
+    startSheet.hidden=byId('result-sheet').hidden=true;
+    byId('yard-ui').hidden=false;
+    window.parent.postMessage({ type:'rescue-junction:ready',runId },location.origin);
+    effect('whistle');
+    render();
+    resume();
+  }
   function pause() {
-    if (mode !== 'play') return;
-    stop('pause');
-    pauseSheet.hidden = false;
+    if (mode!=='play') return;
+    mode='paused';
+    cancelAnimationFrame(frameId);
+    byId('pause-sheet').hidden=false;
     byId('resume').focus();
   }
-
-  function resume() {
-    if (mode !== 'pause' || document.hidden || window.TrentOrientation.blocked(true)) return;
-    pauseSheet.hidden = true;
-    play();
-    canvas.focus();
-  }
-
-  function interact() {
-    if (mode !== 'play') return;
-    const action = yard.interact();
-    if (action) {
-      const target = yard.layout.controls[yard.nearby()];
-      yard.state.player.facing = target.x < yard.state.player.x ? -1 : 1;
-      throwUntil = elapsed + .25;
-      sound(action);
+  byId('start').onclick=()=>begin(byId('level').selectedIndex);
+  byId('next').onclick=()=>begin(run.s.level+1);
+  byId('retry').onclick=byId('restart').onclick=()=>begin(run.s.level);
+  const actions = {
+    up:()=>run.switchTo(run.s.lane-1), down:()=>run.switchTo(run.s.lane+1),
+    steam:()=>run.steam(), brake:()=>run.brake()
+  };
+  for (const id of Object.keys(actions)) byId(id).onclick=()=>{ if(mode==='play') actions[id](); };
+  canvas.onpointerdown=e=>{
+    if(mode==='play') run.switchTo(Math.max(0,Math.min(2,Math.round((e.clientY*390/innerHeight-y(0))/76))));
+  };
+  document.addEventListener('keydown',e=>{
+    if (e.repeat) return;
+    if (e.code==='Escape') {
+      if(mode==='play') pause();
+      else if(mode==='paused') resume();
     }
-    render();
-  }
-
-  function jump() {
-    if (mode === 'play' && yard.jump()) sound('whiz');
-  }
-
-  const movementKeys = { arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' };
-  window.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const key = event.key.toLowerCase();
-    if (key === 'escape' && !event.repeat) {
-      if (mode === 'play') pause();
-      else if (mode === 'pause') resume();
-    } else if (mode === 'play' && movementKeys[key]) {
-      keys.add(movementKeys[key]);
-    } else if (mode === 'play' && (key === 'e' || (key === ' ' && !(event.target instanceof HTMLButtonElement)))) {
-      if (!event.repeat) key === 'e' ? interact() : jump();
-    } else {
-      return;
-    }
-    event.preventDefault();
-  });
-  window.addEventListener('keyup', event => keys.delete(movementKeys[event.key.toLowerCase()]));
-  window.addEventListener('blur', () => { keys.clear(); pointers.clear(); });
-
-  for (const direction of ['left', 'right']) {
-    const button = byId(direction);
-    button.addEventListener('pointerdown', event => {
-      if (mode !== 'play' || event.button !== 0) return;
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      pointers.set(event.pointerId, direction);
-    });
-    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      button.addEventListener(end, event => pointers.delete(event.pointerId));
-    }
-  }
-  function bindAction(button, action) {
-    button.addEventListener('pointerdown', event => {
-      if (event.button !== 0) return;
-      event.preventDefault();
-      action();
-    });
-    button.addEventListener('click', event => {
-      if (event.detail === 0) action();
-    });
-  }
-
-  bindAction(byId('jump'), jump);
-  bindAction(use, interact);
-  byId('start').addEventListener('click', begin);
-  byId('restart').addEventListener('click', begin);
-  byId('retry').addEventListener('click', begin);
-  byId('next').addEventListener('click', () => {
-    if (mode !== 'result' || level + 1 >= stages.length) return;
-    level++;
-    begin();
+    const id={ArrowUp:'up',ArrowDown:'down',Space:'steam',KeyB:'brake'}[e.code];
+    if (mode==='play' && id) { e.preventDefault(); actions[id](); }
   });
   byId('pause').addEventListener('click', pause);
   byId('resume').addEventListener('click', resume);

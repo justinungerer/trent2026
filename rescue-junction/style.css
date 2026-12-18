@@ -45,7 +45,7 @@ button:active { background: #415c76; }
   inset: 0;
   width: 100%;
   height: 100%;
-  image-rendering: pixelated;
+  touch-action: none;
   outline: none;
 }
 .control-readout {
@@ -78,7 +78,8 @@ button:active { background: #415c76; }
   line-height: 1.15;
 }
 #nearby:empty { display: none; }
-#interact[data-ready="true"] {
+#steam[data-ready="true"] {
+  box-shadow:0 0 15px #ffca7588;
   background: #ffca75;
   border-color: #ffca75;
   color: #142237;
@@ -123,3 +124,16 @@ button:active { background: #415c76; }
 @media (max-height: 350px) {
   .yard-ui { font-size: 12px; }
 }
+
+.hud > div {background:#081729e8;padding:5px 10px;border-left:3px solid #ffca75;border-radius:4px}
+.hud h1 {font-size:clamp(14px,2.5vw,21px)}
+#objective,#status,#nearby {font-size:clamp(11px,2vw,16px)}
+.controls {align-items:center}
+.control-group button {padding:4px;min-width:clamp(58px,11vw,126px);height:clamp(46px,15vh,82px);font-size:clamp(13px,2.4vw,21px);background:linear-gradient(#39556d,#172c41);box-shadow:inset 0 -4px #071625}
+.control-group button:active {transform:translateY(2px)}
+button:disabled {opacity:.68}
+select {font:inherit;padding:5px;max-width:100%}
+#status {font-weight:bold}
+.card {box-shadow:0 10px 42px #0008}
+#start-sheet {background-image:linear-gradient(#09182f66,#09182fc9),url('../switch-tower/art/scene.webp')}
+

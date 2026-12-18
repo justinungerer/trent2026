@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#111c27">
-  <title>Chapter X · The Passing Siding</title>
-  <link rel="stylesheet" href="style.css?v=interlocked-yards">
+  <title>Chapter X · Rescue Rush</title>
+  <link rel="stylesheet" href="style.css?v=rush1">
 </head>
 <body>
   <main>
@@ -13,31 +13,23 @@
       <header class="hud">
         <div>
           <p id="level-number" class="eyebrow"></p>
-          <h1 id="yard-title">The Passing Siding</h1>
+          <h1 id="yard-title">Rescue Rush</h1>
           <p id="objective"></p>
         </div>
         <button id="pause" type="button">Pause</button>
       </header>
-      <canvas id="map" width="640" height="320" aria-label="Snowy rail yard with elevated switch levers and signal boxes."></canvas>
+      <canvas id="map" width="640" height="320" aria-label="Three parallel tracks. Switch to the glowing green track."></canvas>
       <div class="controls" aria-label="Trent’s controls">
         <div class="control-group">
-          <button id="left" type="button" aria-label="Move left" aria-keyshortcuts="ArrowLeft">◀</button>
-          <button id="right" type="button" aria-label="Move right" aria-keyshortcuts="ArrowRight">▶</button>
+          <button id="up">▲ Up</button><button id="down">▼ Down</button>
         </div>
-        <div class="control-readout">
-          <p id="status" class="status" role="status"></p>
-          <p id="nearby"></p>
-        </div>
-        <div class="control-group">
-          <button id="jump" type="button" aria-keyshortcuts="Space">Jump</button>
-          <button id="interact" type="button" aria-keyshortcuts="E">Use</button>
-        </div>
+        <div class="control-readout"><p id="status" role="status"></p><p id="nearby"></p></div>
+        <div class="control-group"><button id="brake">Brake</button><button id="steam">Steam</button></div>
       </div>
     </div>
-
     <div id="locked" class="sheet">
       <section class="card">
-        <h1>The Passing Siding</h1>
+        <h1>Rescue Rush</h1>
         <p>Open Chapter X from the master-password Test Mode menu.</p>
         <a href="../" target="_top">Back to the start screen</a>
       </section>
@@ -45,36 +37,38 @@
     <div id="start-sheet" class="sheet" hidden>
       <section class="card">
         <p class="eyebrow">Chapter X</p>
-        <h1>The Passing Siding</h1>
-        <p>Get Buddy onto the rescue train and guide it through three yards. Start by parking the freight so the supply train can pass.</p>
+        <h1>Rescue Rush</h1>
+        <p>Buddy is trapped at the depot. Take the switches in Trent’s tower and clear a path for the rescue locomotive.</p>
         <ul class="game-steps">
-          <li>Move with <strong>← / →</strong> or the on-screen arrows. Use <strong>Space</strong> or <strong>Jump</strong> to climb the crates and reach the levers.</li>
-          <li>Stand beside a lever and press <strong>E</strong> or <strong>Use</strong> to throw it. Match the track to the train’s destination, then reach its signal to release it.</li>
+          <li>Tap a track or use <strong>▲ / ▼</strong> to switch rails. Follow the green arrows. Three hits end the run.</li>
+          <li>Blast <strong>Steam (Space)</strong> to smash ice or drive off guards when they enter the gold zone. Red barriers must be dodged.</li>
+          <li><strong>Brake (B)</strong> slows the train twice per run. At the final signal, switch to the middle and hit <strong>Pull (Space)</strong> in the gold zone.</li>
         </ul>
-        <button id="start" type="button">Enter the yard</button>
+        <label>Test run <select id="level"><option>1 · Clear the Points</option><option>2 · The Switch Tower</option><option>3 · Send the Rescue Train</option></select></label><br>
+        <button id="start" type="button">Throw the signal</button>
       </section>
     </div>
     <div id="pause-sheet" class="sheet" hidden>
       <section class="card">
         <h1>Paused</h1>
         <button id="resume" type="button">Resume</button>
-        <button id="restart" type="button">Restart yard</button>
+        <button id="restart" type="button">Restart run</button>
       </section>
     </div>
     <div id="result-sheet" class="sheet" hidden>
       <section class="card">
         <h1 id="result-title" tabindex="-1"></h1>
         <p id="result-copy"></p>
-        <button id="next" type="button" hidden>Next yard</button>
+        <button id="next" type="button" hidden>Next run</button>
         <button id="done" type="button">Back to the chapter menu</button>
-        <button id="retry" type="button">Run the yard again</button>
+        <button id="retry" type="button">Retry run</button>
       </section>
     </div>
   </main>
   <script src="../orientation.js?v=phone-layout"></script>
   <script src="../audio-settings.js?v=volume-menu"></script>
   <script src="../sfx.js?v=volume-menu"></script>
-  <script src="yard.js?v=interlocked-yards"></script>
-  <script src="game.js?v=interlocked-yards"></script>
+  <script src="yard.js?v=rush1"></script>
+  <script src="game.js?v=rush1"></script>
 </body>
 </html>
