@@ -2,106 +2,80 @@
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { createYard, MAX_STRIKES } = require('./yard.js');
+const { createYard } = require('./yard.js');
 
-function until(yard, predicate) {
-  for (let tick = 0; tick < 900; tick++) {
+const step = 1 / 120;
+
+function until(yard, predicate, direction = 0) {
+  for (let frame = 0; frame < 900; frame++) {
     if (predicate()) return;
-    yard.tick(.05);
+    yard.tick(step, direction);
   }
-  assert.fail(yard.state.message + ' · ' + yard.state.trains.map(train => train.state).join(', '));
+  assert.fail(yard.state.message);
 }
 
-function waiting(yard, id) {
-  until(yard, () => yard.state.trains[id].state === 'waiting');
+function walkTo(yard, x) {
+  const direction = Math.sign(x - yard.state.player.x);
+  until(yard, () => Math.abs(yard.state.player.x - x) < 1.2, direction);
+  until(yard, () => yard.state.player.grounded);
 }
 
-function away(yard, id) {
-  until(yard, () => yard.state.trains[id].state === 'away');
+function climbToLever(yard, crateX, leverX) {
+  walkTo(yard, crateX);
+  assert.equal(yard.jump(), true);
+  until(yard, () => yard.state.player.grounded);
+  assert.equal(yard.state.player.y, 129);
+  assert.equal(yard.jump(), true);
+  walkTo(yard, leverX);
+  assert.equal(yard.state.player.y, 102);
 }
 
-function playToRescue(yard) {
-  waiting(yard, 0);
-  assert.equal(yard.release('north'), true);
-  assert.equal(yard.reserved('entry'), true);
-  assert.equal(yard.flip('entry'), false);
-  away(yard, 0);
-
-  waiting(yard, 1);
-  assert.equal(yard.release('north'), true);
-  waiting(yard, 2);
-  assert.equal(yard.state.trains[1].state, 'moving');
-  assert.equal(yard.release('south'), false);
-  assert.equal(yard.state.signals.south, false);
-  away(yard, 1);
-  assert.equal(yard.release('south'), true);
-  away(yard, 2);
-
-  waiting(yard, 3);
-  assert.equal(yard.release('north'), false);
-  assert.match(yard.state.message, /priority train/);
-  assert.equal(yard.flip('entry'), true);
-  assert.equal(yard.release('north'), true);
-  waiting(yard, 4);
-  until(yard, () => yard.state.trains[3].at === 'siding');
-  assert.equal(yard.release('siding'), false);
-  assert.equal(yard.flip('entry'), true);
-  assert.equal(yard.flip('exit'), true);
-  assert.equal(yard.release('north'), true);
-  away(yard, 4);
-  assert.equal(yard.flip('exit'), true);
-  assert.equal(yard.release('siding'), true);
-  away(yard, 3);
-
-  waiting(yard, 5);
-  assert.equal(yard.release('south'), true);
-  waiting(yard, 6);
-  assert.equal(yard.state.rescueTime > 0, true);
-  assert.equal(yard.flip('exit'), false);
-  away(yard, 5);
-}
-
-test('the seven-train schedule requires the siding and an unobstructed rescue route', () => {
+test('the rescue requires Trent to park the freight and throw both levers in person', () => {
   const yard = createYard();
-  playToRescue(yard);
-  assert.equal(yard.state.departures, 6);
-  assert.equal(yard.flip('exit'), true);
-  assert.equal(yard.release('north'), true);
-  assert.equal(yard.state.rescueTime, null);
-  assert.equal(yard.state.status, 'running');
-  away(yard, 6);
-  assert.equal(yard.state.status, 'won');
-  assert.equal(yard.state.departures, 7);
-  assert.equal(yard.state.strikes, 0);
-});
+  const { state } = yard;
+  assert.equal(yard.interact(), null);
+  assert.equal(state.entry, 'main');
 
-test('ordinary freight may wait and the rescue window retries only the rescue train', () => {
-  const yard = createYard();
-  waiting(yard, 0);
-  for (let i = 0; i < 500; i++) yard.tick(.05);
-  assert.equal(yard.state.strikes, 0);
-  assert.equal(yard.state.trains[0].state, 'waiting');
-  playToRescue(yard);
-  until(yard, () => yard.state.strikes === 1);
-  assert.match(yard.state.message, /departure window/);
-  assert.equal(yard.state.departures, 6);
-  waiting(yard, 6);
-  assert.ok(yard.state.rescueTime > 0);
-  assert.equal(yard.flip('exit'), true);
-  assert.equal(yard.release('north'), true);
-  away(yard, 6);
-  assert.equal(yard.state.status, 'won');
-});
+  walkTo(yard, 93);
+  assert.equal(yard.interact(), null);
+  assert.equal(state.freight.motion, 'waiting');
 
-test('misrouting costs one strike and retries the same train until the yard closes', () => {
-  const yard = createYard();
-  assert.equal(yard.flip('exit'), true);
-  for (let strike = 1; strike <= MAX_STRIKES; strike++) {
-    waiting(yard, 0);
-    assert.equal(yard.release('north'), true);
-    until(yard, () => yard.state.strikes === strike);
-    assert.equal(yard.state.departures, 0);
-    assert.equal(yard.state.signals.north, false);
-  }
-  assert.equal(yard.state.status, 'lost');
+  walkTo(yard, 254);
+  assert.equal(yard.nearby(), null, 'standing under the lever is out of reach');
+  assert.equal(yard.interact(), null);
+  assert.equal(state.entry, 'main');
+
+  climbToLever(yard, 208, 254);
+  assert.equal(yard.nearby(), 'entry');
+  assert.equal(yard.interact(), 'lever');
+  assert.equal(state.entry, 'siding');
+
+  walkTo(yard, 93);
+  assert.equal(yard.interact(), 'rail');
+  assert.equal(yard.locked('entry'), true);
+  until(yard, () => state.rescue.motion === 'waiting');
+  assert.equal(state.freight.motion, 'parked');
+  assert.equal(yard.locked('entry'), false);
+  assert.equal(yard.interact(), null, 'rescue cannot follow freight into siding');
+
+  climbToLever(yard, 208, 254);
+  assert.equal(yard.interact(), 'lever');
+  assert.equal(state.entry, 'main');
+
+  walkTo(yard, 93);
+  assert.equal(yard.interact(), null, 'rescue cannot depart with Exit on Through');
+
+  climbToLever(yard, 435, 481);
+  assert.equal(yard.interact(), 'lever');
+  assert.equal(state.exit, 'depot');
+  assert.equal(state.rescue.motion, 'waiting', 'throwing the exit lever does not release the train');
+
+  walkTo(yard, 93);
+  assert.equal(yard.interact(), 'rail');
+  assert.equal(yard.locked('exit'), true);
+  assert.equal(state.won, false);
+  until(yard, () => state.won);
+  assert.equal(state.rescue.route, 'depot');
+  assert.equal(state.rescue.motion, 'arrived');
+  assert.equal(state.freight.motion, 'parked');
 });

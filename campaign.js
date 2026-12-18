@@ -744,7 +744,7 @@ function showChapterMenu(lastChapter, complete, testPassword, quizAssist) {
   if (testMode && masterTestSession) {
     var prototypeRow = document.createElement('div');
     prototypeRow.className = 'chapter-menu-row';
-    prototypeRow.appendChild(button('Chapter X · The Rescue Junction', function () {
+    prototypeRow.appendChild(button('Chapter X · The Passing Siding', function () {
       launchRescueJunction(back);
     }, 'choice'));
     chapters.appendChild(prototypeRow);
@@ -1529,7 +1529,7 @@ function launchRescueJunction(returnToMenu) {
   var url = new URL('./rescue-junction/', location.href);
   url.searchParams.set('runId', runId);
   if (window.TrentMusic) window.TrentMusic.startLevel('rescue-junction', 'main');
-  openMissionFrame(url.href, 'Chapter X · The Rescue Junction');
+  openMissionFrame(url.href, 'Chapter X · The Passing Siding');
 }
 
 function launchMissionLevel(run) {
@@ -1868,7 +1868,9 @@ window.addEventListener('message', function (event) {
   if (!active || !frame || event.source !== frame.contentWindow) return;
   if (!data || !data.runId || data.runId !== active.runId) return;
   if (active.prototype === 'rescue-junction') {
-    if (testMode && masterTestSession && data.type === 'rescue-junction:complete') active.returnToMenu();
+    if (!testMode || !masterTestSession) return;
+    if (data.type === 'rescue-junction:ready') placeMissionMenu();
+    if (data.type === 'rescue-junction:complete') active.returnToMenu();
     return;
   }
   if (data.type === 'trent:restart-minigame' && active.levels.length > 1) {

@@ -284,7 +284,7 @@ test('Chapter X is a standalone prototype at the bottom of master Test Mode only
   const rows = page.locator('.chapter-menu-row');
   await expect(rows).toHaveCount(12);
   await expect(rows.nth(5).locator('.chapter-level option')).toHaveCount(3);
-  const prototype = rows.last().getByRole('button', { name: 'Chapter X · The Rescue Junction' });
+  const prototype = rows.last().getByRole('button', { name: 'Chapter X · The Passing Siding' });
   await expect(prototype).toBeVisible();
   const savedPin = await page.evaluate(() => localStorage.getItem('trent-campaign-pin'));
   await press(prototype, hasTouch);
@@ -298,15 +298,22 @@ test('Chapter X is a standalone prototype at the bottom of master Test Mode only
   }
   await expect(page.locator('#turn-gate')).toBeHidden();
   await expect(game.locator('#start-sheet')).toBeHidden();
-  const train = game.getByRole('button', { name: /Short freight.*Through · at A/ });
-  await expect(train).toBeVisible();
-  const menu = await page.locator('#mission-menu').boundingBox();
-  const dispatch = await game.locator('.dispatch').boundingBox();
-  expect(dispatch.y).toBeGreaterThanOrEqual(menu.y + menu.height);
-  await press(train, hasTouch);
-  await expect(game.locator('#train-info')).toContainText('Short freight');
-  await press(game.locator('#signal-north'), hasTouch);
-  await expect(game.locator('#points-entry')).toHaveAttribute('data-locked', 'true');
+  await expect(game.locator('#objective')).toHaveText('Throw Entry to Siding');
+  await expectInsideViewport(game.locator('#interact'));
+  await press(game.locator('#interact'), hasTouch);
+  await expect(game.locator('#status')).toContainText('Stand beside a lever');
+  await expect(game.locator('#objective')).toHaveText('Throw Entry to Siding');
+
+  await expect(async () => {
+    const menu = await page.locator('#mission-menu').boundingBox();
+    const pause = await game.locator('#pause').boundingBox();
+    expect(menu.y).toBeCloseTo(pause.y + pause.height + 8, 0);
+    expect(menu.x + menu.width).toBeCloseTo(pause.x + pause.width, 0);
+  }).toPass();
+  await press(game.locator('#pause'), hasTouch);
+  await expect(game.locator('#pause-sheet')).toBeVisible();
+  await press(game.locator('#resume'), hasTouch);
+  await expect(game.locator('#pause-sheet')).toBeHidden();
   await press(page.locator('#mission-menu'), hasTouch);
   await expect(page.locator('#mission-exit')).toBeVisible();
   await press(page.getByRole('button', { name: 'Leave level' }), hasTouch);
