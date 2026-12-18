@@ -31,7 +31,7 @@
     if (sound === 'lever') crossing = { from: run.s.position, at: run.s.distance };
     if (['knock','life','block','whiz'].includes(sound) && !reduced) {
       const gate = run.s.gates[run.s.index];
-      const x = sound==='whiz' ? nose+Math.min(reach,gate.at-run.s.distance)*(190+run.s.level*28) : nose;
+      const x = sound==='whiz' && run.s.phase==='tower' ? run.s.shot.x : sound==='whiz' && run.s.phase==='duel' ? 555 : sound==='whiz' ? nose+Math.min(reach,gate.at-run.s.distance)*(190+run.s.level*28) : nose;
       for(let i=0;i<22;i++) particles.push({x, y:y(run.s.position)-25,
         dx:Math.random()*350-240, dy:-Math.random()*250, life:.3+Math.random()*.35,
         color:sound==='whiz'?'#b4f6ff':sound==='knock'?'#ff7135':'#ffe285'});
@@ -191,9 +191,80 @@
     }
     c.restore();
   }
+  function drawDefense(s) {
+    rect('#071a34a8',0,70,900,217);
+    for(let lane=0;lane<3;lane++) {
+      const base=y(lane);
+      const selected=s.lane===lane;
+      const light=selected?'#85ffcf':'#ebaf67';
+      if(selected) rect('#4dffd633',165,base-42,735,52);
+      rect('#583b2a',121,base-44,30,55);
+      rect('#b67b4d',125,base-43,6,54);
+      rect('#132338',133,base-25,65,18);
+      rect('#8599ab',135,base-24,62,5);
+      rect('#dda355',187,base-29,11,26);
+      dot('#121f32',135,base-22,22);
+      dot(light,135,base-22,13);
+      if(selected) badge('❯❯',light,230,base-15);
+    }
+    for(const e of s.enemies) {
+      if(!e.hp || e.x>=900) continue;
+      const atlas=art[e.heavy?5:4];
+      const w=atlas.naturalWidth/2,h=atlas.naturalHeight/2;
+      const pose=reduced?0:[0,1,0,2][Math.floor(s.clock*10)%4];
+      const base=y(e.lane);
+      if(w) c.drawImage(atlas,pose%2*w,Math.floor(pose/2)*h,w,h,e.x-33,base-60,66,70);
+      for(let i=0;i<e.hp;i++) rect(e.x<360?'#ff5649':'#ffe388',e.x-14+16*i,base+6,14,5);
+      if(e.x<360) badge('!','#ff775f',e.x+34,base-18);
+    }
+    if(burst>0 && s.shot) jet(196,s.shot.x,s.shot.lane);
+    if(s.clock<0) badge('WAVE '+(s.wave+1),'#ffe388',450,183);
+  }
+  function jet(from,to,lane) {
+    c.save();
+    c.globalAlpha=Math.min(1,burst*3);
+    for(let i=0;i<35;i++) dot('#c9f6ffa8',from+(to-from)*i/34,y(lane)-17+Math.sin(i*4)*7,8+i*.35);
+    c.restore();
+  }
+  function drawDuel(s) {
+    const b=s.boss;
+    for(let lane=0;lane<3;lane++) {
+      const danger=b.safe===null?lane===b.target:lane!==b.safe;
+      const base=y(lane);
+      if(!b.open) {
+        rect(danger?'#f7354266':'#36ff9333',0,base-43,900,54);
+        if(danger) rect('#ff514e',0,base+6,900*Math.min(1,b.time/1.7),5);
+        badge(danger?'DODGE':'SAFE',danger?'#ff9880':'#84ffbf',430,base-12);
+      }
+    }
+    const base=y(b.lane);
+    c.save();
+    c.translate(535,base);
+    c.scale(-1,1);
+    if(art[3].naturalWidth) c.drawImage(art[3],-182,-85,188,99);
+    c.restore();
+    for(let i=0;i<3;i++) {
+      rect('#081628',573+i*34,base-48,32,31);
+      dot(i<b.round?'#3e4b59':i===b.round && b.open?'#ffcf55':'#f34a41',589+i*34,base-32,10);
+    }
+    if(b.open && b.time>2.03-b.round*.2) {
+      for(let lane=0;lane<3;lane++) {
+        if(b.safe===null ? lane!==b.target : lane===b.safe) continue;
+        for(let j=0;j<29;j++) dot('#ffb79688',100+15*j,y(lane)-18+Math.sin(j)*8,14);
+      }
+    }
+    if(b.open) {
+      rect('#ffc33555',205,base-38,330,42);
+      badge('STEAM ×'+(b.round+1-b.hits),'#ffdd72',378,base-13);
+      rect('#ffdd72',210,base+5,320*b.time/(2.35-b.round*.2),5);
+    }
+    if(burst>0) jet(nose,535,s.lane);
+  }
   function render() {
     const s = run.s, speed = 190 + s.level*28;
     const gate = s.gates[s.index];
+    const defense=s.phase==='tower', duel=s.phase==='duel';
+    const scroll=duel?s.battleTime:s.distance;
     const ready = gate && gate.kind && !gate.cleared && gate.at-s.distance <= reach;
     c.setTransform(canvas.width/900,0,0,canvas.height/390,0,0);
     rect('#1b3549',0,0,900,390);
@@ -202,7 +273,7 @@
     for (let i=0;i<3;i++) {
       const base = y(i);
       rect('#07121eaa',0,base-15,900,30);
-      for (let x=-(s.distance*speed%30);x<900;x+=30) rect('#7b645a',x,base-17,10,34);
+      for (let x=-(scroll*speed%30);x<900;x+=30) rect('#7b645a',x,base-17,10,34);
       for (const d of [-10,8]) {
         rect('#26334a',0,base+d,900,6);
         rect(i===s.lane?'#79ffcb':'#b0c3d0',0,base+d,900,3);
@@ -214,6 +285,13 @@
         rect('#cafaff77',x,84+(i*43)%193,55+i%5*14,1.5);
       }
     }
+    if(defense) drawDefense(s);
+    else if(duel) drawDuel(s);
+    else drawRunGates(s,speed);
+    if(!defense) drawEngine(s,scroll);
+    drawOverlay(s,defense,duel,gate,ready,scroll);
+  }
+  function drawRunGates(s,speed) {
     drawSwitch(s,speed);
     rect('#ffc44e26',nose,80,reach*speed,226);
     rect('#ffcf68',nose+reach*speed,80,3,226);
@@ -223,10 +301,13 @@
       if(tail>-160) drawExpress(previous,tail,true);
     }
     for (let i=s.index;i<s.gates.length;i++) {
+      if(s.level===2 && s.phase==='run' && i>=6) break;
       const x = nose+(s.gates[i].at-s.distance)*speed*(s.gates[i].express?1.42:1);
       if (x>960) continue;
       drawGate(s.gates[i],x,i===s.index);
     }
+  }
+  function drawEngine(s,scroll) {
     c.save();
     c.translate(880 * departure * departure,0);
     const base = y(s.position);
@@ -241,21 +322,37 @@
     if (s.level===2) badge('★','#ffca75',116,base-20);
     if (!reduced) {
       for(let i=0;i<10;i++) {
-        const t=(i/10+s.distance*1.3)%1;
+        const t=(i/10+scroll*1.3)%1;
         dot('rgba(238,248,255,'+(.6-t*.6)+')',180-t*133,base-65-t*32,5+t*12);
       }
     }
     c.restore();
+  }
+  function drawOverlay(s,defense,duel,gate,ready,scroll) {
     if (!reduced) {
-      for(let i=0;i<92;i++) dot('#ffffff99',(i*177+900-(s.distance*85)%900)%900,(i*53+s.distance*43)%390,1+i%2);
+      for(let i=0;i<92;i++) dot('#ffffff99',(i*177+900-(scroll*85)%900)%900,(i*53+scroll*43)%390,1+i%2);
     }
-    if (burst>0) for(let i=0;i<18;i++) dot('rgba(206,245,255,'+burst+')',nose+i*14,base-23+Math.sin(i)*13,8+i*.9);
+    if (!defense && !duel && burst>0) for(let i=0;i<18;i++) dot('rgba(206,245,255,'+burst+')',nose+i*14,y(s.position)-23+Math.sin(i)*13,8+i*.9);
     for(const p of particles) rect(p.color,p.x,p.y,5,4);
     drawTower(s);
     if (flash>0) rect('rgba(218,45,32,'+flash+')',0,0,900,390);
     rect('#0c1928',0,0,900,5);
-    rect('#ffc967',0,0,900*s.distance/s.gates.at(-1).at,5);
+    rect('#ffc967',0,0,900*(defense?(s.wave+(1-s.enemies.filter(e=>e.hp).length/s.enemies.length))/3:s.distance/s.gates.at(-1).at),5);
     text('level-number','CHAPTER X  /  0'+(s.level+1)+'   •   '+s.score+' PTS');
+    if(defense || duel) {
+      const b=s.boss;
+      const target=defense && s.enemies.some(e=>e.hp && e.x<890 && e.lane===s.lane);
+      text('yard-title','♥'.repeat(s.lives)+(defense?'  Wave '+(s.wave+1)+' / 3':'  Vents '+b.round+' / 3'));
+      text('objective',defense?s.stopped+' guards stopped':'Guard train');
+      text('steam','Steam');
+      text('brake',s.slow?s.slow.toFixed(1)+'s':(defense?'Whistle ':'Brake ')+s.brakes);
+      byId('brake').disabled=!s.brakes || s.slow>0;
+      byId('steam').disabled=s.cooldown>0;
+      byId('steam').dataset.ready=String(defense?target:b.open && b.lane===s.lane);
+      text('status',defense?(messageTime>0?message:'Defend the signals'):b.open?'Vent open!':'Dodge red!');
+      text('nearby',defense?(target?'STEAM NOW':'Aim at a guard'):b.open?'Match rail · Steam':'Move to green');
+      return;
+    }
     text('yard-title','♥'.repeat(s.lives)+'   '+s.index+' / '+s.gates.length+'   ×'+s.combo);
     text('objective',stages[s.level].title+' · ★'+s.stars);
     const pull = gate?.kind==='Departure';
@@ -284,16 +381,16 @@
     particles=particles.filter(p=>p.life>0);
     run.tick(dt);
     const next=run.s.gates[run.s.index];
-    if(next && run.s.index%6===5 && !next.surge) {
+    if(run.s.phase!=='duel' && next && run.s.index%6===5 && !next.surge) {
       next.surge=true;
       effect('rail','Speed burst!');
     }
-    if(next?.express && !next.warned && next.at-run.s.distance<1.75) {
+    if(run.s.phase!=='duel' && next?.express && !next.warned && next.at-run.s.distance<1.75) {
       next.warned=true;
       effect('whistle','Oncoming train!');
     }
     const s = run.s;
-    if (s.result==='won' && !reduced) {
+    if (s.result==='won' && !reduced && s.level!==1) {
       if (!departure) effect('rail');
       departure = Math.min(1, departure + dt / 1.25);
     }
@@ -308,8 +405,9 @@
     mode='result';
     const won=s.result==='won';
     text('result-title',won ? ['Points clear','Main line open','Next stop, Buddy’s depot!'][s.level] : 'Train stopped');
-    text('result-copy', (won ? '' : s.lives ? 'Switch to the middle and hit Pull in the gold zone. ' : 'Three impacts stopped the train. ') +
-      s.score+' points · Best streak '+s.best+' · ★ '+s.stars);
+    text('result-copy', (won ? '' : s.level===1 ? 'The guards wrecked the signals. ' : s.lives ? 'Switch to the middle and hit Pull in the gold zone. ' : 'Three impacts stopped the train. ') +
+      s.score+' points · Best streak '+s.best+(s.level===1?' · Guards stopped '+s.stopped:' · ★ '+s.stars)+(won && stages[s.level+1]?' · '+stages[s.level+1].tip:''));
+    if(won && s.level<2) text('next',stages[s.level+1].title);
     byId('next').hidden=!won || s.level===2;
     byId('result-sheet').hidden=false;
     byId('result-title').focus();
@@ -346,6 +444,15 @@
     byId('pause-sheet').hidden=false;
     byId('resume').focus();
   }
+  function briefing() {
+    const level=byId('level').selectedIndex;
+    text('tip',stages[level].tip || 'Follow green arrows. Dodge trains on either open rail and collect two stars for a shield. Blast ice with Steam in the gold zone.');
+    text('utility',level===1?'Whistle (B) freezes guards. Use Space to fire Steam.':
+      level===2?'Steam (Space) clears ice and guards in the gold zone. Blast pairs twice. Brake (B) buys time. Hit Pull on the final signal.':
+      'Brake (B) slows the train twice. Use Space to fire Steam.');
+  }
+  byId('level').onchange=briefing;
+  briefing();
   byId('start').onclick=()=>begin(byId('level').selectedIndex);
   byId('next').onclick=()=>begin(run.s.level+1);
   byId('retry').onclick=byId('restart').onclick=()=>begin(run.s.level);
