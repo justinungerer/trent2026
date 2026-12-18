@@ -7,13 +7,28 @@ for (const [level,stage] of stages.entries()) {
   test(stage.title+' can be completed perfectly with human reaction delays',()=>{
     const run=createRun(level), s=run.s;
     for(let i=0;i<3000 && !s.result;i++) {
+      if(s.phase==='tower') {
+        if(i%26===0) {
+          const threat=s.enemies.filter(e=>e.hp && e.x<840).sort((a,b)=>a.x-b.x)[0];
+          if(threat) { run.switchTo(threat.lane); run.steam(); }
+        }
+        run.tick(.02);
+        continue;
+      }
+      if(s.phase==='duel') {
+        const b=s.boss;
+        if(b.open && b.time<1.45) { run.switchTo(b.lane); run.steam(); }
+        if(!b.open && b.time<1) run.switchTo(b.safe ?? (b.target+1)%3);
+        run.tick(.02);
+        continue;
+      }
       const gate=s.gates[s.index], left=gate.at-s.distance;
       if(left<1.25) run.switchTo(gate.lane);
       if(left<.7 && gate.kind && !gate.cleared) run.steam();
       run.tick(.02);
     }
     assert.equal(s.result,'won');
-    assert.equal(s.best,stage.gates.length);
+    assert.equal(s.best,[14,21,15][level]);
     assert.equal(s.lives,3);
   });
   test(stage.title+' stops after three impacts',()=>{
@@ -33,12 +48,12 @@ test('brake is limited and does not stack',()=>{
   assert.equal(run.s.brakes,0);
 });
 test('steam needs the right track and range',()=>{
-  const run=createRun(1), s=run.s;
+  const run=createRun(2), s=run.s;
   const gate=s.gates[s.index=3];
   s.distance=gate.at-reach-.1;
   run.steam();
   assert.equal(gate.cleared,false);
-  run.switchTo(0);
+  run.switchTo(2);
   for(let i=0;i<14;i++) run.tick(.05);
   run.steam();
   assert.equal(gate.cleared,false);
@@ -72,7 +87,7 @@ test('both sidings are safe, but only the star track charges a shield',()=>{
 });
 test('a second blast clears the guard pair after a short cooldown',()=>{
   const run=createRun(2), s=run.s;
-  const gate=s.gates[s.index=11];
+  const gate=s.gates[s.index=9];
   s.distance=gate.at-1;
   run.switchTo(gate.lane);
   run.steam();
@@ -92,4 +107,28 @@ test('only a successful late express dodge earns the close call bonus',()=>{
   for(let i=0;i<10;i++) run.tick(.05);
   assert.equal(s.score,700);
   assert.equal(s.lives,3);
+});
+
+test('tower whistle freezes the wave but lets Trent keep firing',()=>{
+  const run=createRun(1),s=run.s;
+  for(let i=0;i<40;i++) run.tick(.05);
+  const before=s.clock;
+  run.brake();
+  run.tick(.05);
+  assert.equal(s.clock,before);
+  run.steam();
+  assert.equal(s.stopped,1);
+});
+test('an armored train rejects early shots and punishes staying in its sights',()=>{
+  const run=createRun(2),s=run.s;
+  s.index=5;
+  s.position=s.lane=0;
+  s.distance=s.gates[5].at-.01;
+  run.tick(.02);
+  assert.equal(s.phase,'duel');
+  run.steam();
+  assert.equal(s.boss.hits,0);
+  for(let i=0;i<36;i++) run.tick(.05);
+  assert.equal(s.lives,2);
+  assert.equal(s.boss.open,true);
 });
