@@ -336,7 +336,10 @@
     return list;
   }
 
+  var originalLogs;
   function resetWorld() {
+    if(!originalLogs) originalLogs=obstacles.filter(o=>o.kind==='log');
+    for (const log of originalLogs) if(!obstacles.includes(log)) obstacles.push(log);
     stabUntil = 0;
     blood.length = 0;
     footprints.length = 0;
@@ -634,8 +637,73 @@
     statusEl.textContent = text;
   }
 
+  var shell, nextShell, braceUntil, beachPost, sprint;
+  function beachAction(dt) {
+    var rush = breach && GOAL_X-player.x < 950 && !missingDispatches().length;
+    if (rush && !sprint) window.Field?.note('Seawall • Sprint through the barrage');
+    sprint = rush;
+    if (!beachPost && player.x > (START_X+GOAL_X)/2) {
+      beachPost = {x:player.x,y:player.y,dispatch:dispatches.map(d=>d.taken)};
+      window.Field?.checkpoint('Rally point secured');
+    }
+    if (seaTime >= nextShell) {
+      shell = {x:player.x+aim.x*105,y:player.y+aim.y*105,land:seaTime+1.55};
+      nextShell = seaTime + (rush?2.4:breach?6:9);
+      window.TrentSfx?.play('whistle');
+    }
+    if (!shell || shell.spent || seaTime < shell.land) return;
+    shell.spent = true;
+    hazards.push({kind:'burst',mine:true,x:shell.x,y:shell.y,t:0,r:66,life:.38,spent:true});
+    window.TrentSfx?.play('blast');
+    if (!reduceMotion()) shake=9;
+    var near = Math.hypot(shell.x-player.x,shell.y-player.y)<70;
+    var protectedByLog = obstacles.some(o=>o.kind==='log' && hitsObstacle(o,(shell.x+player.x)/2,(shell.y+player.y)/2));
+    obstacles=obstacles.filter(o=>o.kind!=='log' || Math.hypot(shell.x-clamp(shell.x,o.x,o.x+o.w),shell.y-o.y)>100);
+    if (near && !protectedByLog) {
+      if (isBracing()) rewardBrace();
+      else startStumble();
+    }
+  }
+  function rewardBrace(){
+    if (seaTime<braceUntil) return;
+    braceUntil=seaTime+1.2;
+    window.TrentSfx?.play('block');
+    window.Field?.note('Braced • Held ground',700);
+  }
+  function drawSquad(){
+    if (!imageReady(trentWalkImg)) return;
+    for (var i=0;i<2;i++){
+      var x=player.x-108-i*80+Math.sin(seaTime*1.4+i)*42;
+      var y=clamp(player.y+(i?112:-96),45,BEACH_W-24);
+      var cover=obstacles.find(o=>o.kind==='log' && Math.abs(o.x-x)<135 && Math.abs(o.y-y)<110);
+      var duck=cover && shell && !shell.spent;
+      if (duck){x=cover.x+40;y=cover.y+72;}
+      var img=duck && imageReady(trentActionImg)?trentActionImg:trentWalkImg;
+      var w=img.naturalWidth/4,h=img.naturalHeight/2;
+      var n=duck?3:reduceMotion()?0:Math.floor(seaTime*10+i*3)%8;
+      var size=unit()*(duck?68:90);
+      ctx.save();ctx.globalAlpha=.81;
+      ctx.drawImage(img,n%4*w,Math.floor(n/4)*h,w,h,worldToX(x)-size*w/h/2,worldToY(y)-size,size*w/h,size);
+      ctx.restore();
+    }
+  }
+  function drawBarrage(){
+    if(!shell || shell.spent)return;
+    var x=worldToX(shell.x),y=worldToY(shell.y),r=70*scale;
+    ctx.save();ctx.strokeStyle='#ffe0a4';ctx.fillStyle='#d6402444';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.strokeStyle='#ef592f';ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(x,y,r*Math.max(0,(shell.land-seaTime)/1.55),0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
   function beginRun() {
+    var restore = state==='lose' && beachPost;
     resetWorld();
+    if(restore){
+      player.x=restore.x;player.y=restore.y;
+      dispatches.forEach((d,i)=>d.taken=restore.dispatch[i]);
+      window.Field?.note('Back at the rally point');
+    }else beachPost=null;
+    nextShell=seaTime+5;braceUntil=0;shell=null;sprint=false;
     runStart = performance.now();
     pauseAccum = 0;
     state = 'play';
@@ -671,6 +739,7 @@
   }
 
   function startStumble() {
+    window.Field?.hit();
     player.stumbles += 1;
     state = 'stumble';
     stumbleT = 0;
@@ -1039,9 +1108,11 @@
         hitR = h.r;
         if (h.life <= 0) remove = true;
       }
+      if (h.kind==='gunfire' && obstacles.some(o=>o.kind==='log' && hitsObstacle(o,h.x,h.y))) remove=true;
       if (!remove && !h.spent && hitR > 0 && hazardHits(h, hitR)) {
         /* Brace stops rifle fire. A grenade, in the air or when it bursts, still lands. */
         if (h.kind === 'gunfire' && isBracing()) {
+          rewardBrace();
           h.spent = true;
           remove = true;
         } else {
@@ -1195,6 +1266,7 @@
   function updateSurf(dt) {
     var hit;
     if (isBracing()) {
+      if (crestTouchIndex()>=0) rewardBrace();
       surfHold = -1;
       return;
     }
@@ -1263,6 +1335,8 @@
       nextBeachWind = seaTime + 13;
       if (window.TrentSfx) window.TrentSfx.play('foley-wind-a', .36);
     }
+    beachAction(dt);
+    if (state!=='play') return;
     var stick = controlVector();
     var beforeX = player.x;
     var beforeY = player.y;
@@ -1277,7 +1351,7 @@
     }
     updateSurf(dt);
     if (!bracing && surfHold < 0) {
-      if (stick.x || stick.y) tryMove(stick.x * SPEED * dt, stick.y * SPEED * dt);
+      if (stick.x || stick.y) tryMove(stick.x * SPEED * dt * (sprint?1.32:1), stick.y * SPEED * dt * (sprint?1.32:1));
     } else if (surfHold >= 0) {
       movementNotice = 'Wave pushing back. Hold Brace.';
     } else if (stick.x || stick.y) {
@@ -2436,7 +2510,9 @@
     drawSurf();
     drawBlockingGround();
     drawMinesAndPacks();
+    drawSquad();
     drawSoldiers();
+    drawBarrage();
     hazardSmoke.forEach(function (item) { drawCover(item.smoke); });
     soldiers.forEach(function (soldier) { if (soldier.smoke) drawCover(soldier.smoke); });
     drawHazards();
@@ -2496,7 +2572,7 @@
     var rect = canvas.getBoundingClientRect();
     cssW = Math.max(1, rect.width);
     cssH = Math.max(1, rect.height);
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.Field?.density ?? Infinity, window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     sandTop = cssH * 0.27;
@@ -2523,6 +2599,7 @@
   function loop(now) {
     var dt = (now - lastFrame) / 1000;
     lastFrame = now;
+    if (window.Field?.tick(now, state==='play'||state==='stumble', state==='pause')) dt = 0;
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
     if (!reduceMotion() && state !== 'pause') visualTime += dt;
@@ -2655,6 +2732,7 @@
 
   document.getElementById('start').addEventListener('click', beginRun);
   document.getElementById('resume').addEventListener('click', closePause);
+  document.getElementById('restart').addEventListener('click', beginRun);
   document.getElementById('retry').addEventListener('click', beginRun);
   document.getElementById('continue').addEventListener('click', function () {
     winHoldEl.hidden = false;

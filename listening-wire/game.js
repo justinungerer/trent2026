@@ -21,8 +21,8 @@
   var portraitEl = document.getElementById('portrait');
   var statusEl = document.getElementById('status');
 
-  var BUF_W = 420;
-  var BUF_H = 236;
+  var BUF_W = 560;
+  var BUF_H = 314;
   var FOV_PLANE = 0.72;
   var WALK_SPEED = 2.55;
   var ENEMY_SPEED_SCALE = 0.375;
@@ -61,7 +61,7 @@
   var MAP_H = maze.height;
   var sceneryFloors = new Uint8Array(MAP_W * MAP_H);
   var dispatchesNeeded = gatehouse ? 0 : listening ? 1 : 3;
-  var dispatchesFound = 0;
+  var dispatchesFound = 0, rallyPoint;
   var hasCellKey = false;
   var rudolphFreed = false;
   var cellOpenedAt = 0;
@@ -1157,6 +1157,7 @@
         stun: 0,
         patrolTarget: null,
         patrolPrevious: null,
+        door: i % 4 === 2 && Math.hypot(src.x-1.5,src.y-1.5)>5 ? 1 : 0,
         patrolRandom: mulberry32(i + 1)
       });
     }
@@ -1200,6 +1201,7 @@
   }
 
   function beginRun() {
+    rallyPoint = null;
     dispatchesFound = 0;
     hasCellKey = false;
     rudolphFreed = false;
@@ -1378,12 +1380,23 @@
 
   function hurt() {
     if (state !== 'play' || hurtT > 0) return;
+    window.Field?.hit();
     var absorbed = armor > 0;
     if (absorbed) armor -= 1;
     else health = Math.max(0, health - 1);
     hurtT = 0.7;
     if (window.TrentSfx) window.TrentSfx.play(Math.random() < 0.5 ? 'grunt' : 'grunt-b');
     if (!reduceMotion()) shake = 8;
+    if (health <= 0 && rallyPoint) {
+      Object.assign(player, rallyPoint);
+      rallyPoint = null;
+      health = MAX_HEALTH;
+      hurtT = 2;
+      shots.length = 0;
+      ammo = Math.max(ammo, 8);
+      window.Field?.note('Back at the checkpoint');
+      return;
+    }
     if (health <= 0) {
       lose();
       return;
@@ -1461,6 +1474,11 @@
       var dy = player.y - y;
       var dist = Math.hypot(dx, dy);
       e.moving = false;
+      if(e.door>0){
+        if(e.door===1 && (dist>3.8 || !sees(x,y)))continue;
+        if(e.door===1)window.TrentSfx?.play('depot-shutter',.65,panTo(e));
+        e.door=Math.max(0,e.door-dt*1.35);e.cool=.65;continue;
+      }
       e.stun = Math.max(0, e.stun - dt);
       e.cool = Math.max(0, e.cool - dt);
 
@@ -1509,13 +1527,21 @@
     }
   }
 
+  function panTo(e) {
+    var dx=e.x-player.x,dy=e.y-player.y;
+    return (dy*player.dirX-dx*player.dirY)/Math.max(.1,Math.hypot(dx,dy));
+  }
   function playGuardFootstep() {
     if (!window.TrentSfx || played < nextGuardStep) return;
-    if (!enemies.some(function (e) {
-      return e.alive && e.moving && Math.hypot(player.x - e.x, player.y - e.y) < 4 && sees(e.x, e.y);
-    })) return;
+    var nearest,range=5;
+    for(const e of enemies){
+      if(!e.alive||!e.moving)continue;
+      const d=Math.hypot(player.x-e.x,player.y-e.y);
+      if(d<range){range=d;nearest=e;}
+    }
+    if(!nearest)return;
     nextGuardStep = played + .61;
-    window.TrentSfx.play('corridor-step', .55);
+    window.TrentSfx.play('corridor-step', .8-range*.1,panTo(nearest));
   }
 
   function updateShots(dt) {
@@ -1579,6 +1605,10 @@
       if (p.kind === 'dispatch') {
         pickups.splice(i, 1);
         dispatchesFound++;
+        if (dispatchesFound === Math.ceil(dispatchesNeeded / 2)) {
+          rallyPoint = {...player};
+          window.Field?.checkpoint();
+        }
         if (window.TrentSfx) window.TrentSfx.play('paper');
         showToast('Dispatches: ' + dispatchesFound + '/' + dispatchesNeeded + '.');
         continue;
@@ -1586,6 +1616,8 @@
       if (p.kind === 'key') {
         pickups.splice(i, 1);
         hasCellKey = true;
+        rallyPoint = {...player};
+        window.Field?.checkpoint();
         if (window.TrentSfx) window.TrentSfx.play('foley-metal-a');
         showToast('Cell key found. Follow the map marker to Rudolph.');
         continue;
@@ -1673,7 +1705,7 @@
     bestD = wall;
     for (n = 0; n < enemies.length; n++) {
       e = enemies[n];
-      if (!e.alive) continue;
+      if (!e.alive || e.door > .65) continue;
       dx = e.x - player.x;
       dy = e.y - player.y;
       along = dx * Math.cos(aimAngle) + dy * Math.sin(aimAngle);
@@ -1926,6 +1958,10 @@
       var faceKey = (approachY * MAP_W + approachX) * 4 + face;
       var paintedLandmark = paintedLandmarkFaces.get(faceKey);
       wall = paintedWallTiles[paintedLandmark] || wall;
+      if(paintedLandmark===undefined && (mapX+mapY)%4===1){
+        const room=(Math.floor(mapX/4)+Math.floor(mapY/5)*3)%8;
+        wall=paintedWallTiles[26+room]||wall;
+      }
       var decoration = sceneryFaces.get(faceKey);
       if (decoration) {
         var variant = decoration.type === 'vent' ? fanFrame : decoration.type === 'radio' ? dialFrame : decoration.index;
@@ -2022,6 +2058,10 @@
     for (i = 0; i < enemies.length; i++) {
       e = enemies[i];
       if (!e.alive) continue;
+      if(e.door>0 && doorReady()){
+        list.push({img:doorImg,x:e.x,y:e.y,h:.99,w:.66*e.door,a:1,d:(e.x-player.x)**2+(e.y-player.y)**2});
+        if(e.door>.65)continue;
+      }
       list.push({
         img: enemyImage(e),
         x: e.x,
@@ -2189,6 +2229,32 @@
     ctx.stroke();
   }
 
+  function drawBearing(){
+    const target=pickups.filter(p=>p.kind==='dispatch'||p.kind==='key')
+      .sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0]
+      ||(gatehouse&&!rudolphFreed?LEVEL.cell:{x:EXIT_X,y:EXIT_Y});
+    if(!target)return;
+    const dx=target.x-player.x,dy=target.y-player.y;
+    const angle=Math.atan2(dy,dx)-Math.atan2(player.dirY,player.dirX);
+    const label=target.kind==='dispatch'?'Papers':target.kind==='key'?'Key':target===LEVEL.cell?'Cell':'Exit';
+    ctx.save();ctx.translate(cssW*.5,cssH-26);
+    ctx.fillStyle='#0a202ee8';ctx.fillRect(-54,-18,108,36);
+    ctx.fillStyle='#ffe1a2';ctx.font='bold 13px system-ui';ctx.textAlign='center';
+    ctx.fillText(label+' '+Math.ceil(Math.hypot(dx,dy)),13,5);
+    ctx.translate(-34,0);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(8,9);ctx.lineTo(0,5);ctx.lineTo(-8,9);ctx.fill();ctx.restore();
+  }
+  function corridorLight(){
+    const t=reduceMotion()?0:played;
+    const flicker=.13+.02*Math.sin(t*13)+.03*Math.sin(t*4);
+    const glow=ctx.createRadialGradient(cssW*.48,0,1,cssW*.48,0,cssH*.92);
+    glow.addColorStop(0,gatehouse?'rgba(104,208,255,'+flicker+')':'rgba(255,202,119,'+flicker+')');
+    glow.addColorStop(1,'#08182733');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,cssW,cssH);
+    const sweep=ctx.createLinearGradient(0,0,cssW,0);
+    const x=.5+.27*Math.sin(t*.68+player.dirX);
+    sweep.addColorStop(x-.16,'#060f1b00');sweep.addColorStop(x,'#060f1b32');sweep.addColorStop(x+.16,'#060f1b00');
+    ctx.fillStyle=sweep;ctx.fillRect(0,0,cssW,cssH);
+  }
   function render() {
     var mag = reduceMotion() ? 0 : shake;
     paintWorld();
@@ -2207,17 +2273,30 @@
       ctx.fillStyle = 'rgba(255, 244, 214, ' + Math.min(0.42, hurtT * 0.7) + ')';
       ctx.fillRect(0, 0, cssW, cssH);
     }
+    corridorLight();
     drawCrosshair();
     drawGun();
+    if(state==='play')drawBearing();
   }
 
   function resize() {
     var rect = canvas.getBoundingClientRect();
     cssW = Math.max(1, rect.width);
     cssH = Math.max(1, rect.height);
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.Field?.density ?? Infinity, window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
+    // Scale the ray-casting buffer too. The HUD still renders at canvas resolution.
+    var quality = window.Field?.density ?? Infinity;
+    var nextWidth = quality <= 1.25 ? 384 : quality <= 1.5 ? 448 : 560;
+    if (nextWidth !== BUF_W) {
+      BUF_W = buf.width = nextWidth;
+      BUF_H = buf.height = Math.round(nextWidth * 314 / 560);
+      horizon = BUF_H * .46;
+      frame = bctx.createImageData(BUF_W, BUF_H);
+      pix = frame.data;
+      zbuf = new Float32Array(BUF_W);
+    }
   }
 
   function want(name) {
@@ -2227,6 +2306,7 @@
   function loop(now) {
     var dt = (now - lastFrame) / 1000;
     lastFrame = now;
+    if (window.Field?.tick(now, state==='play', state==='pause')) dt = 0;
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
     if (state === 'play') {

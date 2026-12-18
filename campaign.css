@@ -759,3 +759,9 @@ body {
 }
 
 .chapter-final-fight { grid-column: 1 / -1; }
+
+.mission-records { grid-column:1/-1; text-align:left; }
+.mission-records summary { padding:12px; font-weight:700; cursor:pointer; }
+.mission-records button { width:100%; margin:3px 0; }
+#final-stats { margin:12px auto; padding:14px; background:#122c39; color:#ffdfaa; border:1px solid #dab578; border-radius:10px; line-height:1.6; font-variant-numeric:tabular-nums; }
+.ending-gate { max-height:100dvh; overflow:auto; }

@@ -166,6 +166,8 @@ const art=Object.fromEntries(['yard','elf','guard','shelf','mail','painted-mail-
  const file=name==='yard'?(stable?'stable-yard':freight?'inspection-yard':name):name;
  image.src='./art/'+file+'.webp';return [name,image];
 }));
+art.wagon=new Image();
+art.wagon.src='../white-rail/art/painted-rail-freight-wagon.webp';
 art.mine=new Image();
 art.mine.src='../prologue/art/mine.webp';
 if(freight){
@@ -187,7 +189,9 @@ if(freight||stable){
 }
 function placeKnob(x,y){knob.style.transform='translate(calc(-50% + '+x+'px), calc(-50% + '+y+'px))';}
 function releaseStick(){stick=null;placeKnob(0,0);}
+let yardPost;
 function reset(notice){
+ if(mode!=='lost')yardPost=null;
  keys.clear();releaseStick();
  run={player:{...spawn,dirX:1,dirY:0,hull:3,shield:0,stunnedUntil:0,moving:false,stride:0},
   mines:mines.map((mine,index)=>({...mine,spent:false,
@@ -201,7 +205,13 @@ function reset(notice){
   bones:macBones.map(p=>({...p,taken:false})),
   mail:caches.map(p=>({...p,taken:false})),prints:[],count:0,macUses:MAC_USES,mac:null,time:0,inSpotlight:false,flash:notice?0.45:0,
   notice:notice||goal,noticeUntil:notice?3.5:5,exitNoticeUntil:0};
- camera.x=spawn.x;camera.y=spawn.y;sync();
+ if(yardPost){
+  Object.assign(run.player,{x:yardPost.x,y:yardPost.y,shield:3});
+  run.mail.forEach((m,i)=>m.taken=yardPost.mail[i]);
+  run.count=yardPost.count;
+  run.notice='Back at the supply checkpoint';
+ }
+ camera.x=run.player.x;camera.y=run.player.y;sync();
 }
 function sync(){
  ui.status.textContent='♥'.repeat(run.player.hull)+'♡'.repeat(3-run.player.hull)+' · '+run.count+'/'+caches.length;
@@ -219,6 +229,7 @@ function show(next,title,copy,label){
  if(restart)restart.hidden=next!=='paused'&&next!=='lost';
 }
 function pause(){if(mode==='play')show('paused','Hold the mail','Trent stops to check whether the stamps have diplomatic immunity.','Resume');}
+window.addEventListener('trent:retry-level',()=>{if(mode==='paused'){reset();ui.start.click();}});
 ui.start.onclick=()=>{if(mode!=='paused')reset();mode='play';ui.panel.hidden=true;document.getElementById('help').hidden=true;sync();};
 ui.pause.onclick=pause;
 function blocked(x,y,r,obstacles=shelves){
@@ -397,6 +408,7 @@ function updateMac(player,dt){
    if(window.TrentSfx)window.TrentSfx.play('mac-return',.85);
   }
   if(returnDistance>18*LEVEL_SCALE)return;
+  if(mac.parcel&&!mac.parcel.taken){mac.parcel.x=player.x;mac.parcel.y=player.y;announce('Mac brought back a parcel');}
   run.mac=null;
   if(!mac.scared){
    run.macUses++;
@@ -407,6 +419,9 @@ function updateMac(player,dt){
  }
  if(!mac.scared&&distance(target,mac)<FLEE_RANGE&&!lineBlocked(target,mac)){
   mac.scared=true;
+  window.TrentSfx?.play('bark');
+  for(const g of run.guards)if(g!==target&&distance(g,mac)<215*LEVEL_SCALE)g.distracted=run.time+2;
+  mac.parcel=run.mail.find(m=>!m.taken&&(!stable||run.mail.indexOf(m)>1)&&distance(m,mac)<78*LEVEL_SCALE);
   target.spotlightChase=false;
   mac.retreat=retreatPoint(target,player);
   target.waypoint=null;
@@ -504,6 +519,14 @@ function update(dt){
  }
  run.prints=run.prints.filter(print=>print.until>run.time);
  updateMac(p,dt);
+ const u=LEVEL_SCALE;
+ run.wagon={x:(run.time*112*u)%(world.w+220*u)-110*u,y:yardSize.h};
+ const wagon=run.wagon;
+ const near=Math.abs(wagon.x-p.x)<90*u && Math.abs(wagon.y-p.y)<46*u;
+ const crate=shelves.find(s=>p.x>s.x-8*u && p.x<s.x+s.w+8*u && p.y>s.y+s.h && p.y<s.y+s.h+40*u);
+ const hiding=!p.moving && !!crate || near;
+ if(hiding&&!p.hidden)announce(near?'Freight wagon • Moving cover':'Hidden behind supplies');
+ p.hidden=hiding;
  let inSpotlight=false;
  for(const light of run.lights){
   const [x,y]=light.route[light.index];
@@ -513,7 +536,7 @@ function update(dt){
  }
  const enteredSpotlight=inSpotlight&&!run.inSpotlight;
  run.inSpotlight=inSpotlight;
- if(enteredSpotlight)alertHalf();
+ if(enteredSpotlight&&!p.hidden)alertHalf();
  let spotted=false;
  for(const guard of run.guards){
   const beforeX=guard.x,beforeY=guard.y;
@@ -526,6 +549,9 @@ function update(dt){
    }else{
     steer(guard,Math.atan2(guard.y-p.y,guard.x-p.x),155*LEVEL_SCALE*guardPace,dt,GUARD_RADIUS);
    }
+  }else if(p.hidden||run.time<(guard.distracted||0)){
+   guard.chase=guard.spotlightChase=false;guard.suspicion=0;
+   if(mac)guard.angle=Math.atan2(mac.y-guard.y,mac.x-guard.x);
   }else if(guard.spotlightChase){
    guard.chase=true;
    if(run.time<guard.chaseUntil){
@@ -536,7 +562,9 @@ function update(dt){
     guard.chase=false;
     guard.chaseCool=true;
    }
-  }else if(sees(guard,p)){
+  }else if(sees(guard,p)||(run.rescue && distance(guard,p)<420*LEVEL_SCALE)){
+   guard.suspicion=Math.min(1,(guard.suspicion||0)+dt*(run.rescue?3:1.35));
+   if(guard.suspicion<1 && !guard.chase){guard.moving=false;continue;}
    if(!guard.chase&&!guard.chaseCool){
     spotted=true;
     guard.chase=true;
@@ -554,7 +582,7 @@ function update(dt){
    }
   }else{
    guard.chase=false;
-   guard.chaseCool=false;
+   guard.chaseCool=false;guard.suspicion=0;
    const [x,y]=guard.route[guard.index];
    guard.aim={x,y};
    if(!along(guard,69*LEVEL_SCALE*guardPace,dt,12*LEVEL_SCALE))guard.index=(guard.index+1)%guard.route.length;
@@ -562,8 +590,8 @@ function update(dt){
   const traveled=Math.hypot(guard.x-beforeX,guard.y-beforeY);
   guard.moving=traveled>.01;
   guard.stride+=traveled;
-  if(!guard.fleeing&&distance(guard,p)<29*LEVEL_SCALE&&p.shield<=run.time){
-   p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
+  if(!p.hidden&&!guard.fleeing&&distance(guard,p)<29*LEVEL_SCALE&&p.shield<=run.time){
+   window.Field?.hit();p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
    if(!p.hull){
     const farewell=window.TrentGameOver('yard',freight?0:stable?2:1);
     show('lost','Game over',farewell,'Restart level');return;
@@ -588,7 +616,12 @@ function update(dt){
   if(stable&&item===run.mail[1]&&!run.mail[0].taken)continue;
   if(!item.taken&&distance(p,item)<30*LEVEL_SCALE){
    item.taken=true;run.count++;
+   if(run.count===Math.ceil(caches.length/2)){
+    yardPost={x:p.x,y:p.y,mail:run.mail.map(m=>m.taken),count:run.count};
+    window.Field?.checkpoint();
+   }
    if(run.count===caches.length){
+    if(stable){run.rescue=true;window.Field?.note('Rudolph is free • Run for the service gate',2600);alertHalf();}
     run.exitNoticeUntil=performance.now()+1500;
     run.noticeUntil=0;
    }else{
@@ -909,7 +942,12 @@ function render(){
  drawYardAtmosphere();
  for(const [index,s] of shelves.entries()){
   if(s.x+s.w<camera.x||s.y+s.h<camera.y||s.x>camera.x+vw||s.y>camera.y+vh)continue;
-  ctx.fillStyle='#10162475';ctx.fillRect(s.x+4*LEVEL_SCALE,s.y+9*LEVEL_SCALE,s.w,s.h);
+  ctx.save();
+  ctx.translate(s.x+s.w*.51,s.y+s.h*.92);
+  ctx.scale(s.w*.59,s.h*.27);
+  const shade=ctx.createRadialGradient(0,0,.16,0,0,1);
+  shade.addColorStop(0,'#10162494');shade.addColorStop(1,'#10162400');
+  ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore();
   if(!sprite('shelf',s.x+s.w/2,s.y+s.h/2,s.w/LEVEL_SCALE,s.h/LEVEL_SCALE)){ctx.fillStyle='#774b34';ctx.fillRect(s.x,s.y,s.w,s.h);}
   drawInspectionCover(s,index);
  }
@@ -971,6 +1009,7 @@ function render(){
   &&g.y>=camera.y-sightRange&&g.y<=camera.y+vh+sightRange);
  for(const g of visibleGuards)if(!g.fleeing)drawVision(g);
  for(const g of visibleGuards){
+  if(g.suspicion>0 && g.suspicion<1)label('?',g.x,g.y-58*LEVEL_SCALE);
   const lamp=lampPoint(g);
   const beam=g.chase?'#ff8a3d99':'#ffc16b80';
   const flip=Math.cos(g.angle)<0;
@@ -985,6 +1024,10 @@ function render(){
   const phase=escapeTime/2;
   sprite('rudolph',depot.x-98*LEVEL_SCALE+phase*150*LEVEL_SCALE,depot.y-4*LEVEL_SCALE-Math.abs(Math.sin(escapeTime*12))*8*LEVEL_SCALE,100,67);
  }
+ if(run.wagon)sprite('wagon',run.wagon.x,run.wagon.y,186,91);
+ if(p.hidden)label('COVER',p.x,p.y-62*LEVEL_SCALE);
+ if(run.rescue&&mode!=='escape')sprite('rudolph',p.x-p.dirX*68*LEVEL_SCALE,p.y-p.dirY*68*LEVEL_SCALE+Math.sin(run.time*11)*4,86,58,p.dirX<0);
+ if(run.mac?.parcel&&!run.mac.parcel.taken)sprite('mail',run.mac.x,run.mac.y-24*LEVEL_SCALE,24,18);
  const stunned=p.stunnedUntil>run.time;
  if(stunned||p.shield<=run.time||reducedMotion.matches||Math.floor(run.time*12)%2===0){
   ctx.fillStyle='#13192791';ctx.beginPath();ctx.ellipse(p.x,p.y+10*LEVEL_SCALE,18*LEVEL_SCALE,7*LEVEL_SCALE,0,0,7);ctx.fill();
@@ -1040,7 +1083,7 @@ function render(){
 }
 let playHeight=1,thumbClearance=0,menuWidth=0;
 function resize(){
- const b=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+ const b=canvas.getBoundingClientRect(),dpr=Math.min(window.Field?.density ?? Infinity, devicePixelRatio||1,2);
  canvas.width=Math.max(1,Math.round(b.width*dpr));canvas.height=Math.max(1,Math.round(b.height*dpr));
  const bar=document.querySelector('header');
  const barPx=bar?bar.getBoundingClientRect().height:0;
@@ -1062,7 +1105,7 @@ function resize(){
 }
 window.addEventListener('resize',resize);
 function frame(now){
- const dt=last?Math.min((now-last)/1000,.04):0;last=now;
+ const dt=window.Field?.tick(now, mode==='play'||mode==='escape', mode==='paused') ? 0 : last?Math.min((now-last)/1000,.04):0;last=now;
  if(mode==='play'&&!window.TrentGameOrientation?.blocked())update(dt);
  if(mode==='escape'&&!window.TrentGameOrientation?.blocked()){
   const hoofBefore=Math.floor(escapeTime*6);

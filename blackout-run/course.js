@@ -724,6 +724,7 @@
   }
 
   function restore(run, z, x = center(run.index, z)) {
+    run.chase = null;
     run.z = z;
     run.x = x;
     run.target = run.x;
@@ -747,6 +748,12 @@
     };
     restore(run, 0);
     run.grace = 0;
+    run.hazards = [.11,.34,.57,.79,.92].slice(0,3+index).map((p,i)=>{
+      let z=run.course.length*p;
+      while(run.course.markers.some(m=>Math.abs(m.z-z)<165)) z+=100;
+      const lane=trails(index,z)[0];
+      return {z, x:lane.x, side:i%2?-1:1, bridge:i%2===1};
+    });
     return run;
   }
 
@@ -832,6 +839,25 @@
     const reachedTarget = offset * (run.target - moveX) < 0;
     if (reachedTarget || moveX < left || moveX > right) run.lateralVelocity = 0;
     run.x = clamp(reachedTarget ? run.target : moveX, left, right);
+    for (const h of run.hazards) {
+      const gap=h.z-run.z;
+      if(beforeZ<h.z-155 && gap<=155) announce(run,(h.bridge?'Bridge breaking':'Falling pine')+' • Keep '+(h.side===1?'left':'right'));
+      if(beforeZ<h.z && gap<=0 && !run.grace && (run.x-h.x)*h.side>0 && Math.abs(run.x-h.x)<6)
+        takeHit(run,h.bridge?'Bridge gave way!':'Clipped a falling pine!');
+    }
+    const progress=run.z/run.course.length;
+    if(run.index!==1 && progress>.63 && progress<.75){
+      if(!run.chase){
+        run.chase={gap:100};
+        announce(run,'Avalanche • Stay on the trail');
+        sfx('foley-wind-a');
+      }
+      run.chase.gap=Math.min(140,run.chase.gap+dt*(run.speed-CRUISE*pace*.95));
+      if(run.chase.gap<0 && !run.grace){
+        takeHit(run,'Caught by the avalanche!');
+        run.chase.gap=120;
+      }
+    }else run.chase=null;
     function crosses(object, radius) {
       if (run.z === beforeZ || object.z < beforeZ || object.z > run.z) return false;
       const fraction = (object.z - beforeZ) / (run.z - beforeZ);

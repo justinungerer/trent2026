@@ -1,0 +1,91 @@
+'use strict';
+// One overlay per iframe. Simulation loops supply their own play and pause states.
+window.Field = (() => {
+  const style = document.createElement('style');
+  style.textContent = `
+    @media(orientation:landscape) and (max-height:480px) {
+      html:not(.reading-game-instructions) :is(#pause-sheet,#box-sheet,#panel,#sheet) > .card {
+        max-width:calc(100vw - 174px)!important;margin-right:136px!important;
+      }
+      #panel .card:has(#retry-current:not([hidden])) .game-steps,
+      #sheet .card:has(#retry-current:not([hidden])) .game-steps {display:none!important}
+    }
+    @media(orientation:portrait) {
+      #sheet .card:has(#retry-current:not([hidden])) .game-steps {display:none!important}
+      #sheet .card:has(#retry-current:not([hidden])) button{margin-block:3px}
+      #paused.panel {margin-top:56px}
+    }
+    .field-call,.field-ready{position:fixed;z-index:16;pointer-events:none;left:50%;transform:translate(-50%,-50%);text-align:center;
+      background:linear-gradient(#173345f2,#081923f2);border:1px solid #e5c18b;border-radius:8px;box-shadow:0 4px 18px #07111d66;
+      font:800 clamp(12px,2.1vmin,16px)/1.25 system-ui;color:#ffe5ad;padding:7px 14px;top:31%;max-width:55%;width:max-content}
+    .field-ready{top:48%;font-size:34px;min-width:64px;z-index:60}
+    .field-damage{position:fixed;inset:0;box-shadow:inset 0 0 42px 9px #ff452ac4;pointer-events:none;z-index:12}
+    .field-call[hidden],.field-ready[hidden],.field-damage[hidden]{display:none}
+    @media(orientation:portrait){.field-call{top:26%;max-width:82%}}
+    html:not(.reading-game-instructions) :is(.hud,.boxing-hud,#hud,header) {font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #05111e,0 0 6px #05111e99}
+    html:not(.reading-game-instructions) :is(#pause,#box-pause,#resume){font:800 15px system-ui;border:2px solid #ead1a3;border-radius:10px;background:#102636ed;color:#fff0cd;min-height:44px}
+  `;
+  document.head.append(style);
+  function overlay(name) {
+    const el = document.createElement('div');
+    el.className = 'field-' + name;
+    el.hidden = true;
+    document.body.append(el);
+    return el;
+  }
+  const call = overlay('call'), ready = overlay('ready'), damage = overlay('damage');
+  call.setAttribute('role','status');
+  let until = 0, last = 0, seconds = 0, hits = 0, playing = false, resume = false, timer, flash;
+  const landscape = window.TrentOrientation.gameUsesLandscape(document.documentElement.dataset.game);
+  function note(text, ms = 1550) {
+    clearTimeout(timer);
+    call.textContent = text;
+    call.hidden = false;
+    timer = setTimeout(() => call.hidden = true, ms);
+  }
+  function hit() {
+    hits++;
+    clearTimeout(flash);
+    damage.hidden = false;
+    flash = setTimeout(() => damage.hidden = true, 280);
+  }
+  // Keep native resolution unless a sustained slowdown warrants fewer pixels.
+  let density = Infinity, slowFrames = 0;
+  function tick(now, active, paused) {
+    const dt = last ? Math.max(0, Math.min(.25,(now-last)/1000)) : 0;
+    last = now;
+    const blocked = document.hidden || window.TrentOrientation.blocked(landscape);
+    if ((paused || blocked) && playing) resume = true;
+    if (!active || blocked) {
+      ready.hidden = call.hidden = true;
+      if (!paused && !blocked) playing = resume = false;
+      until = 0;
+      return blocked;
+    }
+    playing = true;
+    if (resume) {
+      until = now + 1500;
+      resume = false;
+    }
+    if (until > now) {
+      const count = String(Math.ceil((until-now)/500));
+      if (ready.textContent !== count) ready.textContent = count;
+      ready.hidden = false;
+      return true;
+    }
+    ready.hidden = true;
+    slowFrames = dt > .04 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+    if (slowFrames >= 36 && density > 1.25 && (devicePixelRatio > 1.25 || document.documentElement.dataset.game === 'listening-wire') && document.documentElement.dataset.game !== 'rescue-junction') {
+      density = density > 1.5 ? 1.5 : 1.25;
+      slowFrames = 0;
+      window.dispatchEvent(new Event('resize'));
+    }
+    seconds += dt;
+    return false;
+  }
+  function checkpoint(text = 'Checkpoint saved') {
+    note(text);
+    window.TrentSfx?.play('bell', .7);
+  }
+  return { get density(){ return density; }, tick, note, hit, checkpoint, report: () => ({seconds:Math.max(1,Math.round(seconds)), hits}) };
+})();

@@ -344,6 +344,78 @@
     brakeBtn.setAttribute('aria-pressed', String(brakeHeld && playing()));
   }
 
+  var engine = new Image(), railPost=0, train, pursuit, bridge, railEvents;
+  engine.src='../switch-tower/art/painted-train-atlas.webp';
+  function railAction(dt) {
+    if (distance>785 && !railPost) {railPost=785;window.Field?.checkpoint('Signal house • Checkpoint');}
+    if (railEvents.length && distance>=railEvents[0] && !train){
+      railEvents.shift();
+      train={lane:occupiedLane(),remaining:2.65};
+      window.TrentSfx?.play('whistle');
+      window.Field?.note('Express on track '+(train.lane+1)+' • Switch tracks');
+    }
+    if(train){
+      train.remaining-=dt;
+      if(train.remaining<=0){
+        if(train.lane===occupiedLane() && adjacentLaneClear(train.lane,distance,2))
+          beginSlip({kind:'engine',lane:train.lane,x:distance+1,w:2});
+        train=null;
+      }
+    }
+    if(bridge && !bridge.falling && distance>bridge.x-95){
+      bridge.falling=visualTime;
+      window.Field?.note('Bridge out • Avoid track '+(bridge.lane+1));
+      window.TrentSfx?.play('foley-metal-b');
+    }
+    if(!siding && distance>310 && distance<1240){
+      if(pursuit===null){pursuit=72;window.Field?.note('Patrol behind • Keep pumping');}
+      pursuit=clamp(pursuit+(speed-8)*dt,0,85);
+      if(pursuit<=0){beginSlip({kind:'patrol',lane:occupiedLane(),x:distance+1,w:1});pursuit=78;}
+    } else pursuit=null;
+  }
+  function drawRailAction(){
+    if(middleLevel && distance>635 && distance<940){
+      var shade=ctx.createRadialGradient(VIEW_W/2,CART_Y-80,42,VIEW_W/2,CART_Y-80,460);
+      shade.addColorStop(0,'#07132033');shade.addColorStop(1,'#030713fa');
+      ctx.fillStyle=shade;ctx.fillRect(-80,-80,VIEW_W+160,VIEW_H+160);
+      for(var d=10-distance%10;d<72;d+=10){
+        var p=project(distance+d,CENTER_LANE);
+        ctx.strokeStyle='#49535e';ctx.lineWidth=p.scale*14;
+        ctx.beginPath();ctx.arc(p.x,p.y,360*p.scale,Math.PI,2*Math.PI);ctx.stroke();
+        for(var side of [-1,1]){
+          ctx.fillStyle='#ffcb74';ctx.beginPath();ctx.arc(p.x+side*310*p.scale,p.y-167*p.scale,10*p.scale,0,Math.PI*2);ctx.fill();
+        }
+      }
+    }
+    if(bridge?.falling && inView(bridge.x)){
+      var b=project(bridge.x,bridge.lane);
+      var drop=clamp((visualTime-bridge.falling)*1.6,0,1);
+      ctx.save();ctx.translate(b.x,b.y);ctx.scale(b.scale,b.scale);
+      ctx.fillStyle='#1d2631';ctx.fillRect(-62,-24,124,40);
+      for(var j=0;j<5;j++){
+        ctx.save();ctx.translate(0,j*8-20+drop*j*j*4);ctx.rotate(drop*(j-2)*.35);
+        ctx.fillStyle=j%2?'#75452a':'#b78451';ctx.fillRect(-60,-4,120,7);ctx.restore();
+      }
+      ctx.restore();
+    }
+    if(train && imageReady(engine)){
+      var t=project(distance+train.remaining*28,train.lane),w=engine.naturalWidth/2,h=engine.naturalHeight/2;
+      var n=Math.floor(visualTime*8)%4;
+      ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);
+      ctx.drawImage(engine,n%2*w,Math.floor(n/2)*h,w,h,-97,-145,194,152);
+      ctx.fillStyle='#fff3af';ctx.beginPath();ctx.arc(0,-60,10,0,Math.PI*2);ctx.fill();ctx.restore();
+    }
+    if(pursuit!==null && imageReady(handcarImg)){
+      var size=clamp(74-pursuit*.42,40,74);
+      ctx.save();
+      ctx.fillStyle='#0c2236e8';ctx.fillRect(192,VIEW_H-56,161,48);
+      ctx.fillStyle='#41576a';ctx.fillRect(250,VIEW_H-23,93,6);
+      ctx.fillStyle=pursuit<22?'#ff7864':'#f8cf80';ctx.fillRect(250,VIEW_H-23,pursuit/85*93,6);
+      ctx.save();ctx.translate(220,VIEW_H-16);ctx.scale(size/127,size/127);
+      ctx.drawImage(handcarImg,-48,-42,96,48);drawTrent(0,-15);ctx.restore();
+      ctx.textAlign='left';ctx.font='bold 14px system-ui';ctx.fillStyle='#fff';ctx.fillText('Patrol '+Math.ceil(pursuit)+' m',250,VIEW_H-32);ctx.restore();
+    }
+  }
   function resetWorld() {
     distance = 0;
     flyovers = [];
@@ -364,6 +436,11 @@
     safeLane = -1;
     safeUntil = 0;
     obstacles = makeObstacles();
+    train=pursuit=null;
+    railEvents=siding?[270]:middleLevel?[240,780,1170]:[175,680,1120,1390];
+    bridge={kind:'gap',lane:CENTER_LANE,x:515,w:9,cleared:false};
+    obstacles=obstacles.filter(o=>Math.abs(o.x-bridge.x)>22);
+    obstacles.push(bridge);
     bombs = [];
     puffs = [];
     tanks = makeTanks();
@@ -380,6 +457,11 @@
     var keepPump = pumpHeld;
     var keepSpace = spaceHeld;
     resetWorld();
+    if(state==='lose' && railPost){
+      distance=railPost;railEvents=railEvents.filter(x=>x>distance+50);bridge=null;
+      nextFlyover=Math.ceil((distance-12)*BOMBER_COUNT/(FINISH-114));
+      hitProtection=3;
+    }else railPost=0;
     pumpHeld = keepPump;
     spaceHeld = keepSpace;
     speed = START_SPEED;
@@ -506,6 +588,7 @@
   function beginSlip(ob) {
     if (hitProtection > 0) return;
     hitProtection = HIT_PROTECTION_SECONDS;
+    window.Field?.hit();
     var hits = ob.kind === 'gap' ? GAP_HITS : 1;
     slips = Math.min(slipLimit, slips + hits);
     speed *= 0.5;
@@ -564,6 +647,10 @@
     if (effort > 1) effort = 1;
     if (!pumping || effort === 0) target = 0;
     else target = SPEED_FLOOR + (MAX_SPEED - SPEED_FLOOR) * effort;
+    if(loadingSpur && distance>1290){
+      if(distance-speed*dt<=1290)window.Field?.note('Runaway descent • Brake to slow');
+      target=Math.max(target,brakeHeld?9:30+(distance-1290)*.04);
+    }
     rate = speed > target ? COAST * (brakeHeld ? 2 : 1) : DECAY;
     speed += (target - speed) * (1 - Math.exp(-rate * dt));
     if (speed < 0.03 && target === 0) speed = 0;
@@ -877,6 +964,8 @@
 
   function updatePlay(dt) {
     integrate(dt);
+    railAction(dt);
+    if(state!=='play')return;
     updateBombs(dt);
     updateTanks(dt);
     if (state !== 'play') return;
@@ -1622,6 +1711,7 @@
     visible.forEach(function (ob) { if (ob.x >= distance) drawTrackObstacle(ob); });
     drawBombs();
     drawTanks();
+    drawRailAction();
     drawHandcar();
     visible.forEach(function (ob) { if (ob.x < distance) drawTrackObstacle(ob); });
     drawSnow();
@@ -1663,7 +1753,7 @@
     var s;
     cssW = Math.max(1, rect.width);
     cssH = Math.max(1, rect.height);
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.Field?.density ?? Infinity, window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     s = Math.min(cssW / VIEW_W, cssH / VIEW_H);
@@ -1686,6 +1776,7 @@
   function loop(now) {
     var dt = (now - lastFrame) / 1000;
     lastFrame = now;
+    if (window.Field?.tick(now, playing(), state==='pause')) dt = 0;
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
     if (state !== 'pause') {

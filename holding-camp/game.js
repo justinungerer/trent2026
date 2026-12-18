@@ -49,8 +49,8 @@
   var obstacles = [
     [0.10, 0.62], [0.20, 0.30], [0.31, 0.78], [0.43, 0.13],
     [0.54, 0.91], [0.66, 0.45], [0.77, 0.73], [0.88, 0.27]
-  ].map(function (slot) {
-    return { x: START_X + WALK * slot[0], y: BAND_TOP + BAND_H * slot[1] };
+  ].map(function (slot, index) {
+    return { type: ['crate','barrel','fence'][index % 3], x: START_X + WALK * slot[0], y: BAND_TOP + BAND_H * slot[1] };
   });
   var SANTA_H = Math.round(VIEW_H * 0.28);
   var MAX_HP = 5 + (window.TrentMissionBonus || 0);
@@ -373,7 +373,7 @@
 
   function crateAt(x, y) {
     return obstacles.find(function (crate) {
-      return Math.abs(x - crate.x) < CRATE_HALF_WIDTH && Math.abs(y - crate.y) < CRATE_HALF_DEPTH;
+      return !crate.broken && Math.abs(x - crate.x) < CRATE_HALF_WIDTH && Math.abs(y - crate.y) < CRATE_HALF_DEPTH;
     });
   }
 
@@ -567,6 +567,7 @@
     arrivalLamps = [null, null];
     resetMoveStick();
     keyTaken = false;
+    obstacles.forEach(c=>{c.broken=false;c.dents=0;});
     santa = freshSanta();
     foes = [];
     waves = makeWaves();
@@ -764,6 +765,18 @@
       }
     }
     if (!best) {
+      const crate=obstacles.find(c=>!c.broken && Math.abs(c.y-santa.y)<65 &&
+        (c.x-santa.x)*santa.face>0 && (c.x-santa.x)*santa.face<clip.reach+62);
+      if(crate){
+        crate.dents=(crate.dents||0)+(santa.atk==='punch'?1:2);
+        crate.broken=crate.dents>=2;crate.hit=visualTime;
+        sfx('foley-metal-a');if(!reduceMotion())shake=5;
+        if(crate.broken){
+          santa.stamina=MAX_STAMINA;
+          window.Field?.note('Supply cache • Stamina restored',950);
+        }
+        return;
+      }
       sfx(santa.atk === 'chain' ? 'foley-metal-a' : 'camp-glove-miss');
       return;
     }
@@ -792,6 +805,7 @@
 
   function hurtSanta(from, reason) {
     if (santa.iframe > 0 || santa.down > 0) return;
+    window.Field?.hit();
     santa.hp -= 1;
     santa.iframe = 0.62;
     santa.stun = 0.2;
@@ -977,6 +991,20 @@
         e.animT = 0;
       }
       return;
+    }
+    if(e.kind==='heavy' && !e.rushing && e.cool<=0 && Math.abs(dx)>130 && Math.abs(dx)<340 && Math.abs(dy)<55){
+      e.rushing=1.25;e.line=e.face;
+    }
+    if(e.rushing>0){
+      e.rushing-=dt;
+      if(e.rushing>.55){e.anim='idle';return;}
+      e.anim='walk';e.animT+=dt*2;e.x=clamp(e.x+e.line*465*dt,25,WORLD_R);
+      if(Math.abs(dx)<50&&Math.abs(dy)<38){hurtSanta(e,'Shoulder charge');e.rushing=0;}
+      if(e.rushing<=0){e.cool=1.65;e.state='hurt';e.t=.6;}
+      return;
+    }
+    if(e.kind==='light'&&e.cool>.32&&Math.abs(dx)<125){
+      e.x=clamp(e.x-e.face*205*dt,24,WORLD_R);e.anim='walk';e.animT+=dt;return;
     }
     if (Math.abs(dx) < kind.reach * 0.88 && Math.abs(dy) < 45 && e.cool <= 0) {
       e.state = 'wind';
@@ -1722,7 +1750,54 @@
   function drawCrate(crate) {
     var x = crate.x - cam;
     var bottom = crate.y + 24;
+    if(crate.broken){
+      const t=reduceMotion()?1:Math.min(1,(visualTime-crate.hit)*2);
+      ctx.save();
+      for(let i=0;i<10;i++){
+        ctx.save();ctx.translate(x+(i-5)*17*t,bottom-i%3*7-Math.sin(t*Math.PI)*(28+i*6));
+        ctx.rotate(i*t*2);
+        if(imageReady(crateImg))ctx.drawImage(crateImg,crateImg.width*.2,crateImg.height*(.2+.05*i),crateImg.width*.5,crateImg.height*.12,-18,-5,36,10);
+        ctx.restore();
+      }
+      ctx.restore();return;
+    }
+    if(crate.dents)x+=Math.sin(visualTime*40)*Math.max(0,1-(visualTime-crate.hit)*5)*7;
     shadow(x, bottom, 56, false);
+    if (crate.type !== 'crate' && imageReady(crateImg)) {
+      ctx.save();
+      ctx.translate(x,bottom);
+      const wood=(x,y,w,h)=>ctx.drawImage(crateImg,crateImg.naturalWidth*.18,crateImg.naturalHeight*.28,
+        crateImg.naturalWidth*.63,crateImg.naturalHeight*.46,x,y,w,h);
+      if(crate.type==='fence'){
+        for(const side of [-56,41]){
+          wood(side,-104,16,103);
+          ctx.fillStyle='#eaf5fc';ctx.fillRect(side-1,-107,18,5);
+        }
+        for(const y of [-85,-43]){
+          wood(-75,y,150,19);
+          ctx.fillStyle='#e3ecf8';ctx.fillRect(-75,y-2,150,4);
+          ctx.fillStyle='#261919';
+          for(const x of [-49,49]){ctx.beginPath();ctx.arc(x,y+10,3,0,7);ctx.fill();}
+        }
+      }else{
+        const light=ctx.createLinearGradient(-48,0,48,0);
+        light.addColorStop(0,'#190d07dc');light.addColorStop(.36,'#ffcc781c');light.addColorStop(1,'#0a0504d9');
+        ctx.beginPath();ctx.moveTo(-43,-101);ctx.bezierCurveTo(-53,-67,-53,-38,-43,-8);
+        ctx.ellipse(0,-8,43,9,0,Math.PI,0,true);
+        ctx.bezierCurveTo(53,-38,53,-67,43,-101);ctx.closePath();ctx.clip();
+        for(let x=-50;x<50;x+=10)wood(x,-103,10,106);
+        for(let y of [-94,-58,-24]){
+          ctx.fillStyle='#435060';ctx.fillRect(-52,y,104,10);
+          ctx.fillStyle='#cdd8e2';ctx.fillRect(-52,y,104,2);
+        }
+        ctx.fillStyle=light;ctx.fillRect(-52,-103,104,108);
+        ctx.restore();ctx.save();ctx.translate(x,bottom);
+        ctx.beginPath();ctx.ellipse(0,-100,44,9,0,0,7);
+        ctx.fillStyle='#533726';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#aebacd';ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
     if (cellPassage) {
       var scale = depthMul(crate.y);
       ctx.save();
@@ -1805,6 +1880,10 @@
           ctx.fillStyle = '#fff4d9'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
           ctx.fillText(KIND[e.kind].boss + ' ' + Math.max(0, e.hp) + '/' + KIND[e.kind].hp, e.x - cam, e.y - h - 28);
         }
+        if(e.rushing>.55){
+          ctx.fillStyle='#e2332855';ctx.fillRect(e.x-cam,e.y-10,e.line*320,18);
+          ctx.fillStyle='#ffe499';ctx.font='bold 18px system-ui';ctx.fillText('CHARGE',e.x-cam-30,e.y-h-14);
+        }
         drawDots(e, h);
         continue;
       }
@@ -1863,7 +1942,7 @@
     var rect = canvas.getBoundingClientRect();
     cssW = Math.max(1, rect.width);
     cssH = Math.max(1, rect.height);
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.Field?.density ?? Infinity, window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     view.s = Math.min(cssW / VIEW_W, cssH / VIEW_H);
@@ -1891,6 +1970,7 @@
   function loop(now) {
     var dt = (now - lastFrame) / 1000;
     lastFrame = now;
+    if (window.Field?.tick(now, state==='play', state==='pause')) dt = 0;
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
     if (!santa) {

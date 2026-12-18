@@ -51,12 +51,12 @@
     document.addEventListener(event, unlock, true);
   });
 
-  function applyVolume(audio, volume) {
+  function applyVolume(audio, volume, pan) {
     var nodes = mediaNodes.get(audio);
     if (!nodes) {
       audio.volume = volume;
       // iOS may ignore HTML media volume. Route through a gain node on that path.
-      if (Math.abs(audio.volume - volume) < 0.001) {
+      if (!pan && Math.abs(audio.volume - volume) < 0.001) {
         audio.muted = false;
         return;
       }
@@ -66,9 +66,15 @@
           if (!context) context = new AudioContext();
           var gain = context.createGain();
           var source = context.createMediaElementSource(audio);
+          audio.volume = 1;
           source.connect(gain);
-          gain.connect(context.destination);
-          nodes = { source: source, gain: gain };
+          var stereo = pan && context.createStereoPanner ? context.createStereoPanner() : null;
+          if (stereo) {
+            stereo.pan.value = Math.max(-1, Math.min(1, pan));
+            gain.connect(stereo);
+            stereo.connect(context.destination);
+          } else gain.connect(context.destination);
+          nodes = { source: source, gain: gain, stereo: stereo };
           mediaNodes.set(audio, nodes);
         } catch (error) {}
       }
@@ -85,6 +91,7 @@
     if (!nodes) return;
     nodes.source.disconnect();
     nodes.gain.disconnect();
+    if (nodes.stereo) nodes.stereo.disconnect();
     mediaNodes.delete(audio);
   }
 

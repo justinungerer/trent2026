@@ -109,6 +109,7 @@ test('closing scenes run during campaign progression and are optional in practic
   const context = {
     window,
     COMPLETION_PIN: 'HOME2026',
+    logFinish() {},
     CHAPTER_CLOSING_ART_VERSION: 'test-art',
     closeMission() {},
     byId: chapterId => chapters.find(chapter => chapter.id === chapterId),

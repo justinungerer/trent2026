@@ -159,6 +159,7 @@
     'menu-back': () => choose(selected),
     'restart-sequence': () => sendToCampaign('trent:restart-minigame'),
     replay: () => start(selected),
+    'retry-current': () => start(selected),
     'restart-level': () => start(selected),
     next: () => selected === 2 ? choose(selected) : start(selected + 1)
   };
@@ -213,7 +214,7 @@
     resizePending = false;
     const nextWidth = canvas.clientWidth;
     const nextHeight = canvas.clientHeight;
-    const dpr = Math.min(devicePixelRatio, 2.5, Math.max(1, Math.sqrt(1000000 / (nextWidth * nextHeight))));
+    const dpr = Math.min(window.Field?.density ?? Infinity, devicePixelRatio, 2.5, Math.max(1, Math.sqrt(1000000 / (nextWidth * nextHeight))));
     if (!nextWidth || !nextHeight) return;
     if (width === nextWidth && height === nextHeight && canvas.width === Math.round(width * dpr)) return;
     width = nextWidth;
@@ -231,6 +232,7 @@
     focal = Math.min(width * 0.043, height * 0.062);
   }
   // Changing canvas dimensions inside its own observer can re-enter WebKit layout.
+  window.addEventListener('resize', () => { resizePending = true; });
   new ResizeObserver(() => { resizePending = true; }).observe(el('ski-game'));
 
   function project(x, distance, view) {
@@ -946,6 +948,68 @@
     ctx.restore();
   }
 
+  function drawCrossings(view){
+    for(const h of run.hazards){
+      const gap=h.z-run.z;
+      if(gap>240||gap< -12)continue;
+      const p=project(h.x,gap,view), s=p.scale;
+      ctx.save();ctx.translate(p.x,p.y);ctx.scale(h.side*s,s);
+      if(h.bridge){
+        const water=ctx.createLinearGradient(0,-.6,0,1.3);
+      water.addColorStop(0,'#0a1c2a');water.addColorStop(.7,'#295473');water.addColorStop(1,'#94bfd4');
+      ctx.fillStyle=water;ctx.fillRect(-6,-.6,12,1.9);
+      ctx.fillStyle='#daefffa8';
+      for(let i=0;i<20;i++)ctx.fillRect((i*2.7-gap*.016+12)%11-5.5,.15+i%5*.22,.48,.05);
+        for(let k=-6;k<6;k++){
+          const drop=k>=0?Math.max(0,1-gap/100-k*.06):0;
+          ctx.save();ctx.translate(k+.5,drop*drop*3);
+          ctx.rotate(drop*1.5);ctx.fillStyle=k%2?'#966341':'#744c32';
+          ctx.fillRect(-.48,-.62,.96,1.92);
+        ctx.fillStyle='#341e16';
+        ctx.fillRect(-.48,1.07,.96,.24);
+        for(let j=0;j<7;j++){
+          ctx.fillStyle=j%2?'#ffd28755':'#40281955';
+          ctx.fillRect(-.42+j*.13,-.37,.045,1.16+.25*Math.sin(k+j));
+        }
+        ctx.fillStyle='#201a14';ctx.fillRect(-.08,.82,.16,.15);
+          ctx.fillStyle='#e1f4ff';ctx.fillRect(-.48,-.63,.96,.23);
+          ctx.restore();
+        }
+      }else if(art.pine){
+        ctx.translate(6,0);ctx.rotate(-1.52*clamp(1-gap/150,0,1));
+        ctx.drawImage(art.pine,-1.5,-6,3,6);
+      }
+      ctx.restore();
+    }
+  }
+  function drawRush(){
+    if(reducedMotion.matches)return;
+    ctx.save();
+    const rush=clamp(run.speed/65,0,1);
+    ctx.strokeStyle='rgba(225,247,255,'+rush*.44+')';
+    for(let i=0;i<32;i++){
+      const phase=(paintTime*1.5+i*.377)%1, side=i%2?1:-1;
+      const x=width/2+side*width*(.31+phase*.22),y=horizon+height*((i*.31)% .52)*phase;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+side*14*rush,y+(y-horizon)*.1);ctx.stroke();
+    }
+    for(let i=0;i<48;i++){
+      const t=(paintTime*1.8+i*.61803)%1;
+      ctx.globalAlpha=(1-t)*rush*.6;
+      ctx.fillStyle='#eaf9ff';
+      ctx.beginPath();ctx.arc(width/2+(i%2?1:-1)*(9+t*(19+27*Math.sin(i*13)))-lean*t,skiLine+t*57+Math.sin(i)*6,1+t*2,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawAvalanche(){
+    if(!run.chase)return;
+    const front=height*.76+run.chase.gap*height*.0013;
+    for(let i=0;i<16;i++){
+      const radius=width*.23,x=width*i/15,y=front+radius*.48+Math.sin(i*7+(reducedMotion.matches?0:paintTime*6))*12;
+      const cloud=ctx.createRadialGradient(x,y,1,x,y,radius);
+      cloud.addColorStop(0,'#f9ffff');cloud.addColorStop(.52,'#d3e5efdf');cloud.addColorStop(1,'#dfedfa00');
+      ctx.fillStyle=cloud;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+    }
+  }
   function draw() {
     const view = viewPosition();
     drawBackdrop(view);
@@ -960,8 +1024,11 @@
     }
     const objects = run.course.objects;
     for (const object of objects) if (object.z >= run.z) drawObject(object, view);
+    drawCrossings(view);
     drawAttack(view);
+    drawRush();
     drawSkier(view);
+    drawAvalanche();
     for (const object of objects) if (object.z < run.z) drawObject(object, view);
     if (run.index === 1) {
       drawRelayBlizzard(view);
@@ -1050,14 +1117,16 @@
 
   function tick(now) {
     if (resizePending) resize();
-    const dt = lastFrame ? Math.min(0.065, (now - lastFrame) / 1000) : 0;
+    const dt = window.Field?.tick(now, state==='run', state==='paused') ? 0 : lastFrame ? Math.min(0.065, (now - lastFrame) / 1000) : 0;
     lastFrame = now;
     paintTime += dt;
     if (state === 'run' && !waitingForPortrait && dt > 0) {
       const steering = Number(held('right')) - Number(held('left'));
       const previousTime = run.elapsed;
       const previousIntel = run.collected.size;
+      const damage=run.damage;
       step(run, dt, { brake: run.index === 1 && held('brake'), steer: steering });
+      if(run.damage>damage) window.Field?.hit();
       if (run.index === 1 && run.collected.size > previousIntel) {
         const marker = run.course.markers[[...run.collected].at(-1)];
         relayReply = { time: run.elapsed, side: marker.x < center(run.index, marker.z) ? -1 : 1 };

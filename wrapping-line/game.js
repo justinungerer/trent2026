@@ -158,6 +158,8 @@
   var deadline = 0;
   var jammed = null;
   var jamTime = 0;
+  var runaway=0, surgeAt=0;
+  var cargoAnchor;
   var jamTaps = 0;
   var batch = 0;
   var sorted = 0;
@@ -378,6 +380,7 @@
     selectedBay = 0;
     jammed = null;
     jamTime = 0;
+    runaway=0;surgeAt=0;
     jamTaps = 0;
     batch = 0;
     finalDispatch = false;
@@ -489,6 +492,7 @@
   }
 
   function loseLife(message) {
+    window.Field?.hit();
     lives -= 1;
     if (lives <= 0) endRun('lives');
     else say(message + ' ' + lives + (lives === 1 ? ' life left.' : ' lives left.'));
@@ -640,12 +644,20 @@
     jammed.rejectedAt = visualTime;
     jammed = null;
     if (window.TrentSfx) window.TrentSfx.play('foley-metal-a');
+    runaway=5;
+    window.Field?.note('Belt surging • Rapid wrap!',1400);
     lastWord = 'Cleared';
     lastKind = 'good';
     say('Jam cleared. Get ready for the next batch.');
   });
 
   function update(dt) {
+    if(loading&&batch>=2&&batch>surgeAt&&!finalDispatch&&!departure){
+      surgeAt=batch;runaway=4;
+      window.Field?.note('Drive slipping • Fast belt!',1200);
+      window.TrentSfx?.play('foley-metal-b');
+    }
+    if(runaway>0){runaway=Math.max(0,runaway-dt);dt*=1.26;}
     if (bowT > 0) bowT -= dt;
     if (missTime > 0) missTime -= dt;
     if (damageWarningTime > 0) damageWarningTime -= dt;
@@ -736,6 +748,7 @@
     scale = Math.max(cssW / view.s / img.naturalWidth, cssH / view.s / img.naturalHeight);
     dw = img.naturalWidth * scale;
     dh = img.naturalHeight * scale;
+    cargoAnchor={x:VIEW_W/2+dw*.201,y:(cssH/view.s-dh)/2-view.oy/view.s+dh*.418,scale:dw/844};
     ctx.drawImage(img, (VIEW_W - dw) / 2, (cssH / view.s - dh) / 2 - view.oy / view.s, dw, dh);
   }
 
@@ -1198,7 +1211,25 @@
       ctx.drawImage(beltImg, 439 + beltShake, 320, 363, 64);
     }
     if (!loading) drawScrapChute();
-    if (loading) drawCargo();
+    if (loading) {
+      if(!departure&&cargoAnchor){
+        ctx.save();
+        ctx.translate(cargoAnchor.x,cargoAnchor.y);
+        ctx.scale(cargoAnchor.scale,cargoAnchor.scale);
+        var loaded=cargo.flat();
+        for(var box=0;box<loaded.length;box+=3)
+          drawGift(loaded[box],-44+(box/3%8)*11,-Math.floor(box/24)*10,16);
+        ctx.restore();
+      }
+      drawCargo();
+    }
+    if(runaway>0&&!reduceMotion()){
+      shopLight(750,292,120,110,'rgba(255,114,37,'+(.28+.14*Math.sin(visualTime*14))+')');
+      for(var spark=0;spark<14;spark++){
+        var a=(visualTime*2+spark*.258)%1;
+        ctx.fillStyle='#ffca61';ctx.fillRect(694+spark*5-a*55,324-a*(34+spark*3),7,2);
+      }
+    }
     if (!departure) {
       drawParcels();
       drawBow();
@@ -1211,7 +1242,7 @@
     var rect = canvas.getBoundingClientRect();
     cssW = Math.max(1, rect.width);
     cssH = Math.max(1, rect.height);
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.Field?.density ?? Infinity, window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     var controls = wrapButton.getBoundingClientRect();
@@ -1229,6 +1260,7 @@
   function loop(now) {
     var dt = (now - lastFrame) / 1000;
     lastFrame = now;
+    if (window.Field?.tick(now, state==='play', state==='pause')) dt = 0;
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
     if (state !== 'pause') visualTime += dt;

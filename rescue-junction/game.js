@@ -469,7 +469,7 @@
   }
   function animate(now){
     if(mode!=='play')return;
-    const dt=Math.min(.06,(now-last)/1000);last=now;
+    const dt=window.Field?.tick(now,true,false)?0:Math.min(.06,(now-last)/1000);last=now;
     if(flourish && (flourish.age+=dt)>.7)flourish=null;
     phaseTime=Math.max(0,phaseTime-dt);ttl-=dt;pull+=dt;
     const dx=20+lever*66-trent;
@@ -519,7 +519,8 @@
   }
   function pause(){
     if(mode!=='play')return;
-    mode='paused';held=gesture=null;cancelAnimationFrame(frame);
+    window.Field?.tick(performance.now(),false,true);
+ mode='paused';held=gesture=null;cancelAnimationFrame(frame);
     byId('pause-sheet').hidden=false;byId('resume').focus();
   }
   if(campaign){

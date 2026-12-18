@@ -39,6 +39,17 @@
     restart.textContent = 'Restart Minigame';
     restart.hidden = true;
     restart.addEventListener('click', restartMinigame);
-    sharedSheetAction.after(restart);
+    var retry = document.createElement('button');
+    retry.id = 'retry-current';
+    retry.textContent = 'Retry Level';
+    retry.type = 'button';
+    retry.hidden = true;
+    retry.addEventListener('click', function () {
+      window.dispatchEvent(new Event('trent:retry-level'));
+    });
+    sharedSheetAction.after(retry, restart);
+    new MutationObserver(function () {
+      retry.hidden = restart.hidden || !/^Resume/i.test(sharedSheetAction.textContent.trim());
+    }).observe(restart, { attributes: true, attributeFilter: ['hidden'] });
   }
 }());

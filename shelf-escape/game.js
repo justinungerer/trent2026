@@ -155,6 +155,7 @@ function clearRiflePosition(x){
  return x;
 }
 function reset(){
+ shelfPost=0;drops=[];
  exitKeyFound=false;
  packageHintRevealed=false;
  dispatchDelivered=false;
@@ -191,6 +192,7 @@ function overlay(mode,title,brief,label){
  const restart=$('restart-sequence');if(restart)restart.hidden=mode!=='paused'&&mode!=='lost';
  const gear=$('equipment');if(gear)gear.hidden=mode==='lost';
 }
+window.addEventListener('trent:retry-level',()=>{if(state==='paused'){reset();start();}});
 function start(){if(state==='intro'||state==='lost'||state==='won')reset();state='playing';$('sheet').hidden=true;clearInput()}
 $('action').onclick=()=>{if(state==='won'&&session){if(!finished){finished=true;parent.postMessage({type:'trent:complete',version:1,mission:'shelf-escape',runId:session.runId,seconds:Math.round(elapsed),chargesUsed:shotsUsed},session.origin)}}else start()};
 function pause(){if(state==='playing')overlay('paused','HOLD POSITION','Buddy calls this a tactical pause. The depot can wait.','Resume mission')}
@@ -326,10 +328,72 @@ function updateDispatch(){
  }
  return tryEscape('DISPATCH DELIVERED','Buddy got the messages to the Allies and escaped through the passage.');
 }
+const toyEngine=new Image();
+toyEngine.src='../switch-tower/art/painted-train-atlas.webp';
+let shelfPost=0, drops=[];
+function toyX(x){return x+Math.sin(elapsed*1.9)*135}
+function toyAction(dt){
+ for(let i=0;i<hurdles.length;i++){
+  const x=hurdles[i].x;
+  const foot=x-98;
+  if(Math.abs(player.x-foot)<24 && player.y<=1 && player.vy<=0 && jumpQueued){
+   player.vy=965;player.y=2;player.spin=elapsed+.76;
+   window.TrentSfx?.play('bell',.48);
+  }
+  if(!drops[i] && Math.abs(player.x-x)<260)drops[i]={at:elapsed,x:x+85};
+  const drop=drops[i];
+  if(!drop)continue;
+  const age=elapsed-drop.at;
+  if(age>1.52&&!drop.done){
+   drop.done=true;
+   burst(drop.x,421,'#ebbe78',12);
+   window.TrentSfx?.play('foley-metal-a');
+   if(Math.abs(player.x-drop.x)<41&&player.y<74){
+    player.spin=elapsed+.4;window.Field?.note('Buried in ribbons!',650);
+   }
+  }
+  if(i%2 && Math.abs(player.x-toyX(x+320))<47&&player.y<48&&!drop.claimed){
+   drop.claimed=true;ammo+=2;window.TrentSfx?.play('bell');window.Field?.note('Toy train • +2 rounds');
+  }
+ }
+ if(player.x>routeEnd*.51&&!shelfPost&&player.y===0){
+  shelfPost=player.x;window.Field?.checkpoint('Depot checkpoint');
+ }
+}
+function drawToys(){
+ for(let i=0;i<hurdles.length;i++){
+  const x=hurdles[i].x;
+  if(x<camera-530||x>camera+W+128)continue;
+  const foot=x-98;
+  g.save();g.strokeStyle='#ffd57c';g.lineWidth=4;
+  g.beginPath();for(let j=0;j<=8;j++)g.lineTo(foot+(j%2?13:-13),444-j*3);g.stroke();
+  g.fillStyle='#b13b29';g.fillRect(foot-23,415,46,8);
+  if(Math.abs(player.x-foot)<62)drawLocationSign(foot,360,'JUMP');
+  const d=drops[i],t=d?elapsed-d.at:0;
+  if(t<1.55){
+   const shake=reduceMotion.matches?0:Math.sin(t*40)*t*5;
+   const fall=Math.max(0,t-.82)**2*550;
+   g.translate(x+85+shake,127+fall);
+   g.rotate(t*.26+fall*.004);
+   painted('sorting-rack',0,0,152,89);
+   painted('gift-parcel',12,-58+fall*.33,55,46);
+  }
+  g.restore();
+  if(i%2&&toyEngine.naturalWidth){
+   const n=Math.floor(elapsed*7)%4,w=toyEngine.naturalWidth/2,h=toyEngine.naturalHeight/2;
+   g.save();g.translate(toyX(x+320),446);g.scale(Math.cos(elapsed*1.9)<0?-1:1,1);
+   g.drawImage(toyEngine,n%2*w,Math.floor(n/2)*h,w,h,-56,-70,112,70);g.restore();
+  }
+ }
+}
 function update(dt){
  elapsed+=dt;alarmNotice=Math.max(0,alarmNotice-dt);player.shield=Math.max(0,player.shield-dt);player.fire=Math.max(0,player.fire-dt);
  if(player.dying){
   player.dying+=dt;
+  if(player.dying>.8&&shelfPost>0){
+   Object.assign(player,{x:shelfPost,y:0,hp:3,dying:0,shield:3,vy:0});camera=cameraTarget();guardShots=[];
+   shelfPost=-1;window.Field?.note('Buddy is back • One more chance');return;
+  }
   if(player.dying>.8){
    updateHud();
    overlay('lost','Game over',window.TrentGameOver('shelf',cell?0:dispatch?2:1),'Restart level');
@@ -340,6 +404,7 @@ function update(dt){
  const axis=(stickDown?0:sticks.move.x)+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
  player.moving=Math.abs(axis)>.1;
  if(Math.abs(axis)>.1){const before=player.x;let next=clamp(player.x+clamp(axis,-1,1)*playerSpeed*dt,35,endWall-16);for(let i=0;i<gates.length;i++)if(!relays[i].done&&before<gates[i]&&next>=gates[i]-20)next=gates[i]-20;for(let i=0;i<locks.length;i++){const barrier=locks[i].x+270;if(!locks[i].done&&before<barrier&&next>=barrier-20)next=barrier-20}for(const box of hurdles){const left=box.x-box.half-16,right=box.x+box.half+16;if(player.y<box.clear&&next>left&&next<right)next=before<box.x?Math.min(next,left):Math.max(next,right)}player.x=next;player.face=Math.sign(axis)}
+ toyAction(dt);
  const airborne=player.y>0;
  const up=jumpQueued||keys.has('w')||keys.has('arrowup');jumpQueued=false;if(player.y<=0){if(up)player.vy=760}else player.vy-=2300*dt;player.y+=player.vy*dt;if(player.y<=0){
   if(airborne&&player.vy<-140){
@@ -523,7 +588,7 @@ function updateGuardShots(dt){
 function hurtBuddy(){
  if(player.shield>0||player.dying)return;
  if(window.TrentSfx)window.TrentSfx.play('body');
- player.hp--;player.shield=hitInvincibility;
+ window.Field?.hit();player.hp--;player.shield=hitInvincibility;
  burst(player.x,400-player.y,'#f7c37a',12);
  if(player.hp<=0){player.dying=.001;clearInput();}
 }
@@ -987,7 +1052,12 @@ function render(){
   }
  }
  g.fillStyle='#071a1a88';g.beginPath();g.ellipse(player.x,447,Math.max(14,33-player.y*.1),8,0,0,7);g.fill();
- g.save();g.globalAlpha=buddyOpacity();drawBuddy(motion);g.restore();
+ drawToys();
+ g.save();g.globalAlpha=buddyOpacity();
+ if(player.spin>elapsed&&!reduceMotion.matches){
+  g.translate(player.x,397-player.y);g.rotate((1-(player.spin-elapsed)/.76)*Math.PI*2*player.face);g.translate(-player.x,player.y-397);
+ }
+ drawBuddy(motion);g.restore();
  for(const x of crates){if(!painted('wood-crate',x,424,74,50)){g.fillStyle='#8c5c3b';g.strokeStyle='#533c34';g.lineWidth=4;g.fillRect(x-35,406,70,42);g.strokeRect(x-35,406,70,42);g.beginPath();g.moveTo(x-30,410);g.lineTo(x+30,444);g.moveTo(x+30,410);g.lineTo(x-30,444);g.stroke()}}
  if(!dispatch&&endWall-camera<W+50)painted('depot-wall',endWall-30,273,186,346);
  if(player.hidden){g.fillStyle='#e8f7e9';g.font='bold 12px system-ui';g.fillText('HIDDEN',player.x-25,330)}
@@ -1002,7 +1072,7 @@ function resize(){
  if(!rect.width||!rect.height)return;
  // H is a game coordinate, not the height of the screen. Avoid rendering
  // pixels that will only be downsampled on short landscape displays.
- const density=Math.min(window.devicePixelRatio||1,Math.max(1, Math.sqrt(1000000/(rect.width*rect.height))));
+ const density=Math.min(window.Field?.density ?? Infinity, window.devicePixelRatio||1,Math.max(1, Math.sqrt(1000000/(rect.width*rect.height))));
  const ratio=Math.min(density*rect.height/H,2);
  W=H*rect.width/rect.height;
  if(player)camera=cameraTarget();
@@ -1035,6 +1105,7 @@ function frame(now){
  let remaining=last?clamp((now-last)/1000,0,.25):0;
  last=now;
  const blocked=window.TrentGameOrientation?.blocked();
+ if(window.Field?.tick(now, state==='playing', state==='paused'))remaining=0;
  if(!blocked){
   while(state==='playing'&&remaining>0){
    const dt=Math.min(remaining,1/60);

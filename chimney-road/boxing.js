@@ -64,6 +64,7 @@
     function reset() {
       defensePointer = null;
       bout = { mode: 'intro', hp: 20 + (window.TrentMissionBonus || 0), max: 20 + (window.TrentMissionBonus || 0), enemy: MAX_ENEMY_HP,
+        round: 1, chain:0, secondWind:true, down:0, perfectUntil:0, dodgeAt:-10,
         time: 0, stamina: 100, phase: 'guard', timer: 1.5, attack: 'left', cycle: 0,
         dodge: 0, dodgeTime: 0, dodgeCool: 0, dodgeHeld: false, block: false,
         punch: null, queuedPunch: null, stars: 0, punchStreak: 0, lastPunchSide: 0, sameSideHits: 0, stunCooldown: 0,
@@ -93,7 +94,7 @@
         'Use the highlighted punch. Switch sides after three hits.',
         'Land three punches in a row to earn an Uppercut. It can stun the boss.',
         'When he flashes, hold Block or the indicated dodge until he swings.',
-        'Win by knocking out the boss.'
+        'Dodge at impact for double damage. If knocked down, tap Rise five times.'
       ], 'Fight');
       window.dispatchEvent(new CustomEvent('trent:boss-music', { detail: true }));
       sync();
@@ -113,10 +114,11 @@
       bout.dodgeTime = 0;
     }
     function dodge(side, held) {
-      if (!bout || bout.mode !== 'fight' || (!held && bout.dodgeCool > 0)) return;
+      if (!bout || bout.down || bout.mode !== 'fight' || (!held && bout.dodgeCool > 0)) return;
       if (bout.punch && bout.punch.resolved) bout.punch = null;
       bout.queuedPunch = null;
       bout.stamina = Math.max(0, bout.stamina - 10);
+      bout.dodgeAt=bout.time;
       bout.dodge = side;
       bout.dodgeTime = DODGE_SECONDS;
       bout.dodgeCool = DODGE_SECONDS;
@@ -133,12 +135,12 @@
       return bout.phase !== 'stun' && bout.sameSideHits >= SAME_SIDE_LIMIT ? bout.lastPunchSide : 0;
     }
     function guardedSide() {
-      if (bout.phase === 'stun') return 0;
+      if (bout.phase === 'stun'||bout.perfectUntil>bout.time) return 0;
       var counterOpen = bout.phase === 'recover' && bout.counterHits < bout.counterLimit;
       return adaptiveDodgeSide() || (counterOpen ? 0 : bout.guardSide);
     }
     function punch(kind) {
-      if (!bout || bout.mode !== 'fight' || !PUNCHES[kind] || bout.block || bout.dodgeHeld) return;
+      if (!bout || bout.down || bout.mode !== 'fight' || !PUNCHES[kind] || bout.block || bout.dodgeHeld) return;
       // Keep the opening the player saw when tapping, even if the next guard starts during the animation.
       var request = { kind: kind, guarded: kind !== 'upper' && PUNCHES[kind].side === guardedSide() };
       if (bout.punch) bout.queuedPunch = request;
@@ -156,7 +158,8 @@
         sync();
         return;
       }
-      var adaptedSide = adaptiveDodgeSide();
+      if(bout.down)return;
+      var adaptedSide = bout.perfectUntil>bout.time ? 0 : adaptiveDodgeSide();
       var evaded = kind !== 'upper' && bout.phase !== 'stun' &&
         (adaptedSide ? adaptedSide === move.side : request.guarded);
       bout.punch = { kind: kind, elapsed: 0, offset: dodgeOffset(), resolved: false, evaded: evaded };
@@ -193,7 +196,16 @@
           bout.punchStreak = 0;
         }
       }
-      bout.enemy = Math.max(0, bout.enemy - move.damage);
+      const counter=bout.perfectUntil>bout.time;
+      bout.enemy = Math.max(0, bout.enemy - move.damage*(counter?2:1));
+      if(counter)bout.perfectUntil=0;
+      const round=bout.enemy>MAX_ENEMY_HP*2/3?1:bout.enemy>MAX_ENEMY_HP/3?2:3;
+      if(bout.enemy && round!==bout.round){
+        bout.round=round;bout.chain=0;bout.phase='recover';bout.timer=2.4;
+        bout.counterLimit=2;bout.stamina=100;
+        window.TrentSfx?.play('bell');
+        window.Field?.note(round===2?'Round 2 • Double combinations':'Final round • Triple combinations',1900);
+      }
       if (bout.phase === 'recover') bout.counterHits++;
       bout.flash = .20;
       bout.lastImpact = action.kind;
@@ -205,16 +217,19 @@
       bout.cue = hit + (earnedStar ? ' +1 star.' : '');
       if (bout.enemy === 0) {
         bout.mode = 'victory';
-        bout.victory = 1.2;
+        bout.victory = 2.25;
+        bout.punch={kind:'upper',elapsed:.18,resolved:true,offset:0};
+        bout.evadeTime=0;bout.lastImpact='upper';bout.queuedPunch=null;
         bout.cue = 'Hitler is beaten. The sleigh is clear!';
       }
     }
-    function beginAttack() {
+    function beginAttack(followUp) {
+      if(!followUp)bout.chain=bout.round-1;
       var phase = bout.enemy > MAX_ENEMY_HP * 2 / 3 ? 0 : bout.enemy > MAX_ENEMY_HP / 3 ? 1 : 2;
       var patterns = [['left','right','straight','left'],['right','upper','left','straight'],['upper','right','left','upper','straight']];
       bout.attack = patterns[phase][bout.cycle % patterns[phase].length];bout.cycle++;
       bout.phase = 'tell';
-      bout.timer = WINDUP_SECONDS;
+      bout.timer = bout.windup = followUp ? 1.08 : WINDUP_SECONDS-(bout.round-1)*.19;
       if (window.TrentSfx) window.TrentSfx.play('foley-cloth-b');
     }
     function strike() {
@@ -224,10 +239,17 @@
         bout.stamina = Math.max(0, bout.stamina - 18);
         if (window.TrentSfx) window.TrentSfx.play('block');
       }
+      const perfect=dodged&&bout.time-bout.dodgeAt<=.28;
+      if(perfect){
+        bout.perfectUntil=bout.time+1.38;bout.chain=0;bout.stamina=Math.min(100,bout.stamina+24);
+        window.Field?.note('Perfect dodge • Double counter',1050);
+        window.TrentSfx?.play('bell',.66);
+      }
       bout.counterLimit = dodged ? 2 : blocked ? 1 : 0;
       bout.counterHits = 0;
       if (!dodged && !blocked) {
         bout.playerDamage = Math.min(bout.hp, bout.attack === 'upper' ? 2 : 1);
+        window.Field?.hit();
         bout.hp -= bout.playerDamage;
         if (window.TrentSfx) window.TrentSfx.play('body');
         bout.playerHitTime = .55;
@@ -241,6 +263,10 @@
         if (dodged && window.TrentSfx) window.TrentSfx.play('snow-step');
         bout.cue = dodged ? 'Good dodge. Get ready to counter.' : 'Blocked. Get ready to counter.';
       }
+      if(!bout.hp&&bout.secondWind){
+        bout.secondWind=false;bout.down=8;bout.rise=0;bout.chain=0;bout.punch=bout.queuedPunch=null;
+        clearDefense();bout.cue='Tap Rise five times to stand';return;
+      }
       if (!bout.hp) { bout.mode = 'lost';modal('Game over', window.TrentGameOver('final', 0), 'Restart level'); }
     }
     function update(dt) {
@@ -248,8 +274,16 @@
       if (bout.mode === 'fight' || bout.mode === 'lost' || bout.mode === 'victory') {
         bout.hitVision = Math.max(0, bout.hitVision - dt);
       }
-      if (bout.mode === 'victory') { bout.victory -= dt;if (bout.victory <= 0) { stop();options.onWin(); }return; }
+      if (bout.mode === 'victory') {
+        if(bout.punch)bout.punch.elapsed+=dt*(bout.victory>1.56?.08:.34);
+        bout.flash=Math.max(0,bout.flash-dt*.23);
+        bout.victory -= dt;if (bout.victory <= 0) { stop();options.onWin(); }return; }
       if (bout.mode !== 'fight') return;
+      if(bout.down){
+        bout.down=Math.max(0,bout.down-dt);
+        if(!bout.down){bout.mode='lost';modal('Game over',window.TrentGameOver('final',0),'Restart level');}
+        sync();return;
+      }
       bout.time += dt;bout.stamina = Math.min(100, bout.stamina + (bout.block ? 5 : 18) * dt);
       bout.dodgeTime = Math.max(0,bout.dodgeTime-dt);bout.dodgeCool = Math.max(0,bout.dodgeCool-dt);
       bout.flash = Math.max(0, bout.flash - dt);
@@ -263,6 +297,8 @@
           bout.phase = 'strike';
           bout.timer = .25;
           strike();
+        } else if (bout.phase==='strike' && bout.chain>0){
+          bout.chain--;beginAttack(true);
         } else if (bout.phase === 'strike') {
           bout.phase = 'recover';
           bout.timer = 1.25;
@@ -307,20 +343,21 @@
       if (bout.stars && bout.stunCooldown > 0) uppercutLabel += ' · Stun ' + Math.ceil(bout.stunCooldown) + 's';
       hudText(get('box-stars'), uppercutLabel);
       get('box-uppercut').classList.toggle('charged', bout.stars > 0);
-      hudText(get('box-clock'), Math.floor(bout.time/60) + ':' + String(Math.floor(bout.time%60)).padStart(2,'0') + ' · Stamina ' + Math.round(bout.stamina));
+      hudText(get('box-clock'), 'R' + bout.round + ' · ' + Math.floor(bout.time/60) + ':' + String(Math.floor(bout.time%60)).padStart(2,'0') + ' · Stamina ' + Math.round(bout.stamina));
       var guard = guardedSide();
       var guardLabel = guard < 0 ? 'Left covered · Right open' : guard > 0 ? 'Right covered · Left open' : 'Both sides open';
       if (bout.phase === 'stun') guardLabel = 'Stunned · Both sides open';
       else if (adaptiveDodgeSide()) guardLabel = guard < 0 ? 'Dodging left · Right open' : 'Dodging right · Left open';
-      hudText(get('box-guard'), bout.mode === 'victory' ? '' : guardLabel);
+      hudText(get('box-guard'),bout.down?'Count '+Math.ceil(bout.down)+' • '+bout.rise+'/5':bout.mode==='victory'?'K.O.':guardLabel);
       get('box-punch-left').classList.toggle('open-side', guard !== -1);
       get('box-punch-right').classList.toggle('open-side', guard !== 1);
       var warning = bout.mode === 'fight' && bout.phase === 'tell';
       hudText(get('box-cue'), warning ? ATTACK_WARNINGS[bout.attack] : bout.cue);
       var windup = get('box-windup');
       if (windup.hidden !== !warning) windup.hidden = !warning;
-      if (warning) windup.value = Math.max(0, bout.timer / WINDUP_SECONDS);
-      get('box-block').classList.toggle('defending', bout.block);
+      if (warning) windup.value = Math.max(0, bout.timer / (bout.windup||WINDUP_SECONDS));
+      hudText(get('box-block'), bout.down ? 'Rise ' + bout.rise + '/5' : 'Block');
+      get('box-block').classList.toggle('defending', bout.block || !!bout.down);
       get('box-left').classList.toggle('defending', bout.dodgeHeld && bout.dodge < 0);
       get('box-right').classList.toggle('defending', bout.dodgeHeld && bout.dodge > 0);
     }
@@ -361,6 +398,18 @@
       ctx.filter = warningFlash ? 'sepia(.35) brightness(1.75)' : 'sepia(.35)';
       ctx.drawImage(face, 174, 18, 116, 161, dx, dy, head.w, head.h);
       ctx.filter = 'none';
+      // Compress the eye region briefly as the head recoils.
+      if (headRecoil && !reduceMotion.matches) {
+        const blink = Math.min(1, Math.abs(headRecoil) * 1.8);
+        ctx.save();
+        ctx.translate(dx, dy);
+        ctx.scale(head.w / 116, head.h / 161);
+        ctx.globalAlpha *= blink;
+        ctx.drawImage(face, 190, 72, 85, 9, 16, 54, 85, 15);
+        ctx.drawImage(face, 190, 84, 85, 12, 16, 69, 85, 4);
+        ctx.drawImage(face, 190, 96, 85, 8, 16, 73, 85, 13);
+        ctx.restore();
+      }
       if (healthFraction <= .75) {
         if (faceMarks.every(ready)) drawPaintedFaceDamage(ctx, dx, dy, head.w, head.h, healthFraction);
         else drawFaceDamage(ctx, dx, dy, head.w, head.h, healthFraction);
@@ -546,6 +595,10 @@
       drawRing(ctx, width, height, bout && bout.mode === 'fight' && bout.phase === 'tell');
 
       var scale = height / 390, center = width / 2;
+      if(bout && !reduceMotion.matches){
+        const power=Math.max(bout.flash*28,(bout.playerHitTime-.38)*40);
+        ctx.translate(Math.sin(bout.time*100)*power,Math.cos(bout.time*84)*power*.64);
+      }
       var enemyFrame = 0, enemyShift = 0, recoil = 0;
       if (bout) {
         if (bout.mode === 'victory') enemyFrame = 5;
@@ -570,13 +623,17 @@
         ctx.fillRect(enemyX - flashRadius, flashY - flashRadius, flashRadius * 2, flashRadius * 2);
       }
       var enemyBottom = (435 - Math.abs(recoil) * .6) * scale;
+      if(bout?.mode==='victory'&&!reduceMotion.matches){
+        const t=2.25-bout.victory;
+        enemyBottom+=scale*(Math.max(0,t-.62)**2*154-54*Math.sin(Math.min(1,t/.97)*Math.PI));
+      }
       var headRecoil = reduceMotion.matches ? 0 : recoil / 10;
       var preparing = bout && bout.mode === 'fight' && bout.phase === 'tell' && !reduceMotion.matches;
       var attackSide = preparing ? Number(bout.attack === 'right') - Number(bout.attack === 'left') : 0;
       var weightShift = attackSide * 4 * scale;
       var crouch = preparing ? 5 * scale : 0;
       var recoilPose;
-      if (bout && bout.mode === 'fight' && bout.flash > 0 && !reduceMotion.matches && ready(opponentRecoil)) {
+      if (bout && (bout.mode === 'fight'||bout.mode==='victory') && bout.flash > 0 && !reduceMotion.matches && ready(opponentRecoil)) {
         recoilPose = bout.flash <= .075 ? 3 : bout.lastImpact === 'upper' ? 2 :
           bout.lastImpact === 'left' ? 1 : 0;
       }
@@ -612,7 +669,7 @@
         heroShift += Math.sin((.55 - bout.playerHitTime) * 50) * (bout.playerHitTime - .35) * 45;
       }
       var heroX = center + heroShift * scale;
-      var heroFeet = (470 - lunge) * scale;
+      var heroFeet = (470 - lunge + (bout?.down?100-bout.rise*14:0)) * scale;
       if (action && ready(heroContact) && !reduceMotion.matches && extension > .22) {
         var pose = extension < .44 ? 3 : action.kind === 'upper' ? 2 : action.kind === 'left' ? 0 : 1;
         ctx.save();
@@ -671,6 +728,13 @@
       button.addEventListener('pointerdown', function (event) {
         if (event.button !== 0 || !bout || bout.mode !== 'fight') return;
         event.preventDefault();
+        if(bout.down){
+          if(!side && ++bout.rise>=5){
+            bout.down=0;bout.hp=Math.ceil(bout.max*.35);bout.stamina=90;bout.phase='guard';bout.timer=1.8;
+            bout.cue='Back on your feet';window.TrentSfx?.play('bell');
+          }
+          sync();return;
+        }
         defensePointer = event.pointerId;
         if (side) {
           dodge(side, true);

@@ -786,7 +786,7 @@
     body.climbT = 0;
     grabDelay = 0;
     body.x = spawnX(roof);
-    body.y = roof.y;
+    body.y = slopeTop(roof,body.x);
     if (eaves && index === 0 && tutorialReachedTop && !tutorialPassed) {
       body.x = capX(roof) + 21;
       body.y = roof.y - roof.chimneyHeight;
@@ -815,6 +815,12 @@
     fallScene = null;
     played = 0;
     PLATFORMS.forEach(function (roof) { roof.destroyed = false; });
+    swing=raid=null;nextRaid=15;drifts=[];
+    slideRoof=PLATFORMS.find((r,i)=>i>0&&r.w>=235&&!r.cap&&!r.goal&&r.permanent&&!objectives.some(o=>o.x>=r.x&&o.x<=r.x+r.w));
+    PLATFORMS.forEach((r,i)=>{
+      r.shed=false;
+      r.swing=!eaves && i>0 && !r.goal && r.w>145 && i%3===1;
+    });
     fallingBomb = null; roofBlasts = []; bombNext = 3; bossBeaten = false;
     if (fight) fight.stop();
     shake = 0;
@@ -901,6 +907,8 @@
       tutorialAttempt = false;
     }
     boardingHint.hidden = true;
+    window.Field?.hit();
+    raid=swing=null;
     falls += 1;
     releaseClimb();
     held.left = held.right = held.climb = held.down = false;
@@ -1019,7 +1027,81 @@
     return true;
   }
 
+  var swing=null,raid=null,nextRaid=15,drifts=[],slideRoof;
+  var raidPlane=new Image();
+  raidPlane.src='../blackout-run/art/bomber-side.webp';
+  // Each descent returns to the authored roof height at the far edge.
+  function slopeTop(roof,x){
+    if(roof!==slideRoof)return roof.y;
+    return roof.y-66*clamp(1-(x-roof.x)/roof.w,0,1);
+  }
+  function swingPoint(roof,t){
+    var angle=-.93+1.96*Math.sin(t*1.65);
+    return {x:roof.x+roof.w+58+Math.sin(angle)*145,y:roof.y-259+145*Math.cos(angle)};
+  }
+  function releaseSwing(){
+    swing=null;body.vx=RUN;body.vy=HOP;airJumps=1;grabDelay=.38;
+  }
+  function rooftopAction(dt){
+    if(escapeMode && !raid && played>nextRaid && body.ground && !body.climbing){
+      raid={x:body.x,y:body.y,start:played};nextRaid=played+20;
+      window.Field?.note('Air raid • Leave the marked roof',1350);
+      window.TrentSfx?.play('plane');
+    }
+    if(raid){
+      var age=played-raid.start;
+      if(age>2.25 && !raid.fired){
+        raid.fired=true;window.TrentSfx?.play('burst');
+        if(Math.abs(body.x-raid.x)<82 && Math.abs(body.y-raid.y)<55 && !hurt)drop('Strafing run • Move clear of the lights');
+      }
+      if(age>3)raid=null;
+    }
+    if(body.ground&&!body.climbing && stood>0){
+      var roof=PLATFORMS[stood];
+      if(!roof.shed && roof.w>=160){
+        roof.shed=true;
+        drifts.push({x:roof.x+roof.w,y:roof.y,start:played});
+      }
+    }
+    for(const snow of drifts){
+      if(played-snow.start>.68){
+        snow.x-=185*dt;
+        if(body.ground && !body.climbing && Math.abs(snow.x-body.x)<35 && Math.abs(snow.y-body.y)<12)
+          body.vx=Math.max(-RUN,body.vx-950*dt);
+      }
+    }
+    drifts=drifts.filter(s=>played-s.start<3.2);
+  }
+  function drawRooftopAction(){
+    for(const roof of PLATFORMS){
+      if(!roof.swing || roof.destroyed || Math.abs(roof.x+roof.w-body.x)>620)continue;
+      var startX=roof.x+roof.w+58-camX,startY=roof.y-259-camY;
+      var pos=swingPoint(roof,swing?.roof===roof?swing.time:0);
+      ctx.beginPath();ctx.moveTo(startX,startY);ctx.lineTo(pos.x-camX,pos.y-camY);
+      ctx.strokeStyle='#22432f';ctx.lineWidth=4;ctx.stroke();
+      for(let i=0;i<=8;i++){
+        const x=startX+(pos.x-camX-startX)*i/8,y=startY+(pos.y-camY-startY)*i/8;
+        ctx.fillStyle=['#ffdb74','#f36d51','#91f4cf'][i%3];
+        ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();
+      }
+      paintedProp('lantern',pos.x-camX-13,pos.y-camY-10,26,32);
+    }
+    for(const s of drifts){
+      for(let j=0;j<6;j++)paintedProp('smoke',s.x-camX-j*7,s.y-camY-22-j%2*8,70,33);
+    }
+    if(!raid)return;
+    const t=played-raid.start,x=raid.x-camX,y=raid.y-camY;
+    ctx.fillStyle=t<2.25?'#ff64345e':'#ffb048aa';ctx.fillRect(x-82,y-10,164,10);
+    if(imageReady(raidPlane))ctx.drawImage(raidPlane,x-820+t*390,60,235,85);
+    for(let k=0;k<6;k++){
+      if(t>2.12+k*.038 && t<2.45+k*.038){
+        ctx.strokeStyle='#ffe786';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+48,76);ctx.lineTo(x-77+k*29,y);ctx.stroke();
+        paintedProp('smoke',x-104+k*29,y-35,60,40);
+      }
+    }
+  }
   function requestJump() {
+    if(swing){releaseSwing();return;}
     if (state !== 'play') return;
     if (body.climbing) {
       releaseClimb();
@@ -1028,7 +1110,7 @@
       return;
     }
     if (eaves && tutorialReachedTop && !tutorialPassed && body.ground && stood === 0) tutorialAttempt = true;
-    if (body.ground || coyote > 0) jumpQueued = 0.14 + jumpBonus;
+    if (body.ground || coyote > 0 || !airJumps) jumpQueued = 0.20 + jumpBonus;
     else airBuffer = 0.52;
   }
 
@@ -1303,6 +1385,19 @@
   }
 
   function update(dt) {
+    rooftopAction(dt);
+    if(state!=='play')return;
+    if(swing){
+      swing.time+=dt;
+      const grip=swingPoint(swing.roof,swing.time);
+      body.x=grip.x;body.y=grip.y+103;
+      if(swing.time>.88)releaseSwing();
+      return;
+    }
+    if(!body.ground&&!body.climbing&&held.climb&&!grabDelay){
+      const wire=PLATFORMS.find(r=>r.swing&&!r.destroyed&&Math.hypot(swingPoint(r,0).x-body.x,swingPoint(r,0).y-body.y+103)<76);
+      if(wire){swing={roof:wire,time:0};window.TrentSfx?.play('bell');return;}
+    }
     grabDelay = Math.max(0, grabDelay - dt);
     var dir = 0;
     var box;
@@ -1330,11 +1425,12 @@
       if (dir > 0) body.face = 1;
       if (dir) body.vx += dir * (onIce ? 620 : 1600) * dt;
       else body.vx *= Math.max(0, 1 - (onIce ? 1.7 : 10) * dt);
+      if(body.ground&&slideRoof&&PLATFORMS[stood]===slideRoof && dir>=0)body.vx=Math.max(body.vx,215);
       if (inGust) body.vx -= 4600 * dt;
       body.vx = clamp(body.vx, inGust ? -RUN - 85 : -RUN, RUN);
       if (jumpQueued > 0) jumpQueued -= dt;
       if (body.ground) {
-        coyote = 0.11 + jumpBonus;
+        coyote = 0.17 + jumpBonus;
         airJumps = 1;
         airBuffer = 0;
       } else {
@@ -1378,11 +1474,12 @@
           if (prevY <= capTop + 6 && body.y >= capTop && body.x >= cap - 4 && body.x <= cap + 46 &&
               (!best || capTop < best.top)) best = { top: capTop, id: n };
         }
-        if (prevY > roof.y + 8) continue;
-        if (body.y < roof.y) continue;
+        var top=slopeTop(roof,body.x);
+        if (prevY > top + 8) continue;
+        if (body.y < top && !(roof===slideRoof && n===stood && wasGrounded && body.vy>=0)) continue;
         var edgeInset = roof.section || roof.permanentRoute ? 0 : 10;
         if (body.x < roof.x + edgeInset || body.x > roof.x + roof.w - edgeInset) continue;
-        if (!best || roof.y < best.top) best = { top: roof.y, id: n };
+        if (!best || top < best.top) best = { top: top, id: n };
       }
       for (var obstacleIndex = 0; obstacleIndex < ROOF_BLOCKS.length; obstacleIndex++) {
         var obstacle = ROOF_BLOCKS[obstacleIndex];
@@ -1702,7 +1799,10 @@
       roof = PLATFORMS[n];
       if (roof.destroyed || roof.x + roof.w < camX || roof.x > camX + VIEW_W || roof.y < camY - 300 || roof.y > camY + VIEW_H) continue;
       dh = Math.min(roof.drawDepth, roof.w * roofImg.naturalHeight / roofImg.naturalWidth);
-      ctx.drawImage(roofImg, roof.x - camX, roof.y - camY, roof.w, dh);
+      if(roof===slideRoof){
+        ctx.save();ctx.translate(roof.x-camX,roof.y-camY-66);ctx.transform(1,66/roof.w,0,1,0,0);
+        ctx.drawImage(roofImg,0,0,roof.w,dh);ctx.restore();
+      }else ctx.drawImage(roofImg, roof.x - camX, roof.y - camY, roof.w, dh);
       if (!escapeMode && roof.permanentRoute) { ctx.fillStyle = '#eac976'; ctx.fillRect(roof.x - camX + 8, roof.y - camY + Math.min(16, dh * .55), roof.w - 16, Math.min(4, dh * .35)); }
     }
   }
@@ -1964,13 +2064,13 @@
       if (screenY < 22 && (!above || roof.y > above.y)) above = roof;
       if (screenY > VIEW_H - 25 && (!below || roof.y < below.y)) below = roof;
     });
-    cue(above, 40, -1);
+    cue(above, 86, -1);
     cue(below, VIEW_H - 40, 1);
 
     function cue(roof, y, dir, edge) {
       if (!roof) return;
       var x = edge === undefined
-        ? clamp(roof.x + roof.w / 2 - camX, 120, VIEW_W - 120)
+        ? clamp(roof.x + roof.w / 2 - camX, 213, VIEW_W - 120)
         : Math.min(edge, VIEW_W - 36);
       if (y > view.jumpTop - 32) x = Math.min(x, view.jumpLeft - 36);
       ctx.fillStyle = '#102b3c';
@@ -2051,12 +2151,12 @@
       drawFallPose(fallScene.time < .2 ? 0 : 1, body.x - camX, body.y - camY, 124);
       return;
     }
-    if (body.climbing && imageReady(climbHoldsImg)) {
+    if ((body.climbing || swing) && imageReady(climbHoldsImg)) {
       var goingDown = held.down && !held.climb;
-      var crown = climbRoof.y - climbRoof.chimneyHeight;
-      var approachingEnd = goingDown ? climbRoof.y - body.y < 30 : body.y - crown < 33;
-      var gripFrame = 0;
-      if (!reduceMotion()) {
+      var crown = swing ? 0 : climbRoof.y - climbRoof.chimneyHeight;
+      var approachingEnd = !swing && (goingDown ? climbRoof.y - body.y < 30 : body.y - crown < 33);
+      var gripFrame = swing ? 1 : 0;
+      if (!swing && !reduceMotion()) {
         if (approachingEnd) gripFrame = goingDown ? 0 : 3;
         else if (body.climbT < .16) gripFrame = goingDown ? 3 : 0;
         else {
@@ -2099,6 +2199,7 @@
     ctx.save();
     ctx.translate(body.x - camX, body.y - camY);
     if (body.face < 0) ctx.scale(-1, 1);
+    if(body.ground && slideRoof && PLATFORMS[stood]===slideRoof){ctx.rotate(-.30);ctx.scale(1,.79);}
     ctx.drawImage(trentImg,
       frame % 4 * frameW, Math.floor(frame / 4) * frameH, frameW, frameH,
       -paintedW / 2, -destH * 0.982, paintedW, destH);
@@ -2196,6 +2297,7 @@
     drawSearchlights();
     drawRoofs();
     drawCaps();
+    drawRooftopAction();
     drawIce();
     drawRoofBlocks();
     drawCrate();
@@ -2244,7 +2346,7 @@
     var rect = canvas.getBoundingClientRect();
     cssW = Math.max(1, rect.width);
     cssH = Math.max(1, rect.height);
-    dpr = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(1000000 / (cssW * cssH))));
+    dpr = Math.min(window.Field?.density ?? Infinity, window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(1000000 / (cssW * cssH))));
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     view.s = Math.min(cssW / VIEW_W, cssH / VIEW_H);
@@ -2260,6 +2362,7 @@
     var dt = (now - lastFrame) / 1000;
     var f;
     lastFrame = now;
+    if (window.Field?.tick(now, state==='play'||state==='falling'||(state==='boxing'&&fight.state().mode==='fight'), state==='pause'||(state==='boxing'&&fight.state().mode==='pause'))) dt = 0;
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
     if (state !== 'pause' && state !== 'boarding') visualTime += dt;

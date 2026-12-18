@@ -595,6 +595,49 @@ function stopEndingVideo() {
   endingVideo.load();
 }
 
+const logKey = 'trent-mission-records-v1';
+const records = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(logKey));
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
+  } catch {}
+  return {};
+})();
+function clockText(seconds) {
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+function logFinish(run) {
+  const report = document.getElementById('game').contentWindow?.Field?.report();
+  if (!report || testMode) return;
+  const id = run.finalFight ? 'final-fight' : run.levels[run.levelIndex]?.id || run.chapter.id;
+  const old = records[id];
+  const points = Math.max(100, 10000 - report.seconds * 5 - report.hits * 150);
+  records[id] = {
+    best: Math.min(old?.best || Infinity, report.seconds),
+    score: Math.max(old?.score || 0, points),
+    clears: (old?.clears || 0) + 1,
+    time: (old?.time || 0) + report.seconds
+  };
+  try { localStorage.setItem(logKey, JSON.stringify(records)); } catch {}
+}
+function addLevelReplays(row, chapter, back, completed) {
+  const details = document.createElement('details');
+  details.className = 'mission-records';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Replay a level';
+  details.append(summary);
+  (window.TrentLevels[chapter.id] || []).forEach((level, index) => {
+    const record = records[level?.id || chapter.id];
+    if (!completed && !record) return;
+    const button = document.createElement('button');
+    button.className = 'secondary';
+    button.textContent = (index + 1) + ' · ' + (level?.title || chapter.title);
+    if (record) button.textContent += ' · Best ' + clockText(record.best) + ' · ' + record.score + ' pts';
+    button.onclick = () => launchGame(chapter, 0, { returnToMenu: back, selectedLevel: index });
+    details.append(button);
+  });
+  if (details.children.length > 1) row.append(details);
+}
 function showChapterMenu(lastChapter, complete, testPassword, quizAssist) {
   unlockedThrough = lastChapter;
   active = null;
@@ -681,6 +724,7 @@ function showChapterMenu(lastChapter, complete, testPassword, quizAssist) {
           row.lastElementChild.classList.add('chapter-replay-single');
         }
       }
+      if (unlocked) addLevelReplays(row, chapter, back, complete || chapter.number < lastChapter);
       chapters.appendChild(row);
       return;
     }
@@ -1502,7 +1546,7 @@ function playIntro(chapter, done, back) {
 function launchGame(chapter, score, options) {
   var levels = window.TrentLevels[chapter.id];
   var selectedLevel = options.selectedLevel;
-  var practice = testMode && options.returnToMenu && Number.isInteger(selectedLevel) &&
+  var practice = options.returnToMenu && Number.isInteger(selectedLevel) &&
     selectedLevel >= 0 && selectedLevel < levels.length;
   active = {
     chapter: chapter,
@@ -1748,11 +1792,20 @@ function showRestored() {
   document.getElementById('ending-copy').textContent = 'Christmas is restored. Completion password: ' + COMPLETION_PIN +
     '. Trent, write it down. If you forget it, you’ll have to replay the final chapter to get back here.';
   document.getElementById('ending-play').hidden = true;
+  const totals = Object.values(records);
+  const stats = document.createElement('section');
+  stats.id = 'final-stats';
+  const sum = key => totals.reduce((n, entry) => n + entry[key], 0);
+  stats.textContent = 'Campaign record on this device · ' + totals.length + ' levels · ' +
+    sum('clears') + ' clears · ' + clockText(sum('time')) + ' played · ' + sum('score') + ' best points';
+  document.getElementById('final-stats')?.remove();
+  document.getElementById('ending-home').before(stats);
   document.getElementById('ending-home').hidden = false;
   document.getElementById('ending-home').focus({ preventScroll: true });
 }
 
 function showEnding(returnToMenu) {
+  document.getElementById('final-stats')?.remove();
   var home = document.getElementById('ending-home');
   var hasMenu = typeof returnToMenu === 'function';
   home.textContent = hasMenu ? 'Chapter menu' : 'Start screen';
@@ -1829,6 +1882,7 @@ function playChapterScenes(chapter, levelIndex, done, back) {
 
 function finishMission() {
   var run = active;
+  logFinish(run);
   if (run.practice) {
     run.returnToMenu();
     return;

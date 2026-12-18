@@ -101,7 +101,7 @@ function backgroundTile(image) {
 function resizeCanvas() {
   // Size the buffer to the visible flight area, excluding the instruments.
   const rect = canvas.getBoundingClientRect();
-  const ratio = Math.min(2, (window.devicePixelRatio || 1) * Math.max(rect.width / W, rect.height / H)) || 1;
+  const ratio = Math.min(window.Field?.density ?? 2, 2, (window.devicePixelRatio || 1) * Math.max(rect.width / W, rect.height / H)) || 1;
   canvas.width = W * ratio;
   canvas.height = H * ratio;
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -178,7 +178,26 @@ const stageBrief = scouts
   ? 'Intercept six scouts. Each escape costs the workshop one hit. Defeat the final flagship.'
   : 'Intercept six bomber waves. Destroy every bomber in a wave to prevent one hit to the workshop. Defeat the commander and final flagship.';
 const stars = Array.from({ length: 95 }, (_, i) => ({ x: (i * 179.31) % W, y: (i * 117.69) % H, s: 1 + i % 3 }));
+const pulse = document.createElement('button');
+pulse.textContent='Pulse ×1';
+pulse.title='Clear regular aircraft and their fire once per level. Bosses are immune.';
+pulse.style.cssText='position:absolute;right:12px;bottom:max(28px,env(safe-area-inset-bottom));padding:10px 14px;min-height:48px;background:#173649e6;border:2px solid #ffdc98;color:#ffdc98;border-radius:24px';
+canvas.after(pulse);
+let pulseAt, wreckage;
+function discharge(){
+  if(state!=='playing'||pulse.disabled)return;
+  pulse.disabled=true;
+  pulse.textContent='Spent';
+  pulse.style.opacity='.55';
+  pulseAt=time;
+  bolts=bolts.filter(b=>b.boss);
+  for(const e of enemies)if(!largeCraft(e.kind)&&e.hp>0&&exposed(e)) harm(e,e.hp,e.x,e.y);
+  window.TrentSfx?.play('blast');
+}
+pulse.onclick=discharge;
+window.addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)discharge()});
 function reset() {
+  wreckage=[];pulseAt=-10;pulse.disabled=false;pulse.style.opacity='1';pulse.textContent='Pulse ×1';
   nextWave = 1.35;
   objectiveWave = 0;
   workshopHull = WORKSHOP_HULL;
@@ -247,6 +266,7 @@ function overlay(next, title, brief, label) {
   }
   ui.sheet.hidden = false;
 }
+window.addEventListener('trent:retry-level',()=>{if(state==='paused'){reset();ui.action.click();}});
 ui.action.onclick = () => {
   if (state === 'cleared' && params.has('runId') && window.parent !== window) {
     finishFlight();
@@ -456,16 +476,17 @@ function spawnBoss(kind) {
   }
   const flagshipHp = intercept ? CRAFT.flagship.hp / 2 : CRAFT.flagship.hp;
   const hp = kind === 'flagship' ? flagshipHp : flagshipHp * 0.25;
-  enemies.push({ kind, x: W / 2, y: -110, age: 0, fire: 2.5, hp, maxHp: hp, mode: 0, weaponDrops: 0 });
+  enemies.push({ engines:kind==="flagship"&&!scouts?[hp*.13,hp*.13]:null, kind, x: W / 2, y: -110, age: 0, fire: 2.5, hp, maxHp: hp, mode: 0, weaponDrops: 0 });
   ui.phase.textContent = kind === 'flagship' ? (scouts ? 'FINAL RECON COMMAND AIRCRAFT' : workshop ? 'FINAL WORKSHOP SIEGE BOMBER' : 'FINAL FLAGSHIP') :
     scouts ? 'SCOUT COMMANDER' : workshop ? 'WORKSHOP COMMANDER' : 'CONVOY SIGNAL JAMMER';
 }
 function shoot(enemy) {
   const aim = Math.atan2(player.y - enemy.y, player.x - enemy.x);
   const bolt = (ang, speed, ox = 0, oy = 10) => {
-    bolts.push({ x: enemy.x + ox, y: enemy.y + oy, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed });
+    if(enemy.engines && ox && enemy.engines[ox<0?0:1]<=0)return;
+    bolts.push({ boss:largeCraft(enemy.kind), x: enemy.x + ox, y: enemy.y + oy, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed });
   };
-  enemy.fire = CRAFT[enemy.kind].reload;
+  enemy.fire = CRAFT[enemy.kind].reload * (1+(enemy.engines?.filter(v=>v<=0).length||0)*.22);
   if (enemy.kind === 'boss') {
     if (workshop && enemy.mode++ % 2 === 0) {
       for (const port of [-38, 0, 38]) bolt(Math.PI / 2, 235, port);
@@ -597,6 +618,7 @@ function easeWorkshop() {
 function hit() {
   if (player.shield > 0 || player.guard > 0) return;
   shake = .28;
+  window.Field?.hit();
   player.hull--;
   player.shield = 2;
   const wasArmed = workshopArmed();
@@ -643,6 +665,8 @@ function rollHealthDrop(x, y, chance) {
   if (Math.random() < chance) parcels.push({ x: clamp(x, 18, W - 18), y, kind: 'health' });
 }
 function fell(enemy) {
+  wreckage.push({kind:enemy.kind,x:enemy.x,y:enemy.y,at:time,dir:enemy.x<W/2?-1:1});
+  if(wreckage.length>12)wreckage.shift();
   const boss = largeCraft(enemy.kind);
   wraps.push({ x: enemy.x, y: enemy.y, age: 0, kind: enemy.kind });
   score += CRAFT[enemy.kind].score;
@@ -705,6 +729,14 @@ function exposed(enemy) {
 }
 function harm(enemy, dmg, x, y) {
   if (enemy.hp <= 0 || !exposed(enemy)) return;
+  if(enemy.engines && Math.abs(x-enemy.x)>CRAFT.flagship.hx*.32){
+    const side=x<enemy.x?0:1;
+    if(enemy.engines[side]>0 && (enemy.engines[side]-=dmg)<=0){
+      burst(x,y,colors.gold,22);
+      window.Field?.note((side?'Right':'Left')+' engine disabled');
+      window.TrentSfx?.play('blast');
+    }
+  }
   enemy.hp -= dmg;
   if (enemy.kind === 'flagship') {
     const quartersLost = Math.min(4, Math.floor((enemy.maxHp - Math.max(0, enemy.hp)) / (enemy.maxHp / 4)));
@@ -1122,12 +1154,36 @@ function render() {
   const scroll = time * 115;
   drawTerrain(art.valley, scroll);
   drawFlightScenery(scroll);
+  const pass=Math.floor(time/12)%3;
+  if(pass===1)for(let i=0;i<9;i++)haze((i*113)%W,(scroll*1.7+i*73)%960-100,126,66,'rgba(244,249,255,.45)');
+  if(pass===2)for(const side of [-1,1]){
+    const ridge=side<0?0:W;
+    g.fillStyle='#172b48ae';g.beginPath();g.moveTo(ridge,0);
+    for(let i=0;i<18;i++)g.lineTo(ridge-side*(36+24*Math.sin(time+i*1.7)),i*48);
+    g.lineTo(ridge,H);g.fill();
+    const beam=240+Math.cos(time*1.3)*190;
+    polygon('rgba(255,231,161,.16)',[[ridge,H],[beam-58,0],[beam+58,0]]);
+  }
   const fog = g.createLinearGradient(0, 0, W, H);
   fog.addColorStop(0, '#06132780');
   fog.addColorStop(.46, '#3faec91a');
   fog.addColorStop(1, '#060d20aa');
   g.fillStyle = fog;
   g.fillRect(0, 0, W, H);
+  for(const w of wreckage){
+    const age=time-w.at;
+    if(age>1.1||reduceMotion.matches)continue;
+    const x=w.x+w.dir*age*60,y=w.y+155*age*age;
+    g.save();g.globalAlpha=1-age/1.1;
+    craftSprite(w.kind,x,y,CRAFT[w.kind].size*(1-age*.66),age*w.dir*3);
+    for(let k=1;k<5;k++)haze(x+k*w.dir*age*25,y-k*5,10+k,7,'rgba(36,31,34,.6)');
+    g.fillStyle='#e4b06f';g.fillRect(x-w.dir*age*89,y+age*70,9,5);
+    g.restore();
+  }
+  if(time-pulseAt<.68){
+    g.strokeStyle='rgba(160,244,255,'+(1-(time-pulseAt)/.68)+')';g.lineWidth=12;
+    g.beginPath();g.arc(player.x,player.y,(time-pulseAt)*1300,0,Math.PI*2);g.stroke();
+  }
   for (const st of stars) {
     if (reduceMotion.matches && st.s > 1) continue;
     const y = (st.y + scroll * (.6 + st.s * .32)) % H;
@@ -1156,6 +1212,14 @@ function render() {
       continue;
     }
     craftSprite(enemy.kind, enemy.x, enemy.y, spec.size, bank);
+    if(enemy.engines)enemy.engines.forEach((hp,i)=>{
+      const x=enemy.x+(i?1:-1)*spec.hx*.64;
+      if(hp>0){
+        g.strokeStyle='#ffde80';g.lineWidth=2;g.beginPath();g.arc(x,enemy.y,13,0,Math.PI*2);g.stroke();
+      }else haze(x,enemy.y-8,18,25,'rgba(15,19,24,.96)');
+    });
+    if(enemy.hp<(enemy.maxHp||spec.hp)*.42)for(let k=1;k<=4;k++)
+      haze(enemy.x+Math.sin(time*6-k)*6,enemy.y-k*10,6+k*2,10,'rgba(34,29,31,.65)');
     if (enemy.objective) {
       g.save();
       g.fillStyle = '#ff626d';
@@ -1355,7 +1419,7 @@ function render() {
 reset();
 let last = 0;
 function frame(now) {
-  const dt = last ? Math.min((now - last) / 1000, .033) : 0;
+  const dt = window.Field?.tick(now, state==='playing', state==='paused') ? 0 : last ? Math.min((now - last) / 1000, .033) : 0;
   last = now;
   if (state === 'playing' && !window.TrentGameOrientation?.blocked()) update(dt);
   else if (state === 'won') { for (const w of wraps) w.age = Math.min(.8, w.age + dt); }

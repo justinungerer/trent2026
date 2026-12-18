@@ -29,6 +29,10 @@ main{width:min(100vw,63.16dvh)}.card{background:linear-gradient(150deg,#172d40ef
   border-radius:8px; background:#260e18ed; color:#ff9a97; text-align:center;
   font:900 clamp(23px,6vw,36px)/1.08 system-ui; text-transform:uppercase; pointer-events:none;
 }
+#elite-alert, #workshop-alert {
+  top:calc(var(--instruments) + 4px); left:50%; right:auto; transform:translateX(-50%);
+  width:max-content; max-width:92%; font:900 13px/1.2 system-ui; padding:5px 10px;
+}
 /* Keep the entire flight path below both campaign buttons. */
 main { --instruments: max(116px, calc(env(safe-area-inset-top) + 102px)); }
 canvas { position:absolute; bottom:0; height:calc(100% - var(--instruments)); }
@@ -44,8 +48,8 @@ canvas { position:absolute; bottom:0; height:calc(100% - var(--instruments)); }
 <main><div id="workshop-alert" role="alert" hidden></div><div id="elite-alert" role="status" hidden>NAZI ELITE INCOMING</div><canvas width="480" height="760" aria-label="Frosted Skies sleigh shooter"></canvas><div class="hud"><div> SCORE<strong id="score">000000</strong></div><div>HULL<strong id="hull">◆◆◆</strong><div id="workshop-status" hidden>WORKSHOP<strong id="workshop-hull"></strong></div></div><button id="pause" aria-label="Menu">Menu</button></div><div class="arms"><div><div id="stack" aria-label="Weapon stack"></div><b id="weapon">LASER</b><b id="guard" hidden>SHIELD</b></div></div><div class="bottom" id="phase"></div><div class="sheet" id="sheet"><div class="card"><small>CHAPTER 02 / NORTH POLE AIRMAIL</small><h1 id="title">FROSTED SKIES</h1><ul class="game-steps">
           <li id="brief">Defeat the commander and final flagship.</li>
           <li>Drag to steer. All equipped weapons fire automatically.</li>
-          <li>Dodge enemy fire. Pick up weapons, hearts, and shields. A shield lasts 7 seconds and does not add a weapon.</li>
+          <li>Grab weapons, hearts and 7-second shields. Pulse clears ordinary enemies once per level. Bosses are immune.</li>
         </ul>
         <button id="action">Launch the sleigh</button></div></div></main>
-<script src="../orientation.js?v=phone-layout"></script>
+<script src="../orientation.js?v=phone-layout"></script><script src="../field-kit.js"></script>
 <script src="../game-over.js?v=level-stories"></script><script src="../mission-bonus.js?v=film2"></script><script src="game.js?v=level-game-over"></script><script src="../level-retry.js?v=level-game-over"></script><script src="../playlist.js?v=chapter-level-music"></script><script src="../audio-settings.js?v=volume-menu"></script><script src="../sfx.js?v=nose-laser"></script><script src="../game-audio.js?v=volume-menu"></script></html>

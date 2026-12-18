@@ -693,3 +693,54 @@ for (const chapter of [1, 2, 7, 8, 9, 10]) {
     await expect(page.locator('#turn-gate')).toBeHidden();
   });
 }
+
+test('Frosted Skies pulse spares bosses and recharges only on a fresh attempt', async ({ page, hasTouch }) => {
+  const game = await playLevel(page, hasTouch, 2, 3);
+  const power = game.getByRole('button', { name: 'Pulse ×1' });
+  await expect(power).toBeVisible();
+  const result = await game.locator('canvas').evaluate(() => {
+    spawnBoss('flagship');
+    const boss = enemies[enemies.length - 1];
+    boss.y = 135;
+    const oldHp = boss.hp;
+    const engines = boss.engines.slice();
+    const scout = { kind: 'drone', x: 64, y: 175, hp: 2 };
+    enemies.push(scout);
+    bolts.push({ boss: true, x: 8, y: 100, vx: 0, vy: 80 }, { boss: false });
+    pulse.click();
+    const second = { ...scout, x: 125, hp: 2 };
+    enemies.push(second);
+    discharge();
+    const outcome = [boss.hp === oldHp, boss.engines.every((v,i) => engines[i] === v),
+      scout.hp <= 0, second.hp === 2, bolts.length === 1 && bolts[0].boss];
+    enemies.length = 0;
+    return outcome;
+  });
+  expect(result).toEqual([true, true, true, true, true]);
+  await press(game.locator('#pause'), hasTouch);
+  await press(game.locator('#action'), hasTouch);
+  await expect(game.getByRole('button', { name: 'Spent' })).toBeDisabled();
+  await press(game.locator('#pause'), hasTouch);
+  await press(game.locator('#retry-current'), hasTouch);
+  await expect(power).toBeEnabled();
+});
+
+test('replaying a completed level saves a record without advancing the campaign', async ({ page, hasTouch }) => {
+  await enterCode(page, hasTouch, 'NIGHT');
+  const saved = () => page.evaluate(() => localStorage.getItem('trent-campaign-pin'));
+  const before = await saved();
+  const history = page.locator('.mission-records').first();
+  await press(history.locator('summary'), hasTouch);
+  await press(history.locator('button').nth(1), hasTouch);
+  await expect(page.locator('#intro-video')).toHaveAttribute('src', /normandy-crossing/);
+  await press(page.locator('#intro-skip'), hasTouch);
+  await page.frameLocator('#game').locator('#start').evaluate(element => {
+    const win = element.ownerDocument.defaultView;
+    const runId = new URL(win.location.href).searchParams.get('runId');
+    win.parent.postMessage({ type: 'prologue:complete', runId }, win.location.origin);
+  });
+  await expect(history.locator('summary')).toBeVisible();
+  await press(history.locator('summary'), hasTouch);
+  await expect(history.locator('button').nth(1)).toContainText('Best');
+  expect(await saved()).toBe(before);
+});

@@ -69,7 +69,7 @@
   document.addEventListener('pointerdown', unlock, true);
   document.addEventListener('keydown', unlock, true);
 
-  function play(kind, gain) {
+  function play(kind, gain, pan) {
     unlock();
     if (!scale) return;
     kind = aliases[kind] || kind;
@@ -90,7 +90,8 @@
     last[rateKey] = now;
     var clip = new Audio(root + kind + '.wav?v=' + cacheTag);
     var baseVolume = (volume[kind] || level) * (gain ?? 1);
-    setClipVolume(clip, Math.min(1, baseVolume * scale));
+    if (pan && audioSettings) audioSettings.applyVolume(clip, Math.min(1, baseVolume * scale), pan);
+    else setClipVolume(clip, Math.min(1, baseVolume * scale));
     var entry = { kind: kind, clip: clip, baseVolume: baseVolume };
     var done = function () {
       var index = active.indexOf(entry);
