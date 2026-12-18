@@ -69,3 +69,14 @@ Built-in image generation produced the transparent sprite atlases in this update
 > Paint two matching freight shutter states for an original WWII-era sorting annex side-scrolling game. Transparent landscape sprite sheet with two equal columns, one row, each full sprite centered in its allotted cell, same scale and same bottom baseline. Left cell: shut blue-grey ribbed rolling steel shutter, scuffed patina and amber highlights in a warm dark timber and metal doorway with compact roller box at top. Right cell: exact same doorway and roller box with steel shutter rolled all the way into the top so the opening between the jambs is actual alpha transparency, no door leaf across the opening. Straight-on orthographic game view, frame has realistic tall slightly narrow proportions, no perspective. Detailed hand-painted visible brushwork, readable silhouette, cool slate and weathered brown, fits snowy wartime rail depot. Only the two isolated doorway sprites. Genuine transparent background and no scenery, characters, cast shadows, text, guides or borders.
 
 - The painted shelf reactions sheet is an original generated atlas based on the existing Buddy and guard sprite art. It adds high and low aim, recoil, landing, and flinch frames.
+
+## Room and doorway artwork
+
+Original AI-generated paintings created for the Chapter 6 room update and encoded as WebP. The four walking poses use Buddy’s existing painted atlas as the character reference.
+
+| File | Pixels | Contents |
+|---|---|---|
+| `archive-boiler.webp` | 1254 × 1254 | Records office and boiler room |
+| `radio-workshop.webp` | 1254 × 1254 | Wireless station and toy workshop |
+| `room-fixtures.webp` | 1254 × 1254 | Timber doorway, desk, filing cabinet and baggage trolley |
+| `buddy-door-walk.webp` | 2172 × 724 | Four rear-facing walking frames |

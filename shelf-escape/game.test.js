@@ -27,7 +27,7 @@ test('all reachable quiz loadouts complete through the actual mission update loo
    keys.clear();const count=relays.filter(r=>r.done).length;
    const target=missionTarget().x;
    let goal=target;
-   if(ammo===0&&startingAmmo){const box=supplies.filter((x,index)=>!collectedSupplies.has(index)&&(x<=player.x||!gates.some((g,i)=>!relays[i].done&&player.x<=g-20&&x>g-20)&&!locks.some(l=>!l.done&&player.x<=l.x+250&&x>l.x+250))).sort((a,b)=>Math.abs(a-player.x)-Math.abs(b-player.x))[0];if(box!==undefined)goal=box}
+   if(ammo===0&&startingAmmo){const box=supplies.filter((x,index)=>!collectedSupplies.has(index)&&(x<=player.x||!roomEdges.some((end,i)=>!doorReady(i)&&player.x<=end-20&&x>end-20))).sort((a,b)=>Math.abs(a-player.x)-Math.abs(b-player.x))[0];if(box!==undefined)goal=box}
    if(player.x<goal-3)keys.add('d');else if(player.x>goal+3)keys.add('a');
    const dir=goal>=player.x?1:-1;
    const hurdle=hurdles.find(o=>Math.sign(o.x-player.x)===dir&&Math.abs(o.x-player.x)<86&&player.y<o.clear);
@@ -174,11 +174,14 @@ test('shots and guard hits drive real animation state timers',()=>{
  assert.deepEqual(result,{firing:true,guardHurt:true,guardAttack:true,guardProjectile:true});
 });
 
-test('yard gates require their objectives and ammo boxes add two rounds once',()=>{
+test('depot doors require their objectives and ammo boxes add two rounds once',()=>{
  const {run}=game('?charges=2');
  const result=JSON.parse(run(`start();guards=[];player.x=2579;keys.add('d');update(.02);
  const closed=player.x===2580;
- relays[0].done=true;update(.02);const open=player.x>2580;
+ relays[0].done=true;update(.02);const open=!!passage;
+  keys.clear();
+  for(let n=0;n<70;n++)update(.02);
+  if(passage||roomAt(player.x)!==1)throw Error('Buddy did not finish walking into the switchyard');
  player.x=300;keys.clear();ammo=0;shotsUsed=19;player.hp=1;update(.02);
  const first={ammo,hp:player.hp,used:shotsUsed};player.x=350;update(.02);player.x=300;ammo=0;player.hp=1;update(.02);
  JSON.stringify({closed,open,first,second:{ammo,hp:player.hp,used:shotsUsed}})`));
@@ -213,11 +216,11 @@ test('boxes stop low rifle shots and the down stick evades high shots',()=>{
  assert.deepEqual(result,{heights:[420,334],highCrossedBox:true,ducked:true,lowHitWhileDucking:true});
 });
 
-test('rifle guards hold position while assault guards cross obstacles in all three levels',()=>{
+test('low obstacles stop low shots while doorways isolate rooms even after unlocking',()=>{
  for(const stage of ['out-of-the-cell','','the-last-dispatch']){
   const {run}=game('?stage='+stage);
   const result=JSON.parse(run(`start();
-   const obstacle=dispatch?locks[0].x+270:cell?hurdles[0].x:gates[0];
+   const obstacle=cell?hurdles[0].x:roomEdges[0];
    const moved=[];
    for(const kind of ['rifleman','charger']){
     const guard={x:obstacle-30,home:obstacle-30,hp:2,kind,dir:1,cooldown:60};
@@ -237,7 +240,8 @@ test('rifle guards hold position while assault guards cross obstacles in all thr
    else if(!cell)relays[0].done=true;
    const openHighHits=hit(highShotY,1);
    JSON.stringify({moved,lowBlocked,highBlocked,openHighHits})`));
-  assert.deepEqual(result,{moved:[false,true],lowBlocked:true,highBlocked:stage!=='out-of-the-cell',openHighHits:true},stage);
+  const cellStage=stage==='out-of-the-cell';
+  assert.deepEqual(result,{moved:[false,cellStage],lowBlocked:true,highBlocked:!cellStage,openHighHits:cellStage},stage);
  }
 });
 
@@ -458,4 +462,52 @@ test('low frame rates advance real time in small steps and bound long stalls',()
  assert.ok(Math.abs(result.at10.x-142.75)<1e-9);
  assert.ok(Math.abs(result.stalled.elapsed-.4)<1e-9);
  assert.ok(Math.abs(result.stalled.x-214)<1e-9);
+});
+
+test('Buddy walks through both sides of every doorway, preserving the mission',()=>{
+ for(const stage of ['out-of-the-cell','','the-last-dispatch']){
+  const {run}=game('?stage='+stage);
+  const crossings=run(`start(); guards=[]; relays.forEach(r=>r.done=true);locks.forEach(l=>l.done=true);
+    let crossings=0;
+    for(const direction of [1,-1]){
+     for(const edge of direction>0?roomEdges:[...roomEdges].reverse()){
+      player.x=edge-direction*21;
+      const room=roomAt(player.x);
+      keys.add(direction>0?'d':'a');update(.02);keys.clear();
+      if(!passage||roomAt(player.x)!==room)throw Error('Expected walk into door at '+edge);
+      for(let n=0;n<62;n++)update(.02);
+      if(passage||roomAt(player.x)!==room+direction)throw Error('Incorrect room after '+edge);
+      crossings++;
+     }
+    }
+    crossings`);
+  assert.equal(crossings,stage?6:10);
+ }
+});
+test('return passage is an optional route back to intake after the key',()=>{
+ const {run}=game('?stage=out-of-the-cell');
+ assert.equal(run(`start();guards=[];player.x=5760;takeShortcut();!!passage`),false);
+ assert.equal(run(`exitKeyFound=packageFound=true;takeShortcut();for(let n=0;n<64;n++)update(.02);
+  roomAt(player.x)===0 && exitKeyFound && packageFound && !passage`),true);
+});
+
+test('Out of the Cell can be completed on foot using the intake shortcut',()=>{
+ const {run}=game('?stage=out-of-the-cell&charges=4&ribbon=enchanted');
+ const journey=JSON.parse(run(`start();let steps=0,usedPassage=false;
+ while(state==='playing' && steps++<8000){
+  keys.clear();sticks.move.y=0;
+  const d=serviceDoor();
+  const destination=d && roomAt(player.x)===3?d.x:missionTarget().x;
+  const dir=Math.sign(destination-player.x);
+  if(d && roomAt(player.x)===3 && Math.abs(player.x-d.x)<32){
+   sticks.move.y=-1;usedPassage=true;
+  }else if(dir)keys.add(dir>0?'d':'a');
+  if(hurdles.some(h=>Math.abs(h.x-player.x)<85 && Math.sign(h.x-player.x)===dir)
+    ||(!packageFound&&Math.abs(player.x-secretPackageX)<80))keys.add('w');
+  if(guards.some(g=>g.hp>0&&Math.sign(g.x-player.x)===dir&&Math.abs(g.x-player.x)<320)
+     && !shots.length && elapsed>=nextShot&&player.y<8)keys.add(' ');
+  update(.02);
+ }
+ JSON.stringify({state,packageFound,exitKeyFound,usedPassage})`));
+ assert.deepEqual(journey,{state:'won',packageFound:true,exitKeyFound:true,usedPassage:true});
 });
