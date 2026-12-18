@@ -13,3 +13,7 @@ Trent operates the five levers under the wagon. Tap the levers or buttons, or us
 Every fifth load carries one special crate. Blast clears a 3 by 3 area. Freeze doubles the fall interval for 12 seconds. Bolt clears one column. Cargo settles after blasts and bolts, then any newly completed rows clear.
 
 The seeded simulation in yard.test.js uses a three-second placement cadence to check the 7–10 minute target. Faster drops, mistakes, retries and waiting for gravity change the actual time.
+
+## Artwork
+
+Midnight Freight reuses the campaign’s painted Switch Tower engine, running gear, lever and Trent frames, White Rail freight wagon and lantern, Shelf Escape parcel crate, and Chimney Road snow-covered crate. The game caches cargo faces, scenery and the wagon at the current display resolution. Reduced motion disables falling snow, steam, sparks, rotation tweening and the departure pan.
