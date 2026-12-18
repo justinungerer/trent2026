@@ -37,7 +37,8 @@ const maxAmmo=25;
 const startingAmmo=params.get('weapon')==='locked'?0:params.get('charges')==='2'?6:12;
 const damage=params.get('ribbon')==='plain'?1:2;
 const reload=params.get('reload')==='slow'?.57:.27;
-const art=Object.fromEntries(['elf-idle','elf-walk','elf-fire','elf-hurt','elf-die','guard-idle','guard-walk','guard-attack','guard-hurt'].map(name=>{const img=new Image();img.src='./art/animated/'+name+'.png';return [name,img]}));
+const flashArt=new Image();flashArt.src='../listening-wire/art/painted-rifle-flash.webp';
+const art=Object.fromEntries(['elf-idle','elf-walk','elf-fire','elf-hurt','elf-die','guard-idle','guard-walk','guard-attack','guard-hurt'].map(name=>{const img=new Image();img.fetchPriority='low';img.src='./art/animated/'+name+'.png';return [name,img]}));
 const props=Object.fromEntries(['alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','depot-wall','guard-types','painted-runner-atlas','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters','painted-shelf-reactions','depot-window','depot-winch','depot-pipes','sorting-rack','sorting-conveyor','allied-drop-box','dispatch-exit-door','dispatch-exit-sign','captured-sentry'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
 const heart=new Image();
 heart.src='../chapter-2/art/painted-heart.webp';
@@ -1330,6 +1331,10 @@ function render(){
  for(const x of crates){if(!painted('wood-crate',x,424,74,50)){g.fillStyle='#8c5c3b';g.strokeStyle='#533c34';g.lineWidth=4;g.fillRect(x-35,406,70,42);g.strokeRect(x-35,406,70,42);g.beginPath();g.moveTo(x-30,410);g.lineTo(x+30,444);g.moveTo(x+30,410);g.lineTo(x-30,444);g.stroke()}}
  if(!alternate&&endWall-camera<W+50)painted('depot-wall',endWall,273,118,346);
  if(player.hidden){g.fillStyle='#e8f7e9';g.font='bold 12px system-ui';g.fillText('HIDDEN',player.x-25,330)}
+ if(player.fire>.23&&flashArt.naturalWidth&&!reduceMotion.matches){
+  const size=20+230*(player.fire-.23);
+  g.drawImage(flashArt,player.x+player.face*50-size/2,394-player.y-size/2,size,size);
+ }
  for(const s of shots){glow(s.x,s.y,18,'#8cf8ff88');g.fillStyle='#d8ffff';g.beginPath();g.arc(s.x,s.y,4,0,7);g.fill()}
  for(const s of guardShots){g.fillStyle='#ffd38a';g.beginPath();g.ellipse(s.x,s.y,s.y===highShotY?8:6,3,0,0,7);g.fill()}
  for(const p of particles){g.globalAlpha=clamp(p.life*2,0,1);g.fillStyle=p.color;g.fillRect(p.x,p.y,4,4)}g.globalAlpha=1;

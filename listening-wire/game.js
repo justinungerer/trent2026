@@ -2037,8 +2037,8 @@
     left = screenX - spriteW / 2;
     floorY = horizon + (0.5 * BUF_H) / ty;
     top = floorY - spriteH - (lift || 0) * BUF_H / ty;
-    bctx.save();
-    bctx.globalAlpha = alpha;
+    ctx.save();
+    ctx.globalAlpha = alpha;
     col = Math.max(0, left) | 0;
     var end = Math.min(BUF_W - 1, left + spriteW) | 0;
     while (col <= end) {
@@ -2046,7 +2046,7 @@
       run = col;
       while (col <= end && ty < zbuf[col] - 0.04) col++;
       if (col > run) {
-        bctx.drawImage(
+        ctx.drawImage(
           image,
           ((run - left) / spriteW) * image.width,
           0,
@@ -2059,7 +2059,7 @@
         );
       }
     }
-    bctx.restore();
+    ctx.restore();
   }
 
   function drawSprites() {
@@ -2128,7 +2128,7 @@
     }
     for (i = 0; i < bursts.length; i++) {
       list.push({
-        img: burstImg,
+        img: rifleFlashImg.naturalWidth?rifleFlashImg:burstImg,
         x: bursts[i].x,
         y: bursts[i].y,
         h: 0.55,
@@ -2279,12 +2279,17 @@
   function render() {
     var mag = reduceMotion() ? 0 : shake;
     paintWorld();
-    drawSprites();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#141810';
     ctx.fillRect(0, 0, cssW, cssH);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(buf, mag * Math.sin(played * 40) * 0.4, mag * 0.3, cssW, cssH);
+    // Keep the wall depth test in ray columns, but paint actors at screen resolution.
+    ctx.save();
+    ctx.translate(mag*Math.sin(played*40)*.4,mag*.3);
+    ctx.scale(cssW/BUF_W,cssH/BUF_H);
+    drawSprites();
+    ctx.restore();
     var vg = ctx.createRadialGradient(cssW * 0.5, cssH * 0.46, cssH * 0.2, cssW * 0.5, cssH * 0.46, cssH * 0.72);
     vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
     vg.addColorStop(1, 'rgba(12, 14, 10, 0.22)');

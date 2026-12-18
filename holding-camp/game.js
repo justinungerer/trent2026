@@ -818,7 +818,7 @@
       const t=visualTime-p.t;
       ctx.fillStyle='rgba(26,51,74,'+.38*(1-t/12)+')';
       ctx.beginPath();ctx.ellipse(p.x-cam,p.y+4*p.side,9,3,.18*p.side,0,7);ctx.fill();
-      if(t<.5&&!reduceMotion())Winter.vapor(ctx,p.x-cam,p.y,t*2,.68,-p.side);
+      if(t<.5&&!reduceMotion())Winter.effect(ctx,3,t*8,p.x-cam,p.y+5,37,p.side<0);
     }
     const x=START_X+WALK*.20-cam,y=BAND_TOP-5;
     if(x>-120&&x<VIEW_W+120){
@@ -847,11 +847,7 @@
       }
       if(speaking)Winter.vapor(ctx,x+24,y-72,t*3,.54,-1);
       Winter.vapor(ctx,x-31,y-76,t,.72,1);
-      ctx.fillStyle='#402e29';ctx.fillRect(x-19,y-24,34,24);
-      for(let j=0;j<9;j++){
-        ctx.fillStyle=j%2?'#ffcb54':'#f88131';ctx.beginPath();
-        ctx.ellipse(x-15+3*j,y-25,4,6+4*Math.sin(t*7+j),.2,0,7);ctx.fill();
-      }
+      Winter.effect(ctx,1,Math.floor(t*8)%4,x,y,63);
     }
     ctx.restore();
   }
@@ -869,6 +865,10 @@
     for(const p of flying){
       ctx.save();ctx.translate(p.x-cam,p.y-38);
       if(p.type==='barrel'){
+        const age=Math.max(0,(p.t-.27)/.73);
+        if(p.spent&&Winter.effect(ctx,0,age*4,0,62,174+age*120)){
+          ctx.restore();continue;
+        }
         const radius=18+Math.max(0,p.t-.27)*283;
         const flash=ctx.createRadialGradient(0,0,0,0,0,radius);
         flash.addColorStop(0,'#fff1ac');flash.addColorStop(.44,'#ff861bba');flash.addColorStop(1,'#a5441400');
@@ -1914,6 +1914,7 @@
         crateImg.naturalWidth*.63,crateImg.naturalHeight*.46,x,y,w,h);
       if(crate.type==='fence'){
         for(const side of [-56,41]){
+          if(Winter.prop(ctx,'plank',side,-108,17,108))continue;
           wood(side,-104,16,103);
           ctx.fillStyle='#eaf5fc';ctx.fillRect(side-1,-107,18,5);
         }
@@ -1924,6 +1925,7 @@
           for(const x of [-49,49]){ctx.beginPath();ctx.arc(x,y+10,3,0,7);ctx.fill();}
         }
       }else{
+        if(Winter.prop(ctx,'barrel',-48,-116,96,118)){ctx.restore();return;}
         const light=ctx.createLinearGradient(-48,0,48,0);
         light.addColorStop(0,'#190d07dc');light.addColorStop(.36,'#ffcc781c');light.addColorStop(1,'#0a0504d9');
         ctx.beginPath();ctx.moveTo(-43,-101);ctx.bezierCurveTo(-53,-67,-53,-38,-43,-8);

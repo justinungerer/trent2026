@@ -1360,6 +1360,7 @@
       var fire = ctx.createRadialGradient(x, y - 20, 2, x, y - 20, radius);
       fire.addColorStop(0, 'rgba(255,245,176,' + (1 - blast.age) + ')');fire.addColorStop(.35, 'rgba(255,112,35,' + (1 - blast.age) + ')');fire.addColorStop(1, 'rgba(60,40,45,0)');
       ctx.fillStyle = fire;ctx.beginPath();ctx.arc(x, y - 20, radius, 0, Math.PI * 2);ctx.fill();
+      if(blast.age<.8)Winter.effect(ctx,0,blast.age*5,x,y+16,130+blast.age*138);
       if (imageReady(roofBreakImg)) {
         drawPaintedRoofBreak(blast, x, y);
         return;
@@ -1461,6 +1462,7 @@
         ctx.fillStyle='#ffebc288';ctx.fillRect(98+38*Math.sin(j*42+t)+v*.18,v,2,2);
       }
       if(t<1.4)paintedProp('smoke',24,225-t*25,174,88);
+      if(t>.54&&t<1.03)Winter.effect(ctx,3,(t-.54)*8,106,292,122);
     }
     function actor(img,n,cols,x,y,h,face){
       if(!imageReady(img))return;

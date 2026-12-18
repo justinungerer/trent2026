@@ -340,6 +340,17 @@
     ctx.translate(x, y);
     ctx.scale(size, size);
     const top = broken ? -0.68 : -1;
+    ctx.save();
+    if(broken){ctx.beginPath();ctx.rect(-.5,top,1,-top);ctx.clip();}
+    const painted=Winter.prop(ctx,'mast',-.225,-1,.45,1);
+    ctx.restore();
+    if(painted){
+      if(!broken&&!reducedMotion.matches){
+        ctx.fillStyle='rgba(255,103,49,'+(.48+.42*Math.sin(paintTime*5))+')';
+        ctx.beginPath();ctx.arc(0,-.945,.046,0,7);ctx.fill();
+      }
+      ctx.restore();return;
+    }
     ctx.strokeStyle = '#364453';
     ctx.lineWidth = 0.036;
     ctx.beginPath();
@@ -661,6 +672,9 @@
     const heading = keyMessage;
     const bob = marker && !reducedMotion.matches ? Math.sin(paintTime * 4) * scale * 0.22 : 0;
     ctx.save();
+    if(object.type==='pine'&&distance>80){
+      ctx.globalAlpha=clamp(1-(distance-80)/380,.32,1);
+    }
     if (object.type === 'lantern' && object.darkAt <= run.z) ctx.filter = 'brightness(0.30) saturate(0.55)';
     if (marker) {
       ctx.shadowColor = '#ffd36a';
@@ -994,7 +1008,9 @@
         for(let k=-6;k<6;k++){
           const drop=k>=0?Math.max(0,1-gap/100-k*.06):0;
           ctx.save();ctx.translate(k+.5,drop*drop*3);
-          ctx.rotate(drop*1.5);ctx.fillStyle=k%2?'#966341':'#744c32';
+          ctx.rotate(drop*1.5);
+          if(Winter.prop(ctx,'plank',-.51,-.65,1.02,2.04)){ctx.restore();continue;}
+          ctx.fillStyle=k%2?'#966341':'#744c32';
           ctx.fillRect(-.48,-.62,.96,1.92);
         ctx.fillStyle='#341e16';
         ctx.fillRect(-.48,1.07,.96,.24);
@@ -1022,6 +1038,10 @@
       const phase=(paintTime*1.5+i*.377)%1, side=i%2?1:-1;
       const x=width/2+side*width*(.31+phase*.22),y=horizon+height*((i*.31)% .52)*phase;
       ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+side*14*rush,y+(y-horizon)*.1);ctx.stroke();
+    }
+    for(const side of [-1,1]){
+      ctx.globalAlpha=rush*.76;
+      Winter.effect(ctx,3,Math.floor(paintTime*12+side+4)%4,width/2+side*21-lean*.23,skiLine+26,48+rush*26,side<0);
     }
     for(let i=0;i<48;i++){
       const t=(paintTime*1.8+i*.61803)%1;

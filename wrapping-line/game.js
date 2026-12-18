@@ -825,6 +825,7 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
+    if(Winter.prop(ctx,'reel',-11,-11,22,22)){ctx.restore();return;}
     var rim = ctx.createRadialGradient(-2, -2, 1, 0, 0, 12);
     rim.addColorStop(0, '#e0c09b');rim.addColorStop(.52, color);rim.addColorStop(1, '#48372a');
     ctx.fillStyle = rim;
@@ -1132,14 +1133,17 @@
   }
 
   function drawScrapChute() {
-    ctx.fillStyle = '#624436';
-    roundBox(SCRAP_X - 37, SCRAP_Y - 13, 74, 36);
-    ctx.fillStyle = '#211d16';
-    roundBox(SCRAP_X - 32, SCRAP_Y - 9, 64, 15);
+    if(!Winter.prop(ctx,'bin',SCRAP_X-43,SCRAP_Y-18,86,53)){
+      ctx.fillStyle = '#624436';
+      roundBox(SCRAP_X - 37, SCRAP_Y - 13, 74, 36);
+      ctx.fillStyle = '#211d16';
+      roundBox(SCRAP_X - 32, SCRAP_Y - 9, 64, 15);
+    }
+    ctx.save();ctx.shadowColor='#230d08';ctx.shadowBlur=3;
     ctx.fillStyle = '#fff1dc';
     ctx.font = '700 11px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('SCRAP', SCRAP_X, SCRAP_Y + 17);
+    ctx.fillText('SCRAP', SCRAP_X, SCRAP_Y + 19);ctx.restore();
   }
 
   function cargoSpot(bay, slot) {
@@ -1251,7 +1255,18 @@
     else drawWrappingShop();
     if (imageReady(beltImg)) {
       var beltShake = jammed && !reduceMotion() ? Math.sin(visualTime * 32) * 2 : 0;
+      shopLight(621,376,197,13,'rgba(21,12,9,.62)');
       ctx.drawImage(beltImg, 439 + beltShake, 320, 363, 64);
+      // Scroll only the painted slats. Keep the motor and roller housings fixed.
+      if(!reduceMotion()){
+        const w=beltImg.naturalWidth,h=beltImg.naturalHeight;
+        ctx.save();ctx.translate(439+beltShake,320);
+        ctx.beginPath();ctx.rect(47,6,266,7);ctx.clip();
+        const pitch=363*.55;
+        for(let dx=47-beltTravel%pitch;dx<313;dx+=pitch)
+          ctx.drawImage(beltImg,w*.21,h*.09375,w*.55,h*.109375,dx,6,pitch+.5,7);
+        ctx.restore();
+      }
     }
     if (!loading) drawScrapChute();
     if (loading) {

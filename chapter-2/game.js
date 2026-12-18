@@ -166,6 +166,7 @@ const art=Object.fromEntries(['yard','elf','guard','shelf','mail','painted-mail-
  const file=name==='yard'?(stable?'stable-yard':freight?'inspection-yard':name):name;
  image.src='./art/'+file+'.webp';return [name,image];
 }));
+art.snowDetail=new Image();art.snowDetail.src='art/painted-yard-snow.webp';
 art.cover=new Image();art.cover.src='art/cover.webp';
 art.duty=new Image();art.duty.src='art/mac-duty.webp';
 art.wagon=new Image();
@@ -173,7 +174,8 @@ art.wagon.src='../white-rail/art/painted-rail-freight-wagon.webp';
 art.mine=new Image();
 art.mine.src='../prologue/art/mine.webp';
 if(freight){
- art.weighedCrate=new Image();
+ art.tarp=new Image();art.tarp.src='../switch-tower/art/painted-inspection-tarp.webp';
+art.weighedCrate=new Image();
  art.weighedCrate.src='../white-rail/art/painted-crate.webp';
 }
 const clamp=(n,low,high)=>Math.max(low,Math.min(high,n));
@@ -484,6 +486,7 @@ function drawCompanion(){
  const cheer=m.cheer>t;
  const jump=cheer&&!reducedMotion.matches?Math.abs(Math.sin((m.cheer-t)*Math.PI/.8))*23*u:0;
  if(m.dig&&!reducedMotion.matches){
+  Winter.effect(ctx,3,Math.floor(t*10)%4,m.x-Math.cos(m.angle)*26*u,m.y+10*u,45*u);
   ctx.fillStyle='#dacbb9';
   for(let i=0;i<9;i++){
    const s=(t*2+i/9)%1;
@@ -650,7 +653,7 @@ function update(dt){
  }
  const mine=p.stunnedUntil<=run.time&&run.mines.find(item=>!item.spent&&distance(p,item)<mineReach);
  if(mine){
-  mine.spent=true;
+  mine.spent=true;mine.hitAt=run.time;
   p.stunnedUntil=run.time+mineStunSeconds;
   p.moving=false;
   keys.clear();
@@ -967,9 +970,25 @@ function drawYard(clearance){
   for(let col=0;col<3;col++){
    ctx.drawImage(yard,columns[col]*yard.naturalWidth,rows[row]*yard.naturalHeight,
     (columns[col+1]-columns[col])*yard.naturalWidth,(rows[row+1]-rows[row])*yard.naturalHeight,
-    x[col],y[row],x[col+1]-x[col],y[row+1]-y[row]);
+    x[col],y[row],x[col+1]-x[col]+.8,y[row+1]-y[row]+.8);
   }
  }
+}
+
+// The snow grain spans all nine background slices.
+function snowDetail(){
+ const texture=art.snowDetail;
+ if(!texture.naturalWidth)return;
+ const size=600,firstX=Math.floor(camera.x/size),firstY=Math.floor(camera.y/size);
+ ctx.save();
+ ctx.globalCompositeOperation='soft-light';
+ ctx.globalAlpha=.74;
+ for(let i=firstX;i*size<camera.x+camera.w;i++)for(let j=firstY;j*size<camera.y+camera.h;j++){
+  ctx.save();ctx.translate((i+.5)*size,(j+.5)*size);ctx.scale(i%2?-1:1,j%2?-1:1);
+  ctx.drawImage(texture,-size/2,-size/2,size+.5,size+.5);
+  ctx.restore();
+ }
+ ctx.restore();
 }
 
 function yardPath(points,width,color){
@@ -1062,10 +1081,15 @@ function drawInspectionCover(s,index){
  if(freight){
   ctx.save();
   ctx.translate(x,y);
-  ctx.fillStyle=index%2?'#63554b':'#7b7364';
+  if(art.tarp.naturalWidth){
+    ctx.drawImage(art.tarp,-s.w*.48,-s.h*.44,s.w*.96,s.h*.75);
+    ctx.shadowColor='#140f0b';ctx.shadowBlur=3;
+   }else{
+   ctx.fillStyle=index%2?'#63554b':'#7b7364';
   ctx.fillRect(-s.w*.40,-s.h*.26,s.w*.8,s.h*.34);
   ctx.fillStyle='#c9c2ac';
   ctx.fillRect(-s.w*.36,-s.h*.29,s.w*.72,s.h*.085);
+   }
   ctx.font=`bold ${Math.min(15*LEVEL_SCALE,s.h*.19)}px monospace`;
   ctx.textAlign='left';
   ctx.fillStyle='#e0d1ad';
@@ -1108,6 +1132,7 @@ function render(){
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#101624';ctx.fillRect(0,0,width,height);
  ctx.setTransform(zoom,0,0,zoom,(offsetX-camera.x)*zoom,(offsetY-camera.y)*zoom);
  drawYard(clearance);
+ snowDetail();
  drawYardAtmosphere();
  for(const [index,s] of shelves.entries()){
   if(s.x+s.w<camera.x||s.y+s.h<camera.y||s.x>camera.x+vw||s.y>camera.y+vh)continue;
@@ -1121,6 +1146,7 @@ function render(){
   drawInspectionCover(s,index);
  }
  for(const mine of run.mines){
+  if(mine.spent&&run.time-mine.hitAt<.56)Winter.effect(ctx,0,(run.time-mine.hitAt)*7,mine.x,mine.y+18,112*LEVEL_SCALE);
   if(mine.spent||mine.x<camera.x-92||mine.x>camera.x+vw+92||mine.y<camera.y-92||mine.y>camera.y+vh+92)continue;
   if(mine.smoking)drawMineSmoke(mine);
   drawMine(mine);

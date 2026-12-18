@@ -9,6 +9,13 @@ window.Winter = (()=>{
     }
     return images.get(file);
   }
+  // Decode shared art before short-lived effects need their first frame.
+  for(const link of document.querySelectorAll('link[rel="preload"][as="image"]')){
+    const src=link.getAttribute('href');
+    if(src.startsWith('../assets/winter-')||src.endsWith('/painted-bomb.webp')){
+      image(src.slice(3)).decode?.().catch(()=>{});
+    }
+  }
   function mac(g,pose,x,y,size,flip=false){
     const gait=pose>=9 && pose<17, bark=pose>=17;
     const a=image('chapter-2/art/'+(gait?'painted-mac-stride':bark?'mac-duty':'mac-life')+'.webp');
@@ -49,13 +56,29 @@ window.Winter = (()=>{
     }
     g.restore();
   }
+  // Hand-trimmed bounds keep neighboring poses out of filtered samples.
+  const rows=[
+    [[2,2,305,295],[316,2,305,295],[630,2,305,295],[944,2,305,295]],
+    [[2,310,310,306],[315,310,310,306],[628,310,310,306],[941,310,310,306]],
+    [[2,631,296,300],[302,631,315,300],[639,631,296,300],[947,631,296,300]],
+    [[4,956,284,295],[304,956,308,295],[630,948,308,303],[945,942,306,309]]
+  ];
+  function effect(g,row,frame,x,y,width,flip=false){
+    const atlas=image('assets/winter-effects.webp');
+    if(!atlas.naturalWidth)return false;
+    const [u,v,w,h]=rows[row][still.matches?[1,0,1,1][row]:Math.min(3,Math.max(0,Math.floor(frame)))];
+    const height=width*h/w;
+    g.save();g.translate(x,y);if(flip)g.scale(-1,1);
+    g.drawImage(atlas,u,v,w,h,-width/2,-height,width,height);g.restore();
+    return true;
+  }
   function birds(g,x,y,age,scale=1){
     if(age<0||age>4||still.matches)return;
-    g.save();g.translate(x,y);g.scale(scale,scale);g.strokeStyle='#162030';g.lineWidth=2;
+    g.save();g.translate(x,y);g.scale(scale,scale);
     for(let i=0;i<7;i++){
       const t=age-i*.07;if(t<0)continue;
-      const a=t*(52+i*14)*(i%3?-1:1),b=-t*(70+i*9)+i*2,w=7*Math.cos(t*17+i);
-      g.beginPath();g.moveTo(a-9,b-w);g.quadraticCurveTo(a-3,b-w,a,b);g.quadraticCurveTo(a+3,b-w,a+9,b-w);g.stroke();
+      const a=t*(52+i*14)*(i%3?-1:1),b=-t*(70+i*9)+i*2;
+      effect(g,2,(Math.floor(t*12)+i)%4,a,b+17,30+i%3*5,a<0);
     }g.restore();
   }
   function weather(g,w,h,t){
@@ -79,5 +102,15 @@ window.Winter = (()=>{
     g.save();g.translate(x,y);if(flip)g.scale(-1,1);
     g.drawImage(a,u*k,v*k,w*k,h*k,-W/2,-H,W,H);g.restore();
   }
-  return {soldier,image,mac,paw,vapor,birds,weather};
+  const propRects={
+    mast:[83,2,277,614],grenade:[478,38,332,550],barrel:[850,34,396,570],
+    bin:[0,696,483,458],plank:[554,610,170,633],reel:[813,695,435,488]
+  };
+  function prop(g,key,x,y,w,h){
+    const atlas=image('assets/winter-props.webp');
+    if(!atlas.naturalWidth)return false;
+    g.drawImage(atlas,...propRects[key],x,y,w,h);
+    return true;
+  }
+  return {prop,effect,soldier,image,mac,paw,vapor,birds,weather};
 })();

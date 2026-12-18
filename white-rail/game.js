@@ -999,6 +999,12 @@
       ctx.beginPath();
       ctx.ellipse(target.x, target.y, 34 * target.scale, 9 * target.scale, 0, 0, Math.PI * 2);
       ctx.fill();
+      const art=Winter.image('chimney-road/art/painted-bomb.webp');
+      if(art.naturalWidth){
+        const h=19+12*u,w=h*art.naturalWidth/art.naturalHeight;
+        ctx.drawImage(art,bomb.fromX+(target.x-bomb.fromX)*u-w/2,bomb.fromY+(target.y-bomb.fromY)*u*u-h/2,w,h);
+        return;
+      }
       ctx.fillStyle = '#25211f';
       ctx.beginPath();
       ctx.ellipse(bomb.fromX + (target.x - bomb.fromX) * u, bomb.fromY + (target.y - bomb.fromY) * u * u, 4, 8, 0, 0, Math.PI * 2);
@@ -1008,6 +1014,7 @@
       if (!inView(puff.x)) return;
       var point = project(puff.x, puff.lane);
       var u = puff.t / 0.45;
+      if(Winter.effect(ctx,0,u*4,point.x,point.y+7*point.scale,(82+u*54)*point.scale))return;
       ctx.fillStyle = 'rgba(244,248,252,' + ((1 - u) * 0.75) + ')';
       ctx.beginPath();
       ctx.ellipse(point.x, point.y, (8 + u * 24) * point.scale, (5 + u * 8) * point.scale, 0, 0, Math.PI * 2);

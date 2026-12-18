@@ -22,6 +22,17 @@
     img.src='../switch-tower/art/'+name+'.webp';
     return img;
   });
+  const cargoArt=new Image();
+  cargoArt.onload=()=>revision++;
+  cargoArt.src='art/special-freight.webp';
+  const cargoFrames=['blast','freeze','bolt','coal','fire','flare','gear','bone','pallet'];
+  function paintFreight(name,x,y,d){
+    const frame=cargoFrames.indexOf(name);
+    if(frame<0||!cargoArt.naturalWidth)return false;
+    const s=cargoArt.naturalWidth/3;
+    c.drawImage(cargoArt,frame%3*s+2,Math.floor(frame/3)*s+2,s-4,s-4,x,y,d,d);
+    return true;
+  }
   const palette=['','#ee7252','#ffbd4c','#67c8bb','#81a3ff','#d68ce9','#9ed364','#f58eaa','#bcdeed','#8492a8','#cbb3a3','#bb5833'];
 
   const names={bone:'Mac ready',mac:'Mac!',blast:'Blast',freeze:'Frost',bolt:'Bolt',coal:'Coal +30',fire:'Thaw',flare:'Flare',gear:'Swap +1',steam:'Steam'};
@@ -138,6 +149,7 @@
     return faces[color]=f;
   }
   function medallion(power,x,y,r){
+    if(paintFreight(power,x-r,y-r,r*2))return;
     c.save();c.translate(x,y);c.scale(r/12,r/12);
     if(power==='bone'){
       c.rotate(-.65);c.fillStyle='#ffe8b9';c.fillRect(-8,-2,16,4);
@@ -166,6 +178,7 @@
     c.restore();
   }
   function tile(x,y,d,color,power){
+    if((power||color===11)&&paintFreight(power||'pallet',x+.5,y+.5,d-1))return;
     c.drawImage(face(color),x,y,d,d);
     if(color===11){
       box(x,y+d*.29,d,d*.41,'#432217');box(x,y+d*.34,d,d*.29,'#eaba63');

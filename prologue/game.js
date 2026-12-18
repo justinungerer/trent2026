@@ -2486,6 +2486,7 @@
         ctx.beginPath();
         ctx.ellipse(x, y, 8, 3.5, 0, 0, Math.PI * 2);
         ctx.fill();
+        if(Winter.prop(ctx,'grenade',x-8,y-lift-15,16,24))continue;
         ctx.fillStyle = '#3e463c';
         ctx.beginPath();
         ctx.arc(x, y - lift, 6, 0, Math.PI * 2);
@@ -2496,6 +2497,7 @@
         ctx.fill();
       } else if (h.kind === 'burst') {
         var age = clamp(h.t / .3, 0, 1);
+        if(age<1&&Winter.effect(ctx,0,age*4,x,y+11*unit(),(94+age*63)*unit()))continue;
         if (h.mine && drawWeatherEffect(2, x, y - (reduceMotion() ? 0 : age * 12 * unit()),
           (65 + age * 85) * unit(), 1 - age)) continue;
         rad = (8 + (h.t / 0.3) * h.r) * scale;

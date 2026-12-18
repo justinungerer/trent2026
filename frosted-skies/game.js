@@ -85,10 +85,14 @@ const terrainTiles = new Map();
 function backgroundTile(image) {
   if (terrainTiles.has(image)) return terrainTiles.get(image);
   const tile = document.createElement('canvas');
-  tile.width = W;
-  tile.height = Math.ceil(W * image.naturalHeight / image.naturalWidth) + 100;
+  // Keep the terrain cache at device resolution without changing scroll distances.
+  const density=Math.min(2,Math.max(1,Math.ceil(canvas.width/W)));
+  tile.width = W*density;
+  tile.logicalHeight = Math.ceil(W * image.naturalHeight / image.naturalWidth) + 100;
+  tile.height = tile.logicalHeight*density;
   const context = tile.getContext('2d');
-  context.drawImage(image, 0, 0, W, tile.height);
+  context.scale(density,density);
+  context.drawImage(image, 0, 0, W, tile.logicalHeight);
   context.globalCompositeOperation = 'destination-in';
   const edge = context.createLinearGradient(0, 0, 0, 100);
   edge.addColorStop(0, 'transparent');
@@ -1166,9 +1170,9 @@ function drawPod(pod) {
 function drawTerrain(image, scroll) {
   if (!ready(image)) return;
   const tile = backgroundTile(image);
-  const stride = tile.height - 100;
+  const stride = tile.logicalHeight - 100;
   for (let y = scroll % stride - stride; y < H; y += stride) {
-    g.drawImage(tile, 0, y);
+    g.drawImage(tile, 0, y,W,tile.logicalHeight);
   }
 }
 
@@ -1193,7 +1197,7 @@ function drawFlightScenery(scroll) {
   const drift = reduceMotion.matches ? 0 : time;
   const source = art.valley;
   if (!ready(source)) return;
-  const stride = backgroundTile(source).height - 100;
+  const stride = backgroundTile(source).logicalHeight - 100;
   if (scouts) {
     for (let i = 0; i < 3; i++) {
       const y = (scroll * .48 + i * H / 3) % H;
@@ -1390,7 +1394,11 @@ function render() {
       g.save();
       g.translate(s.x, s.y);
       g.rotate(Math.atan2(s.vy, s.vx) + Math.PI / 2);
-      polygon(WEAPONS[s.kind].color, [[0, -12], [5, 7], [0, 3], [-5, 7]]);
+      const missile=Winter.image('chimney-road/art/painted-bomb.webp');
+      if(ready(missile)){
+        g.save();g.rotate(Math.PI);g.shadowColor=WEAPONS[s.kind].color;g.shadowBlur=5;
+        g.drawImage(missile,-8,-10,16,24);g.restore();
+      }else polygon(WEAPONS[s.kind].color, [[0, -12], [5, 7], [0, 3], [-5, 7]]);
       g.fillStyle = '#fff4c0';
       g.fillRect(-1.5, 3, 3, 6);
       g.restore();
