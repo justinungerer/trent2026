@@ -266,7 +266,15 @@
     s.next=piece();
     s.after=piece();
     spawn();
-    return {s,act,tick,landing};
+    function snapshot(){
+    return {route:s.route,state:JSON.stringify({s,bag,gravity,ground,serial})};
+  }
+  function restore(post){
+    const saved=JSON.parse(post.state);
+    Object.assign(s,saved.s,{stage});
+    ({bag,gravity,ground,serial}=saved);
+  }
+  return {s,act,tick,landing,snapshot,restore};
   }
   root.Freight={W,H,stages,createRun,width};
 })(typeof module==='object'?module.exports:window);

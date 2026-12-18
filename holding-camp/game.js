@@ -563,7 +563,10 @@
     }
   }
 
+  var campPost;
   function beginRun() {
+    if(state!=='lose')campPost=null;
+    window.Field?.begin(!!campPost);
     arrivalLamps = [null, null];
     resetMoveStick();
     keyTaken = false;
@@ -579,6 +582,15 @@
     cam = initialCamera();
     victorySent = false;
     resetTowers();
+    if(campPost){
+      const saved=JSON.parse(campPost);
+      ({played,cam,keyTaken,picks,waves,foes}=saved);
+      // Waves and the active combat list must refer to the same guards.
+      for(const wave of waves)wave.members=wave.members.map(id=>foes[id]);
+      saved.crates.forEach((c,i)=>Object.assign(obstacles[i],c));
+      Object.assign(santa,{x:saved.x,y:saved.y,iframe:3});
+      window.Field?.note('Back at the camp checkpoint');
+    }
     state = 'play';
     startSheet.hidden = true;
     pauseSheet.hidden = true;
@@ -805,7 +817,7 @@
 
   function hurtSanta(from, reason) {
     if (santa.iframe > 0 || santa.down > 0) return;
-    window.Field?.hit();
+    window.Field?.hit('Health −1');
     santa.hp -= 1;
     santa.iframe = 0.62;
     santa.stun = 0.2;
@@ -1167,6 +1179,12 @@
     var leftLimit = santa.x - CAMERA_MARGIN * 2;
     var rightLimit = santa.x - CAMERA_MARGIN;
     cam = clamp(clamp(cam, leftLimit, rightLimit), 0, WORLD_R - VIEW_W);
+    if(!campPost && santa.x>=START_X+WALK*.5){
+      campPost=JSON.stringify({played,cam,keyTaken,picks,foes,x:santa.x,y:santa.y,
+        crates:obstacles.map(({broken,dents})=>({broken,dents})),
+        waves:waves.map(w=>({...w,members:w.members.map(e=>foes.indexOf(e)).filter(id=>id>=0)}))});
+      window.Field?.checkpoint('Camp checkpoint');
+    }
     considerSpawns();
     santa.x = clamp(santa.x, 48, frontX());
     for (i = 0; i < foes.length; i++) updateFoe(foes[i], dt);
@@ -1970,7 +1988,10 @@
   function loop(now) {
     var dt = (now - lastFrame) / 1000;
     lastFrame = now;
-    if (window.Field?.tick(now, state==='play', state==='pause')) dt = 0;
+    if (window.Field?.tick(now, state==='play', state==='pause',render)) {
+      requestAnimationFrame(loop);
+      return;
+    }
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
     if (!santa) {

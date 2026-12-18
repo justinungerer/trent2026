@@ -403,9 +403,36 @@
     lives = readLives();
   }
 
+  var beltPost, checkedShipment;
+  function canResumeBelt(){
+    // A checkpoint must leave enough usable packages for a winning run.
+    const ahead=roundDeck.slice(spawned).filter(item=>!item.jam);
+    const good=ahead.filter(item=>!item.type.damaged);
+    if(sorting)return sorted+ahead.length-good.length+Math.min(bowsLeft,good.length)>=SORT_GOAL;
+    if(loading)return cargo.reduce((n,b)=>n+b.length,0)+Math.min(bowsLeft,good.length)>=LOAD_GOAL;
+    return score+good.slice(0,bowsLeft).reduce((n,item)=>n+item.type.points,0)>=NEED;
+  }
+  function saveBelt(){
+    // Keep the actual deck and in-flight parcels. Type objects hold artwork.
+    beltPost={roundDeck,spawned,batch,deadline,beltTime,beltTravel,bowsLeft,score,sorted,
+      markY,played,selectedBay,surgeAt,runaway,cargo:cargo.map(b=>b.slice()),
+      parcels:parcels.filter(p=>p.loadedAt===undefined&&p.rejectedAt===undefined).map(p=>({...p}))};
+    window.Field?.checkpoint('Belt checkpoint');
+  }
   function beginRun() {
+    checkedShipment=-1;
+    if(state!=='over')beltPost=null;
+    window.Field?.begin(!!beltPost);
     clearMovement();
     resetBelt();
+    if(beltPost){
+      ({roundDeck,spawned,batch,deadline,beltTime,beltTravel,bowsLeft,score,sorted,
+        markY,played,selectedBay,surgeAt,runaway}=beltPost);
+      parcels=beltPost.parcels.map(p=>({...p}));
+      cargo=beltPost.cargo.map(b=>b.slice());
+      timeLeft=deadline-beltTime;
+      window.Field?.note('Back at the belt checkpoint');
+    }
     victorySent = false;
     state = 'play';
     startSheet.hidden = true;
@@ -445,6 +472,7 @@
     if (state === 'win') return;
     seconds = Math.max(0, Math.round(played));
     state = 'win';
+    if(packing)window.Field?.score(score);
     clearMovement();
     winTimeEl.textContent = 'Finished in ' + seconds + ' seconds.';
     winSheet.hidden = false;
@@ -471,6 +499,7 @@
     hint.hidden = reason !== 'jam';
     if (!hint.hidden) hint.textContent = 'Tap Clear jam ' + JAM_TAPS + ' times within ' + JAM_SECONDS + ' seconds on your next try.';
     state = 'over';
+    if(reason==='jam')window.Field?.hit('Belt jammed');
     clearMovement();
     hintEl.hidden = true;
     outSheet.querySelector('p').textContent = line;
@@ -492,7 +521,7 @@
   }
 
   function loseLife(message) {
-    window.Field?.hit();
+    window.Field?.hit('Life lost');
     lives -= 1;
     if (lives <= 0) endRun('lives');
     else say(message + ' ' + lives + (lives === 1 ? ' life left.' : ' lives left.'));
@@ -652,6 +681,10 @@
   });
 
   function update(dt) {
+    if(!beltPost && !jammed && !departure && !finalDispatch && spawned>=roundDeck.length/2 && lives>0 && checkedShipment!==spawned){
+      checkedShipment=spawned;
+      if(canResumeBelt())saveBelt();
+    }
     if(loading&&batch>=2&&batch>surgeAt&&!finalDispatch&&!departure){
       surgeAt=batch;runaway=4;
       window.Field?.note('Drive slipping • Fast belt!',1200);
@@ -1260,7 +1293,10 @@
   function loop(now) {
     var dt = (now - lastFrame) / 1000;
     lastFrame = now;
-    if (window.Field?.tick(now, state==='play', state==='pause')) dt = 0;
+    if (window.Field?.tick(now, state==='play', state==='pause',render)) {
+      requestAnimationFrame(loop);
+      return;
+    }
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
     if (state !== 'pause') visualTime += dt;

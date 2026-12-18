@@ -801,3 +801,149 @@ for (const level of [1, 2, 3]) {
     expect(result).toEqual([true, true, true, true, true]);
   });
 }
+
+test('flight checkpoint keeps weapons, spent pulse and attempt counters', async ({page,hasTouch}) => {
+  const game=await playLevel(page,hasTouch,2,3);
+  await game.locator('body').evaluate(()=>{
+    discharge();
+    Field.hit();
+    score=350;
+    time=finaleAt*.45;
+    update(.01);
+    gameOver('hull');
+  });
+  await press(game.getByRole('button',{name:'Retry checkpoint'}),hasTouch);
+  expect(await game.locator('body').evaluate(()=>[time>=finaleAt*.45,pulse.disabled,score>=350,Field.report().hits]))
+    .toEqual([true,true,true,1]);
+  await press(game.locator('#pause'),hasTouch);
+  await press(game.locator('#retry-current'),hasTouch);
+  expect(await game.locator('body').evaluate(()=>[Field.saved,pulse.disabled,Field.report().hits])).toEqual([false,false,0]);
+});
+
+test('freight retry restores the board and countdown blocks immediate actions', async ({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,5,2,()=>{
+    cancelAnimationFrame(frame);
+    run.s.board[run.s.board.length-1][2]=5;
+    run.s.route=1;
+    run.s.score=837;
+    last=performance.now()-10;
+    animate(performance.now());
+    cancelAnimationFrame(frame);
+    run.s.score=0;
+    run.s.result='lost';
+    animate(performance.now()+20);
+    byId('retry').click();
+    return [run.s.score,run.s.route,run.s.board[run.s.board.length-1][2],Field.saved];
+  });
+  expect(result).toEqual([837,1,5,true]);
+  const game=page.frameLocator('#game');
+  await press(game.locator('#pause'),hasTouch);
+  await press(game.locator('#resume'),hasTouch);
+  await expect(game.locator('.field-ready')).toBeVisible();
+  const swap=game.locator('#swap'), before=await swap.textContent();
+  await press(swap,hasTouch);
+  await expect(swap).toHaveText(before);
+  await expect(game.locator('.field-ready')).toBeHidden();
+  await press(swap,hasTouch);
+  await expect(swap).not.toHaveText(before);
+});
+
+test('camp checkpoint restores wave membership and cleared cover',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,1,()=>{
+    spawnFoe(waves[0],0);
+    obstacles[0].broken=true;
+    santa.x=START_X+WALK*.51;
+    update(.01);
+    showLose();
+    beginRun();
+    return [santa.x>START_X+WALK*.5,foes.includes(waves[0].members[0]),obstacles[0].broken,santa.hp===MAX_HP];
+  });
+  expect(result).toEqual([true,true,true,true]);
+});
+
+test('conveyor checkpoint restores the same deck, loaded bays and deadline',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,9,3,()=>{
+    spawned=Math.ceil(roundDeck.length/2);
+    beltTime=roundDeck[spawned-1].at;
+    cargo.forEach(bay=>{for(let i=0;i<10;i++)bay.push(roundDeck[0].type);});
+    update(.01);
+    const original=roundDeck;
+    cargo[0].length=0;
+    endRun('lives');
+    beginRun();
+    return [roundDeck===original,cargo[0].length,beltTime>0,timeLeft===deadline-beltTime];
+  });
+  expect(result).toEqual([true,10,true,true]);
+});
+
+test('completed level replay keeps independent best times and scores in campaign statistics',async({page,hasTouch})=>{
+  await enterCode(page,hasTouch,'HOME2026');
+  const row=page.locator('.chapter-menu-row').nth(2);
+  for(const [points,seconds] of [[12500,62],[700,35]]){
+    await press(row.locator('summary'),hasTouch);
+    await press(row.locator('.mission-records button').first(),hasTouch);
+    await press(page.locator('#intro-skip'),hasTouch);
+    const game=page.frameLocator('#game');
+    await press(game.locator('#action'),hasTouch);
+    await game.locator('body').evaluate((_,[points,seconds])=>{
+      Field.begin();
+      for(let i=0;i<=seconds*10;i++)Field.tick(100+i*100,true,false);
+      Field.hit();
+      score=points;
+      clearFlight('Complete');
+      document.getElementById('action').click();
+    },[points,seconds]);
+    await expect(row.locator('summary')).toBeVisible();
+  }
+  await press(row.locator('summary'),hasTouch);
+  await expect(row.locator('.mission-records button').first()).toContainText('Best 0:35 · 12500 pts');
+  await page.evaluate(()=>{showEnding();showRestored();});
+  const stats=page.locator('#final-stats');
+  await expect(stats).toBeVisible();
+  await expect(stats.locator('dd')).toHaveText(['1','2','1:37','0:35','2','9675']);
+  await expect(page.locator('#ending-home')).toBeEnabled();
+});
+
+test('ski checkpoint reopens a failed run with collected dispatches',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,1,2,()=>{
+    run.checkpoint=run.level.checkpoints[1];
+    run.collected.add(0);
+    run.failed=true;
+    run.damage=run.fallLimit;
+    gameOver();
+    el('retry-slope').click();
+    return [state,run.z===run.checkpoint,run.damage,run.failed,run.collected.has(0)];
+  });
+  expect(result).toEqual(['run',true,0,false,true]);
+});
+
+test('freight renderer reduces pixel cost after sustained slow frames',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,5,1,()=>{
+    const before=canvas.width;
+    for(let i=1;i<=140;i++)Field.tick(performance.now()+i*60,true,false);
+    return [canvas.width<=before,canvas.width,canvas.height,Field.density];
+  });
+  expect(result).toEqual([true,420,780,1]);
+});
+
+test('turning the phone back repaints the corridor during the countdown',async({page,hasTouch})=>{
+  test.skip(!hasTouch,'Phone rotation');
+  const game=await playLevel(page,true,7,2);
+  await expect(game.locator('#bullets')).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.setViewportSize(upright);
+  await expect(page.locator('#turn-gate')).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.setViewportSize(sideways);
+  await expect(game.locator('.field-ready')).toBeVisible();
+  const painted=await game.locator('canvas').first().evaluate(canvas=>{
+    const ctx=canvas.getContext('2d');
+    const colors=new Set();
+    for(let y=1;y<8;y++)for(let x=1;x<10;x++){
+      colors.add(ctx.getImageData(canvas.width*x/10,canvas.height*y/8,1,1).data.join(','));
+    }
+    return colors.size;
+  });
+  expect(painted).toBeGreaterThan(8);
+  await expect(game.locator('.field-ready')).toBeHidden();
+});

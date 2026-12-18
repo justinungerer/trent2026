@@ -18,6 +18,12 @@ window.Field = (() => {
     .field-call,.field-ready{position:fixed;z-index:16;pointer-events:none;left:50%;transform:translate(-50%,-50%);text-align:center;
       background:linear-gradient(#173345f2,#081923f2);border:1px solid #e5c18b;border-radius:8px;box-shadow:0 4px 18px #07111d66;
       font:800 clamp(12px,2.1vmin,16px)/1.25 system-ui;color:#ffe5ad;padding:7px 14px;top:31%;max-width:55%;width:max-content}
+    .field-damage::after{content:attr(data-cue);position:absolute;left:50%;top:21%;transform:translateX(-50%);background:#4b1613ed;border:1px solid #ff9979;color:#fff1db;font:800 14px system-ui;padding:4px 12px;border-radius:7px}
+    :is(.hud,#hud,.boxing-hud,header) :is(#health,#hull,#lives,#pips,#falls,#slips,#workshop-hull,#box-hp){color:#ffdbac;font-weight:850}
+    :is(.hud,#hud,.boxing-hud,header) :is(#distance,#progress,#run,#score,#time,#gate,#objective,#roof-objective){color:#b7f3e4;font-weight:800}
+    .hud-block > :first-child:not(strong){letter-spacing:.065em;color:#f5deb4;font-weight:750}
+    html[data-game="frosted-skies"] .card :is(#retry-current,#restart-sequence,.ghost){background:#19354b;color:#ffedcc;border:1px solid #d6b784;margin-top:5px}
+    header #status {color:#ffdbac;font-weight:850;font-variant-numeric:tabular-nums}
     .field-ready{top:48%;font-size:34px;min-width:64px;z-index:60}
     .field-damage{position:fixed;inset:0;box-shadow:inset 0 0 42px 9px #ff452ac4;pointer-events:none;z-index:12}
     .field-call[hidden],.field-ready[hidden],.field-damage[hidden]{display:none}
@@ -43,17 +49,43 @@ window.Field = (() => {
     call.hidden = false;
     timer = setTimeout(() => call.hidden = true, ms);
   }
-  function hit() {
+  let saved = false, frozen = false, points = null;
+  function begin(restore = false) {
+    // A continuation keeps elapsed time and damage. Only a fresh level resets them.
+    if (!restore) {
+      seconds = hits = 0;
+      points = null;
+      saved = false;
+    }
+    last = until = 0;
+    frozen = resume = playing = false;
+    damage.hidden = call.hidden = ready.hidden = true;
+    window.dispatchEvent(new Event('field:checkpoint'));
+  }
+  function hit(cue = 'Hit') {
+    damage.dataset.cue = cue;
     hits++;
     clearTimeout(flash);
     damage.hidden = false;
-    flash = setTimeout(() => damage.hidden = true, 280);
+    flash = setTimeout(() => damage.hidden = true, 420);
   }
   // Keep native resolution unless a sustained slowdown warrants fewer pixels.
   let density = Infinity, slowFrames = 0;
-  function tick(now, active, paused) {
+  // The simulation pauses during the count. Suppress immediate actions such as
+  // firing, rotating or spending a power-up as well as continuous movement.
+  for (const type of ['pointerdown','touchstart','keydown','click']) {
+    window.addEventListener(type, event => {
+      if (!frozen || event.target.closest?.('#pause,#box-pause,button[id*="menu"]') || event.key === 'Escape') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, {capture:true,passive:false});
+  }
+  let repaint = false;
+  window.addEventListener('resize',()=>{ repaint = true; });
+  function tick(now, active, paused, paint) {
     const dt = last ? Math.max(0, Math.min(.25,(now-last)/1000)) : 0;
     last = now;
+    frozen = false;
     const blocked = document.hidden || window.TrentOrientation.blocked(landscape);
     if ((paused || blocked) && playing) resume = true;
     if (!active || blocked) {
@@ -65,18 +97,26 @@ window.Field = (() => {
     playing = true;
     if (resume) {
       until = now + 1500;
+      repaint = true;
       resume = false;
     }
     if (until > now) {
       const count = String(Math.ceil((until-now)/500));
       if (ready.textContent !== count) ready.textContent = count;
       ready.hidden = false;
+      frozen = true;
+      // A resize clears the canvas. Repaint the paused scene without advancing play.
+      if (paint && repaint) {
+        repaint = false;
+        paint(0);
+      }
       return true;
     }
     ready.hidden = true;
     slowFrames = dt > .04 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
-    if (slowFrames >= 36 && density > 1.25 && (devicePixelRatio > 1.25 || document.documentElement.dataset.game === 'listening-wire') && document.documentElement.dataset.game !== 'rescue-junction') {
-      density = density > 1.5 ? 1.5 : 1.25;
+    if (slowFrames >= 28 && density > 1) {
+      const cap = Math.min(density, Math.max(1.5, devicePixelRatio));
+      density = cap > 2 ? 2 : cap > 1.5 ? 1.5 : cap > 1.25 ? 1.25 : 1;
       slowFrames = 0;
       window.dispatchEvent(new Event('resize'));
     }
@@ -84,8 +124,10 @@ window.Field = (() => {
     return false;
   }
   function checkpoint(text = 'Checkpoint saved') {
+    saved = true;
+    window.dispatchEvent(new Event('field:checkpoint'));
     note(text);
     window.TrentSfx?.play('bell', .7);
   }
-  return { get density(){ return density; }, tick, note, hit, checkpoint, report: () => ({seconds:Math.max(1,Math.round(seconds)), hits}) };
+  return { begin, score(value){points=value;}, get saved(){return saved;}, get frozen(){return frozen;}, get density(){ return density; }, tick, note, hit, checkpoint, report: () => ({seconds:Math.max(1,Math.round(seconds)), hits, points}) };
 })();

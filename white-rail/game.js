@@ -509,6 +509,7 @@
     var keepPump = pumpHeld;
     var keepSpace = spaceHeld;
     resetWorld();
+    window.Field?.begin(state==='lose' && !!railPost);
     if(state==='lose' && railPost){
       distance=railPost;railEvents=railEvents.filter(x=>x>distance+50);bridge=null;
       nextFlyover=Math.ceil((distance-12)*BOMBER_COUNT/(FINISH-114));
@@ -640,7 +641,7 @@
   function beginSlip(ob) {
     if (hitProtection > 0) return;
     hitProtection = HIT_PROTECTION_SECONDS;
-    window.Field?.hit();
+    window.Field?.hit(ob.kind==='gap'&&GAP_HITS===2?'Rail gap · 2 hits':'Track hit');
     var hits = ob.kind === 'gap' ? GAP_HITS : 1;
     slips = Math.min(slipLimit, slips + hits);
     speed *= 0.5;
@@ -1843,7 +1844,10 @@
   function loop(now) {
     var dt = (now - lastFrame) / 1000;
     lastFrame = now;
-    if (window.Field?.tick(now, playing(), state==='pause')) dt = 0;
+    if (window.Field?.tick(now, playing(), state==='pause',render)) {
+      requestAnimationFrame(loop);
+      return;
+    }
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
     if (state !== 'pause') {

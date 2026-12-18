@@ -1201,6 +1201,7 @@
   }
 
   function beginRun() {
+    window.Field?.begin();
     for(const r of offices){r.lift=0;MAP[r.y][r.x]=1;}
     rallyPoint = null;
     dispatchesFound = 0;
@@ -1381,7 +1382,7 @@
 
   function hurt() {
     if (state !== 'play' || hurtT > 0) return;
-    window.Field?.hit();
+    window.Field?.hit(armor>0?'Armor −1':'Health −1');
     var absorbed = armor > 0;
     if (absorbed) armor -= 1;
     else health = Math.max(0, health - 1);
@@ -2326,7 +2327,10 @@
   function loop(now) {
     var dt = (now - lastFrame) / 1000;
     lastFrame = now;
-    if (window.Field?.tick(now, state==='play', state==='pause')) dt = 0;
+    if (window.Field?.tick(now, state==='play', state==='pause',render)) {
+      requestAnimationFrame(loop);
+      return;
+    }
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
     if (state === 'play') {

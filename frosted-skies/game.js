@@ -243,6 +243,7 @@ function drawBreakup(){
 function discharge(){
   if(state!=='playing'||pulse.disabled)return;
   pulse.disabled=true;
+  if(flightPost)flightPost.spent=true;
   pulse.textContent='Spent';
   pulse.style.opacity='.55';
   pulseAt=time;
@@ -252,7 +253,11 @@ function discharge(){
 }
 pulse.onclick=discharge;
 window.addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)discharge()});
-function reset() {
+let flightPost;
+  function reset() {
+    const restore=state==='lost' && flightPost;
+    if(!restore)flightPost=null;
+    window.Field?.begin(!!restore);
   wreckage=[];debris=[];passId=0;exposure=0;cloudCover=scanned=false;pulseAt=-10;pulse.disabled=false;pulse.style.opacity='1';pulse.textContent='Pulse ×1';
   nextWave = 1.35;
   objectiveWave = 0;
@@ -278,7 +283,20 @@ function reset() {
   }));
   enemies = []; shots = []; bolts = []; sparks = []; parcels = [];
   wraps = []; recoil = 0; shake = 0; time = 0; score = 0; wave = 0; aim = null; drag = null; kills = 0;
-  ui.score.textContent = '000000';
+  if(restore){
+      ({time,score,wave,kills,objectiveWave,regularSpawnCount,workshopDenseFlights}=restore);
+      if(restore.spent){
+        pulse.disabled=true;pulse.style.opacity='.55';pulse.textContent='Spent';
+      }
+      player.stack=restore.stack.slice();
+      player.cool=player.stack.map(()=>0);
+      player.shield=3;
+      miniQueue=restore.queue.slice();
+      shieldDrops.forEach(d=>d.sent=d.at<time);
+      nextWave=time+2;
+      window.Field?.note('Back at the flight checkpoint');
+    }
+    ui.score.textContent=String(score).padStart(6,'0');
   paintHull();
   paintWorkshop();
   ui.phase.textContent = scouts || workshop ? stageTitle : 'THE FROZEN VALLEY';
@@ -644,6 +662,7 @@ function missObjective(enemy) {
   enemy.formation.hitWorkshop = true;
   const message = enemy.kind === 'bomber' ? 'The workshop was bombed' : 'The scout exposed the workshop';
   workshopHull--;
+      window.Field?.hit('Workshop hit');
   paintWorkshop();
   workshopAlert.textContent = message;
   workshopAlertUntil = performance.now() + 3000;
@@ -674,7 +693,7 @@ function easeWorkshop() {
 function hit() {
   if (player.shield > 0 || player.guard > 0) return;
   shake = .28;
-  window.Field?.hit();
+  window.Field?.hit('Hull −1');
   player.hull--;
   player.shield = 2;
   const wasArmed = workshopArmed();
@@ -761,6 +780,7 @@ function clearFlight(result) {
 function finishFlight() {
   if (state !== 'cleared') return;
   state = 'won';
+    window.Field?.score(score);
   ui.action.disabled = true;
   if (sequence > 0) saveCarriedLoadout(player.stack);
   const skyDetail = { score, hull: player.hull };
@@ -905,7 +925,11 @@ function armWeapons(dt) {
 }
 function update(dt) {
   time += dt;
-  if (clearAt !== null && time >= clearAt) {
+    if(!flightPost && time>=finaleAt*.45 && !minisAlive && !finalSpawned){
+      flightPost={spent:pulse.disabled,time,score,wave,kills,objectiveWave,regularSpawnCount,workshopDenseFlights,queue:miniQueue.slice(),stack:player.stack.slice()};
+      window.Field?.checkpoint('Flight checkpoint');
+    }
+    if (clearAt !== null && time >= clearAt) {
     clearFlight('Final aircraft destroyed. Flight objectives complete.');
     return;
   }
@@ -1502,7 +1526,7 @@ let last = 0;
 function frame(now) {
   const dt = window.Field?.tick(now, state==='playing', state==='paused') ? 0 : last ? Math.min((now - last) / 1000, .033) : 0;
   last = now;
-  if (state === 'playing' && !window.TrentGameOrientation?.blocked()) update(dt);
+  if (dt>0 && state === 'playing' && !window.TrentGameOrientation?.blocked()) update(dt);
   else if (state === 'won') { for (const w of wraps) w.age = Math.min(.8, w.age + dt); }
   render();
   requestAnimationFrame(frame);

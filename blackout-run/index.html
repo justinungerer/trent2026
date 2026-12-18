@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#071525">
   <title>Blackout Run</title>
   <link rel="stylesheet" href="style.css?v=relay-feedback">
-  <script src="../orientation.js?v=phone-layout" defer></script><script src="../field-kit.js" defer></script>
+  <script src="../orientation.js?v=phone-layout" defer></script><script src="../field-kit.js?v=field-records-1" defer></script>
   <script src="../playlist.js?v=chapter-level-music" defer></script>
   <script src="../audio-settings.js?v=volume-menu" defer></script>
   <script src="../sfx.js?v=volume-menu" defer></script>
   <script src="../game-audio.js?v=volume-menu" defer></script>
   <script src="../game-over.js?v=level-stories" defer></script>
   <script src="course.js?v=level-game-over" defer></script>
-  <script src="game.js?v=level-game-over" defer></script>
+  <script src="game.js?v=field-records-1" defer></script>
 </head>
 <body>
   <main id="ski-game">
@@ -62,17 +62,18 @@
       <div class="panel">
         <h2>Run paused</h2>
         <button class="primary" id="resume" type="button">Resume</button>
-        <button id="checkpoint" type="button">Retry from checkpoint</button>
+        <button id="checkpoint" type="button">Retry checkpoint</button>
         <button id="choose" type="button">Choose a level</button>
         <button id="retry-current" type="button">Retry Level</button>
-        <button id="restart-sequence" type="button" hidden>Restart Blackout Run</button>
+        <button id="restart-sequence" type="button" hidden>Restart Minigame</button>
       </div>
     </section>
     <section id="gameover" class="overlay" hidden>
       <div class="panel">
         <h2>Game over</h2>
         <p id="gameover-copy">Rudolph was made into hamburgers.</p>
-        <button class="primary" id="restart-level" type="button">Restart level</button>
+        <button id="retry-slope" type="button" hidden>Retry checkpoint</button>
+        <button class="primary" id="restart-level" type="button">Retry Level</button>
       </div>
     </section>
     <section id="results" class="overlay" hidden>

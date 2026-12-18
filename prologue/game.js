@@ -697,6 +697,7 @@
   }
   function beginRun() {
     var restore = state==='lose' && beachPost;
+    window.Field?.begin(!!restore);
     resetWorld();
     if(restore){
       player.x=restore.x;player.y=restore.y;
@@ -739,7 +740,7 @@
   }
 
   function startStumble() {
-    window.Field?.hit();
+    window.Field?.hit('Stumble '+(player.stumbles+1)+' / 3');
     player.stumbles += 1;
     state = 'stumble';
     stumbleT = 0;
@@ -2599,7 +2600,11 @@
   function loop(now) {
     var dt = (now - lastFrame) / 1000;
     lastFrame = now;
-    if (window.Field?.tick(now, state==='play'||state==='stumble', state==='pause')) dt = 0;
+    if (window.Field?.tick(now, state==='play'||state==='stumble', state==='pause',render)) {
+      if(state==='play'||state==='stumble')pauseAccum+=Math.max(0,dt)*1000;
+      requestAnimationFrame(loop);
+      return;
+    }
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
     if (!reduceMotion() && state !== 'pause') visualTime += dt;

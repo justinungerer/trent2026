@@ -765,3 +765,10 @@ body {
 .mission-records button { width:100%; margin:3px 0; }
 #final-stats { margin:12px auto; padding:14px; background:#122c39; color:#ffdfaa; border:1px solid #dab578; border-radius:10px; line-height:1.6; font-variant-numeric:tabular-nums; }
 .ending-gate { max-height:100dvh; overflow:auto; }
+
+#final-stats h2 { margin:0; font-size:20px; }
+#final-stats dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr)); gap:6px; margin:8px 0; }
+#final-stats dl div { background:#0b202d; padding:7px; border-radius:6px; }
+#final-stats dt { font-size:12px; color:#f7dfac; }
+#final-stats dd { color:#b7f3e4; margin:0; font-size:19px; font-weight:800; }
+#final-stats small { display:block; font-size:12px; line-height:1.35; color:#d5e4eb; }

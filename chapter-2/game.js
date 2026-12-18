@@ -210,6 +210,7 @@ function releaseStick(){stick=null;placeKnob(0,0);}
 let yardPost;
 function reset(notice){
  if(mode!=='lost')yardPost=null;
+ window.Field?.begin(!!yardPost);
  keys.clear();releaseStick();
  run={player:{...spawn,dirX:1,dirY:0,hull:3,shield:0,stunnedUntil:0,moving:false,stride:0},
   mines:mines.map((mine,index)=>({...mine,spent:false,
@@ -628,7 +629,7 @@ function update(dt){
   guard.moving=traveled>.01;
   guard.stride+=traveled;
   if(!p.hidden&&!guard.fleeing&&distance(guard,p)<29*LEVEL_SCALE&&p.shield<=run.time){
-   window.Field?.hit();p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
+   window.Field?.hit('Caught · −1 heart');p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
    if(!p.hull){
     const farewell=window.TrentGameOver('yard',freight?0:stable?2:1);
     show('lost','Game over',farewell,'Restart level');return;
@@ -736,6 +737,8 @@ function macReaction(mac){
 }
 
 function guardReaction(guard){
+ if(guard.distracted>run.time && !guard.fleeing)return Math.floor((guard.distracted-run.time)*3)%2;
+ if(guard.suspicion>.5&&!guard.chase&&!guard.fleeing)return 1;
  if(guard.fleeing)return 2+Math.floor(guard.stride/(28*LEVEL_SCALE))%2;
  if(guard.chase&&guard.chaseUntil-run.time>GUARD_CHASE_SECONDS-.22)return 1;
  if(!guard.chase&&!guard.moving)return 0;
@@ -1155,7 +1158,8 @@ function resize(){
 }
 window.addEventListener('resize',resize);
 function frame(now){
- const dt=window.Field?.tick(now, mode==='play'||mode==='escape', mode==='paused') ? 0 : last?Math.min((now-last)/1000,.04):0;last=now;
+ const dt=window.Field?.tick(now, mode==='play'||mode==='escape', mode==='paused',render) ? 0 : last?Math.min((now-last)/1000,.04):0;last=now;
+ if(window.Field?.frozen){requestAnimationFrame(frame);return;}
  if(mode==='play'&&!window.TrentGameOrientation?.blocked())update(dt);
  if(mode==='escape'&&!window.TrentGameOrientation?.blocked()){
   const hoofBefore=Math.floor(escapeTime*6);

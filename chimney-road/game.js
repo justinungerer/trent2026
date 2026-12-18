@@ -808,6 +808,7 @@
 
   function beginRun() {
     var retryingAfterFall = state === 'lost';
+    window.Field?.begin();
     objectiveNoticeUntil = 0;
     objectiveNotice = '';
     objectives.forEach(function (item) { item.taken = false; });
@@ -913,7 +914,7 @@
       tutorialAttempt = false;
     }
     boardingHint.hidden = true;
-    window.Field?.hit();
+    window.Field?.hit('Fall '+(falls+1)+' / 3');
     raid=swing=null;
     falls += 1;
     releaseClimb();
@@ -2408,7 +2409,10 @@
     var dt = (now - lastFrame) / 1000;
     var f;
     lastFrame = now;
-    if (window.Field?.tick(now, state==='play'||state==='falling'||(state==='boxing'&&fight.state().mode==='fight'), state==='pause'||(state==='boxing'&&fight.state().mode==='pause'))) dt = 0;
+    if (window.Field?.tick(now, state==='play'||state==='falling'||(state==='boxing'&&fight.state().mode==='fight'), state==='pause'||(state==='boxing'&&fight.state().mode==='pause'),render)) {
+      requestAnimationFrame(loop);
+      return;
+    }
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
     if (state !== 'pause' && state !== 'boarding') visualTime += dt;

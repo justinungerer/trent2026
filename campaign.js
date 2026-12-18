@@ -615,6 +615,9 @@ function logFinish(run) {
   records[id] = {
     best: Math.min(old?.best || Infinity, report.seconds),
     score: Math.max(old?.score || 0, points),
+    ...(Number.isFinite(report.points) ? {gameScore:Math.max(old?.gameScore ?? -Infinity,report.points)}
+      : Number.isFinite(old?.gameScore) ? {gameScore:old.gameScore} : {}),
+    hits: (old?.hits || 0) + report.hits,
     clears: (old?.clears || 0) + 1,
     time: (old?.time || 0) + report.seconds
   };
@@ -632,7 +635,7 @@ function addLevelReplays(row, chapter, back, completed) {
     const button = document.createElement('button');
     button.className = 'secondary';
     button.textContent = (index + 1) + ' · ' + (level?.title || chapter.title);
-    if (record) button.textContent += ' · Best ' + clockText(record.best) + ' · ' + record.score + ' pts';
+    if (record) button.textContent += ' · Best ' + clockText(record.best) + ' · ' + (record.gameScore ?? record.score) + (record.gameScore == null ? ' mission pts' : ' pts');
     button.onclick = () => launchGame(chapter, 0, { returnToMenu: back, selectedLevel: index });
     details.append(button);
   });
@@ -1795,12 +1798,26 @@ function showRestored() {
   const totals = Object.values(records);
   const stats = document.createElement('section');
   stats.id = 'final-stats';
-  const sum = key => totals.reduce((n, entry) => n + entry[key], 0);
-  stats.textContent = 'Campaign record on this device · ' + totals.length + ' levels · ' +
-    sum('clears') + ' clears · ' + clockText(sum('time')) + ' played · ' + sum('score') + ' best points';
+  const sum = key => totals.reduce((n, entry) => n + (Number(entry[key])||0), 0);
+  const heading = document.createElement('h2');
+  heading.textContent = 'Campaign record';
+  stats.append(heading);
+  const grid = document.createElement('dl');
+  for(const [label,value] of [['Levels cleared',totals.length],['Total clears',sum('clears')],
+      ['Clear time',clockText(sum('time'))],['Best times combined',clockText(sum('best'))],
+      ['Hits on clears',sum('hits')],['Best mission points',sum('score')]]){
+    const tile=document.createElement('div');
+    const name=document.createElement('dt'), amount=document.createElement('dd');
+    name.textContent=label;amount.textContent=value;
+    tile.append(name,amount);grid.append(tile);
+  }
+  const caption=document.createElement('small');
+  caption.textContent='On this device · Includes completed replays. Mission points reward fast clears and fewer hits.';
+  stats.append(grid,caption);
   document.getElementById('final-stats')?.remove();
   document.getElementById('ending-home').before(stats);
   document.getElementById('ending-home').hidden = false;
+  document.getElementById('ending-gate').scrollTop=0;
   document.getElementById('ending-home').focus({ preventScroll: true });
 }
 
@@ -1916,6 +1933,11 @@ window.addEventListener('message', function (event) {
   if (!active || !frame || event.source !== frame.contentWindow) return;
   if (!data || !data.runId || data.runId !== active.runId) return;
   if (data.type === 'rescue-junction:ready' && active.chapter.id === 'tower') { placeMissionMenu(); return; }
+  if (data.type === 'trent:restart-level') {
+    const level=active.levels[active.levelIndex];
+    openMissionLevel(active,level?.original ? undefined : level?.id);
+    return;
+  }
   if (data.type === 'trent:restart-minigame' && active.levels.length > 1) {
     if (!active.practice) active.levelIndex = 0;
     launchMissionLevel(active);

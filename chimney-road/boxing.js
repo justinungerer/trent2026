@@ -249,7 +249,7 @@
       bout.counterHits = 0;
       if (!dodged && !blocked) {
         bout.playerDamage = Math.min(bout.hp, bout.attack === 'upper' ? 2 : 1);
-        window.Field?.hit();
+        window.Field?.hit('Health −'+bout.playerDamage);
         bout.hp -= bout.playerDamage;
         if (window.TrentSfx) window.TrentSfx.play('body');
         bout.playerHitTime = .55;

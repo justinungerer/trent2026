@@ -250,6 +250,7 @@ function clearRiflePosition(x){
  return x;
 }
 function reset(){
+ window.Field?.begin();
  shelfPost=0;drops=[];passage=null;shortcutHeld=false;
  for(const box of hurdles){box.x=box.anchor??box.x;box.steamAt=-2;}
  exitKeyFound=false;
@@ -715,7 +716,7 @@ function updateGuardShots(dt){
 function hurtBuddy(){
  if(player.shield>0||player.dying)return;
  if(window.TrentSfx)window.TrentSfx.play('body');
- window.Field?.hit();player.hp--;player.shield=hitInvincibility;
+ window.Field?.hit('Health −1');player.hp--;player.shield=hitInvincibility;
  burst(player.x,400-player.y,'#f7c37a',12);
  if(player.hp<=0){player.dying=.001;clearInput();}
 }

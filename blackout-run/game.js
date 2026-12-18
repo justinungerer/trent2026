@@ -122,6 +122,7 @@
   }
 
   function start(index) {
+    window.Field?.begin();
     selected = index;
     run = createRun(index, bonus);
     relayReply = null;
@@ -147,6 +148,7 @@
 
   function gameOver() {
     el('gameover-copy').textContent = window.TrentGameOver('night', run.index);
+    el('retry-slope').hidden=!run.checkpoint;
     show('gameover');
   }
 
@@ -154,7 +156,14 @@
     start: () => { if (state === 'menu') start(selected); },
     pause: () => show('paused'),
     resume: () => show('run'),
-    checkpoint: () => { retryCheckpoint(run); relayReply = null; show('run'); },
+    checkpoint: () => {
+      run.failed=false;
+      retryCheckpoint(run);
+      cameraX=run.x;
+      relayReply=null;
+      show('run');
+    },
+    'retry-slope': () => actions.checkpoint(),
     choose: () => choose(selected),
     'menu-back': () => choose(selected),
     'restart-sequence': () => sendToCampaign('trent:restart-minigame'),
@@ -600,6 +609,27 @@
     ctx.restore();
   }
 
+  // Keep small painted scenery at a matching resolution instead of resampling
+  // a full-size sprite for each distant tree on every frame.
+  const previews = new WeakMap();
+  function courseSprite(image,w,h) {
+    const pixels=Math.max(w,h)*canvas.width/width;
+    const edge=pixels<=80?80:256;
+    const longest=Math.max(image.width,image.height);
+    if(pixels>edge||longest<=edge)return image;
+    let sizes=previews.get(image);
+    if(!sizes){sizes={};previews.set(image,sizes);}
+    if(!sizes[edge]){
+      const tile=document.createElement('canvas');
+      tile.width=Math.max(1,Math.round(edge*image.width/longest));
+      tile.height=Math.max(1,Math.round(edge*image.height/longest));
+      const brush=tile.getContext('2d');
+      brush.imageSmoothingQuality='high';
+      brush.drawImage(image,0,0,tile.width,tile.height);
+      sizes[edge]=tile;
+    }
+    return sizes[edge];
+  }
   function drawObject(object, view, edgePadding = 0) {
     if (object.type === 'heart' && object.taken) return;
     const distance = object.z - run.z;
@@ -627,6 +657,7 @@
       ? 2 * object.radius * point.scale / image.width
       : Math.min(boxW / image.width, boxH / image.height);
     const w = image.width * ratio, h = image.height * ratio;
+    if(!keyMessage && (point.x+w/2<0 || point.x-w/2>width || point.y-h>height))return;
     const heading = keyMessage;
     const bob = marker && !reducedMotion.matches ? Math.sin(paintTime * 4) * scale * 0.22 : 0;
     ctx.save();
@@ -638,7 +669,7 @@
     ctx.translate(point.x, point.y);
     if (object.flip) ctx.scale(-1, 1);
     if (relayHut) ctx.globalAlpha = clamp((3200 - distance) / 960, 0, 1);
-    ctx.drawImage(image, -w / 2, -h - bob, w, h);
+    ctx.drawImage(courseSprite(image,w,h), -w / 2, -h - bob, w, h);
     if (relayHut) drawLamp(w * 0.15, -h * 0.41, Math.max(w * 0.26, 3), '245,182,94', 0.64);
     if (hangar) {
       drawHangarDoors(image, w, h, distance);
@@ -1023,13 +1054,18 @@
       drawAirfield(view);
     }
     const objects = run.course.objects;
-    for (const object of objects) if (object.z >= run.z) drawObject(object, view);
+    // Authored scenery is sorted from far to near. Draw the foreground last.
+    let foreground=0;
+    while(foreground<objects.length && objects[foreground].z>=run.z){
+      const object=objects[foreground++];
+      if(object.z-run.z<=Math.max(580,GUNNER_SIGHT)||object.type==='hangar'||object.type==='cabin')drawObject(object,view);
+    }
     drawCrossings(view);
     drawAttack(view);
     drawRush();
     drawSkier(view);
     drawAvalanche();
-    for (const object of objects) if (object.z < run.z) drawObject(object, view);
+    for(let i=foreground;i<objects.length && objects[i].z>=run.z-18;i++)drawObject(objects[i],view);
     if (run.index === 1) {
       drawRelayBlizzard(view);
       for (const bomb of run.course.attacks) {
@@ -1124,9 +1160,10 @@
       const steering = Number(held('right')) - Number(held('left'));
       const previousTime = run.elapsed;
       const previousIntel = run.collected.size;
-      const damage=run.damage;
+      const damage=run.crashes, post=run.checkpoint;
       step(run, dt, { brake: run.index === 1 && held('brake'), steer: steering });
-      if(run.damage>damage) window.Field?.hit();
+      if(run.crashes>damage) window.Field?.hit('Crash');
+      if(run.checkpoint>post)window.Field?.checkpoint('Trail checkpoint');
       if (run.index === 1 && run.collected.size > previousIntel) {
         const marker = run.course.markers[[...run.collected].at(-1)];
         relayReply = { time: run.elapsed, side: marker.x < center(run.index, marker.z) ? -1 : 1 };
@@ -1187,7 +1224,9 @@
     return image.decode().then(() => { art[name] = image; });
   })).then(() => {
     buildBlackoutLayers(art.airstrip);
-    for (const surface of surfaces) {
+    for (const [index,surface] of surfaces.entries()) {
+      // Embedded levels never switch courses without loading a new frame.
+      if(embedded && index!==selected)continue;
       const image = art[surface];
       const tile = document.createElement('canvas');
       tile.width = image.width;
@@ -1198,7 +1237,7 @@
       layer.translate(0, 2 * image.height);
       layer.scale(1, -1);
       layer.drawImage(image, 0, 0);
-      groundTiles.push(tile);
+      groundTiles[index]=tile;
     }
     el('start').disabled = false;
   }).catch(() => {

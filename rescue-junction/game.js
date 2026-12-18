@@ -40,7 +40,7 @@
     }
     if(key==='signal'){sound('bell');say('Pull now!');return;}
     if(key==='warning'){sound('whistle');say('Tap guard!');return;}
-    if(key==='sabotage'){sound('knock');say('Steel +3');return;}
+    if(key==='sabotage'){window.Field?.hit('Sabotage');sound('knock');say('Steel +3');return;}
     if(key==='repel'){sound('block');say('Safe +75');return;}
     if(key==='save'){sound('rail');say('Saved!');return;}
     if(key==='rise'){say('Steel added');sound('rail');return;}
@@ -467,9 +467,11 @@
     byId('swap').textContent='Swap '+run.s.swaps;
     byId('swap').disabled=!run.s.swaps;
   }
+  let freightPost;
   function animate(now){
     if(mode!=='play')return;
-    const dt=window.Field?.tick(now,true,false)?0:Math.min(.06,(now-last)/1000);last=now;
+    const dt=window.Field?.tick(now,true,false,render)?0:Math.min(.06,(now-last)/1000);last=now;
+    if(!dt){frame=requestAnimationFrame(animate);return;}
     if(flourish && (flourish.age+=dt)>.7)flourish=null;
     phaseTime=Math.max(0,phaseTime-dt);ttl-=dt;pull+=dt;
     const dx=20+lever*66-trent;
@@ -478,6 +480,11 @@
     sparks=sparks.filter(p=>p.life>0);
     if(held && (repeat-=dt)<=0){action(held);repeat=.095;}
     run.tick(dt);
+    if(!run.s.result && run.s.route>0 && (!freightPost||freightPost.route<run.s.route)){
+      // Save on departure, after the clearing piece has fully settled.
+      freightPost=run.snapshot();
+      window.Field?.checkpoint('Route '+(run.s.route+1)+' saved');
+    }
     spin=Math.max(0,spin-dt*7);
     visualY=reduced || run.s.delay ? run.s.y : Math.min(run.s.y,visualY+dt*9);
     const s=run.s, won=s.result==='won';
@@ -489,6 +496,7 @@
     if(!s.result || (won && departure<1)){frame=requestAnimationFrame(animate);return;}
     mode='result';held=null;
     if(won && campaign){
+      window.Field?.score(s.score);
       window.parent.postMessage({type:'rescue-junction:complete',runId},location.origin);
       return;
     }
@@ -504,15 +512,18 @@
     byId('pause-sheet').hidden=true;
     mode='play';last=performance.now();frame=requestAnimationFrame(animate);canvas.focus();
   }
-  function begin(level){
+  function begin(level,restore=false){
+    if(!restore)freightPost=null;
+    window.Field?.begin(!!freightPost);
     cancelAnimationFrame(frame);
     flourish=gesture=null;
     revision++;visualY=spin=phaseTime=0;
     run=createRun(level,effect,Math.random,bonus);
+    if(freightPost)run.restore(freightPost);
     lever=1;trent=86;pull=1;departure=ttl=0;sparks=[];held=null;
     startSheet.hidden=byId('lose-sheet').hidden=true;
     byId('yard-ui').hidden=false;
-    byId('swap').disabled=false;
+    byId('swap').disabled=!run.s.swaps;
     byId('swap').textContent='Swap '+run.s.swaps;
     if(campaign) window.parent.postMessage({type:'rescue-junction:ready',runId},location.origin);
     sound('whistle');render();resume();
@@ -536,7 +547,8 @@
   byId('level').onchange();
   byId('start').onclick=()=>begin(campaign?levelIndex:byId('level').selectedIndex);
   byId('next').onclick=()=>begin(run.s.level+1);
-  byId('retry').onclick=byId('restart').onclick=()=>begin(run.s.level);
+  byId('retry').onclick=()=>begin(run.s.level,true);
+  byId('restart').onclick=()=>begin(run.s.level);
   for(const key of keys){
     const el=byId(key);
     el.onpointerdown=e=>{
@@ -593,7 +605,7 @@
     if (window.TrentOrientation.blocked(false)) pause();
   });
   function syncSafeArea() {
-    const scale=Math.max(2,Math.min(4,Math.ceil(Math.min(innerWidth/420,innerHeight/780)*devicePixelRatio)));
+    const scale=Math.min(window.Field?.density ?? 3, Math.max(2,Math.min(3,Math.ceil(Math.min(innerWidth/420,innerHeight/780)*devicePixelRatio))));
     if(canvas.width!==420*scale){ canvas.width=420*scale; canvas.height=780*scale; }
     const root = document.documentElement.style;
     const parent = window.frameElement?.parentElement;
