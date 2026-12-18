@@ -1157,7 +1157,7 @@
         stun: 0,
         patrolTarget: null,
         patrolPrevious: null,
-        door: i % 4 === 2 && Math.hypot(src.x-1.5,src.y-1.5)>5 ? 1 : 0,
+        office:src.office,
         patrolRandom: mulberry32(i + 1)
       });
     }
@@ -1201,6 +1201,7 @@
   }
 
   function beginRun() {
+    for(const r of offices){r.lift=0;MAP[r.y][r.x]=1;}
     rallyPoint = null;
     dispatchesFound = 0;
     hasCellKey = false;
@@ -1474,11 +1475,7 @@
       var dy = player.y - y;
       var dist = Math.hypot(dx, dy);
       e.moving = false;
-      if(e.door>0){
-        if(e.door===1 && (dist>3.8 || !sees(x,y)))continue;
-        if(e.door===1)window.TrentSfx?.play('depot-shutter',.65,panTo(e));
-        e.door=Math.max(0,e.door-dt*1.35);e.cool=.65;continue;
-      }
+      if(e.office){raiseHatch(e.office,e,dt);continue;}
       e.stun = Math.max(0, e.stun - dt);
       e.cool = Math.max(0, e.cool - dt);
 
@@ -1705,7 +1702,7 @@
     bestD = wall;
     for (n = 0; n < enemies.length; n++) {
       e = enemies[n];
-      if (!e.alive || e.door > .65) continue;
+      if (!e.alive || e.office?.lift<1) continue;
       dx = e.x - player.x;
       dy = e.y - player.y;
       along = dx * Math.cos(aimAngle) + dy * Math.sin(aimAngle);
@@ -1859,6 +1856,8 @@
     var cy;
     var heat = !rudolphFreed ? 4 : reduceMotion() ? 0 : Math.max(0, 4 - Math.floor((played - cellOpenedAt) * 3));
     var fanFrame = reduceMotion() ? 0 : Math.floor(played * 5) % 6;
+    // Moving slats of light are anchored to the floor, even as the camera turns.
+    const sway=reduceMotion()?0:.15*Math.sin(played*1.9);
     var dialFrame = reduceMotion() ? 2 : Math.round(2 + Math.sin(played * 1.6) * 2);
     for (y = 0; y < BUF_H; y++) {
       ceiling = y < horizon;
@@ -1887,7 +1886,9 @@
               sceneryTextures.drain) || surface;
           }
         }
-        sample(surface, cx, cy, ceiling ? 0.92 : 1, fog, di);
+        const slat=fx+fy*.35+sway;
+        const shadeFloor=slat-Math.floor(slat)<.24 ? .74 : 1;
+        sample(surface, cx, cy, ceiling ? 0.92 : shadeFloor, fog, di);
         pix[di + 4] = pix[di];
         pix[di + 5] = pix[di + 1];
         pix[di + 6] = pix[di + 2];
@@ -1920,6 +1921,7 @@
       var texStep;
       var texPos;
       var v;
+      let shutter=null;
       while (guard++ < 80) {
         if (sideX < sideY) {
           sideX += deltaX;
@@ -1930,7 +1932,17 @@
           mapY += stepYi;
           side = 1;
         }
-        if (mapX < 0 || mapY < 0 || mapX >= MAP_W || mapY >= MAP_H || MAP[mapY][mapX] === 1) break;
+        if (mapX < 0 || mapY < 0 || mapX >= MAP_W || mapY >= MAP_H)break;
+        if(MAP[mapY][mapX]===1){
+          const hatch=doorCells.get(mapY*MAP_W+mapX);
+          if(!hatch?.lift||!hatchTexture)break;
+          // Cast through the opening for the real room depth, then overlay the raised panel.
+          const depth=Math.max(.05,side?sideY-deltaY:sideX-deltaX);
+          let u=side?player.x+depth*rayDirX:player.y+depth*rayDirY;
+          u-=Math.floor(u);
+          if(side?rayDirY<0:rayDirX>0)u=1-u;
+          shutter={u,depth,lift:hatch.lift,shade:side?.86:1};
+        }
       }
       perp = side === 0 ? (sideX - deltaX) : (sideY - deltaY);
       if (perp < 0.05) perp = 0.05;
@@ -1958,12 +1970,14 @@
       var faceKey = (approachY * MAP_W + approachX) * 4 + face;
       var paintedLandmark = paintedLandmarkFaces.get(faceKey);
       wall = paintedWallTiles[paintedLandmark] || wall;
-      if(paintedLandmark===undefined && (mapX+mapY)%4===1){
-        const room=(Math.floor(mapX/4)+Math.floor(mapY/5)*3)%8;
-        wall=paintedWallTiles[26+room]||wall;
+      const sector=divisions[approachY*MAP_W+approachX];
+      const roomPanel=approachX>=maze.width||approachY>=maze.height;
+      if((roomPanel||paintedLandmark===undefined||paintedLandmark<6)&&!landmarkCells.has(approachY*MAP_W+approachX)){
+        wall=(roomPanel||(approachX+approachY+face)%3!==1?
+          departmentPanel(sector):paintedWallTiles[26+sector*2+face%2])||wall;
       }
       var decoration = sceneryFaces.get(faceKey);
-      if (decoration) {
+      if (decoration && !roomPanel) {
         var variant = decoration.type === 'vent' ? fanFrame : decoration.type === 'radio' ? dialFrame : decoration.index;
         wall = sceneryTextures[decoration.type]?.[variant] || wall;
       }
@@ -1974,12 +1988,21 @@
         if (rudolphFreed && reduceMotion()) reveal = 1;
         wall = (wallX < reveal ? openCellTex : closedCellTex) || wall;
       }
+      const hatch=doorCells.get(mapY*MAP_W+mapX);
+      if(hatch)wall=hatchTexture||wall;
       for (y = drawStart; y <= drawEnd; y++) {
         v = texPos;
         if (v < 0) v = 0;
         if (v > 0.999) v = 0.999;
         texPos += texStep;
         sample(wall, wallX, v, shade, fog, (y * BUF_W + x) * 4);
+      }
+      if(shutter){
+        const h=BUF_H/shutter.depth,top=horizon-h/2;
+        const end=Math.min(BUF_H,top+(1-shutter.lift)*h);
+        for(y=Math.max(0,Math.ceil(top));y<end;y++){
+          sample(hatchTexture,shutter.u,(y-top)/h+shutter.lift,shutter.shade,Math.min(.4,shutter.depth/(shutter.depth+11)),(y*BUF_W+x)*4);
+        }
       }
     }
     bctx.putImageData(frame, 0, 0);
@@ -2058,10 +2081,7 @@
     for (i = 0; i < enemies.length; i++) {
       e = enemies[i];
       if (!e.alive) continue;
-      if(e.door>0 && doorReady()){
-        list.push({img:doorImg,x:e.x,y:e.y,h:.99,w:.66*e.door,a:1,d:(e.x-player.x)**2+(e.y-player.y)**2});
-        if(e.door>.65)continue;
-      }
+      if(e.office?.lift<1)continue;
       list.push({
         img: enemyImage(e),
         x: e.x,
@@ -2416,8 +2436,106 @@
     });
   }
 
+  // Extend the east and south edges without cutting passages through the mission.
+  var offices=[], doorCells=new Map(), divisions, hatchTexture;
+  function buildOffices(){
+    const oldW=MAP_W,oldH=MAP_H;
+    MAP_W+=3;MAP_H+=3;
+    for(const row of MAP)row.push(1,1,1);
+    while(MAP.length<MAP_H)MAP.push(Array(MAP_W).fill(1));
+    sceneryFloors=new Uint8Array(MAP_W*MAP_H);
+    divisions=new Uint8Array(MAP_W*MAP_H);
+    const offset=listening?0:gatehouse?2:1;
+    for(let y=1;y<oldH-1;y++)for(let x=1;x<oldW-1;x++){
+      divisions[y*MAP_W+x]=(offset+Math.floor(x/6)+Math.floor(y/5)*2)%4;
+    }
+    for(const south of [true,false]){
+      for(let k=3;k<(south?oldW:oldH)-2;k+=6){
+        const dx=south?0:1,dy=1-dx;
+        const x=south?k:oldW-1,y=south?oldH-1:k;
+        if(MAP[y-dy][x-dx]!==0||LEVEL.cell?.wallX===x&&LEVEL.cell.wallY===y)continue;
+        const type=(offices.length+offset)%4;
+        const room={x,y,dx,dy,type,lift:0};
+        const index=LEVEL.enemies.findIndex((e,i)=>i%4===2&&!e.office);
+        if(index<0)continue;
+        for(let deep=1;deep<=2;deep++)for(let across=-1;across<=1;across++){
+          const col=x+deep*dx+across*dy,row=y+deep*dy+across*dx;
+          MAP[row][col]=0;divisions[row*MAP_W+col]=type;
+        }
+        Object.assign(LEVEL.enemies[index],{office:room,x:x+.5+dx*1.65,y:y+.5+dy*1.65});
+        LEVEL.pickups.push({x:x+.5+dx*2+dy,y:y+.5+dy*2+dx,kind:'ammo',n:2,bob:0});
+        offices.push(room);doorCells.set(y*MAP_W+x,room);
+      }
+    }
+  }
+  function raiseHatch(room,e,dt){
+    const hallX=room.x+.5-room.dx,hallY=room.y+.5-room.dy;
+    if(!room.lift){
+      if(Math.hypot(player.x-hallX,player.y-hallY)>2.8||!sees(hallX,hallY))return;
+      window.TrentSfx?.play('depot-shutter',.65,panTo(e));
+    }
+    room.lift=Math.min(1,room.lift+dt*1.35);
+    e.cool=.7;
+    if(room.lift<1)return;
+    MAP[room.y][room.x]=0;
+    const step=Math.min(dt*1.85,Math.hypot(hallX-e.x,hallY-e.y));
+    e.x-=step*room.dx;e.y-=step*room.dy;
+    e.dirX=-room.dx;e.dirY=-room.dy;e.moving=true;e.walked+=step;
+    if(Math.hypot(hallX-e.x,hallY-e.y)<.04||Math.hypot(player.x-e.x,player.y-e.y)<1.55){e.office=null;e.cool=.75;}
+  }
+  // Animate instruments in texture space so the moving parts follow wall perspective.
+  const panelSource=new Image(), panelSize=320;
+  const panelDeck=document.createElement('canvas');
+  panelDeck.width=panelDeck.height=panelSize;
+  const panelCtx=panelDeck.getContext('2d',{willReadFrequently:true});
+  const panels=[],lastPaint=[];
+  panelSource.src='art/departments.webp';
+  loadTex('art/door.webp',tex=>hatchTexture=tex);
+  function departmentPanel(type){
+    if(!panelSource.naturalWidth)return null;
+    const frame=reduceMotion()?0:Math.floor(played*10);
+    if(lastPaint[type]===frame)return panels[type];
+    lastPaint[type]=frame;
+    const w=panelSource.naturalWidth/2,t=frame*.1,c=panelCtx;
+    const sx=type%2*w,sy=Math.floor(type/2)*w;
+    c.save();c.scale(panelSize/w,panelSize/w);
+    c.drawImage(panelSource,sx,sy,w,w,0,0,w,w);
+    function lamp(x,y,r,alpha){
+      const aura=c.createRadialGradient(x,y,1,x,y,r);
+      aura.addColorStop(0,'rgba(255,196,87,'+alpha+')');aura.addColorStop(1,'#ffbf4600');
+      c.fillStyle=aura;c.fillRect(x-r,y-r,2*r,2*r);
+    }
+    const light=[[106,111],[323,49],[104,112],[313,78]][type];
+    lamp(...light,170,.24+.14*Math.sin(t*8)+.06*Math.sin(t*27));
+    if(type===0){
+      c.strokeStyle='#dafa9b';c.lineWidth=4;
+      c.beginPath();c.moveTo(110,373);c.lineTo(110+29*Math.cos(t*3),373+29*Math.sin(t*3));c.stroke();
+      const a=Math.sin(t*5)*.83;
+      c.strokeStyle='#261618';c.beginPath();c.moveTo(488,286);c.lineTo(488+Math.sin(a)*51,286-50*Math.cos(a));c.stroke();
+      for(let i=0;i<4;i++)lamp(518+i*14,326,16,.48+.45*Math.sin(t*5+i));
+    }else if(type===2){
+      c.save();c.translate(128,229);c.rotate(Math.sin(t*1.35)*1.1);
+      c.beginPath();c.arc(0,0,49,0,7);c.clip();
+      c.drawImage(panelSource,sx+77,sy+178,102,102,-51,-51,102,102);c.restore();
+      for(let j=0;j<5;j++){
+        const phase=(t*.6+j/5)%1;
+        const x=405+phase*80+Math.sin(t*4+j)*8,y=239-phase*115;
+        const puff=c.createRadialGradient(x,y,0,x,y,13+phase*46);
+        puff.addColorStop(0,'rgba(236,241,248,'+(.45*(1-phase))+')');puff.addColorStop(1,'#ebeef000');
+        c.fillStyle=puff;c.fillRect(x-60,y-60,120,120);
+      }
+      lamp(346,462,130,.53+.16*Math.cos(t*17));
+      c.fillStyle='#ffda54';c.fillRect(503,307+18*Math.sin(t*2),6,29-18*Math.sin(t*2));
+    }else if(type===1)lamp(509,387,104,.26+.08*Math.cos(t*4));
+    else{
+      c.fillStyle='#fff9';for(let i=0;i<40;i++)c.fillRect(432+i*41%166,84+(i*23+t*39)%184,3,4);
+    }
+    c.restore();
+    return panels[type]={data:c.getImageData(0,0,panelSize,panelSize).data,w:panelSize,h:panelSize};
+  }
   LEVEL = makeLevel();
   MAP = LEVEL.map;
+  buildOffices();
   EXIT_X = LEVEL.exitX;
   EXIT_Y = LEVEL.exitY;
   landmarkCells = new Set([Math.floor(EXIT_Y) * MAP_W + Math.floor(EXIT_X)]);

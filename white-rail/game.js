@@ -33,7 +33,8 @@
   var VIEW_DEPTH = 94;
   var TRACK_SPACING = 146;
   var HORIZON_Y = 53;
-  var CART_Y = 339;
+  var CART_Y = 339, patrolLane, patrolGuard=new Image();
+  patrolGuard.src='../chapter-2/art/guard.webp';
   var stage = new URLSearchParams(location.search).get('stage');
   var siding = stage === 'siding-signals';
   var loadingSpur = stage === 'the-loading-spur';
@@ -368,19 +369,79 @@
       window.TrentSfx?.play('foley-metal-b');
     }
     if(!siding && distance>310 && distance<1240){
-      if(pursuit===null){pursuit=72;window.Field?.note('Patrol behind • Keep pumping');}
+      if(pursuit===null){patrolLane=occupiedLane();pursuit=72;window.Field?.note('Patrol behind • Keep pumping');}
+      patrolLane+=(visualLane()-patrolLane)*Math.min(1,dt*2.1);
       pursuit=clamp(pursuit+(speed-8)*dt,0,85);
       if(pursuit<=0){beginSlip({kind:'patrol',lane:occupiedLane(),x:distance+1,w:1});pursuit=78;}
     } else pursuit=null;
   }
+  function drawTrackGlow(kind,y){
+    const w=kind==='crate'?62:86;
+    const halo=ctx.createRadialGradient(0,y*.5,1,0,y*.5,60);
+    halo.addColorStop(0,'#ffc97855');halo.addColorStop(1,'#ffab1600');
+    ctx.fillStyle=halo;ctx.fillRect(-70,y-50,140,140);
+    ctx.strokeStyle='#ffd990';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-w/2,y);ctx.lineTo(w/2,y);ctx.stroke();
+  }
+  const masonry=new Image();
+  masonry.src='../listening-wire/art/wall.webp';
+  function drawTunnel(){
+    const mouth=project(distance+VIEW_DEPTH,CENTER_LANE);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,0,VIEW_W,VIEW_H);
+    ctx.moveTo(mouth.x-290*mouth.scale,mouth.y);
+    ctx.arc(mouth.x,mouth.y,290*mouth.scale,Math.PI,Math.PI*2);
+    ctx.closePath();ctx.clip('evenodd');
+    ctx.fillStyle='#1d202a';ctx.fillRect(0,0,VIEW_W,VIEW_H);
+    if(imageReady(masonry)){
+      ctx.globalAlpha=.62;
+      for(let x=-200;x<VIEW_W;x+=240)ctx.drawImage(masonry,x,0,241,VIEW_H);
+      ctx.globalAlpha=1;
+    }
+    const glow=ctx.createRadialGradient(mouth.x,mouth.y,22,mouth.x,mouth.y,440);
+    glow.addColorStop(0,'#ffe2b044');glow.addColorStop(.45,'#0c12216b');glow.addColorStop(1,'#040813b0');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,VIEW_W,VIEW_H);
+    const near=project(distance-8,CENTER_LANE);
+    ctx.beginPath();
+    ctx.moveTo(mouth.x-355*mouth.scale,mouth.y);ctx.lineTo(mouth.x+355*mouth.scale,mouth.y);
+    ctx.lineTo(near.x+355*near.scale,near.y);ctx.lineTo(near.x-355*near.scale,near.y);
+    ctx.fillStyle='#343846';ctx.fill();
+    ctx.restore();
+  }
+  function inTunnel(){return middleLevel&&distance>635&&distance<940;}
+  function warningLamp(x,y){
+    var light=ctx.createRadialGradient(x,y,1,x,y,35);
+    light.addColorStop(0,'#fff5a5');light.addColorStop(.24,'#ff9a27ec');light.addColorStop(1,'#ff5b1200');
+    ctx.fillStyle=light;ctx.fillRect(x-35,y-35,70,70);
+    ctx.fillStyle='#fff9d0';ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();
+  }
+  function drawPatrol(){
+    if(pursuit===null||!imageReady(handcarImg)||!imageReady(patrolGuard))return;
+    const progress=1-pursuit/85;
+    const p=project(distance-8+progress*3.3,patrolLane);
+    const beat=reduceMotion()?0:Math.sin(visualTime*10);
+    ctx.save();ctx.translate(p.x,p.y+beat*1.3);ctx.scale(p.scale*.55,p.scale*.55);
+    ctx.drawImage(handcarImg,-53,-112,106,121);
+    for(const side of [-1,1]){
+      ctx.save();ctx.scale(side,1);ctx.translate(-22,-27);
+      ctx.rotate(.05*beat);ctx.drawImage(patrolGuard,-28,-80+beat*7,59,82-beat*7);ctx.restore();
+      warningLamp(side*42,-18);
+    }
+    ctx.strokeStyle='#271916';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-46,-60+beat*9);ctx.lineTo(46,-60+beat*9);ctx.stroke();
+    ctx.restore();
+    ctx.save();ctx.translate(248,VIEW_H-28);
+    ctx.fillStyle='#071e2fee';ctx.fillRect(-59,-23,118,40);
+    ctx.fillStyle=pursuit<22?'#ff8768':'#ffdb8f';ctx.fillRect(-50,6,100*pursuit/85,5);
+    ctx.textAlign='center';ctx.font='bold 15px system-ui';ctx.fillText('Patrol '+Math.ceil(pursuit)+' m',0,-2);ctx.restore();
+  }
   function drawRailAction(){
-    if(middleLevel && distance>635 && distance<940){
+    if(inTunnel()){
       var shade=ctx.createRadialGradient(VIEW_W/2,CART_Y-80,42,VIEW_W/2,CART_Y-80,460);
       shade.addColorStop(0,'#07132033');shade.addColorStop(1,'#030713fa');
       ctx.fillStyle=shade;ctx.fillRect(-80,-80,VIEW_W+160,VIEW_H+160);
       for(var d=10-distance%10;d<72;d+=10){
         var p=project(distance+d,CENTER_LANE);
-        ctx.strokeStyle='#49535e';ctx.lineWidth=p.scale*14;
+        ctx.strokeStyle='#605b57';ctx.lineWidth=p.scale*14;
         ctx.beginPath();ctx.arc(p.x,p.y,360*p.scale,Math.PI,2*Math.PI);ctx.stroke();
         for(var side of [-1,1]){
           ctx.fillStyle='#ffcb74';ctx.beginPath();ctx.arc(p.x+side*310*p.scale,p.y-167*p.scale,10*p.scale,0,Math.PI*2);ctx.fill();
@@ -405,16 +466,7 @@
       ctx.drawImage(engine,n%2*w,Math.floor(n/2)*h,w,h,-97,-145,194,152);
       ctx.fillStyle='#fff3af';ctx.beginPath();ctx.arc(0,-60,10,0,Math.PI*2);ctx.fill();ctx.restore();
     }
-    if(pursuit!==null && imageReady(handcarImg)){
-      var size=clamp(74-pursuit*.42,40,74);
-      ctx.save();
-      ctx.fillStyle='#0c2236e8';ctx.fillRect(192,VIEW_H-56,161,48);
-      ctx.fillStyle='#41576a';ctx.fillRect(250,VIEW_H-23,93,6);
-      ctx.fillStyle=pursuit<22?'#ff7864':'#f8cf80';ctx.fillRect(250,VIEW_H-23,pursuit/85*93,6);
-      ctx.save();ctx.translate(220,VIEW_H-16);ctx.scale(size/127,size/127);
-      ctx.drawImage(handcarImg,-48,-42,96,48);drawTrent(0,-15);ctx.restore();
-      ctx.textAlign='left';ctx.font='bold 14px system-ui';ctx.fillStyle='#fff';ctx.fillText('Patrol '+Math.ceil(pursuit)+' m',250,VIEW_H-32);ctx.restore();
-    }
+
   }
   function resetWorld() {
     distance = 0;
@@ -1698,20 +1750,35 @@
   }
 
   function drawWorld() {
+    CART_Y=siding?339:339-70*clamp(Math.min(distance-280,1270-distance)/30,0,1);
     drawSky();
     drawBridgeBed();
     drawPaintedTrackside();
     drawRailScenery();
     flyovers.forEach(drawPlaneAt);
+    if(inTunnel())drawTunnel();
     drawTracks();
     drawBridgeRails();
-    drawTrackside();
+    if(!inTunnel())drawTrackside();
     var visible = obstacles.filter(function (ob) { return inView(ob.x); })
       .sort(function (a, b) { return b.x - a.x; });
     visible.forEach(function (ob) { if (ob.x >= distance) drawTrackObstacle(ob); });
     drawBombs();
     drawTanks();
     drawRailAction();
+    if(inTunnel()){
+      for(const ob of visible){
+        if(ob.cleared||ob.x<distance)continue;
+        const p=project(ob.x+ob.w/2,ob.lane);
+        ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.scale,p.scale);
+        const art=obstacleArt[ob.kind];
+        const y=ob.kind==='gap'?-8:imageReady(art)?-(ob.kind==='crate'?62:92)*art.naturalHeight/art.naturalWidth+6:-54;
+        if(ob.kind!=='gap')drawTrackGlow(ob.kind,y);
+        for(const s of [-1,1])warningLamp(s*(ob.kind==='crate'?24:38),y);
+        ctx.restore();
+      }
+    }
+    drawPatrol();
     drawHandcar();
     visible.forEach(function (ob) { if (ob.x < distance) drawTrackObstacle(ob); });
     drawSnow();

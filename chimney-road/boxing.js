@@ -395,24 +395,43 @@
       ctx.beginPath();
       ctx.ellipse(dx + head.w / 2, dy + head.h / 2, head.w / 2, head.h / 2, 0, 0, Math.PI * 2);
       ctx.clip();
-      ctx.filter = warningFlash ? 'sepia(.35) brightness(1.75)' : 'sepia(.35)';
-      ctx.drawImage(face, 174, 18, 116, 161, dx, dy, head.w, head.h);
-      ctx.filter = 'none';
-      // Compress the eye region briefly as the head recoils.
-      if (headRecoil && !reduceMotion.matches) {
-        const blink = Math.min(1, Math.abs(headRecoil) * 1.8);
+      drawExpression(ctx,dx,dy,head.w,head.h,healthFraction,warningFlash);
+      ctx.restore();
+    }
+
+    function drawExpression(ctx,dx,dy,width,height,health,flash){
+      ctx.save();
+      ctx.translate(dx,dy);
+      ctx.scale(width/116,height/161);
+      ctx.filter=flash?'sepia(.35) brightness(1.45)':'sepia(.35)';
+      ctx.drawImage(face,174,18,116,161,0,0,116,161);
+      const dazed=bout && (bout.phase==='stun'||bout.mode==='victory');
+      const angry=bout && bout.phase==='tell'&&!dazed;
+      const impact=bout && bout.flash>0;
+      const squint=impact?1:dazed?.8:angry?.48:(1-health)*.38;
+      // Shift the brows inward on a wind-up and compress the lids on impact.
+      for(const x of [40,81]){
         ctx.save();
-        ctx.translate(dx, dy);
-        ctx.scale(head.w / 116, head.h / 161);
-        ctx.globalAlpha *= blink;
-        ctx.drawImage(face, 190, 72, 85, 9, 16, 54, 85, 15);
-        ctx.drawImage(face, 190, 84, 85, 12, 16, 69, 85, 4);
-        ctx.drawImage(face, 190, 96, 85, 8, 16, 73, 85, 13);
+        ctx.translate(x,71);
+        ctx.rotate((x<60?1:-1)*(angry?.24:dazed?-.13:.02));
+        const lid=7*squint;
+        ctx.drawImage(face,174+x-17,70,34,13,-17,-19,34,13+lid);
+        ctx.drawImage(face,174+x-17,83,34,14,-17,-6+lid,34,14-1.8*lid);
+        ctx.drawImage(face,174+x-17,97,34,10,-17,8-.8*lid,34,10+.8*lid);
         ctx.restore();
       }
-      if (healthFraction <= .75) {
-        if (faceMarks.every(ready)) drawPaintedFaceDamage(ctx, dx, dy, head.w, head.h, healthFraction);
-        else drawFaceDamage(ctx, dx, dy, head.w, head.h, healthFraction);
+      ctx.filter='none';
+      if(angry||impact||dazed){
+        ctx.save();ctx.translate(60,127);ctx.rotate(impact?-.17:0);
+        ctx.beginPath();ctx.moveTo(-16,2);ctx.quadraticCurveTo(0,-5,16,2);
+        ctx.quadraticCurveTo(0,dazed?17:impact?12:6,-16,2);
+        ctx.fillStyle='#321f1b';ctx.fill();
+        ctx.clip();ctx.fillStyle='#d2beaa';ctx.fillRect(-12,-2,24,angry?5:3);
+        ctx.restore();
+      }
+      if(health<=.75){
+        if(faceMarks.every(ready))drawPaintedFaceDamage(ctx,0,0,116,161,health);
+        else drawFaceDamage(ctx,0,0,116,161,health);
       }
       ctx.restore();
     }
@@ -713,6 +732,15 @@
           ctx.lineTo(x + Math.cos(angle) * 22 * scale, y + Math.sin(angle) * 22 * scale);
         }
         ctx.stroke();
+      }
+      if(bout && ready(face) && (bout.flash>0 || bout.phase==='tell'||bout.phase==='stun'||bout.enemy<=MAX_ENEMY_HP*.75)){
+        ctx.save();
+        ctx.translate(65*scale,116*scale);ctx.scale(scale,scale);
+        ctx.beginPath();ctx.arc(0,0,47,0,Math.PI*2);
+        ctx.fillStyle='#17232c';ctx.fill();ctx.lineWidth=3;
+        ctx.strokeStyle=bout.phase==='tell'?'#ff8866':'#d8b875';ctx.stroke();ctx.clip();
+        drawExpression(ctx,-45,-61,90,125,bout.enemy/MAX_ENEMY_HP,false);
+        ctx.restore();
       }
       drawHitSplash(ctx, width, height);
       if (bout) {

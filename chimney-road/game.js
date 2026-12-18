@@ -816,9 +816,15 @@
     played = 0;
     PLATFORMS.forEach(function (roof) { roof.destroyed = false; });
     swing=raid=null;nextRaid=15;drifts=[];
-    slideRoof=PLATFORMS.find((r,i)=>i>0&&r.w>=235&&!r.cap&&!r.goal&&r.permanent&&!objectives.some(o=>o.x>=r.x&&o.x<=r.x+r.w));
+    // Keep the chimney tutorial, objectives and boarding platform on solid ground.
+    const clearSpan=(r,i)=>i>0 && i!==GOAL && !(eaves&&i===1) && r.role==='main' &&
+      r.permanent && !r.cap && !r.goal && !objectives.some(o=>o.roof===i || (o.x>=r.x&&o.x<=r.x+r.w&&Math.abs(o.y-r.y)<160));
+    slideRoof=PLATFORMS.find((r,i)=>clearSpan(r,i)&&r.w>=330);
+    let spans=0;
     PLATFORMS.forEach((r,i)=>{
       r.shed=false;
+      r.fragile=r!==slideRoof && clearSpan(r,i) && r.w>=160 && spans++%2===0;
+      r.crackAt=r.rebuildAt=0;
       r.swing=!eaves && i>0 && !r.goal && r.w>145 && i%3===1;
     });
     fallingBomb = null; roofBlasts = []; bombNext = 3; bossBeaten = false;
@@ -1031,9 +1037,10 @@
   var raidPlane=new Image();
   raidPlane.src='../blackout-run/art/bomber-side.webp';
   // Each descent returns to the authored roof height at the far edge.
+  const slideDrop=118;
   function slopeTop(roof,x){
     if(roof!==slideRoof)return roof.y;
-    return roof.y-66*clamp(1-(x-roof.x)/roof.w,0,1);
+    return roof.y-slideDrop*clamp(1-(x-roof.x)/roof.w,0,1);
   }
   function swingPoint(roof,t){
     var angle=-.93+1.96*Math.sin(t*1.65);
@@ -1042,7 +1049,27 @@
   function releaseSwing(){
     swing=null;body.vx=RUN;body.vy=HOP;airJumps=1;grabDelay=.38;
   }
+  function updateLooseTiles(){
+    for(const roof of PLATFORMS){
+      if(!roof.fragile)continue;
+      if(roof.rebuildAt && played>=roof.rebuildAt){
+        roof.destroyed=false;roof.rebuildAt=0;roof.shed=false;
+      }
+      const supporting=body.ground&&!body.climbing&&!onCrate&&!swing&&PLATFORMS[stood]===roof;
+      if(supporting&&!roof.crackAt&&!roof.destroyed){
+        roof.crackAt=played+1.85;
+        window.Field?.note('Roof cracking • Jump clear!',1300);
+        window.TrentSfx?.play('foley-metal-a');
+      }
+      if(!roof.crackAt||played<roof.crackAt)continue;
+      roof.destroyed=true;roof.crackAt=0;roof.rebuildAt=played+3;
+      if(supporting){body.ground=false;coyote=.17;}
+      roofBlasts.push({x:roof.x+roof.w/2,y:roof.y,width:roof.w,depth:roof.drawDepth,age:0});
+      window.TrentSfx?.play('foley-impact-b');
+    }
+  }
   function rooftopAction(dt){
+    updateLooseTiles();
     if(escapeMode && !raid && played>nextRaid && body.ground && !body.climbing){
       raid={x:body.x,y:body.y,start:played};nextRaid=played+20;
       window.Field?.note('Air raid • Leave the marked roof',1350);
@@ -1060,17 +1087,19 @@
       var roof=PLATFORMS[stood];
       if(!roof.shed && roof.w>=160){
         roof.shed=true;
-        drifts.push({x:roof.x+roof.w,y:roof.y,start:played});
+        if(roof===slideRoof)window.Field?.note('Snow slide • Left brakes, jump at the lip',1550);
+        drifts.push({roof,x:roof===slideRoof?roof.x:roof.x+roof.w,y:roof.y,start:played});
       }
     }
     for(const snow of drifts){
       if(played-snow.start>.68){
-        snow.x-=185*dt;
+        snow.x+=(snow.roof===slideRoof?335:-185)*dt;
+        snow.y=slopeTop(snow.roof,snow.x);
         if(body.ground && !body.climbing && Math.abs(snow.x-body.x)<35 && Math.abs(snow.y-body.y)<12)
-          body.vx=Math.max(-RUN,body.vx-950*dt);
+          body.vx=Math.max(-RUN,body.vx+(snow.roof===slideRoof?580:-950)*dt);
       }
     }
-    drifts=drifts.filter(s=>played-s.start<3.2);
+    drifts=drifts.filter(s=>!s.roof.destroyed&&played-s.start<3.2&&(s.roof!==slideRoof||s.x<s.roof.x+s.roof.w));
   }
   function drawRooftopAction(){
     for(const roof of PLATFORMS){
@@ -1412,7 +1441,7 @@
     var puffs;
     var si;
     var onIce = body.ground && ICE_PATCHES.some(function (ice) {
-      return !ice.roof.destroyed && Math.abs(body.y - ice.y) < 2 && body.x >= ice.x && body.x <= ice.x + ice.w;
+      return ice.roof!==slideRoof && !ice.roof.destroyed && Math.abs(body.y - ice.y) < 2 && body.x >= ice.x && body.x <= ice.x + ice.w;
     });
     var inGust = WIND_ZONES.some(inWind);
     var wasGrounded = body.ground;
@@ -1423,11 +1452,16 @@
     if (!stepClimb(dt)) {
       if (dir < 0) body.face = -1;
       if (dir > 0) body.face = 1;
-      if (dir) body.vx += dir * (onIce ? 620 : 1600) * dt;
+      const airSpeed=body.vx;
+      const sliding=body.ground&&!onCrate&&slideRoof&&PLATFORMS[stood]===slideRoof;
+      if(sliding&&dir>=0){
+        body.face=1;
+        body.vx=Math.max(145,body.vx+450*dt);
+      }else if(dir) body.vx += dir * (onIce ? 620 : 1600) * dt;
       else body.vx *= Math.max(0, 1 - (onIce ? 1.7 : 10) * dt);
-      if(body.ground&&slideRoof&&PLATFORMS[stood]===slideRoof && dir>=0)body.vx=Math.max(body.vx,215);
+
       if (inGust) body.vx -= 4600 * dt;
-      body.vx = clamp(body.vx, inGust ? -RUN - 85 : -RUN, RUN);
+      body.vx = clamp(body.vx, inGust ? -RUN - 85 : -RUN, sliding ? 415 : body.ground ? RUN : Math.max(RUN,Math.min(415,airSpeed)));
       if (jumpQueued > 0) jumpQueued -= dt;
       if (body.ground) {
         coyote = 0.17 + jumpBonus;
@@ -1475,7 +1509,7 @@
               (!best || capTop < best.top)) best = { top: capTop, id: n };
         }
         var top=slopeTop(roof,body.x);
-        if (prevY > top + 8) continue;
+        if (prevY > top + 8 && !(roof===slideRoof&&n===stood&&wasGrounded)) continue;
         if (body.y < top && !(roof===slideRoof && n===stood && wasGrounded && body.vy>=0)) continue;
         var edgeInset = roof.section || roof.permanentRoute ? 0 : 10;
         if (body.x < roof.x + edgeInset || body.x > roof.x + roof.w - edgeInset) continue;
@@ -1483,7 +1517,7 @@
       }
       for (var obstacleIndex = 0; obstacleIndex < ROOF_BLOCKS.length; obstacleIndex++) {
         var obstacle = ROOF_BLOCKS[obstacleIndex];
-        if (PLATFORMS[obstacle.roof].destroyed) continue;
+        if (PLATFORMS[obstacle.roof].destroyed || PLATFORMS[obstacle.roof]===slideRoof) continue;
         if (body.x < obstacle.x - 11 || body.x > obstacle.x + obstacle.w + 11 || body.y - 30 > obstacle.bottom) continue;
         if (body.vy >= 0 && prevY <= obstacle.y + 5 && body.y >= obstacle.y &&
             body.x >= obstacle.x && body.x <= obstacle.x + obstacle.w && (!best || obstacle.y < best.top)) {
@@ -1503,7 +1537,7 @@
         if (best.id < 0) onCrate = true;
         else {
           stood = best.id;
-          if (PLATFORMS[best.id].permanent || (!escapeMode && PLATFORMS[best.id].role === 'main')) cp = best.id;
+          if (!PLATFORMS[best.id].fragile && (PLATFORMS[best.id].permanent || (!escapeMode && PLATFORMS[best.id].role === 'main'))) cp = best.id;
         }
       }
       if (!onCrate && body.x > box.x - 16 && body.x < box.x + box.w + 16 && body.y > box.y + 18 && body.y - 48 < box.y + box.h) {
@@ -1563,7 +1597,7 @@
     }
     if (state === 'play') updateBombing(dt);
     if (escapeMode && state === 'play' && body.ground) {
-      PLATFORMS.forEach(function (roof, index) { if (roof.permanent && Math.abs(body.y - roof.y) < 1 && body.x >= roof.x + 10 && body.x <= roof.x + roof.w - 10) cp = index; });
+      PLATFORMS.forEach(function (roof, index) { if (roof.permanent && !roof.fragile && !roof.destroyed && Math.abs(body.y - roof.y) < 1 && body.x >= roof.x + 10 && body.x <= roof.x + roof.w - 10) cp = index; });
     }
     if (state === 'play' && (body.y > WORLD_BOTTOM - 120 || body.x < -40 || body.x > WORLD_W + 40)) drop();
     if (state !== 'play') return;
@@ -1797,13 +1831,24 @@
     if (!imageReady(roofImg)) return;
     for (n = 0; n < PLATFORMS.length; n++) {
       roof = PLATFORMS[n];
-      if (roof.destroyed || roof.x + roof.w < camX || roof.x > camX + VIEW_W || roof.y < camY - 300 || roof.y > camY + VIEW_H) continue;
+      if (roof.destroyed || roof.x + roof.w < camX || roof.x > camX + VIEW_W || roof.y < camY - 300 || roof.y-(roof===slideRoof?slideDrop:0) > camY + VIEW_H) continue;
       dh = Math.min(roof.drawDepth, roof.w * roofImg.naturalHeight / roofImg.naturalWidth);
       if(roof===slideRoof){
-        ctx.save();ctx.translate(roof.x-camX,roof.y-camY-66);ctx.transform(1,66/roof.w,0,1,0,0);
+        ctx.save();ctx.translate(roof.x-camX,roof.y-camY-slideDrop);ctx.transform(1,slideDrop/roof.w,0,1,0,0);
         ctx.drawImage(roofImg,0,0,roof.w,dh);ctx.restore();
       }else ctx.drawImage(roofImg, roof.x - camX, roof.y - camY, roof.w, dh);
-      if (!escapeMode && roof.permanentRoute) { ctx.fillStyle = '#eac976'; ctx.fillRect(roof.x - camX + 8, roof.y - camY + Math.min(16, dh * .55), roof.w - 16, Math.min(4, dh * .35)); }
+      if(roof.fragile){
+        ctx.save();ctx.translate(roof.x-camX,roof.y-camY);
+        const stress=roof.crackAt?clamp(1-(roof.crackAt-played)/1.85,0,1):0;
+        ctx.strokeStyle=stress>.58?'#ffae65':'#382f34';ctx.lineWidth=2+stress*2;
+        for(let x=26;x<roof.w-8;x+=53){
+          ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x-8,9);ctx.lineTo(x+3,14);
+          ctx.lineTo(x-5,19+stress*34);ctx.stroke();
+          if(stress&&!reduceMotion())paintedProp('smoke',x-18,43*((played*2+x*.31)%1),39*stress,19*stress);
+        }
+        ctx.restore();
+      }
+      if (!escapeMode && roof.permanentRoute && roof!==slideRoof) { ctx.fillStyle = '#eac976'; ctx.fillRect(roof.x - camX + 8, roof.y - camY + Math.min(16, dh * .55), roof.w - 16, Math.min(4, dh * .35)); }
     }
   }
 
@@ -1844,7 +1889,7 @@
 
   function drawRoofBlocks() {
     ROOF_BLOCKS.forEach(function (obstacle) {
-      if (PLATFORMS[obstacle.roof].destroyed) return;
+      if (PLATFORMS[obstacle.roof].destroyed || PLATFORMS[obstacle.roof]===slideRoof) return;
       var x = obstacle.x - camX;
       var y = obstacle.y - camY;
       if (x > VIEW_W + 50 || x + obstacle.w < -50) return;
@@ -1865,7 +1910,7 @@
 
   function drawIce() {
     ICE_PATCHES.forEach(function (ice) {
-      if (ice.roof.destroyed) return;
+      if (ice.roof.destroyed || ice.roof===slideRoof) return;
       var x = ice.x - camX;
       var y = ice.y - camY;
       ctx.fillStyle = 'rgba(130, 211, 235, .8)';
@@ -2199,7 +2244,8 @@
     ctx.save();
     ctx.translate(body.x - camX, body.y - camY);
     if (body.face < 0) ctx.scale(-1, 1);
-    if(body.ground && slideRoof && PLATFORMS[stood]===slideRoof){ctx.rotate(-.30);ctx.scale(1,.79);}
+    if(body.ground && slideRoof && PLATFORMS[stood]===slideRoof){if(!reduceMotion()&&body.vx>100)paintedProp('smoke',-66,-16,68,27);
+      ctx.rotate(-.30);ctx.scale(1,.79);}
     ctx.drawImage(trentImg,
       frame % 4 * frameW, Math.floor(frame / 4) * frameH, frameW, frameH,
       -paintedW / 2, -destH * 0.982, paintedW, destH);

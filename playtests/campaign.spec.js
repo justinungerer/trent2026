@@ -744,3 +744,60 @@ test('replaying a completed level saves a record without advancing the campaign'
   await expect(history.locator('button').nth(1)).toContainText('Best');
   expect(await saved()).toBe(before);
 });
+
+// Expose only the scripted scenario in the test browser. The shipped games stay private.
+async function playScenario(page, touch, chapter, level, scenario) {
+  await page.route('**/' + games[chapter][0] + '/game.js*', async route => {
+    const response = await route.fetch();
+    const script = await response.text();
+    const body = script.replace(/\}\)\(\);\s*$/, () =>
+      'window.checkScenario = ' + scenario.toString() + ';\n})();');
+    await route.fulfill({ response, body });
+  });
+  const game = await playLevel(page, touch, chapter, level);
+  return game.locator('body').evaluate(() => window.checkScenario());
+}
+
+for (const level of [1, 2, 3]) {
+  test('guard door blocks shots until open and resets on retry ' + level, async ({page, hasTouch}) => {
+    const result = await playScenario(page, hasTouch, 7, level, () => {
+      const door = offices[0];
+      const guard = enemies.find(e => e.office === door);
+      player.x = door.x + .5 - door.dx * 1.35;
+      player.y = door.y + .5 - door.dy * 1.35;
+      aim(door.dx, door.dy);
+      const shot = () => rayWall(Math.atan2(door.dy, door.dx));
+      const before = shot();
+      raiseHatch(door, guard, .35);
+      paintWorld();
+      const protectedDuringLift = door.lift > 0 && door.lift < 1 && shot() === before;
+      for (let i = 0; i < 100 && guard.office; i++) raiseHatch(door, guard, .025);
+      const emerged = !guard.office && door.lift === 1 && shot() > before + 2;
+      beginRun();
+      return [protectedDuringLift, emerged, door.lift, MAP[door.y][door.x]];
+    });
+    expect(result).toEqual([true, true, 0, 1]);
+  });
+
+  test('loose tiles preserve checkpoint and snow slide accelerates ' + level, async ({page, hasTouch}) => {
+    const result = await playScenario(page, hasTouch, 10, level, () => {
+      const index = PLATFORMS.findIndex(r => r.fragile);
+      const tile = PLATFORMS[index];
+      const checkpoint = cp;
+      placeOn(index);
+      body.x = tile.x + 40;
+      update(.02);
+      played = tile.crackAt + .01;
+      updateLooseTiles();
+      const fell = tile.destroyed && !body.ground && cp === checkpoint;
+      played += 3.1;
+      updateLooseTiles();
+      placeOn(PLATFORMS.indexOf(slideRoof));
+      body.x = slideRoof.x + 14;
+      const start = body.y = slopeTop(slideRoof, body.x);
+      for (let i = 0; i < 25; i++) update(.02);
+      return [fell, !tile.destroyed, body.ground, body.vx > RUN, body.y > start + 20];
+    });
+    expect(result).toEqual([true, true, true, true, true]);
+  });
+}

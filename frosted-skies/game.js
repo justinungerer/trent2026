@@ -183,7 +183,63 @@ pulse.textContent='Pulse ×1';
 pulse.title='Clear regular aircraft and their fire once per level. Bosses are immune.';
 pulse.style.cssText='position:absolute;right:12px;bottom:max(28px,env(safe-area-inset-bottom));padding:10px 14px;min-height:48px;background:#173649e6;border:2px solid #ffdc98;color:#ffdc98;border-radius:24px';
 canvas.after(pulse);
-let pulseAt, wreckage;
+let pulseAt, wreckage, passId, exposure, cloudCover, scanned, debris;
+function cloudPosition(t){return {x:W/2+130*Math.sin(t*.82),y:515+88*Math.sin(t*1.17)}}
+function ridgeWidth(y){
+ return Math.min(1, (time%12)*.65,(12-time%12)*.65)*(62+26*Math.sin(y*.022+time*1.4));
+}
+function lampAt(y,side){
+ const pivot=side<0?0:W;
+ return pivot+(240+Math.cos(time*1.3)*190-pivot)*(1-y/H);
+}
+function flyPass(dt){
+ const id=Math.floor(time/12);
+ if(id!==passId){
+  passId=id;exposure=0;
+  if(id%3)window.Field?.note(id%3===1?'Cloud cover · Hide from enemy fire':'Mountain pass · Evade the searchlights',1650);
+ }
+ cloudCover=scanned=false;
+ if(id%3===1){
+  const c=cloudPosition(time);
+  cloudCover=Math.hypot((player.x-c.x)/98,(player.y-c.y)/65)<1;
+ }else if(id%3===2){
+  const edge=ridgeWidth(player.y)+25;
+  player.x=clamp(player.x,edge,W-edge);
+  scanned=[-1,1].some(side=>Math.abs(player.x-lampAt(player.y,side))<16+60*(1-player.y/H));
+  exposure=clamp(exposure+(scanned?dt:-dt*1.6),0,.85);
+ }
+}
+function shedPart(enemy,side){
+ if(reduceMotion.matches)return;
+ debris.push({kind:enemy.kind,x:enemy.x,y:enemy.y,side,at:time});
+ if(debris.length>24)debris.shift();
+}
+function drawBreakup(){
+ if(reduceMotion.matches)return;
+ for(const part of debris){
+  const t=time-part.at;
+  if(t>1.35)continue;
+  const w=CRAFT[part.kind].size,side=part.side;
+  const x=part.x+side*(w*.34+t*96),y=part.y-52*t+195*t*t;
+  g.save();g.globalAlpha=Math.min(1,(1.35-t)*2);
+  g.translate(x,y);g.rotate(side*t*6);g.scale(1-t*.32,1-t*.32);
+  g.beginPath();g.rect(-w*.14,-w*.35,w*.3,w*.7);g.clip();
+  craftSprite(part.kind,-w*.35*side,0,w,0);g.restore();
+ }
+ for(const w of wreckage){
+  const t=time-w.at;if(t<.66||t>1.1)continue;
+  const f=(t-.66)/.44,big=largeCraft(w.kind)?1.6:1;
+  const x=w.x+w.dir*40,y=w.y+69;
+  if(ready(missileExplosion)){
+        const cell=missileExplosion.naturalWidth/2,frame=Math.min(3,Math.floor(f*4)),size=130*big;
+        g.save();g.globalAlpha=Math.min(1,(1-f)*3);
+        g.drawImage(missileExplosion,frame%2*cell,Math.floor(frame/2)*cell,cell,cell,x-size/2,y-size/2,size,size);
+        g.restore();
+      }
+      haze(x,y,54*big*f+10,32*big*f+10,'rgba(255,95,19,'+(1-f)+')');
+  haze(x,y,32*big*(1-f),24*big*(1-f),'rgba(255,233,138,'+(1-f)+')');
+ }
+}
 function discharge(){
   if(state!=='playing'||pulse.disabled)return;
   pulse.disabled=true;
@@ -197,7 +253,7 @@ function discharge(){
 pulse.onclick=discharge;
 window.addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)discharge()});
 function reset() {
-  wreckage=[];pulseAt=-10;pulse.disabled=false;pulse.style.opacity='1';pulse.textContent='Pulse ×1';
+  wreckage=[];debris=[];passId=0;exposure=0;cloudCover=scanned=false;pulseAt=-10;pulse.disabled=false;pulse.style.opacity='1';pulse.textContent='Pulse ×1';
   nextWave = 1.35;
   objectiveWave = 0;
   workshopHull = WORKSHOP_HULL;
@@ -665,6 +721,7 @@ function rollHealthDrop(x, y, chance) {
   if (Math.random() < chance) parcels.push({ x: clamp(x, 18, W - 18), y, kind: 'health' });
 }
 function fell(enemy) {
+  for(const side of [-1,1])if(!enemy.engines||enemy.engines[side===1?1:0]>0)shedPart(enemy,side);
   wreckage.push({kind:enemy.kind,x:enemy.x,y:enemy.y,at:time,dir:enemy.x<W/2?-1:1});
   if(wreckage.length>12)wreckage.shift();
   const boss = largeCraft(enemy.kind);
@@ -732,7 +789,7 @@ function harm(enemy, dmg, x, y) {
   if(enemy.engines && Math.abs(x-enemy.x)>CRAFT.flagship.hx*.32){
     const side=x<enemy.x?0:1;
     if(enemy.engines[side]>0 && (enemy.engines[side]-=dmg)<=0){
-      burst(x,y,colors.gold,22);
+      shedPart(enemy,side?1:-1);burst(x,y,colors.gold,22);
       window.Field?.note((side?'Right':'Left')+' engine disabled');
       window.TrentSfx?.play('blast');
     }
@@ -876,6 +933,7 @@ function update(dt) {
   }
   player.x = clamp(player.x, 25, W - 25);
   player.y = clamp(player.y, 315, H - 55);
+  flyPass(dt);
   player.bank += (clamp((player.x - x0) * .12, -.65, .65) - player.bank) * Math.min(dt * 13, 1);
   armWeapons(dt);
   if (state !== 'playing') return;
@@ -902,7 +960,8 @@ function update(dt) {
     fly(enemy, dt);
     if (state !== 'playing') return;
     if (enemy.objective || enemy.withdrawn) continue;
-    enemy.fire -= dt * STAGE_FIRE_SCALE;
+    const tracking=largeCraft(enemy.kind)?1:cloudCover?.18:1+exposure*.92;
+    enemy.fire -= dt * STAGE_FIRE_SCALE * tracking;
     if (!enemy.escaped && enemy.x >= 0 && enemy.x <= W && enemy.y > 15 && enemy.y < 440 && enemy.fire <= 0) shoot(enemy);
   }
   for (const shot of shots) {
@@ -1156,13 +1215,19 @@ function render() {
   drawFlightScenery(scroll);
   const pass=Math.floor(time/12)%3;
   if(pass===1)for(let i=0;i<9;i++)haze((i*113)%W,(scroll*1.7+i*73)%960-100,126,66,'rgba(244,249,255,.45)');
+  if(pass===1){
+    const c=cloudPosition(time);
+    for(let j=0;j<8;j++)haze(c.x+Math.cos(j*2.4)*65,c.y+Math.sin(j*2.4)*34,70,49,'rgba(205,238,255,.46)');
+    g.save();g.strokeStyle=cloudCover?'#afffea':'#f5fdffac';g.lineWidth=2;g.setLineDash([6,7]);
+    g.beginPath();g.ellipse(c.x,c.y,98,65,0,0,7);g.stroke();g.restore();
+  }
   if(pass===2)for(const side of [-1,1]){
     const ridge=side<0?0:W;
     g.fillStyle='#172b48ae';g.beginPath();g.moveTo(ridge,0);
-    for(let i=0;i<18;i++)g.lineTo(ridge-side*(36+24*Math.sin(time+i*1.7)),i*48);
+    for(let i=0;i<42;i++)g.lineTo(ridge-side*ridgeWidth(i*19),i*19);
     g.lineTo(ridge,H);g.fill();
     const beam=240+Math.cos(time*1.3)*190;
-    polygon('rgba(255,231,161,.16)',[[ridge,H],[beam-58,0],[beam+58,0]]);
+    polygon(scanned?'rgba(255,128,64,.31)':'rgba(255,231,161,.22)',[[ridge-16,H],[beam-76,0],[beam+76,0],[ridge+16,H]]);
   }
   const fog = g.createLinearGradient(0, 0, W, H);
   fog.addColorStop(0, '#06132780');
@@ -1172,14 +1237,18 @@ function render() {
   g.fillRect(0, 0, W, H);
   for(const w of wreckage){
     const age=time-w.at;
-    if(age>1.1||reduceMotion.matches)continue;
+    if(age>.7||reduceMotion.matches)continue;
     const x=w.x+w.dir*age*60,y=w.y+155*age*age;
     g.save();g.globalAlpha=1-age/1.1;
-    craftSprite(w.kind,x,y,CRAFT[w.kind].size*(1-age*.66),age*w.dir*3);
+    const size=CRAFT[w.kind].size*(1-age*.66);
+      g.save();g.translate(x,y);g.rotate(age*w.dir*3);
+      g.beginPath();g.rect(-size*.2,-size*.6,size*.4,size*1.2);g.clip();
+      craftSprite(w.kind,0,0,size,0);g.restore();
     for(let k=1;k<5;k++)haze(x+k*w.dir*age*25,y-k*5,10+k,7,'rgba(36,31,34,.6)');
-    g.fillStyle='#e4b06f';g.fillRect(x-w.dir*age*89,y+age*70,9,5);
+    if(age<.67)haze(x,y,12,8,'rgba(255,162,44,.87)');
     g.restore();
   }
+  drawBreakup();
   if(time-pulseAt<.68){
     g.strokeStyle='rgba(160,244,255,'+(1-(time-pulseAt)/.68)+')';g.lineWidth=12;
     g.beginPath();g.arc(player.x,player.y,(time-pulseAt)*1300,0,Math.PI*2);g.stroke();
@@ -1211,7 +1280,14 @@ function render() {
       }
       continue;
     }
-    craftSprite(enemy.kind, enemy.x, enemy.y, spec.size, bank);
+    const damaged=enemy.engines?.some(hp=>hp<=0);
+      if(damaged){
+        const left=enemy.engines[0]<=0?.22:.6,right=enemy.engines[1]<=0?.22:.6;
+        g.save();g.translate(enemy.x,enemy.y);g.rotate(bank);
+        g.beginPath();g.rect(-spec.size*left,-spec.size*.6,spec.size*(left+right),spec.size*1.2);g.clip();
+        craftSprite(enemy.kind,0,0,spec.size,0);
+        g.restore();
+      }else craftSprite(enemy.kind, enemy.x, enemy.y, spec.size, bank);
     if(enemy.engines)enemy.engines.forEach((hp,i)=>{
       const x=enemy.x+(i?1:-1)*spec.hx*.64;
       if(hp>0){
@@ -1325,6 +1401,11 @@ function render() {
       polygon(flame, [[x + dx - 5, y + 39], [x + dx + 5, y + 39], [x + dx - bank * 15, y + 70 + Math.sin(time * 45) * 8]]);
     }
     ship('sleigh', x, y + recoil * 30, 62, bank * .52);
+  if(cloudCover||scanned){
+    g.save();g.textAlign='center';g.font='bold 14px system-ui';
+    g.fillStyle='#071a2de3';g.fillRect(x-45,y-72,90,22);
+    g.fillStyle=cloudCover?'#86ffe9':'#ffab7e';g.fillText(cloudCover?'HIDDEN':'SPOTTED',x,y-56);g.restore();
+  }
     if (guard > 0) {
       g.save();
       g.globalAlpha = .45 + (reduceMotion.matches ? 0 : .2 * Math.sin(time * 8));
@@ -1357,7 +1438,7 @@ function render() {
     const spec = CRAFT[w.kind] || CRAFT.drone;
     if (t < .42) {
       const span = (spec.size * .48) * (1 - t);
-      craftSprite(w.kind, w.x, w.y, span * 2, 0);
+      if(reduceMotion.matches)craftSprite(w.kind, w.x, w.y, span * 2, 0);
       g.strokeStyle = '#ffd788';
       g.lineWidth = 3;
       for (let i = 0; i < 3; i++) {
