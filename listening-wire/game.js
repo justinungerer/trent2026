@@ -30,6 +30,13 @@
   var mapSheet = document.getElementById('map-sheet');
   var mapCanvas = document.getElementById('maze-map');
   var wallTiles = [];
+  var paintedWallTiles = [];
+  var paintedLandmarkFaces = new Map();
+  var furnishedWallProps = new Image();
+  var furnishedWallBase;
+  var JAIL_LEFT_TILE = 13;
+  var JAIL_RIGHT_TILE = 15;
+  var PAINTED_LANDMARK_COUNT = 34;
   var floorTiles = [];
   var sceneryFaces = new Map();
   var sceneryTextures = {};
@@ -175,7 +182,9 @@
         wallTiles[index] = tex;
         if (index === 0) {
           if (listening) radioWallSource = image;
+          furnishedWallBase = image;
           buildSceneryWalls(image);
+          buildFurnishedWalls();
         }
       });
       loadTex('art/' + textureTheme + '-floor-' + index + '.webp', function (tex, image) {
@@ -184,6 +193,12 @@
       });
     })(tile);
   }
+  loadWallAtlas(textureTheme + '-wall-atlas', 3, 2, 0, 6);
+  loadWallAtlas('maze-landmark-wall-atlas', 3, 2, 6, 5);
+  loadWallAtlas(textureTheme + '-fixtures-atlas', 3, 3, 17, 9);
+  loadWallAtlas(textureTheme + '-equipment-atlas', 4, 2, 26, 8);
+  furnishedWallProps.onload = buildFurnishedWalls;
+  furnishedWallProps.src = 'art/furnished-wall-props.webp';
   loadTex('art/' + textureTheme + '-landmark.webp', function (tex) { landmarkTex = tex; });
   loadTex('art/wall.webp', function (tex) { wallTex = tex; });
   loadTex('art/floor.webp', function (tex) { floorTex = tex; });
@@ -633,6 +648,46 @@
     img.src = src;
   }
 
+  function loadWallAtlas(name, columns, rows, start, count) {
+    var atlas = new Image();
+    atlas.onload = function () {
+      var width = atlas.naturalWidth / columns;
+      var height = atlas.naturalHeight / rows;
+      var tile = document.createElement('canvas');
+      tile.width = width;
+      tile.height = height;
+      var source = tile.getContext('2d', { willReadFrequently: true });
+      for (var index = 0; index < count; index++) {
+        source.drawImage(atlas, index % columns * width, Math.floor(index / columns) * height,
+          width, height, 0, 0, width, height);
+        var data = source.getImageData(0, 0, width, height).data;
+        paintedWallTiles[start + index] = { data: data, w: width, h: height };
+      }
+    };
+    atlas.src = 'art/' + name + '.webp';
+  }
+
+  function buildFurnishedWalls() {
+    if (!furnishedWallBase || !furnishedWallProps.naturalWidth) return;
+    var canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 512;
+    var g = canvas.getContext('2d', { willReadFrequently: true });
+    var propSize = furnishedWallProps.naturalWidth / 2;
+    var tiles = [
+      { first: 11, last: 11, x: 10, y: 111, size: 492 }, // Desk against the base of the wall.
+      { first: 12, last: 12, x: 74, y: 8, size: 364 },   // Framed portrait at eye level.
+      { first: JAIL_LEFT_TILE, last: JAIL_RIGHT_TILE, x: 0, y: 0, size: 512 },
+      { first: 16, last: 16, x: 65, y: 7, size: 382 }    // Enamel restroom plaque.
+    ];
+    tiles.forEach(function (tile, index) {
+      g.drawImage(furnishedWallBase, 0, 0, 512, 512);
+      g.drawImage(furnishedWallProps, index % 2 * propSize, Math.floor(index / 2) * propSize,
+        propSize, propSize, tile.x, tile.y, tile.size, tile.size);
+      var surface = { data: g.getImageData(0, 0, 512, 512).data, w: 512, h: 512 };
+      for (var i = tile.first; i <= tile.last; i++) paintedWallTiles[i] = surface;
+    });
+  }
+
   function sceneryTexture(base, decorate) {
     var canvas = document.createElement('canvas');
     canvas.width = canvas.height = 256;
@@ -813,6 +868,86 @@
             sceneryFloors[yy * MAP_W + xx] = 1;
           }
         });
+      });
+    }
+  }
+
+  function placePaintedJail() {
+    var best = null;
+    var bestDistance = Infinity;
+    for (var y = 2; y < MAP_H - 2; y++) for (var x = 2; x < MAP_W - 2; x++) {
+      PATROL_STEPS.forEach(function (step, face) {
+        // Order by the player's left-to-right view when looking toward the wall.
+        var row = [-1, 0, 1].map(function (offset) {
+          return { x: x - step[1] * offset, y: y + step[0] * offset };
+        });
+        var fits = row.every(function (spot) {
+          var key = spot.y * MAP_W + spot.x;
+          var cell = LEVEL.cell;
+          return MAP[spot.y][spot.x] === 0 && MAP[spot.y + step[1]][spot.x + step[0]] === 1 &&
+            !landmarkCells.has(key) && !sceneryFaces.has(key * 4 + face) &&
+            (!cell || Math.abs(spot.x + .5 - cell.x) + Math.abs(spot.y + .5 - cell.y) >= 3);
+        });
+        var distance = Math.abs(x - MAP_W / 2) + Math.abs(y - MAP_H / 2);
+        if (fits && distance < bestDistance) {
+          best = { row: row, face: face };
+          bestDistance = distance;
+        }
+      });
+    }
+    if (!best) return [];
+    best.row.forEach(function (spot, index) {
+      paintedLandmarkFaces.set((spot.y * MAP_W + spot.x) * 4 + best.face, JAIL_LEFT_TILE + index);
+    });
+    return best.row;
+  }
+
+  function placePaintedLandmarks() {
+    var jail = placePaintedJail();
+    var candidates = [];
+    var cell = LEVEL.cell;
+    for (var y = 1; y < MAP_H - 1; y++) for (var x = 1; x < MAP_W - 1; x++) {
+      var key = y * MAP_W + x;
+      if (MAP[y][x] !== 0 || landmarkCells.has(key) || x + y < 5) continue;
+      if (jail.some(function (spot) { return spot.x === x && spot.y === y; })) continue;
+      if (cell && Math.abs(x + .5 - cell.x) + Math.abs(y + .5 - cell.y) < 3) continue;
+      var walls = PATROL_STEPS.map(function (step, face) {
+        return MAP[y + step[1]][x + step[0]] === 1 ? face : -1;
+      }).filter(function (face) { return face >= 0; });
+      if (!walls.length || walls.length === 4) continue;
+      var face = walls[0];
+      if (walls.length === 3) {
+        // The wall opposite the approach is visible before entering a dead end.
+        var entrance = PATROL_STEPS.findIndex(function (_, index) { return !walls.includes(index); });
+        face = (entrance + 2) % 4;
+      }
+      var faceKey = key * 4 + face;
+      if (sceneryFaces.has(faceKey)) continue;
+      candidates.push({ x: x, y: y, faceKey: faceKey, junction: walls.length === 1 });
+    }
+    // Space the landmarks around the maze and favor decision points.
+    var anchors = [{ x: 1, y: 1 }].concat(jail);
+    candidates.forEach(function (candidate) {
+      candidate.distance = Math.min.apply(null, anchors.map(function (anchor) {
+        return Math.abs(anchor.x - candidate.x) + Math.abs(anchor.y - candidate.y);
+      }));
+    });
+    for (var i = 0; i < PAINTED_LANDMARK_COUNT && candidates.length; i++) {
+      if (jail.length && i >= JAIL_LEFT_TILE && i <= JAIL_RIGHT_TILE) continue;
+      var best = 0;
+      var bestScore = -1;
+      candidates.forEach(function (candidate, index) {
+        var score = candidate.distance + (candidate.junction ? 5 : 0);
+        if (score > bestScore) {
+          best = index;
+          bestScore = score;
+        }
+      });
+      var landmark = candidates.splice(best, 1)[0];
+      paintedLandmarkFaces.set(landmark.faceKey, i);
+      candidates.forEach(function (candidate) {
+        var distance = Math.abs(landmark.x - candidate.x) + Math.abs(landmark.y - candidate.y);
+        candidate.distance = Math.min(candidate.distance, distance);
       });
     }
   }
@@ -1756,12 +1891,15 @@
       if (fog > 0.4) fog = 0.4;
       texStep = 1 / lineH;
       texPos = (drawStart - horizon + lineH / 2) * texStep;
+      var face = side === 0 ? (stepXi > 0 ? 0 : 2) : (stepYi > 0 ? 1 : 3);
       var wall = wallTiles[tileVariant(mapX, mapY)] || wallTex;
       var approachX = mapX - (side === 0 ? stepXi : 0);
       var approachY = mapY - (side === 1 ? stepYi : 0);
       if (landmarkTex && landmarkCells.has(approachY * MAP_W + approachX)) wall = landmarkTex;
-      var face = side === 0 ? (stepXi > 0 ? 0 : 2) : (stepYi > 0 ? 1 : 3);
-      var decoration = sceneryFaces.get((approachY * MAP_W + approachX) * 4 + face);
+      var faceKey = (approachY * MAP_W + approachX) * 4 + face;
+      var paintedLandmark = paintedLandmarkFaces.get(faceKey);
+      wall = paintedWallTiles[paintedLandmark] || wall;
+      var decoration = sceneryFaces.get(faceKey);
       if (decoration) {
         var variant = decoration.type === 'vent' ? fanFrame : decoration.type === 'radio' ? dialFrame : decoration.index;
         wall = sceneryTextures[decoration.type]?.[variant] || wall;
@@ -2192,6 +2330,7 @@
   vapor.fillStyle = mist;
   vapor.fillRect(0, 0, 64, 64);
   placeScenery();
+  placePaintedLandmarks();
   enemies = freshEnemies();
   pickups = freshPickups();
   paintIntro();

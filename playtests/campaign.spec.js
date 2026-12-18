@@ -414,7 +414,7 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await press(page.locator('#music'), hasTouch);
   await expect.poll(() => track.evaluate(audio => audio.currentTime)).toBeGreaterThan(position);
   await press(page.locator('#logo-begin'), hasTouch);
-  await expect(page.locator('.opening-film video')).toHaveJSProperty('playbackRate', 1.15);
+  await expect.poll(() => page.locator('.opening-film video').evaluate(video => video.playbackRate)).toBeCloseTo(1.15 * .75);
   await press(page.locator('.opening-film button'), hasTouch);
   await expect(page.locator('#intro-kicker')).toHaveText('Prologue');
   await press(page.locator('#intro-skip'), hasTouch);

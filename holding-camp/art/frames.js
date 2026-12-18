@@ -10,7 +10,7 @@ var CAMP_FRAMES = {
   },
 };
 
-['club', 'knuckles'].forEach(function (weapon) {
+['club', 'knuckles', 'chain'].forEach(function (weapon) {
   var src = 'art/brawl-santa-' + weapon + '-painted.webp';
   function clip(frames) {
     return { src: src, n: frames.length, columns: 4, rows: 2, frames: frames, anchorX: 0.44, anchorY: 0.982 };

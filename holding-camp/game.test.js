@@ -16,7 +16,7 @@ test('holding camp blocks use the guard type odds and let weapon damage through'
   const context = {
     Math: { abs: Math.abs, max: Math.max, random: () => roll },
     KIND: { light: {}, warden: { boss: 'Key Warden' } },
-    CLIP: { santa: { punch: { reach: 92, dmg: 1 }, club: { reach: 115, dmg: 3 }, knuckles: { reach: 92, dmg: 1 } } },
+    CLIP: { santa: { punch: { reach: 92, dmg: 1 }, club: { reach: 115, dmg: 3 }, knuckles: { reach: 92, dmg: 1 }, chain: { reach: 230, dmg: 2 } } },
     sfx() {},
     say() {},
     hurtFoe(guard, damage) { guard.hp -= damage; }
@@ -25,10 +25,10 @@ test('holding camp blocks use the guard type odds and let weapon damage through'
   for (const [kind, threshold] of [['light', .15], ['warden', .30]]) {
     for (const [attack, damage, chance, blocked] of [
       ['punch', 0, threshold - .001, true], ['punch', 1, threshold, false],
-      ['club', 3, 0, true], ['knuckles', 1, 0, true]
+      ['club', 3, 0, true], ['knuckles', 1, 0, true], ['chain', 2, 0, true]
     ]) {
       roll = chance;
-      const guard = { x: 20, y: 0, hp: 6, state: 'go', kind, cool: 0 };
+      const guard = { x: attack === 'chain' ? 229 : 20, y: 0, hp: 6, state: 'go', kind, cool: 0 };
       const weapon = attack === 'punch' ? null : { kind: attack, hits: 2 };
       context.santa = { x: 0, y: 0, face: 1, atk: attack, weapon };
       context.foes = [guard];

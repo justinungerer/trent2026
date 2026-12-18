@@ -361,7 +361,7 @@
   var crateImg = new Image();
   panoramaImg.src = 'art/panorama.webp';
   roofImg.src = 'art/roof.webp';
-  trentImg.src = 'art/painted-trent-roof-hd.webp';
+  trentImg.src = 'art/painted-trent-roof-hd.webp?v=painted-rooftop-2';
   fallImg.src = 'art/painted-trent-fall.webp';
   impactStreetImg.src = 'art/painted-impact-street.webp';
   sleighImg.src = 'art/sleigh.webp';

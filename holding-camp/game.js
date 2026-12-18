@@ -64,8 +64,9 @@
   var moveStick = { pointer: null, x: 0, y: 0 };
   var KNUCKLE_PUNCH_RATE = 1.3;
   var WEAPON = {
-    club: { name: 'Billy club', label: 'Club hits left', hits: 5 },
-    knuckles: { name: 'Brass knuckles', label: 'Knuckle hits left', hits: 10 }
+    club: { name: 'Billy club', label: 'Club hits left', hits: 5, spent: 'The billy club broke.' },
+    knuckles: { name: 'Brass knuckles', label: 'Knuckle hits left', hits: 10, spent: 'The brass knuckles broke.' },
+    chain: { name: 'Chain', label: 'Chain hits left', hits: 5, spent: 'The chain broke.' }
   };
   var FR = window.CAMP_FRAMES;
 
@@ -84,6 +85,7 @@
       punch: { ms: 50, hit: 2, dmg: 1, reach: 92, cool: 0.1 },
       upper: { ms: 120, hit: 2, dmg: 3, reach: 84, cool: 0.26 },
       club: { ms: 85, hit: 2, dmg: 3, reach: 115, cool: 0.19 },
+      chain: { ms: 100, hit: 2, dmg: 2, reach: 230, cool: 0.23 },
       knuckles: { ms: 50 / KNUCKLE_PUNCH_RATE, hit: 2, dmg: 1, reach: 92, cool: 0.1 / KNUCKLE_PUNCH_RATE },
       hit: { ms: 140, hold: true },
       defeat: { ms: 200, hold: true }
@@ -114,8 +116,10 @@
     }
   };
 
-  CLIP.santa.clubIdle = CLIP.santa.knucklesIdle = CLIP.santa.idle;
-  CLIP.santa.clubWalk = CLIP.santa.knucklesWalk = CLIP.santa.walk;
+  Object.keys(WEAPON).forEach(function (kind) {
+    CLIP.santa[kind + 'Idle'] = CLIP.santa.idle;
+    CLIP.santa[kind + 'Walk'] = CLIP.santa.walk;
+  });
   CLIP.warden = CLIP.mid;
   CLIP.enforcer = CLIP.heavy;
 
@@ -276,10 +280,15 @@
   var crateImg = new Image();
   crateImg.src = '../white-rail/art/painted-crate.webp';
   var cookieImg = new Image();
-  var clubImg = new Image();
-  clubImg.src = 'art/billy-club.webp';
-  var knucklesImg = new Image();
-  knucklesImg.src = 'art/brass-knuckles.webp';
+  var chainReachArt = new Image();
+  chainReachArt.src = 'art/painted-chain-reach.webp';
+  var weaponArt = {};
+  var weaponFiles = { club: 'billy-club', knuckles: 'brass-knuckles', chain: 'painted-chain-pickup' };
+  Object.keys(weaponFiles).forEach(function (kind) {
+    var image = new Image();
+    image.src = 'art/' + weaponFiles[kind] + '.webp';
+    weaponArt[kind] = image;
+  });
   cookieImg.src = 'art/stamina-cookie.webp';
   var keyImg = new Image();
   if (cellPassage) keyImg.src = '../shelf-escape/art/props/depot-key.webp';
@@ -636,7 +645,9 @@
     }
   }
 
-  function nearestFoe() {
+  function nearestFoe(attack) {
+    var aimReach = attack === 'chain' ? CLIP.santa.chain.reach : 150;
+    var aimDepth = attack === 'chain' ? 52 : 80;
     var best = null;
     var bestD = 1e9;
     var i;
@@ -650,7 +661,7 @@
       dx = e.x - santa.x;
       dy = e.y - santa.y;
       d = Math.abs(dx) + Math.abs(dy) * 1.4;
-      if (Math.abs(dx) < 150 && Math.abs(dy) < 80 && d < bestD) {
+      if (Math.abs(dx) < aimReach && Math.abs(dy) < aimDepth && d < bestD) {
         best = e;
         bestD = d;
       }
@@ -659,7 +670,7 @@
   }
 
   function beginAttack(name) {
-    if (santa.weapon && (santa.weapon.kind === 'club' || name === 'punch')) name = santa.weapon.kind;
+    if (santa.weapon && (santa.weapon.kind !== 'knuckles' || name === 'punch')) name = santa.weapon.kind;
     var cost = name === 'upper' ? 3 : name === 'punch' ? 1 : 0;
     if (santa.stamina < cost) {
       santa.buffer = '';
@@ -668,7 +679,7 @@
       return;
     }
     santa.stamina -= cost;
-    var foe = nearestFoe();
+    var foe = nearestFoe(name);
     santa.atk = name;
     santa.atkT = 0;
     santa.hitDone = false;
@@ -690,7 +701,7 @@
 
   function dropGuardPickup(guard) {
     var roll = Math.random();
-    if (roll >= 0.33) return;
+    if (roll >= 0.35) return;
 
     var x = clamp(guard.x, 48, frontX());
     var y = guard.y;
@@ -701,10 +712,11 @@
       y = below > BAND_BOT - 8 || (above >= BAND_TOP + 12 && y <= crate.y) ? above : below;
     }
 
-    var weapon = roll >= 0.29 ? 'knuckles' : roll >= 0.25 ? 'club' : null;
+    var weapon = roll >= 0.33 ? 'chain' : roll >= 0.29 ? 'knuckles' : roll >= 0.25 ? 'club' : null;
     var stamina = roll < 0.125;
     picks.push({ x: x, y: y, got: false, stamina: stamina, weapon: weapon });
-    say(weapon === 'knuckles' ? 'A guard dropped brass knuckles.' :
+    say(weapon === 'chain' ? 'A guard dropped an iron chain.' :
+      weapon === 'knuckles' ? 'A guard dropped brass knuckles.' :
       weapon === 'club' ? 'A guard dropped a billy club.' :
       stamina ? 'A guard dropped a stamina cookie.' : 'A guard dropped a heart.');
   }
@@ -752,10 +764,10 @@
       }
     }
     if (!best) {
-      sfx('camp-glove-miss');
+      sfx(santa.atk === 'chain' ? 'foley-metal-a' : 'camp-glove-miss');
       return;
     }
-    var weaponStrike = santa.atk === 'club' || santa.atk === 'knuckles';
+    var weaponStrike = santa.weapon && santa.weapon.kind === santa.atk;
     var blocked = Math.random() < (KIND[best.kind].boss ? .30 : .15);
     if (!blocked || weaponStrike) hurtFoe(best, clip.dmg);
     if (blocked && best.hp > 0) {
@@ -770,10 +782,10 @@
     }
     if (santa.atk === 'upper') sfx('foley-impact-a');
     if (santa.atk === 'club') sfx('foley-impact-b');
-    if (santa.atk === 'knuckles') sfx('foley-metal-a');
-    if (santa.weapon && santa.atk === santa.weapon.kind && --santa.weapon.hits === 0) {
+    if (santa.atk === 'knuckles' || santa.atk === 'chain') sfx('foley-metal-a');
+    if (weaponStrike && --santa.weapon.hits === 0) {
       if (santa.weapon.kind === 'club') sfx('camp-club-snap');
-      say(santa.weapon.kind === 'club' ? 'The billy club broke.' : 'The brass knuckles broke.');
+      say(WEAPON[santa.weapon.kind].spent);
       santa.weapon = null;
     }
   }
@@ -1666,10 +1678,10 @@
     var bob = reduceMotion() ? 0 : Math.sin(visualTime * 3 + p.x) * 3;
     var s = 46;
     var gh;
-    var art = p.weapon === 'club' ? clubImg : p.weapon === 'knuckles' ? knucklesImg : p.stamina ? cookieImg : heartImg;
+    var art = p.weapon ? weaponArt[p.weapon] : p.stamina ? cookieImg : heartImg;
     if (!imageReady(art)) return;
     if (p.weapon) {
-      gh = p.weapon === 'club' ? 66 : 39;
+      gh = p.weapon === 'club' ? 66 : p.weapon === 'chain' ? 48 : 39;
       s = gh * art.naturalWidth / art.naturalHeight;
       ctx.save();
       ctx.translate(p.x - cam, p.y - 27 + bob);
@@ -1802,13 +1814,24 @@
       if (santa.weapon && anim === 'idle') anim = santa.weapon.kind + 'Idle';
       if (santa.weapon && anim === 'walk') anim = santa.weapon.kind + 'Walk';
       if (!imageReady(FR.santa[anim].img)) {
-        anim = santa.anim === 'club' || santa.anim === 'knuckles' ? 'punch' : santa.anim;
+        anim = WEAPON[santa.anim] ? 'punch' : santa.anim;
       }
       var santaAlpha = santa.iframe > 0 && !reduceMotion() && Math.floor(visualTime * 16) % 2 ? .45 : 1;
       if (!drawSantaBrawl(h, santaAlpha)) {
         var hurtLean = anim === 'hit' && !reduceMotion() ? santa.stun / .2 * 8 : 0;
-        drawSheet('santa', anim, clipFrame('santa', anim, santa.animT),
+        var pose = clipFrame('santa', anim, santa.animT);
+        drawSheet('santa', anim, pose,
           santa.x - cam - santa.face * hurtLean, santa.y, santa.face, h, santaAlpha);
+        if (anim === 'chain' && pose === CLIP.santa.chain.hit && imageReady(chainReachArt)) {
+          // The painted extension starts at the glove and ends at the world-space reach.
+          var chainStart = h * 148 / 420;
+          ctx.save();
+          ctx.globalAlpha = santaAlpha;
+          ctx.translate(santa.x - cam, santa.y);
+          ctx.scale(santa.face, 1);
+          ctx.drawImage(chainReachArt, chainStart, -h * .715, CLIP.santa.chain.reach - chainStart, h * 36 / 420);
+          ctx.restore();
+        }
       }
     }
     if (!cellPassage && !reduceMotion()) drawSnow();

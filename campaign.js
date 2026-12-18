@@ -7,6 +7,7 @@
 
 var PIN_KEY = 'trent-campaign-pin';
 var FILM_PLAYBACK_RATE = 1.15;
+var OPENING_PLAYBACK_RATE = FILM_PLAYBACK_RATE * .75;
 var FILM_VERSION = 'trent-blonde-intro-1';
 var CHAPTER_CLOSING_ART_VERSION = 'blonde-trent-1';
 var CONTINUITY_FILM_VERSION = 'continuity-portrait-1';
@@ -954,9 +955,10 @@ function showLogo() {
   title.focus({ preventScroll: true });
 }
 
-function playFilm(video) {
-  video.defaultPlaybackRate = FILM_PLAYBACK_RATE;
-  video.playbackRate = FILM_PLAYBACK_RATE;
+function playFilm(video, rate) {
+  rate = rate || FILM_PLAYBACK_RATE;
+  video.defaultPlaybackRate = rate;
+  video.playbackRate = rate;
   return video.play();
 }
 
@@ -980,7 +982,9 @@ function showOpeningFilm(done, film) {
     done();
   }
 
+  var rate = film === OPENING_FILM ? OPENING_PLAYBACK_RATE : FILM_PLAYBACK_RATE;
   openingVideo = section.querySelector('video');
+  openingVideo.defaultPlaybackRate = rate;
   openingVideo.setAttribute('aria-label', (revision || film).lines.join(' ').trim());
   openingVideo.src = './assets/' + film.id + '.mp4?v=' + (revision ? REVISED_FILM_VERSION : FILM_VERSION);
   openingVideo.addEventListener('ended', finishOpening);
@@ -989,7 +993,7 @@ function showOpeningFilm(done, film) {
   if (window.TrentMusic) window.TrentMusic.startIntro(film.id);
   syncTurn();
   // Let the video complete naturally, with a fallback for stalled playback.
-  openingTimer = schedulePortraitStep(finishOpening, (film.filmSeconds / FILM_PLAYBACK_RATE + 12) * 1000);
+  openingTimer = schedulePortraitStep(finishOpening, (film.filmSeconds / rate + 12) * 1000);
 }
 
 function wantsLandscape() {
@@ -1054,7 +1058,7 @@ function syncTurn() {
   var pauseFilm = needed || document.hidden;
   if (openingVideo) {
     if (pauseFilm) openingVideo.pause();
-    else if (openingVideo.paused && !openingVideo.ended) playFilm(openingVideo).catch(function () {});
+    else if (openingVideo.paused && !openingVideo.ended) playFilm(openingVideo, openingVideo.defaultPlaybackRate).catch(function () {});
   }
   if (pauseFilm && !endingVideo.hidden && !endingVideo.paused) {
     resumeEndingAfterTurn = true;
