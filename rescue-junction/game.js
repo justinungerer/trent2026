@@ -1,13 +1,13 @@
 'use strict';
 
 (function () {
-  const runId = new URLSearchParams(location.search).get('runId');
-  try {
-    if (!runId || window.parent === window || !window.parent.TrentCampaign?.canOpenRescueJunction(window, runId)) return;
-  } catch (error) {
-    return;
-  }
-
+  const params=new URLSearchParams(location.search);
+  const runId=params.get('runId');
+  const campaign=window.parent!==window && !!runId;
+  const sequence=Number(params.get('sequence'));
+  const levelIndex=sequence>=1 && sequence<=3 && Number.isInteger(sequence)
+    ? sequence-1 : params.get('stage')==='clear-the-points'?0:params.get('stage')==='send-the-rescue-train'?2:1;
+  const bonus=window.TrentMissionBonus || 0;
   const {W,H,stages,createRun,width}=window.Freight;
   const byId=id=>document.getElementById(id);
   const canvas=byId('map');
@@ -488,11 +488,15 @@
     render();
     if(!s.result || (won && departure<1)){frame=requestAnimationFrame(animate);return;}
     mode='result';held=null;
+    if(won && campaign){
+      window.parent.postMessage({type:'rescue-junction:complete',runId},location.origin);
+      return;
+    }
     byId('result-title').textContent=won?(['Four routes clear','Seven trains away','Next stop, Buddy’s depot!'][s.level]):'Wagon full';
     byId('result-copy').textContent=s.cleared+' crates · '+s.score+' points · '+clock(s.seconds)+
       (won && s.level<2?' — '+stages[s.level+1].tip:'');
     byId('next').hidden=!won || s.level===2;
-    byId('result-sheet').hidden=false;
+    byId('lose-sheet').hidden=false;
     byId('result-title').focus();
   }
   function resume(){
@@ -504,13 +508,13 @@
     cancelAnimationFrame(frame);
     flourish=gesture=null;
     revision++;visualY=spin=phaseTime=0;
-    run=createRun(level,effect);
+    run=createRun(level,effect,Math.random,bonus);
     lever=1;trent=86;pull=1;departure=ttl=0;sparks=[];held=null;
-    startSheet.hidden=byId('result-sheet').hidden=true;
+    startSheet.hidden=byId('lose-sheet').hidden=true;
     byId('yard-ui').hidden=false;
     byId('swap').disabled=false;
     byId('swap').textContent='Swap '+run.s.swaps;
-    window.parent.postMessage({type:'rescue-junction:ready',runId},location.origin);
+    if(campaign) window.parent.postMessage({type:'rescue-junction:ready',runId},location.origin);
     sound('whistle');render();resume();
   }
   function pause(){
@@ -518,9 +522,18 @@
     mode='paused';held=gesture=null;cancelAnimationFrame(frame);
     byId('pause-sheet').hidden=false;byId('resume').focus();
   }
-  byId('level').onchange=()=>{byId('tip').textContent=stages[byId('level').selectedIndex].tip;};
+  if(campaign){
+    byId('level-choice').hidden=true;
+    byId('level').selectedIndex=levelIndex;
+    byId('chapter-label').textContent='Chapter 5 · Level '+(levelIndex+1)+' · Midnight Freight';
+    byId('start-sheet').querySelector('h1').textContent=['Clear the Points','The Switch Tower','Send the Rescue Train'][levelIndex];
+  }
+  byId('level').onchange=()=>{
+    const reward=['',' Two extra swaps.',' Two extra swaps and 50% steam.',' Two extra swaps and full steam.'][bonus];
+    byId('tip').textContent=stages[byId('level').selectedIndex].tip+reward;
+  };
   byId('level').onchange();
-  byId('start').onclick=()=>begin(byId('level').selectedIndex);
+  byId('start').onclick=()=>begin(campaign?levelIndex:byId('level').selectedIndex);
   byId('next').onclick=()=>begin(run.s.level+1);
   byId('retry').onclick=byId('restart').onclick=()=>begin(run.s.level);
   for(const key of keys){
@@ -574,9 +587,6 @@
   });
   byId('pause').addEventListener('click', pause);
   byId('resume').addEventListener('click', resume);
-  byId('done').addEventListener('click', () => {
-    window.parent.postMessage({ type: 'rescue-junction:complete', runId }, location.origin);
-  });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   window.TrentOrientation.subscribe(() => {
     if (window.TrentOrientation.blocked(false)) pause();
@@ -598,6 +608,5 @@
   window.addEventListener('resize', syncSafeArea);
   syncSafeArea();
   canvas.tabIndex = 0;
-  byId('locked').hidden = true;
   startSheet.hidden = false;
 })();

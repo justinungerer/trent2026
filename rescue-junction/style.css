@@ -35,7 +35,7 @@ button:active { background: #415c76; }
   overflow: auto;
   background: #0e1929ed;
 }
-#start-sheet, #locked {
+#start-sheet {
   background: linear-gradient(#142237a8, #142237ec), url('../switch-tower/art/inspection-yard.webp') center / cover, #142237;
 }
 .card {
@@ -61,7 +61,7 @@ button:active { background: #415c76; }
 }
 .card button, .card a { display: inline-block; margin: 10px 4px 0 0; }
 .card a { color: #ffca75; }
-#start, #resume, #next, #done { background: #ffca75; border-color: #ffca75; color: #142237; }
+#start, #resume, #next { background: #ffca75; border-color: #ffca75; color: #142237; }
 
 body{background:linear-gradient(#071526bb,#081928ef),url('../switch-tower/art/scene.webp') center/cover;user-select:none}
 .yard-ui{position:absolute;inset:var(--yard-safe-top,0px) var(--yard-safe-right,0px) var(--yard-safe-bottom,0px) var(--yard-safe-left,0px);display:flex;flex-direction:column;align-items:center;padding:max(4px, calc(124px - 13vh)) 4px 7px;gap:4px}
@@ -78,13 +78,13 @@ select{font:inherit;padding:6px}
 
 .card h1{font-family:Georgia,serif;color:#ffe4ae;text-shadow:0 2px 3px #000}
 #start-sheet .card::before{content:"";display:block;height:clamp(55px,12vh,112px);margin:-8px 0 10px;background:url('../switch-tower/art/train.webp') 97% 95%/47% 94% no-repeat,url('../white-rail/art/painted-rail-freight-wagon.webp') 6% 92%/48% 62% no-repeat,url('../switch-tower/art/scene.webp') center 58%/cover;border-radius:5px;border:1px solid #b29265}
-.controls button,#pause,#start,#next,#resume,#done{
+.controls button,#pause,#start,#next,#resume{
   --top:#32536bd6;--bottom:#0c2338ec;
   background:linear-gradient(var(--top),var(--bottom)),url('../chimney-road/art/painted-roof-crate.webp') center 62%/140% 180%;
   color:#fff1d8;border:1px solid #b49460;text-shadow:0 2px 2px #120d05;
   box-shadow:inset 0 2px 1px #ffffff47,inset 0 -5px 2px #080f1e8c,0 2px 4px #0007;
 }
-.controls #rotate,#start,#next,#resume,#done{--top:#c07b2ab8;--bottom:#713515de;color:#fff6cc;border-color:#ffcd79}
+.controls #rotate,#start,#next,#resume{--top:#c07b2ab8;--bottom:#713515de;color:#fff6cc;border-color:#ffcd79}
 .controls #drop{--top:#217763cc;--bottom:#103d39eb;color:#ecffdb;border-color:#a6dab8}
 .controls button:active{box-shadow:inset 0 3px 6px #0009}
 @media(max-height:680px){#start-sheet .card::before{display:none}.card{padding:15px;font-size:13px}}

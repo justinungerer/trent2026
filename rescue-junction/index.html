@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#111c27">
-  <title>Chapter X · Midnight Freight</title>
-  <link rel="stylesheet" href="style.css?v=dispatch2">
+  <title>Chapter 5 · Midnight Freight</title>
+  <link rel="stylesheet" href="style.css?v=tower1">
 </head>
 <body>
   <main>
     <div id="yard-ui" class="yard-ui" hidden>
       <canvas id="map" width="840" height="1560" aria-label="Falling cargo on a nine-column freight wagon"></canvas>
-      <button id="pause">Pause</button>
+      <button id="pause">Menu</button>
       <div class="controls">
         <button id="left" aria-label="Move left">◀</button>
         <button id="rotate">↻ Turn</button>
@@ -22,16 +22,9 @@
       </div>
       <p id="status" role="status"></p>
     </div>
-    <div id="locked" class="sheet">
-      <section class="card">
-        <h1>Midnight Freight</h1>
-        <p>Open Chapter X from the master-password Test Mode menu.</p>
-        <a href="../" target="_top">Back to the start screen</a>
-      </section>
-    </div>
     <div id="start-sheet" class="sheet" hidden>
       <section class="card">
-        <p class="eyebrow">Chapter X</p>
+        <p class="eyebrow" id="chapter-label">Chapter 5 · The Switch Tower</p>
         <h1>Midnight Freight</h1>
         <p>Rudolph can’t fly. Clear the yard and send the rescue train to Buddy’s depot.</p>
         <ul class="game-steps">
@@ -39,7 +32,7 @@
           <li>Fill rows to clear cargo. Swap trades your load for the next one. Special crates activate on landing. Pause for their effects.</li>
           <li>At 100%, tap <b>Steam</b> to clear the bottom rows and drive guards away. Tap guards directly to stop sabotage.</li>
         </ul>
-        <label>Level <select id="level"><option>1 · Clear the Points</option><option>2 · The Switch Tower</option><option>3 · Send the Rescue Train</option></select></label>
+        <label id="level-choice">Level <select id="level"><option>1 · Clear the Points</option><option>2 · The Switch Tower</option><option>3 · Send the Rescue Train</option></select></label>
         <p id="tip"></p>
         <button id="start">Take the switches</button>
       </section>
@@ -53,12 +46,12 @@
         <button id="restart" type="button">Restart level</button>
       </section>
     </div>
-    <div id="result-sheet" class="sheet" hidden>
+    <div id="lose-sheet" class="sheet" hidden>
       <section class="card">
         <h1 id="result-title" tabindex="-1"></h1>
         <p id="result-copy"></p>
         <button id="next" type="button" hidden>Next level</button>
-        <button id="done" type="button">Back to the chapter menu</button>
+
         <button id="retry" type="button">Retry level</button>
       </section>
     </div>
@@ -66,7 +59,11 @@
   <script src="../orientation.js?v=freight"></script>
   <script src="../audio-settings.js?v=volume-menu"></script>
   <script src="../sfx.js?v=volume-menu"></script>
-  <script src="yard.js?v=dispatch2"></script>
-  <script src="game.js?v=dispatch2"></script>
+  <script src="../mission-bonus.js"></script>
+  <script src="../level-retry.js"></script>
+  <script src="../playlist.js"></script>
+  <script src="yard.js?v=tower1"></script>
+  <script src="game.js?v=tower1"></script>
+  <script src="../game-audio.js?v=tower"></script>
 </body>
 </html>

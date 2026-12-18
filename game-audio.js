@@ -147,7 +147,7 @@
     gate.classList.toggle('upright', !landscape);
     gate.innerHTML = '<div class="rotate-mark" aria-hidden="true"></div>' +
       (landscape ? '<h1>Turn your phone sideways</h1><p>This minigame plays in landscape.</p>' :
-        '<h1>Turn your phone upright</h1><p>Frosted Skies plays in portrait.</p>');
+        '<h1>Turn your phone upright</h1><p>This minigame plays in portrait.</p>');
     var style = document.createElement('style');
     style.textContent = '#turn-gate{position:fixed;inset:0;z-index:80;display:grid;place-items:center;align-content:center;gap:12px;background:#0c171e;color:#f8ecd4;text-align:center;padding:24px}#turn-gate[hidden]{display:none!important}#turn-gate h1,#turn-gate p{margin:0}#turn-gate .rotate-mark{width:92px;height:148px;border:8px solid #f8ecd4;border-radius:16px;transform:rotate(90deg)}#turn-gate.upright .rotate-mark{transform:none}';
     document.head.appendChild(style);

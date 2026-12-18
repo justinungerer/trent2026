@@ -21,12 +21,12 @@
   const shapes=['111/010','11/11','100/111','011/110','1111','11/10','111','001/111','110/011','11'];
   const width=cells=>1+Math.max(...cells.map(p=>p.x));
   const row=()=>Array(W).fill(0);
-  function createRun(level,notify=()=>{},random=Math.random){
+  function createRun(level,notify=()=>{},random=Math.random,bonus=0){
     const stage=stages[level];
     const s={level,stage,board:Array.from({length:H},row),result:'',seconds:0,cleared:0,loads:0,
-      route:0,version:0,pressure:0,transit:0,signal:false,junk:0,
+      route:0,version:0,pressure:[0,0,50,100][bonus],transit:0,signal:false,junk:0,
       guards:[{wait:6,active:false},{wait:5,active:false}],
-      slow:0,lines:0,score:0,combo:0,swaps:3-level,delay:0};
+      slow:0,lines:0,score:0,combo:0,swaps:3-level+(bonus?2:0),delay:0};
     let bag=[],gravity=0,ground=0,serial=0;
     function piece(){
       if(!bag.length) bag=shapes.map((_,i)=>i);

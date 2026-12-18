@@ -8,7 +8,7 @@ const games = [
   ['frosted-skies', 'canvas', 'ArrowRight'],
   ['white-rail', '#pump', 'Space'],
   ['chapter-2', '#pad', 'ArrowRight'],
-  ['switch-tower', '#lever-0', '1'],
+  ['rescue-junction', '#swap', 's'],
   ['shelf-escape', '#jump', 'ArrowRight'],
   ['listening-wire', '#map', 'ArrowUp'],
   ['holding-camp', '#move-pad', 'ArrowRight'],
@@ -128,7 +128,7 @@ async function playLevel(page, touch, chapter, level) {
     await expectInsideViewport(start);
   }
   await press(start, touch);
-  if (touch && chapter !== 1 && chapter !== 2) {
+  if (touch && ![1,2,5].includes(chapter)) {
     await expect(page.locator('#turn-gate')).toBeVisible();
     await page.setViewportSize(sideways);
   }
@@ -179,24 +179,38 @@ test('chapter password, quiz, saved progress and level retries', async ({ page, 
   await expect(game.locator('#start')).toBeVisible({ timeout: 35000 });
   await expect(page.locator('#game')).toHaveAttribute('src', /bonus=3/);
   await press(game.locator('#start'), hasTouch);
-  if (hasTouch) await page.setViewportSize(sideways);
   await expect(game.locator('#start')).toBeHidden();
-  const lever = game.locator('#lever-0');
-  const initial = await lever.getAttribute('aria-pressed');
-  await press(lever, hasTouch);
-  await expect(lever).not.toHaveAttribute('aria-pressed', initial);
+  await expect(game.locator('#steam')).toHaveText('Steam');
+  await expect(game.locator('#swap')).toHaveText('Swap 5');
+  await press(game.locator('#swap'), hasTouch);
+  await expect(game.locator('#swap')).toHaveText('Swap 4');
   await press(game.locator('#pause'), hasTouch);
   await press(game.locator('#restart'), hasTouch);
   await expect(game.locator('#pause-sheet')).toBeHidden();
-  await expect(game.locator('#misses')).toHaveText('0 / 4 · 0');
+  await expect(game.locator('#swap')).toHaveText('Swap 5');
   await press(game.locator('#pause'), hasTouch);
   await press(game.getByText('Restart Minigame').first(), hasTouch);
   if (hasTouch) await page.setViewportSize(upright);
   await press(page.locator('#intro-skip'), hasTouch);
   await expect(game.locator('#start')).toBeVisible();
+  for (const [i, id] of ['clear-the-points','tower-routes','send-the-rescue-train'].entries()) {
+    if (i) {
+      await expect(page.locator('#intro-video')).toHaveAttribute('src', new RegExp(id+'[.]mp4'));
+      await press(levelSkip, hasTouch);
+    }
+    await expect(game.locator('#chapter-label')).toContainText('Level '+(i+1));
+    await game.locator('#start').evaluate(button => {
+      const win = button.ownerDocument.defaultView;
+      const runId = new URL(win.location.href).searchParams.get('runId');
+      win.parent.postMessage({type:'rescue-junction:complete',runId},win.location.origin);
+    });
+    await expect(page.locator('#intro-kicker')).toHaveText(i===2?'Chapter 5 · Complete':'Chapter 5 · Level '+(i+1)+' complete');
+    await press(levelSkip, hasTouch);
+  }
+  await expect(page.locator('.pin-code')).toHaveText('DEPOT');
   await enterCode(page, hasTouch, 'rail');
   await page.reload();
-  expect(await page.evaluate(() => localStorage.getItem('trent-campaign-pin'))).toBe('SWITCH');
+  expect(await page.evaluate(() => localStorage.getItem('trent-campaign-pin'))).toBe('DEPOT');
 });
 
 test('Test Mode uses one button to preview the closing for the selected level', async ({ page, hasTouch }) => {
@@ -268,32 +282,11 @@ test('regular campaign displays both level closings before the chapter ending an
   await expect(page.locator('.pin-code')).toHaveText('NIGHT');
 });
 
-test('Chapter X is a standalone prototype at the bottom of master Test Mode only', async ({ page, hasTouch }) => {
-  await page.goto('/rescue-junction/');
-  await expect(page.locator('#locked')).toBeVisible();
-  await expect(page.locator('#start')).toBeHidden();
-
-  for (const pin of ['SWITCH', 'HOME2026']) {
-    await enterCode(page, hasTouch, pin);
-    await press(page.locator('#test-mode'), hasTouch);
-    await expect(page.getByRole('button', { name: /^Chapter X/ })).toHaveCount(0);
-  }
-  await enterCode(page, hasTouch, '19820424');
-  await expect(page.getByRole('button', { name: /^Chapter X/ })).toHaveCount(0);
-  await press(page.locator('#test-mode'), hasTouch);
-  const rows = page.locator('.chapter-menu-row');
-  await expect(rows).toHaveCount(12);
-  await expect(rows.nth(5).locator('.chapter-level option')).toHaveCount(3);
-  const prototype = rows.last().getByRole('button', { name: 'Chapter X · Midnight Freight' });
-  await expect(prototype).toBeVisible();
+test('Midnight Freight occupies Chapter 5 with portrait controls and no prototype entry', async ({ page, hasTouch }) => {
+  const game = await playLevel(page, hasTouch, 5, 1);
   const savedPin = await page.evaluate(() => localStorage.getItem('trent-campaign-pin'));
-  await press(prototype, hasTouch);
-  await expect(page.locator('#cinema')).toBeHidden();
-  const game = page.frameLocator('#game');
-  await expect(game.locator('#locked')).toBeHidden();
-  await press(game.locator('#start'), hasTouch);
-  await expect(page.locator('#turn-gate')).toBeHidden();
-  await expect(game.locator('#start-sheet')).toBeHidden();
+  const rows = page.locator('.chapter-menu-row');
+  await expect(game.locator('#level-choice')).toBeHidden();
   await expect(game.locator('#map')).toBeVisible();
   if (hasTouch) {
     await page.setViewportSize(smallPhone);
@@ -330,7 +323,8 @@ test('Chapter X is a standalone prototype at the bottom of master Test Mode only
   await expect(page.locator('#mission-exit')).toBeVisible();
   await press(page.getByRole('button', { name: 'Leave level' }), hasTouch);
   if (hasTouch) await page.setViewportSize(upright);
-  await expect(rows.last().getByRole('button', { name: /^Chapter X/ })).toBeVisible();
+  await expect(rows).toHaveCount(11);
+  await expect(page.getByRole('button', { name: /^Chapter X/ })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('trent-campaign-pin'))).toBe(savedPin);
 });
 
@@ -559,9 +553,9 @@ for (const [chapter, [name, control, key]] of games.entries()) {
       await expect(pause).toHaveAccessibleName('Menu');
       const resume = game.locator(boss ? '#box-start' : '#resume, #action, #panel #start');
       const action = game.locator(control);
-      const before = await action.getAttribute('aria-pressed');
+      const before = await action.textContent();
       if (hasTouch) {
-        const portrait = chapter === 1 || chapter === 2;
+        const portrait = [1,2,5].includes(chapter);
         const frame = await page.locator('#game').boundingBox();
         await expect.poll(async () => {
           const menu = await page.locator('#mission-menu').boundingBox();
@@ -643,7 +637,7 @@ for (const [chapter, [name, control, key]] of games.entries()) {
       const sample = await sampleFrames(game);
       if (!hasTouch && key) await page.keyboard.up(key);
       console.log(`${info.project.name} ${name} ${level} frame ms median/max: ${sample.median}/${sample.max}`);
-      if (name === 'switch-tower') await expect(action).not.toHaveAttribute('aria-pressed', before);
+      if (name === 'rescue-junction') await expect(action).not.toHaveText(before);
       await press(pause, hasTouch);
       await expect(resume).toBeVisible();
       await expect(game.getByRole('slider', { name: 'Music' }).filter({ visible: true })).toHaveValue('100');

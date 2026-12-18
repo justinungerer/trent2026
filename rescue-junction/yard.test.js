@@ -178,3 +178,12 @@ test('falling columns can complete a second row after the first clear',()=>{
   assert.equal(s.cleared,18);
   assert.equal(s.board.flat().filter(Boolean).length,0);
 });
+test('each campaign attempt restores the earned quiz rewards',()=>{
+  for(const level of stages.keys()){
+    for(const bonus of [0,1,2,3]){
+      const {s}=createRun(level,()=>{},Math.random,bonus);
+      assert.equal(s.swaps,3-level+(bonus?2:0));
+      assert.equal(s.pressure,[0,0,50,100][bonus]);
+    }
+  }
+});

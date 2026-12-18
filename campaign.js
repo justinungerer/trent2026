@@ -288,7 +288,7 @@ var CHAPTERS = [
     number: 5,
     title: 'The Switch Tower',
     kicker: 'Chapter 5',
-    line: 'Buddy, the elf on the shelf, was caught spying and is held at the depot. A train can reach him. The destination board shows the lever order. Throw the switches to match it or the train is sent back. Three wrong routes restart the puzzle.',
+    line: 'Buddy, the elf on the shelf, was caught spying and is held at the depot. A train can reach him. Use the tower switches to arrange falling cargo, clear the tracks and send the rescue train to Buddy.',
     filmSeconds: 28,
     captionFrames: [0, 136, 272, 409, 563],
     lines: [
@@ -299,8 +299,8 @@ var CHAPTERS = [
       "Steam rolls across the glass as the train starts toward Buddy."
     ],
     story: "The winter train could reach Buddy’s depot, if it leaves the switch yard.",
-    event: 'switch-tower:complete',
-    path: './switch-tower/',
+    event: 'rescue-junction:complete',
+    path: './rescue-junction/',
     pin: 'SWITCH',
     quizPin: 'SIGNAL9',
     nextId: 'shelf',
@@ -486,7 +486,6 @@ var PIN_TO_ID = {
 var COMPLETION_PIN = 'HOME2026';
 var TEST_PIN = '19820424';
 var testMode = false;
-var masterTestSession = false;
 var unlockedThrough = -1;
 var pinTimer = 0;
 
@@ -597,7 +596,6 @@ function stopEndingVideo() {
 }
 
 function showChapterMenu(lastChapter, complete, testPassword, quizAssist) {
-  masterTestSession = Boolean(testPassword);
   unlockedThrough = lastChapter;
   active = null;
   if (window.TrentTrivia) window.TrentTrivia.abort();
@@ -743,14 +741,6 @@ function showChapterMenu(lastChapter, complete, testPassword, quizAssist) {
     }
     chapters.appendChild(row);
   });
-  if (testMode && masterTestSession) {
-    var prototypeRow = document.createElement('div');
-    prototypeRow.className = 'chapter-menu-row';
-    prototypeRow.appendChild(button('Chapter X · Midnight Freight', function () {
-      launchRescueJunction(back);
-    }, 'choice'));
-    chapters.appendChild(prototypeRow);
-  }
   section.appendChild(chapters);
   section.appendChild(button('Start screen', showStart, 'primary'));
   campaignRoot.appendChild(section);
@@ -783,7 +773,6 @@ function showRules() {
 function showStart() {
   if (window.TrentMusic) window.TrentMusic.startScene();
   testMode = false;
-  masterTestSession = false;
   if (window.TrentTrivia) window.TrentTrivia.abort();
   var section;
   var title;
@@ -1528,16 +1517,6 @@ function launchFinalFight(chapter, returnToMenu) {
   openMissionLevel(active, 'final-fight');
 }
 
-function launchRescueJunction(returnToMenu) {
-  if (!testMode || !masterTestSession) return;
-  var runId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-  active = { prototype: 'rescue-junction', runId: runId, returnToMenu: returnToMenu };
-  var url = new URL('./rescue-junction/', location.href);
-  url.searchParams.set('runId', runId);
-  if (window.TrentMusic) window.TrentMusic.startLevel('tower', 'main');
-  openMissionFrame(url.href, 'Chapter X · Midnight Freight');
-}
-
 function launchMissionLevel(run) {
   var level = run.levels[run.levelIndex];
   run.runId = null;
@@ -1875,12 +1854,7 @@ window.addEventListener('message', function (event) {
   if (event.origin !== location.origin) return;
   if (!active || !frame || event.source !== frame.contentWindow) return;
   if (!data || !data.runId || data.runId !== active.runId) return;
-  if (active.prototype === 'rescue-junction') {
-    if (!testMode || !masterTestSession) return;
-    if (data.type === 'rescue-junction:ready') placeMissionMenu();
-    if (data.type === 'rescue-junction:complete') active.returnToMenu();
-    return;
-  }
+  if (data.type === 'rescue-junction:ready' && active.chapter.id === 'tower') { placeMissionMenu(); return; }
   if (data.type === 'trent:restart-minigame' && active.levels.length > 1) {
     if (!active.practice) active.levelIndex = 0;
     launchMissionLevel(active);
@@ -1939,11 +1913,6 @@ endingVideo.addEventListener('error', endingPlaybackFailed);
 
 window.TrentCampaign = {
   openMissionFrame: openMissionFrame,
-  canOpenRescueJunction: function (source, runId) {
-    return Boolean(testMode && masterTestSession && active &&
-      active.prototype === 'rescue-junction' && runId === active.runId &&
-      source === document.getElementById('game').contentWindow);
-  },
   onShelfWon: function (runId) {
     if (active && active.chapter && active.chapter.id === 'shelf' && active.runId === runId) finishMission();
   }
