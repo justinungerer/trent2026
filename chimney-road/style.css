@@ -170,7 +170,8 @@ button:focus-visible {
   width: auto;
   min-width: 112px;
   padding: 0 22px;
-  background: #f3efe4;
+  background: rgba(243,239,228,.72);
+  text-shadow: 0 0 4px #fff;
   color: #3a2a18;
   font-size: 22px;
 }
@@ -316,3 +317,16 @@ button:focus-visible {
 .boxing-ui .card {max-height:calc(100dvh - 32px);overflow:auto}
 
 .boxing-art-credit {font-size:11px!important;margin:8px 0 0!important}.boxing-art-credit a {color:inherit}
+
+@media (orientation: landscape) and (max-height: 350px) {
+  .boxing-left, .boxing-right { grid-template-columns: repeat(2, 70px); gap: 5px; }
+  .boxing-ui button { padding: 5px; font-size: 14px; }
+  .boxing-cue {
+    width: min(330px, calc(100% - 328px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    bottom: max(5px, env(safe-area-inset-bottom));
+    font-size: 13px;
+    line-height: 1.15;
+    padding: 4px;
+  }
+  #box-guard { margin-bottom: 1px; }
+}

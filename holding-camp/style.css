@@ -360,3 +360,13 @@ button:focus-visible {
 .portrait{color:#f7f4ec;text-align:center;padding:24px}
 .portrait h1{margin:0 0 8px;font-size:28px}
 .portrait p{margin:0}
+
+@media (orientation: landscape) and (max-height: 350px) {
+  .hint {
+    top: max(65px, calc(env(safe-area-inset-top) + 56px));
+    bottom: auto;
+    max-width: min(65%, 365px);
+    font-size: 14px;
+    line-height: 1.25;
+  }
+}

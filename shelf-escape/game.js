@@ -3,6 +3,9 @@ const $=id=>document.getElementById(id);
 const canvas=$('world'),g=canvas.getContext('2d'),H=540;
 const DESIGN_VIEW_WIDTH=960;
 let W=DESIGN_VIEW_WIDTH;
+function cameraTarget(){
+ return clamp(player.x-W*.32,-W*.24,worldEnd-W);
+}
 const params=new URLSearchParams(location.search);
 const cell=params.get('stage')==='out-of-the-cell';
 const dispatch=params.get('stage')==='the-last-dispatch';
@@ -164,7 +167,7 @@ function reset(){
  });
  shots=[];guardShots=[];particles=[];wraps=[];ammoDrops=[];
  documents=[{x:1600,name:'transport orders',found:false,pages:[{x:1350,found:false},{x:2250,found:false}]},{x:4300,name:'switchyard key',found:false,routes:[3150,4850],route:0},{x:7000,name:'radio cipher',found:false,power:[7700,6600],step:0}];
- relays=[950,3500,6200].map(x=>({x,progress:0,done:false}));gates=[2600,5400,8100];locks=[10650,12650].map(x=>({x,done:false}));terminal={x:9000};elapsed=0;camera=0;ammo=startingAmmo;shotsUsed=0;nextShot=0;transmit=0;finished=false;collectedSupplies=new Set();alarmNotice=0;for(const life of lifePickups)life.found=false;clearInput();
+ relays=[950,3500,6200].map(x=>({x,progress:0,done:false}));gates=[2600,5400,8100];locks=[10650,12650].map(x=>({x,done:false}));terminal={x:9000};elapsed=0;camera=cameraTarget();ammo=startingAmmo;shotsUsed=0;nextShot=0;transmit=0;finished=false;collectedSupplies=new Set();alarmNotice=0;for(const life of lifePickups)life.found=false;clearInput();
  if(alternate){
   packageFound=false;
   documents=[{found:true,pages:[]},{found:true,routes:[]},{found:true,power:[]}];
@@ -470,7 +473,7 @@ function update(dt){
  });
  updateGuardShots(dt);
  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);
- camera+=(clamp(player.x-W*.32,0,worldEnd-W)-camera)*Math.min(1,dt*4);
+ camera+=(cameraTarget()-camera)*Math.min(1,dt*4);
  updateDefeatedGuards(dt);
  updateHud();
 }
@@ -632,7 +635,7 @@ function drawContinuousScenery(){
  const width=H*stageScenery.naturalWidth/stageScenery.naturalHeight;
  // Mirrored neighbors share the same wall and ground edges across the scroll.
  for(let tile=Math.floor(camera/width);tile*width<camera+W;tile++){
-  const mirrored=tile%2===1;
+  const mirrored=Math.abs(tile%2)===1;
   g.save();
   g.translate(tile*width-camera+(mirrored?width:0),0);
   if(mirrored)g.scale(-1,1);
@@ -999,8 +1002,10 @@ function resize(){
  if(!rect.width||!rect.height)return;
  // H is a game coordinate, not the height of the screen. Avoid rendering
  // pixels that will only be downsampled on short landscape displays.
- const ratio=Math.min((window.devicePixelRatio||1)*rect.height/H,2);
+ const density=Math.min(window.devicePixelRatio||1,Math.max(1, Math.sqrt(1000000/(rect.width*rect.height))));
+ const ratio=Math.min(density*rect.height/H,2);
  W=H*rect.width/rect.height;
+ if(player)camera=cameraTarget();
  canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);
  g.setTransform(ratio,0,0,ratio,0,0);
 }

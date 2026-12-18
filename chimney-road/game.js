@@ -388,7 +388,7 @@
   var cssW = 844;
   var cssH = 390;
   var dpr = 1;
-  var view = { s: 1, ox: 0, oy: 0 };
+  var view = { s: 1, ox: 0, oy: 0, jumpLeft: 710, jumpTop: 298 };
   var played = 0;
   var victorySent = false;
   var boardingWarned = false;
@@ -768,12 +768,15 @@
   }
 
   function renderHud() {
-    roadEl.textContent = eaves
+    var road = eaves
       ? PLATFORMS[stood].name + (objectives[0].taken ? ' · Lantern recovered' : ' · Find the lantern')
       : objectives.length ? PLATFORMS[stood].name + ' · ' + objectives.filter(function (item) { return item.taken; }).length + '/' + objectives.length
       : PLATFORMS[stood].name;
-    fallsEl.textContent = falls + ' / 3';
-    fallsEl.className = falls ? 'warn' : '';
+    if (roadEl.textContent !== road) roadEl.textContent = road;
+    if (fallsEl.textContent !== falls + ' / 3') {
+      fallsEl.textContent = falls + ' / 3';
+      fallsEl.className = falls ? 'warn' : '';
+    }
   }
 
   function placeOn(index, protection = 0.45) {
@@ -1503,8 +1506,10 @@
     var wantLook = state === 'play' && held.down && !body.climbing ? 300 : 0;
     if (camSnap || reduceMotion()) lookDown = wantLook;
     else lookDown += (wantLook - lookDown) * Math.min(1, dt * 6);
-    var tx = clamp(body.x - 310 + look, 0, WORLD_W - VIEW_W);
-    var ty = clamp(body.y - 230 + lookDown, WORLD_TOP, WORLD_BOTTOM - VIEW_H);
+    // Leave the starting roof clear of the directional pad. Keep lower
+    // landings above Jump while looking ahead on short screens.
+    var tx = clamp(body.x - 310 + look, -165, WORLD_W - VIEW_W);
+    var ty = clamp(body.y - 202 + lookDown, WORLD_TOP, WORLD_BOTTOM - VIEW_H);
     var k;
     if (camSnap || reduceMotion()) {
       camX = tx;
@@ -1543,7 +1548,7 @@
     dw = iw * scale;
     dh = ih * scale;
     extra = Math.max(0, dw - VIEW_W);
-    u = camX / Math.max(1, WORLD_W - VIEW_W);
+    u = Math.max(0, camX) / Math.max(1, WORLD_W - VIEW_W);
     span = Math.max(1, (WORLD_BOTTOM - WORLD_TOP) - VIEW_H);
     v = (camY - WORLD_TOP) / span;
     ctx.drawImage(panoramaImg, -u * extra * 0.35, -v * (dh - VIEW_H) * 0.9, dw, dh);
@@ -1949,7 +1954,12 @@
     PLATFORMS.forEach(function (roof) {
       if (roof.destroyed) return;
       var dx = Math.max(roof.x - body.x, body.x - (roof.x + roof.w), 0);
-      if (dx > 235) return;
+      // Warn about the leading edge of a lower roof while Jump covers it.
+      var edge = roof.x - camX;
+      var covered = edge >= view.jumpLeft - 10 && edge < VIEW_W &&
+        roof.y - camY >= view.jumpTop - 8 && roof.y - camY < VIEW_H;
+      if (covered) cue(roof, view.jumpTop - 40, 1, edge);
+      if (covered || dx > 235) return;
       var screenY = roof.y - camY;
       if (screenY < 22 && (!above || roof.y > above.y)) above = roof;
       if (screenY > VIEW_H - 25 && (!below || roof.y < below.y)) below = roof;
@@ -1957,9 +1967,12 @@
     cue(above, 40, -1);
     cue(below, VIEW_H - 40, 1);
 
-    function cue(roof, y, dir) {
+    function cue(roof, y, dir, edge) {
       if (!roof) return;
-      var x = clamp(roof.x + roof.w / 2 - camX, 120, VIEW_W - 120);
+      var x = edge === undefined
+        ? clamp(roof.x + roof.w / 2 - camX, 120, VIEW_W - 120)
+        : Math.min(edge, VIEW_W - 36);
+      if (y > view.jumpTop - 32) x = Math.min(x, view.jumpLeft - 36);
       ctx.fillStyle = '#102b3c';
       ctx.beginPath();
       ctx.arc(x, y, 30, 0, Math.PI * 2);
@@ -2231,13 +2244,16 @@
     var rect = canvas.getBoundingClientRect();
     cssW = Math.max(1, rect.width);
     cssH = Math.max(1, rect.height);
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(1000000 / (cssW * cssH))));
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     view.s = Math.min(cssW / VIEW_W, cssH / VIEW_H);
     if (view.s < 0.01) view.s = 0.01;
     view.ox = (cssW - VIEW_W * view.s) / 2;
     view.oy = (cssH - VIEW_H * view.s) / 2;
+    var jump = document.getElementById('jump').getBoundingClientRect();
+    view.jumpLeft = (jump.left - rect.left - view.ox) / view.s;
+    view.jumpTop = (jump.top - rect.top - view.oy) / view.s;
   }
 
   function loop(now) {

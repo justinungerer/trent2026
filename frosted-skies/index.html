@@ -29,6 +29,17 @@ main{width:min(100vw,63.16dvh)}.card{background:linear-gradient(150deg,#172d40ef
   border-radius:8px; background:#260e18ed; color:#ff9a97; text-align:center;
   font:900 clamp(23px,6vw,36px)/1.08 system-ui; text-transform:uppercase; pointer-events:none;
 }
+/* Keep the entire flight path below both campaign buttons. */
+main { --instruments: max(116px, calc(env(safe-area-inset-top) + 102px)); }
+canvas { position:absolute; bottom:0; height:calc(100% - var(--instruments)); }
+.arms { right:166px; }
+#weapon { max-width:100%; }
+#stack:not(:empty) + #weapon {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+#guard { font-size:12px; }
+#workshop-status { white-space:nowrap; }
+#stack span { width:24px; height:24px; }
 </style>
 <main><div id="workshop-alert" role="alert" hidden></div><div id="elite-alert" role="status" hidden>NAZI ELITE INCOMING</div><canvas width="480" height="760" aria-label="Frosted Skies sleigh shooter"></canvas><div class="hud"><div> SCORE<strong id="score">000000</strong></div><div>HULL<strong id="hull">◆◆◆</strong><div id="workshop-status" hidden>WORKSHOP<strong id="workshop-hull"></strong></div></div><button id="pause" aria-label="Menu">Menu</button></div><div class="arms"><div><div id="stack" aria-label="Weapon stack"></div><b id="weapon">LASER</b><b id="guard" hidden>SHIELD</b></div></div><div class="bottom" id="phase"></div><div class="sheet" id="sheet"><div class="card"><small>CHAPTER 02 / NORTH POLE AIRMAIL</small><h1 id="title">FROSTED SKIES</h1><ul class="game-steps">
           <li id="brief">Defeat the commander and final flagship.</li>

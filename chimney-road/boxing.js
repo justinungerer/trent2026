@@ -292,31 +292,34 @@
       }
       sync();
     }
+    function hudText(node, value) {
+      if (node.textContent !== value) node.textContent = value;
+    }
     function sync() {
       if (!bout) return;
-      get('box-player-hp').textContent = bout.hp + '/' + bout.max;
+      hudText(get('box-player-hp'), bout.hp + '/' + bout.max);
       var playerHit = get('box-player-hit');
-      playerHit.hidden = bout.playerHitTime <= 0;
-      playerHit.textContent = '−' + bout.playerDamage + ' HP';
+      if (playerHit.hidden !== (bout.playerHitTime <= 0)) playerHit.hidden = bout.playerHitTime <= 0;
+      hudText(playerHit, '−' + bout.playerDamage + ' HP');
       var enemyPercent = bout.enemy > 0 ? Math.max(1, Math.floor(100 * bout.enemy / MAX_ENEMY_HP)) : 0;
-      get('box-enemy-hp').textContent = enemyPercent + '%';
+      hudText(get('box-enemy-hp'), enemyPercent + '%');
       var uppercutLabel = bout.stars ? bout.stars + '★' : bout.punchStreak + '/' + HITS_PER_STAR;
       if (bout.stars && bout.stunCooldown > 0) uppercutLabel += ' · Stun ' + Math.ceil(bout.stunCooldown) + 's';
-      get('box-stars').textContent = uppercutLabel;
+      hudText(get('box-stars'), uppercutLabel);
       get('box-uppercut').classList.toggle('charged', bout.stars > 0);
-      get('box-clock').textContent = Math.floor(bout.time/60) + ':' + String(Math.floor(bout.time%60)).padStart(2,'0') + ' · Stamina ' + Math.round(bout.stamina);
+      hudText(get('box-clock'), Math.floor(bout.time/60) + ':' + String(Math.floor(bout.time%60)).padStart(2,'0') + ' · Stamina ' + Math.round(bout.stamina));
       var guard = guardedSide();
       var guardLabel = guard < 0 ? 'Left covered · Right open' : guard > 0 ? 'Right covered · Left open' : 'Both sides open';
       if (bout.phase === 'stun') guardLabel = 'Stunned · Both sides open';
       else if (adaptiveDodgeSide()) guardLabel = guard < 0 ? 'Dodging left · Right open' : 'Dodging right · Left open';
-      get('box-guard').textContent = bout.mode === 'victory' ? '' : guardLabel;
+      hudText(get('box-guard'), bout.mode === 'victory' ? '' : guardLabel);
       get('box-punch-left').classList.toggle('open-side', guard !== -1);
       get('box-punch-right').classList.toggle('open-side', guard !== 1);
       var warning = bout.mode === 'fight' && bout.phase === 'tell';
-      get('box-cue').textContent = warning ? ATTACK_WARNINGS[bout.attack] : bout.cue;
+      hudText(get('box-cue'), warning ? ATTACK_WARNINGS[bout.attack] : bout.cue);
       var windup = get('box-windup');
-      windup.hidden = !warning;
-      windup.value = warning ? Math.max(0, bout.timer / WINDUP_SECONDS) : 0;
+      if (windup.hidden !== !warning) windup.hidden = !warning;
+      if (warning) windup.value = Math.max(0, bout.timer / WINDUP_SECONDS);
       get('box-block').classList.toggle('defending', bout.block);
       get('box-left').classList.toggle('defending', bout.dodgeHeld && bout.dodge < 0);
       get('box-right').classList.toggle('defending', bout.dodgeHeld && bout.dodge > 0);

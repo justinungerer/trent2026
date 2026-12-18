@@ -316,3 +316,10 @@ button:focus-visible {
 .map-sheet header { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; }
 .map-sheet h2, .map-sheet p { margin: 0; font-size: 15px; }
 #maze-map { background: #101820; flex: 1; min-height: 0; width: 100%; object-fit: contain; image-rendering: pixelated; }
+
+@media (orientation: landscape) and (max-height: 350px) {
+  .pad, .stack, .action-stack { gap: 6px; }
+  .pad button { width: 52px; height: 52px; font-size: 23px; }
+  .action-stack #map, #fire { min-width: 88px; padding: 6px 10px; }
+  #fire { min-height: 56px; font-size: 18px; }
+}

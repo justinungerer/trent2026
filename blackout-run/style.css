@@ -106,3 +106,5 @@ h2 { font-size: 2.15rem; }
   color: #ffe4ad;
   font-size: clamp(1.25rem, 5.5vw, 2.2rem);
 }
+
+#progress { max-width: calc(100% - 154px); }

@@ -17,7 +17,7 @@ const stable=stage==='the-stable-escape';
 const MAC_USES=stable?4:2;
 document.getElementById('mac-starting-uses').textContent=MAC_USES;
 const yardSize={w:1080,h:720};
-const YARD_ZOOM=1.25;
+const YARD_ZOOM=1.65;
 const world={w:yardSize.w*2,h:yardSize.h*2};
 const [southwest,northwest,southeast,northeast]=[
  {x:0,y:yardSize.h},{x:0,y:0},{x:yardSize.w,y:yardSize.h},{x:yardSize.w,y:0}
@@ -750,7 +750,7 @@ function drawMineSmoke(mine){
 }
 const snow=Array.from({length:60},(_,i)=>[i*137.7%world.w,i*97.3%world.h,1+i%3]);
 const yardEdges=freight?[.22,.77,.2,.73]:stable?[.18,.85,.25,.76]:[.08,.92,.15,.83];
-function drawYard(){
+function drawYard(clearance){
  const yard=art.yard;
  if(!yard.complete||!yard.naturalWidth){
   ctx.fillStyle='#465365';ctx.fillRect(0,0,world.w,world.h);
@@ -759,7 +759,8 @@ function drawYard(){
  // Keep the perimeter artwork around the expanded yard, with clear crossings between sections.
  const [left,right,top,bottom]=yardEdges;
  const columns=[0,left,right,1],rows=[0,top,bottom,1];
- const x=[0,left*yardSize.w,world.w-(1-right)*yardSize.w,world.w];
+ // Extend only the decorative fence beyond the playable perimeter.
+ const x=[-clearance,left*yardSize.w,world.w-(1-right)*yardSize.w,world.w+clearance];
  const y=[0,top*yardSize.h,world.h-(1-bottom)*yardSize.h,world.h];
  for(let row=0;row<3;row++){
   for(let col=0;col<3;col++){
@@ -897,12 +898,14 @@ function render(){
  const mac=run.mac;
  const focusX=run.player.x+(mac?clamp((mac.x-run.player.x)*.5,-vw*.26,vw*.26):0);
  const focusY=run.player.y+(mac?clamp((mac.y-run.player.y)*.5,-vh*.19,vh*.19):0);
- camera.x=clamp(focusX-vw/2,0,Math.max(0,world.w-vw));
+ // Allow the camera to look past the perimeter near the thumb controls.
+ const clearance=Math.min(vw*.38,thumbClearance/zoom);
+ camera.x=clamp(focusX-vw/2,-clearance,world.w-vw+clearance);
  camera.y=clamp(focusY-vh/2,0,Math.max(0,world.h-vh));
  const offsetX=Math.max(0,(vw-world.w)/2),offsetY=Math.max(0,(vh-world.h)/2);
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#101624';ctx.fillRect(0,0,width,height);
  ctx.setTransform(zoom,0,0,zoom,(offsetX-camera.x)*zoom,(offsetY-camera.y)*zoom);
- drawYard();
+ drawYard(clearance);
  drawYardAtmosphere();
  for(const [index,s] of shelves.entries()){
   if(s.x+s.w<camera.x||s.y+s.h<camera.y||s.x>camera.x+vw||s.y>camera.y+vh)continue;
@@ -1016,7 +1019,8 @@ function render(){
   ctx.lineWidth=4*dpr;
   ctx.strokeStyle='#151c2c';
   ctx.fillStyle='#ffe8bf';
-  const maxW=Math.max(40,width-28*dpr);
+  const center=(width-menuWidth)/2;
+  const maxW=Math.max(40,2*center-28*dpr);
   const words=run.notice.split(' ');
   const lines=[];
   let line='';
@@ -1028,24 +1032,31 @@ function render(){
   if(line)lines.push(line);
   let textY=headerBottom*dpr+8*dpr;
   for(const text of lines){
-   ctx.strokeText(text,width/2,textY);
-   ctx.fillText(text,width/2,textY);
+   ctx.strokeText(text,center,textY);
+   ctx.fillText(text,center,textY);
    textY+=20*dpr;
   }
  }
 }
-let playHeight=1;
+let playHeight=1,thumbClearance=0,menuWidth=0;
 function resize(){
  const b=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
  canvas.width=Math.max(1,Math.round(b.width*dpr));canvas.height=Math.max(1,Math.round(b.height*dpr));
  const bar=document.querySelector('header');
  const barPx=bar?bar.getBoundingClientRect().height:0;
  const scale=canvas.height/Math.max(1,b.height);
+ thumbClearance=(Math.max(document.getElementById('pad').getBoundingClientRect().right,
+  b.right-document.getElementById('send-mac').getBoundingClientRect().left)+26)*scale;
+ menuWidth=0;
  let chrome=0;
  try {
   const frame=window.frameElement;
   const menu=frame&&frame.ownerDocument.getElementById('mission-menu');
-  if(menu&&!menu.hidden)chrome=menu.getBoundingClientRect().height;
+  if(menu&&!menu.hidden){
+   const bounds=menu.getBoundingClientRect();
+   chrome=bounds.height;
+   menuWidth=Math.max(0,b.right-bounds.left)*scale;
+  }
  } catch(error) {}
  playHeight=Math.max(1,canvas.height-Math.round((barPx+chrome)*scale));
 }

@@ -1112,7 +1112,14 @@ function placeMissionMenu() {
       menu.style.top = (frameRect.top + rect.bottom + 8) + 'px';
       menu.style.left = 'auto';
       menu.style.right = Math.max(8, window.innerWidth - pauseRight) + 'px';
-      try { frame.contentWindow.dispatchEvent(new Event('resize')); } catch (error) {}
+      // This check also runs on a timer. Resizing an unchanged canvas clears
+      // its pixels and forces a fresh backing store between animation frames.
+      var bounds = menu.getBoundingClientRect();
+      var geometry = [frameRect.width, frameRect.height, bounds.left, bounds.top, bounds.width, bounds.height].join(',');
+      if (doc.documentElement.dataset.menuGeometry !== geometry) {
+        doc.documentElement.dataset.menuGeometry = geometry;
+        try { frame.contentWindow.dispatchEvent(new Event('resize')); } catch (error) {}
+      }
     }
   }
   if (!levelPicker) return;

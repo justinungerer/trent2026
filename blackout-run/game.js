@@ -213,7 +213,7 @@
     resizePending = false;
     const nextWidth = canvas.clientWidth;
     const nextHeight = canvas.clientHeight;
-    const dpr = Math.min(devicePixelRatio, 2.5);
+    const dpr = Math.min(devicePixelRatio, 2.5, Math.max(1, Math.sqrt(1000000 / (nextWidth * nextHeight))));
     if (!nextWidth || !nextHeight) return;
     if (width === nextWidth && height === nextHeight && canvas.width === Math.round(width * dpr)) return;
     width = nextWidth;

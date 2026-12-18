@@ -659,3 +659,37 @@ for (const [chapter, [name, control, key]] of games.entries()) {
     });
   }
 }
+
+for (const chapter of [1, 2, 7, 8, 9, 10]) {
+  test('compact phone layout and controls in chapter ' + chapter, async ({ page, hasTouch }) => {
+    test.skip(!hasTouch);
+    const game = await playLevel(page, true, chapter, 3);
+    await page.setViewportSize(chapter <= 2 ? smallPhone : { width: 568, height: 280 });
+    const menu = page.locator('#mission-menu');
+    if (chapter <= 2) {
+      await expect.poll(async () => {
+        const button = await menu.boundingBox();
+        const field = await game.locator(chapter === 1 ? '#progress' : 'canvas').boundingBox();
+        return chapter === 1 ? field.x + field.width <= button.x : field.y >= button.y + button.height;
+      }).toBe(true);
+      return;
+    }
+    if (chapter === 7) await expect(game.locator('#hint')).toContainText('Rudolph');
+    if (chapter === 8) {
+      const hud = await game.locator('.hud').boundingBox();
+      expect((await game.locator('#hint').boundingBox()).y).toBeGreaterThan(hud.y + hud.height);
+    }
+    if (chapter === 9) {
+      const bays = await game.locator('#cargo-bays').boundingBox();
+      const load = await game.locator('#wrap-box').boundingBox();
+      expect(bays.y).toBeGreaterThanOrEqual(load.y);
+      expect(bays.x + bays.width).toBeLessThanOrEqual(load.x);
+    }
+    await game.locator('#pause').tap();
+    await game.getByRole('button', { name: 'Retry Level', exact: true }).tap();
+    await expect(game.locator('#pause-sheet')).toBeHidden();
+    await expect(game.locator('#start-sheet')).toBeHidden();
+    await expect(game.locator('#status')).not.toContainText('Gave up');
+    await expect(page.locator('#turn-gate')).toBeHidden();
+  });
+}

@@ -46,7 +46,8 @@
   var BAY_CAPACITY = 16;
   var BAY_COUNT = cargoButtons.length;
   var LOAD_GOAL = BAY_CAPACITY * BAY_COUNT;
-  var BAY_LEFT = 428;
+  var bayLeft = 428;
+  var bayTop = 70;
   var BAY_SPACING = 62;
   var LOAD_SECTIONS = [
     { count: 24, speed: 0.79, weave: 0 },
@@ -732,10 +733,10 @@
     var dw;
     var dh;
     if (!imageReady(img)) return;
-    scale = Math.max(VIEW_W / img.naturalWidth, VIEW_H / img.naturalHeight);
+    scale = Math.max(cssW / view.s / img.naturalWidth, cssH / view.s / img.naturalHeight);
     dw = img.naturalWidth * scale;
     dh = img.naturalHeight * scale;
-    ctx.drawImage(img, (VIEW_W - dw) / 2, (VIEW_H - dh) / 2, dw, dh);
+    ctx.drawImage(img, (VIEW_W - dw) / 2, (cssH / view.s - dh) / 2 - view.oy / view.s, dw, dh);
   }
 
   function shopLight(x, y, rx, ry, color) {
@@ -1090,7 +1091,7 @@
   }
 
   function cargoSpot(bay, slot) {
-    return { x: BAY_LEFT + 8 + bay * BAY_SPACING + slot % 4 * 13, y: 127 - Math.floor(slot / 4) * 11 };
+    return { x: bayLeft + 8 + bay * BAY_SPACING + slot % 4 * 13, y: bayTop + 57 - Math.floor(slot / 4) * 11 };
   }
 
   function drawCargo() {
@@ -1107,13 +1108,13 @@
       return;
     }
     cargo.forEach(function (bay, index) {
-      var x = BAY_LEFT + index * BAY_SPACING;
+      var x = bayLeft + index * BAY_SPACING;
       ctx.fillStyle = index === selectedBay ? '#355c3cee' : '#241912e8';
-      roundBox(x, 70, 56, 66);
+      roundBox(x, bayTop, 56, 66);
       ctx.font = '700 12px system-ui';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#fff1dc';
-      ctx.fillText('BAY ' + (index + 1), x + 28, 86);
+      ctx.fillText('BAY ' + (index + 1), x + 28, bayTop + 16);
       bay.forEach(function (type, i) {
         if (parcels.some(function (parcel) { return parcel.bay === index && parcel.slot === i; })) return;
         var spot = cargoSpot(index, i);
@@ -1213,10 +1214,16 @@
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
-    view.s = Math.min(cssW / VIEW_W, cssH / VIEW_H);
+    var controls = wrapButton.getBoundingClientRect();
+    var playHeight = controls.top > 4 ? controls.top - 4 : cssH;
+    view.s = Math.min(cssW / VIEW_W, playHeight / VIEW_H);
     if (view.s < 0.01) view.s = 0.01;
     view.ox = (cssW - VIEW_W * view.s) / 2;
-    view.oy = (cssH - VIEW_H * view.s) / 2;
+    view.oy = (playHeight - VIEW_H * view.s) / 2;
+    // Align the four cargo previews with the free space in the HUD. The
+    // gift flight animation uses the same origin as the filled slots.
+    bayLeft = (cssW * .33 - view.ox) / view.s - (BAY_SPACING * BAY_COUNT - 6) / 2;
+    bayTop = (8 - view.oy) / view.s;
   }
 
   function loop(now) {

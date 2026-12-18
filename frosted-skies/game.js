@@ -99,7 +99,9 @@ function backgroundTile(image) {
   return tile;
 }
 function resizeCanvas() {
-  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  // Size the buffer to the visible flight area, excluding the instruments.
+  const rect = canvas.getBoundingClientRect();
+  const ratio = Math.min(2, (window.devicePixelRatio || 1) * Math.max(rect.width / W, rect.height / H)) || 1;
   canvas.width = W * ratio;
   canvas.height = H * ratio;
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -226,8 +228,9 @@ function paintStack() {
 function paintGuard() {
   if (!ui.guard) return;
   const left = Math.ceil(player.guard);
-  ui.guard.hidden = left <= 0;
-  ui.guard.textContent = left > 0 ? 'SHIELD ' + left : '';
+  const label = left > 0 ? 'SHIELD ' + left : '';
+  if (ui.guard.hidden !== (left <= 0)) ui.guard.hidden = left <= 0;
+  if (ui.guard.textContent !== label) ui.guard.textContent = label;
 }
 function overlay(next, title, brief, label) {
   state = next; drag = null; aim = null; keys.clear();
@@ -1105,8 +1108,11 @@ function drawFlightScenery(scroll) {
 }
 
 function render() {
-  document.getElementById('elite-alert').hidden = state !== 'playing' || time >= eliteWarningUntil;
-  workshopAlert.hidden = state !== 'playing' || performance.now() >= workshopAlertUntil;
+  const eliteAlert = document.getElementById('elite-alert');
+  const hideElite = state !== 'playing' || time >= eliteWarningUntil;
+  const hideWorkshop = state !== 'playing' || performance.now() >= workshopAlertUntil;
+  if (eliteAlert.hidden !== hideElite) eliteAlert.hidden = hideElite;
+  if (workshopAlert.hidden !== hideWorkshop) workshopAlert.hidden = hideWorkshop;
   const sky = g.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, '#11243d');
   sky.addColorStop(.55, '#28637d');

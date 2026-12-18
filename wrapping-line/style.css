@@ -325,3 +325,25 @@ button:focus-visible {
 .mark-controls button:active {
   background: #8a6230;
 }
+
+/* Keep every moving parcel above the bay and sorting buttons. */
+@media (orientation: landscape) {
+  .belt-controls { display:flex; align-items:center; bottom:max(6px, env(safe-area-inset-bottom)); }
+  .belt-controls button { padding:0 6px; }
+  #wrap-box, #reject-box { min-height:50px; }
+  .belt-message, .belt-message.urgent {
+    left:max(14px, env(safe-area-inset-left));
+    top:max(60px, calc(env(safe-area-inset-top) + 52px));
+    transform:none;
+    max-width:37%;
+    font-size:13px;
+    padding:4px 8px;
+  }
+  .hint { bottom:auto; top:44%; font-size:14px; }
+  .mark-controls { bottom:max(6px, env(safe-area-inset-bottom)); }
+}
+@media (orientation: landscape) and (max-height: 330px) {
+  .mark-controls button { width:58px; height:48px; font-size:34px; }
+  .cargo-bays button { padding:0 3px; min-width:46px; }
+  .hint { top:40%; }
+}

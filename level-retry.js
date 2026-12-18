@@ -13,6 +13,14 @@
     var retry = document.querySelector(selector);
     if (!retry) return;
     if (retryLabel) retry.textContent = retryLabel;
+    // Standalone games still offer Give up. In the campaign, retry directly
+    // through the level's normal start handler, without reopening the briefing.
+    if (retry.id === 'give-up') {
+      retry.addEventListener('click', function (event) {
+        event.stopImmediatePropagation();
+        document.getElementById('start').click();
+      }, true);
+    }
     var restart = document.createElement('button');
     restart.type = 'button';
     restart.className = 'ghost';

@@ -1232,6 +1232,7 @@
     pauseSheet.hidden = true;
     winSheet.hidden = true;
     loseSheet.hidden = true;
+    hintEl.textContent = document.getElementById('corridor-stage-goal').textContent;
     hintEl.hidden = false;
     toastEl.hidden = true;
     renderHud();
