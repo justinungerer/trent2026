@@ -268,6 +268,53 @@ test('regular campaign displays both level closings before the chapter ending an
   await expect(page.locator('.pin-code')).toHaveText('NIGHT');
 });
 
+test('Chapter X is a standalone prototype at the bottom of master Test Mode only', async ({ page, hasTouch }) => {
+  await page.goto('/rescue-junction/');
+  await expect(page.locator('#locked')).toBeVisible();
+  await expect(page.locator('#start')).toBeHidden();
+
+  for (const pin of ['SWITCH', 'HOME2026']) {
+    await enterCode(page, hasTouch, pin);
+    await press(page.locator('#test-mode'), hasTouch);
+    await expect(page.getByRole('button', { name: /^Chapter X/ })).toHaveCount(0);
+  }
+  await enterCode(page, hasTouch, '19820424');
+  await expect(page.getByRole('button', { name: /^Chapter X/ })).toHaveCount(0);
+  await press(page.locator('#test-mode'), hasTouch);
+  const rows = page.locator('.chapter-menu-row');
+  await expect(rows).toHaveCount(12);
+  await expect(rows.nth(5).locator('.chapter-level option')).toHaveCount(3);
+  const prototype = rows.last().getByRole('button', { name: 'Chapter X · The Rescue Junction' });
+  await expect(prototype).toBeVisible();
+  const savedPin = await page.evaluate(() => localStorage.getItem('trent-campaign-pin'));
+  await press(prototype, hasTouch);
+  await expect(page.locator('#cinema')).toBeHidden();
+  const game = page.frameLocator('#game');
+  await expect(game.locator('#locked')).toBeHidden();
+  await press(game.locator('#start'), hasTouch);
+  if (hasTouch) {
+    await expect(page.locator('#turn-gate')).toBeVisible();
+    await page.setViewportSize({ width: 568, height: 320 });
+  }
+  await expect(page.locator('#turn-gate')).toBeHidden();
+  await expect(game.locator('#start-sheet')).toBeHidden();
+  const train = game.getByRole('button', { name: /Short freight.*Through · at A/ });
+  await expect(train).toBeVisible();
+  const menu = await page.locator('#mission-menu').boundingBox();
+  const dispatch = await game.locator('.dispatch').boundingBox();
+  expect(dispatch.y).toBeGreaterThanOrEqual(menu.y + menu.height);
+  await press(train, hasTouch);
+  await expect(game.locator('#train-info')).toContainText('Short freight');
+  await press(game.locator('#signal-north'), hasTouch);
+  await expect(game.locator('#points-entry')).toHaveAttribute('data-locked', 'true');
+  await press(page.locator('#mission-menu'), hasTouch);
+  await expect(page.locator('#mission-exit')).toBeVisible();
+  await press(page.getByRole('button', { name: 'Leave level' }), hasTouch);
+  if (hasTouch) await page.setViewportSize(upright);
+  await expect(rows.last().getByRole('button', { name: /^Chapter X/ })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('trent-campaign-pin'))).toBe(savedPin);
+});
+
 test('test mode returns to the chapter menu within the entered password unlocks', async ({ page, hasTouch }) => {
   await page.addInitScript(() => localStorage.setItem('trent-campaign-pin', 'HOME2026'));
   await enterCode(page, hasTouch, 'RAIL');
