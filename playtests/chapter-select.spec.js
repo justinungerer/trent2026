@@ -43,7 +43,7 @@ test('test-mode chapter select sits under the pause menu and follows the passwor
     };
   });
   expect(placed.values).toEqual([
-    'prologue', 'night', 'frost', 'rail', 'yard', 'tower', 'shelf', 'wire', 'camp', 'wrap', 'chimney'
+    'chapter-menu', 'prologue', 'night', 'frost', 'rail', 'yard', 'tower', 'shelf', 'wire', 'camp', 'wrap', 'chimney'
   ]);
   expect(placed.last).toBe(true);
   expect(placed.belowButtons).toBe(true);
@@ -62,12 +62,18 @@ test('test-mode chapter select sits under the pause menu and follows the passwor
 
 test('a chapter password cannot open later chapters', async ({ page }) => {
   await enterCode(page, 'rail');
-  await expect(page.locator('#test-mode')).toHaveCount(0);
+  const testMode = page.locator('#test-mode');
+  await expect(testMode).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('button', { name: /Locked/ })).toHaveCount(7);
   await expect(page.getByRole('button', { name: /Chapter 4/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Chapter 10/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Continue at Chapter 3/ })).toBeEnabled();
   await expect(page.locator('#mission-level')).toBeHidden();
+
+  await testMode.click();
+  await expect(testMode).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.chapter-menu-row')).toHaveCount(4);
+  await expect(page.getByRole('button', { name: /Chapter (4|10)/ })).toHaveCount(0);
 });
 
 test('blackout pause keeps the chapter select under the pause panel', async ({ page }) => {
@@ -93,12 +99,14 @@ test('blackout pause keeps the chapter select under the pause panel', async ({ p
     return {
       last: panel.lastElementChild === chapterSelect,
       belowButtons: box.top >= Math.max.apply(null, buttons) - 1,
-      count: chapterSelect.options.length
+      options: [...chapterSelect.options].map(option => option.value)
     };
   });
   expect(placed.last).toBe(true);
   expect(placed.belowButtons).toBe(true);
-  expect(placed.count).toBe(11);
+  expect(placed.options).toEqual([
+    'chapter-menu', 'prologue', 'night', 'frost', 'rail', 'yard', 'tower', 'shelf', 'wire', 'camp', 'wrap', 'chimney'
+  ]);
 });
 
 test('a shared pause card keeps the chapter select under its buttons', async ({ page }) => {

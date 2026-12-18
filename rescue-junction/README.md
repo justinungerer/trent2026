@@ -1,10 +1,11 @@
 # Chapter X · The Passing Siding
 
-Enter the master password, enable Test Mode, and choose Chapter X at the bottom of the chapter menu.
+Open Chapter X from master Test Mode. Read the briefing upright, then turn the phone sideways. The yard fills the landscape viewport and the buttons sit inside the phone’s safe area.
 
-- Move Trent with the left and right arrows or the on-screen buttons. Jump with Space or Jump.
-- Jump onto the crates and then onto the platforms. Stand beside a lever and press E or Use to throw it. Both the points and the highlighted rail show which line the train will take.
-- Throw Entry to Siding, then return to Signal A and use it to send the freight into the siding. The entry points stay locked until the last car clears.
-- Throw Entry back to Main and Exit to Depot. Use Signal A again to send the rescue train to Buddy. Finish by returning to the chapter menu.
+Move with the arrows and jump with Space or Jump. Press E or Use beside a lever or signal. Amber rails show where the points lead. The signal stays red if the route is wrong, and moving trains lock their points until the last car clears.
 
-Pause offers Resume and Restart yard. Trains wait at red while Trent moves between controls.
+1. **The Passing Siding.** Park the freight, let supplies pass, then move the waiting freight to the engine shed from Signal S. Route the rescue train to Signal D and clear it into Buddy’s platform.
+2. **The Supply Crossing.** Thread the pilot engine through Signal D and into the spur before Buddy’s train arrives. Throw the depot points again to send the rescue train to the platform.
+3. **The Depot Interlock.** Dispatch supply and mail trains, clear the freight from the siding, and put the pilot in the spur. Open the bridge latch, climb to the bridge lever, align the span, then return to lock the latch and clear Signal D.
+
+Restart yard resets the current level. Each result screen lets you replay that yard. Return to the chapter menu after the last yard.

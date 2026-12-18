@@ -264,6 +264,14 @@ body {
            env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+#mission.rescue-yard {
+  --yard-safe-top: env(safe-area-inset-top, 0px);
+  --yard-safe-right: env(safe-area-inset-right, 0px);
+  --yard-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --yard-safe-left: env(safe-area-inset-left, 0px);
+  padding: 0;
+}
+
 /* Size the frame from the actual toolbar, including font and safe-area padding. */
 #game {
   flex: 1;

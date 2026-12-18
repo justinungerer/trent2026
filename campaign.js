@@ -580,7 +580,7 @@ function closeMission() {
     frame.replaceWith(emptyFrame);
   }
   var mission = document.getElementById('mission');
-  mission.classList.remove('final-fight');
+  mission.classList.remove('final-fight', 'rescue-yard');
   mission.hidden = true;
   document.body.classList.remove('playing');
   syncTurn();
@@ -1203,6 +1203,7 @@ function openMissionFrame(url, title) {
   address.searchParams.set('layout', 'yard-beams-health');
   address.searchParams.set('briefing', 'portrait-start');
   var game = address.pathname.split('/').filter(Boolean).pop();
+  document.getElementById('mission').classList.toggle('rescue-yard', game === 'rescue-junction');
   missionLandscape = window.TrentOrientation.gameUsesLandscape(game);
   missionInstructionsAccepted = false;
   pendingMissionUrl = address.href;
