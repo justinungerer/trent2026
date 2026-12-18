@@ -515,7 +515,10 @@
   }
 
   function tryMove(dx, dy) {
-    if(rally && player.x<740){dx*=player.x<500?.56:.68;dy*=.62;}
+    if(rally && player.x<740){
+      dx*=player.x<500?.56:.68;dy*=.62;
+      if(player.x<490&&rampAge<3)dy=clamp(player.y+dy,START_Y-17,START_Y+17)-player.y;
+    }
     var nx = player.x + dx;
     var ny = player.y + dy;
     if (nx > GOAL_X) {
@@ -697,7 +700,7 @@
     a.x=player.x-32;a.y=player.y+4;
     movementNotice='Drag to the marked log';
     if(Math.hypot(player.x-a.safe,player.y-a.coverY)<57){
-      a.saved=true;a.drag=false;player.stumbles=Math.max(0,player.stumbles-1);ammo+=4;
+      a.saved=true;a.drag=false;a.x=a.safe;a.y=a.coverY;player.stumbles=Math.max(0,player.stumbles-1);ammo+=4;
       window.Field?.note('Soldier safe · +4 ammo',1700);window.TrentSfx?.play('bell');renderHud();
     }
   }
@@ -1274,7 +1277,7 @@
       shot = shots[i];
       shot.life -= dt;
       const live=mines.find(m=>!m.spent&&!m.fuse&&Math.hypot(m.x-shot.x,m.y-shot.y)<28);
-      if(live){live.fuse=seaTime+.05;shots.splice(i,1);continue;}
+      if(live){detonations.push({x:live.x,y:live.y,t:seaTime});live.fuse=seaTime+.05;shots.splice(i,1);continue;}
       shot.x += shot.vx * dt;
       shot.y += shot.vy * dt;
       k = Math.hypot(shot.vx, shot.vy) || 1;
@@ -1295,6 +1298,7 @@
       if (hit) continue;
       /* The figure is drawn well above the feet, so a shot through the
          helmet is above the sand before it leaves the picture. */
+      if(shot.life<=0&&shot.y>0&&shot.y<BEACH_W)detonations.push({x:shot.x,y:shot.y,t:seaTime});
       if (shot.life <= 0 || shot.y < -280 || shot.y > BEACH_W + 60 || shot.x < -240 || shot.x > WALL_X + 80) {
         shots.splice(i, 1);
       }
@@ -2229,6 +2233,11 @@
     var alpha = hazardSmokeCover(patch);
     if (alpha <= .015) return;
     var drift = reduceMotion() ? 0 : Math.sin(visualTime * .69 + patch.x * .016) * radius * .18;
+    if(moving&&!reduceMotion()){
+      const force=clamp(1-Math.hypot(patch.x-player.x,patch.y-player.y)/patch.radius,0,1);
+      drift+=force*radius*.55*player.facing;
+      y-=force*radius*.27;
+    }
     var fog = ctx.createRadialGradient(x, y, radius * .08, x, y, radius * 1.2);
     fog.addColorStop(0, 'rgba(129,130,125,' + alpha * .73 + ')');
     fog.addColorStop(1, 'rgba(129,130,125,0)');
@@ -2316,8 +2325,12 @@
     ctx.beginPath();
     ctx.ellipse(feetX, feetY + 2, Math.max(8, destW * .21 * depth), Math.max(2.5, destH * .037), 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.translate(worldToX(player.x), worldToY(player.y));
+    const ramp=rally?clamp((player.x-350)/150,0,1):1;
+    const climb=reduceMotion()?0:Math.sin(ramp*Math.PI);
+    ctx.translate(feetX,feetY-(1-ramp)*14*unit()-climb*19);
     ctx.scale(face * depth, depth);
+    if(climb>0)ctx.rotate(.22*climb);
+    if(casualty?.drag)ctx.rotate(.22);
     if (!reduceMotion() && pose === 'play' && isBracing()) {
       ctx.rotate(-.075 + Math.sin(visualTime * 13) * (surfHold >= 0 ? .04 : .016));
     }
@@ -2587,7 +2600,22 @@
         }
       }
     }
-    if (rally) drawTidalBeach();
+    if (rally) {
+      drawTidalBeach();
+      if(player.x<1340){
+        const end=worldToX(770);
+        const water=ctx.createLinearGradient(end-288,0,end,0);
+        water.addColorStop(0,'#2349569e');water.addColorStop(.73,'#456a7869');water.addColorStop(1,'#d9ece600');
+        ctx.save();ctx.fillStyle=water;ctx.fillRect(0,Math.max(0,worldToY(0)),Math.max(0,end),cssH);
+        ctx.strokeStyle='#d2e8e960';ctx.lineWidth=2;
+        for(let i=0;i<65;i++){
+          const t=reduceMotion()?0:seaTime;
+          const x=end-55-((i*117+37*t)%545),y=worldToY((i*79)%BEACH_W);
+          ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+12,y+3*Math.sin(i+t*4),x+26,y);ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
     else if (breach) drawBreachGround();
     else drawShingleRidge();
     drawObstacles();
@@ -2608,8 +2636,10 @@
     if(rally&&player.x<740){
       const x=worldToX(player.x),y=worldToY(player.y);
       if(player.x>=500){
+        const depth=clamp((740-player.x)/140,0,1);
+        ctx.fillStyle='#415e66ab';ctx.beginPath();ctx.ellipse(x,y-6*depth,29,12*depth,0,0,7);ctx.fill();
         for(let i=0;i<3;i++){
-          const p=(seaTime*1.6+i/3)%1;ctx.strokeStyle='rgba(231,250,255,'+(1-p)+')';
+          const p=((reduceMotion()?0:seaTime)*1.6+i/3)%1;ctx.strokeStyle='rgba(231,250,255,'+(1-p)+')';
           ctx.beginPath();ctx.ellipse(x,y-6,15+28*p,4+8*p,0,0,7);ctx.stroke();
         }
         drawWeatherEffect(0,x-35,y-15,70,.47);
@@ -2617,7 +2647,7 @@
     }
     drawBlood();
     drawAim();
-    if(!casualty||casualty.saved||Math.hypot(player.x-casualty.x,player.y-casualty.y)>90)drawDispatchArrow();
+    if((!rally||player.x>=740)&&(!casualty||casualty.saved||Math.hypot(player.x-casualty.x,player.y-casualty.y)>90))drawDispatchArrow();
   }
 
   function drawDispatchArrow() {

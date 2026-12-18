@@ -64,7 +64,7 @@
   var FINAL_SECONDS = 15;
   var JAM_SECONDS = 6;
   var JAM_TAPS = 16;
-  var DEPARTURE_SECONDS = 1.7;
+  var DEPARTURE_SECONDS = 2.5;
   var LOAD_SECONDS = 0.44;
   var SPAWN_X = 920;
   var TARGET = 456;
@@ -403,7 +403,7 @@
     lives = readLives();
   }
 
-  var scrapsUntil=0;
+  var scrapsUntil=0,tornGift=null;
   var beltPost, checkedShipment;
   function canResumeBelt(){
     // A checkpoint must leave enough usable packages for a winning run.
@@ -756,7 +756,7 @@
         missedDiscard();
       }
       if(!parcel.jam&&parcel.type.damaged&&!parcel.hit&&!parcel.rejectedAt && parcel.x<148){
-        scrapsUntil=visualTime+.86;parcels.splice(i,1);
+        tornGift=parcel.type;scrapsUntil=visualTime+.86;parcels.splice(i,1);
         window.TrentSfx?.play('paper',.65);
         continue;
       }
@@ -1149,16 +1149,18 @@
   function drawCargo() {
     if (departure) {
       var progress = reduceMotion() ? 1 : 1 - departure / DEPARTURE_SECONDS;
-      var x = 369 + progress * 245;
-      var y = 302 - progress * 142;
-      var depth = 1 - progress * 0.46;
-      cargo.flat().forEach(function (type, i) {
-        drawGift(type, x + (i % 8 - 3.5) * 18 * depth,
-          y - Math.floor(i / 8) * 13 * depth, 37 * depth);
-      });
-      const p=Math.min(1,progress*1.9);
-      Winter.mac(ctx,p<1?7:0,x-26*depth-(1-p)*204,y-62*depth+(1-p)*97-Math.sin(p*Math.PI)*71,89*depth);
-      drawGift(PRESENT_TYPES[2], x + 42 * depth, y - 18 * depth, 51 * depth);
+      const anchor=cargoAnchor||{x:604,y:163,scale:1};
+      const size=anchor.scale, x=anchor.x, y=anchor.y;
+      const loaded=cargo.flat();
+      const gift=i=>drawGift(loaded[i],x+(i/3%8-3.5)*11*size,y-Math.floor(i/24)*10*size,16*size);
+      for(let i=0;i<loaded.length;i+=3)gift(i);
+      // Race up to the runner, scramble over the rim, then settle behind the front row.
+      const run=Math.min(1,progress/.33),climb=Math.max(0,Math.min(1,(progress-.33)/.34));
+      const dx=140+(x-85*size-140)*run+78*size*climb;
+      const dy=362+(y+51*size-362)*run-64*size*climb-35*size*Math.sin(Math.PI*climb);
+      const pose=run<1?13+Math.floor(progress*36)%4:climb<.4?6:climb<1?7:progress<.78?9:0;
+      Winter.mac(ctx,pose,dx,dy,76+(49*size-76)*run);
+      for(let i=0;i<Math.min(24,loaded.length);i+=3)gift(i);
       return;
     }
     cargo.forEach(function (bay, index) {
@@ -1278,6 +1280,7 @@
       const chew=scrapsUntil-visualTime;
       Winter.mac(ctx,chew>0?8:0,140,362+(chew>0?Math.sin(chew*26)*4:0),76);
       if(chew>0){
+          if(tornGift)drawGift(tornGift,169,340+Math.sin(chew*26)*4,Math.max(4,chew*48));
         for(let n=0;n<12;n++){
           const age=.86-chew;
           ctx.fillStyle=n%2?'#c38446':'#ec5041';

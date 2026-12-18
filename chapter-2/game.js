@@ -241,7 +241,7 @@ function sync(){
  ui.status.textContent='♥'.repeat(run.player.hull)+'♡'.repeat(3-run.player.hull)+' · '+run.count+'/'+caches.length;
  const macAction=run.mac?.returning?'MAC RETURNING':run.mac?'MAC CHASING':'SEND MAC';
  macButton.textContent=macAction+' · '+run.macUses;
- macButton.disabled=mode!=='play'||run.macUses===0||Boolean(run.mac);
+ macButton.disabled=!!run.delivered||mode!=='play'||run.macUses===0||Boolean(run.mac);
 }
 function announce(message){run.notice=message;run.noticeUntil=run.time+3.5;}
 function show(next,title,copy,label){
@@ -309,7 +309,7 @@ function steer(actor,heading,speed,dt,bodyRadius){
  }
 }
 function sendMac(){
- if(mode!=='play'||!run.macUses||run.mac)return;
+ if(mode!=='play'||run.delivered||!run.macUses||run.mac)return;
  const p=run.player;
  const target=nearestGuard(p);
  if(!target)return;
@@ -409,26 +409,35 @@ function companion(dt){
  m.marks=m.marks.filter(a=>a.until>t);
  if(run.mac){m.x=run.mac.x;m.y=run.mac.y;m.idle=0;return;}
  const threat=nearestGuard(p);
- if(threat && distance(threat,p)<310*u && t>m.alert &&
-   (threat.x<camera.x||threat.x>camera.x+camera.w||threat.y<camera.y||threat.y>camera.y+camera.h)){
-   m.alert=t+6;window.TrentSfx?.play('mac-growl',.9,Math.sign(threat.x-p.x)*.8);
+ const unseen=run.guards.filter(g=>g.x<camera.x||g.x>camera.x+camera.w||g.y<camera.y||g.y>camera.y+camera.h)
+   .sort((a,b)=>distance(a,p)-distance(b,p))[0];
+ if(unseen && distance(unseen,p)<310*u && t>m.alert && distance(unseen,p)<(unseen.lastRange??Infinity)){
+  const threat=unseen;
+  m.alert=t+6;window.TrentSfx?.play('mac-growl',.9,Math.sign(threat.x-p.x)*.8);
    window.Field?.note('Mac growls · Guard '+(threat.x<p.x?'left':'right'),1000);
  }
+ if(unseen)unseen.lastRange=distance(unseen,p);
  if(run.rescue&&threat&&distance(threat,p)<159*u&&t>=m.nextRush&&!lineBlocked(threat,p)){
    m.nextRush=t+4.5;m.rush=t+1.35;m.target=threat;
    threat.distracted=t+2;threat.chase=false;window.TrentSfx?.play('bark');
  }
  const lead=run.mail.filter((o,i)=>!o.taken&&(!stable||i!==1||run.mail[0].taken)&&distance(o,p)<182*u&&!lineBlocked(p,o)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
  const rush=m.rush>t;
- const truck=run.trucks?.find(v=>Math.abs(m.x-v.x)<99*u&&Math.abs(m.y-v.y)<53*u);
- if(truck&&!m.dig&&t>(m.nextDuck||0)){
-  m.nextDuck=t+3;m.duck=t+.54;
-  m.exit={x:truck.x+(truck===run.trucks[0]?-117:117)*u,y:truck.y+8*u};
+ const truck=run.trucks?.find(v=>v.parked&&Math.abs(m.x-v.x)<117*u&&Math.abs(m.y-v.y)<45*u);
+ if(truck&&!rush&&!m.dig&&t>(m.nextDuck||0)){
+  const exit={x:truck.x+(m.x<truck.x?121:-121)*u,y:truck.y-5*u};
+  if(clearPath(m,exit,macRadius)){
+   m.nextDuck=t+5;m.duck=t+1.55;m.exit=exit;
+  }
  }
+ if(m.duck>t&&distance(m,m.exit)<14*u&&!m.emerged){
+   m.emerged=true;m.duck=t+.43;
+ }
+ if(!(m.duck>t))m.emerged=false;
  const target=rush?m.target:m.duck>t?m.exit:m.cheer>t?p:lead&&!p.moving?lead:p;
  const before={x:m.x,y:m.y};
- if(!m.dig && distance(m,target)>(target===p?(m.cheer>t?25:52):25)*u){
-   moveAlongPath(m,target,MAC_SPEED*1.22,dt,macRadius,target===p&&!(m.cheer>t)?40:16);
+ if(!m.dig && distance(m,target)>(target===m.exit?10:target===p?(m.cheer>t?25:52):25)*u){
+   moveAlongPath(m,target,MAC_SPEED*1.22,dt,macRadius,target===m.exit?8:target===p&&!(m.cheer>t)?40:16);
  }
  const travel=distance(m,before);
  m.stride+=travel;m.idle=travel>.1||p.moving?0:m.idle+dt;
@@ -445,17 +454,22 @@ function companion(dt){
    m.pose=1;m.angle=Math.atan2(lead.y-m.y,lead.x-m.x);
    if(m.scent!==lead){m.scent=lead;announce('Mac has the scent!');}
  }else if(m.idle>2)m.pose=[3,4,5,0][Math.floor((m.idle-2)/2)%4];
+ if(m.dig&&(rush||p.moving||travel>.1)){m.dig=0;m.nextDig=t+5;}
  if(m.dig){
-   m.pose=2;
+  m.pose=2;
    if(t>m.dig){
      m.dig=0;
-     if(p.hull<3){p.hull++;announce('Mac dug up a heart!');}
-     else{run.macUses++;announce('Mac dug up a bone!');}
-     window.TrentSfx?.play('life');sync();
+     const heart=p.hull<3;
+   const spot={x:m.x,y:m.y,taken:false,dug:t};
+     (heart?run.hearts:run.bones).push(spot);
+     m.find=spot;
+     announce(heart?'Mac dug up a heart!':'Mac dug up a bone!');
+     window.TrentSfx?.play('knock');
    }
  }else if(!rush&&m.idle>.6&&t>8&&t>(m.nextDig||0)&&!lead){
    m.dig=t+1.2;m.nextDig=t+46;
  }
+ if(m.find&&!m.find.taken&&t-m.find.dug<1.1)m.pose=6;
  if(m.cheer>t){m.pose=7;m.angle=p.x<m.x?Math.PI:0;}
 }
 function drawCompanion(){
@@ -468,7 +482,14 @@ function drawCompanion(){
  ctx.restore();
  if(run.mac||mode==='escape')return;
  const cheer=m.cheer>t;
- const jump=cheer&&!reducedMotion.matches?Math.sin((m.cheer-t)*Math.PI/.8)*23*u:0;
+ const jump=cheer&&!reducedMotion.matches?Math.abs(Math.sin((m.cheer-t)*Math.PI/.8))*23*u:0;
+ if(m.dig&&!reducedMotion.matches){
+  ctx.fillStyle='#dacbb9';
+  for(let i=0;i<9;i++){
+   const s=(t*2+i/9)%1;
+   ctx.beginPath();ctx.arc(m.x-Math.cos(m.angle)*(12+39*s)*u,m.y+(7-46*s*(1-s))*u,2*u*(1-s),0,7);ctx.fill();
+  }
+ }
  const pose=m.pose??9;
  const lift=!reducedMotion.matches&&(pose===2||pose===3||pose===5)?Math.sin(t*23)*2*u:0;
  Winter.mac(ctx,pose,m.x,m.y+10*u-jump+lift,58*u,Math.cos(m.angle)<0);
@@ -592,6 +613,19 @@ function alertHalf(){
 }
 function update(dt){
  run.time+=dt;
+ if(run.delivered){
+  const p=run.player,m=run.pup,t=run.time-run.delivered;
+  const side=m.x<p.x?-1:1;
+  const approach=Math.min(1,dt*17);
+  m.x+=(p.x+side*18*LEVEL_SCALE-m.x)*approach;
+  m.y+=(p.y-m.y)*approach;
+  m.angle=side<0?0:Math.PI;m.pose=7;
+  if(t>=1.1){
+   if(stable){mode='escape';escapeTime=0;sync();}
+   else finishDelivery();
+  }
+  return;
+ }
  if(run.flash>0)run.flash=Math.max(0,run.flash-dt);
  const p=run.player;
  const held=(a,b)=>Number(keys.has(a)||keys.has(b));
@@ -635,11 +669,13 @@ function update(dt){
  const wagon=run.wagon;
  const near=Math.abs(wagon.x-p.x)<90*u && Math.abs(wagon.y-p.y)<46*u;
  const crate=shelves.find(s=>p.x>s.x-8*u && p.x<s.x+s.w+8*u && p.y>s.y+s.h && p.y<s.y+s.h+40*u);
- run.trucks=[0,1].map(k=>({
-  x:((run.time*94*u+k*world.w*.49)%(world.w+210*u))-105*u,
-  y:yardSize.h*k+405*u
- }));
- run.trucks[1].x=world.w-run.trucks[1].x;
+ // Each lorry waits in the loading bay before continuing along the same lane.
+ const length=world.w+210*u,cycle=length/(94*u)+5;
+ run.trucks=[0,1].map(k=>{
+  const t=(run.time+k*cycle*.49)%cycle,stop=6.5;
+  const x=(t-clamp(t-stop,0,5))*94*u-105*u;
+  return {x:k?world.w-x:x,y:yardSize.h*k+405*u,parked:t>=stop&&t<stop+5};
+ });
  const truck=run.trucks.find(v=>Math.abs(p.x-v.x)<86*u&&p.y<v.y&&v.y-p.y<54*u);
  const chest=!p.moving&&trunks.find(c=>distance(p,c)<25*u);
  if(chest!==p.chest){
@@ -733,10 +769,10 @@ function update(dt){
   if(!enteredSpotlight)announce('An inspector spotted you');
  }
  for(const item of run.hearts){
-  if(!item.taken&&p.hull<3&&distance(p,item)<25*LEVEL_SCALE){item.taken=true;p.hull++;announce('Heart recovered');if(window.TrentSfx)window.TrentSfx.play('life');sync();}
+  if(!item.taken&&(!item.dug||run.time-item.dug>.55)&&p.hull<3&&distance(p,item)<25*LEVEL_SCALE){item.taken=true;p.hull++;announce('Heart recovered');if(window.TrentSfx)window.TrentSfx.play('life');sync();}
  }
  for(const bone of run.bones){
-  if(bone.taken||distance(p,bone)>=25*LEVEL_SCALE)continue;
+  if(bone.taken||(bone.dug&&run.time-bone.dug<.55)||distance(p,bone)>=25*LEVEL_SCALE)continue;
   bone.taken=true;
   run.macUses++;
   announce('Dog bone found · +1 Mac attack');if(window.TrentSfx)window.TrentSfx.play('knock');
@@ -765,9 +801,8 @@ function update(dt){
  }
  if(distance(p,depot)<40*LEVEL_SCALE&&run.count===caches.length){
   if(window.TrentSfx)window.TrentSfx.play('foley-metal-b');
-  if(stable){
-   mode='escape';escapeTime=0;keys.clear();releaseStick();sync();
-  }else finishDelivery();
+  run.delivered=run.time;run.pup.cheer=run.time+1.1;
+  run.mac=null;p.moving=false;p.shield=0;p.chest=null;run.noticeUntil=0;run.exitNoticeUntil=0;keys.clear();releaseStick();sync();
  }
 }
 function finishDelivery(){
@@ -1105,7 +1140,7 @@ function render(){
   sprite('painted-stable-gate',30*LEVEL_SCALE,0,65,55);
   ctx.restore();
  }else if(!sprite(stable?'painted-stable-gate':'painted-mail-hatch',depot.x,depot.y,65,55)){ctx.fillStyle=exitReady?'#3c806b':'#5b4e44';ctx.fillRect(depot.x-24*LEVEL_SCALE,depot.y-18*LEVEL_SCALE,48*LEVEL_SCALE,36*LEVEL_SCALE);}
- label(exitLabel+(exitReady?(stable&&mode!=='escape'?' · READY':' OPEN'):' · LOCKED'),depot.x,depot.y-24*LEVEL_SCALE);
+ if(!run.delivered)label(exitLabel+(exitReady?(stable&&mode!=='escape'?' · READY':' OPEN'):' · LOCKED'),depot.x,depot.y-24*LEVEL_SCALE);
  for(const item of run.hearts){
   if(item.taken)continue;
   if(sprite('painted-heart',item.x,item.y,37,34))continue;
@@ -1164,7 +1199,7 @@ function render(){
   Winter.mac(ctx,13+Math.floor(escapeTime*11)%4,depot.x+(-146+phase*153)*LEVEL_SCALE,depot.y+34*LEVEL_SCALE,62*LEVEL_SCALE);
   sprite('rudolph',depot.x-98*LEVEL_SCALE+phase*150*LEVEL_SCALE,depot.y-4*LEVEL_SCALE-Math.abs(Math.sin(escapeTime*12))*8*LEVEL_SCALE,100,67);
  }
- drawCompanion();
+ if(!run.delivered)drawCompanion();
  if(run.wagon)sprite('wagon',run.wagon.x,run.wagon.y,186,91);
  if(p.hidden&&!p.chest)label('COVER',p.x,p.y-95*LEVEL_SCALE);
  if(run.rescue&&mode!=='escape')sprite('rudolph',p.x-p.dirX*68*LEVEL_SCALE,p.y-p.dirY*68*LEVEL_SCALE+Math.sin(run.time*11)*4,86,58,p.dirX<0);
@@ -1188,6 +1223,7 @@ function render(){
    ctx.strokeStyle='#ffce8b';ctx.lineWidth=2*LEVEL_SCALE;ctx.beginPath();ctx.ellipse(p.x,p.y+10*LEVEL_SCALE,20*LEVEL_SCALE,9*LEVEL_SCALE,0,0,7);ctx.stroke();
   }
  }
+ if(run.delivered)drawCompanion();
  if(p.chest){ctx.restore();drawTrunk(p.chest,true);label('HIDDEN',p.chest.x,p.chest.y-55*LEVEL_SCALE);}
  if(run.trucks)run.trucks.forEach((v,k)=>{if(p.y<v.y||run.pup.duck>run.time)drawTransport(v.x,v.y,k===1);});
  for(const [x0,y0,r] of snow){

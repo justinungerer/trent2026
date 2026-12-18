@@ -39,7 +39,7 @@
       dog.chase=run.s.seconds+1.6;dog.side=event;dog.used=true;
       sound('bark');say('Mac saved it!');return;
     }
-    if(key==='lever'){dog.pull=run.s.seconds+1;sound('lever');return;}
+    if(key==='lever'){dog.tug=0.72;sound('lever');return;}
     if(key==='split'){say('Split load!');sound('knock');return;}
     if(key==='dispatch' || key==='phase'){
       lever=keys.indexOf('steam');pull=0;phaseTime=key==='phase'?1.25:0;
@@ -54,9 +54,7 @@
     if(key!=='lock'){sound(key==='rotate'?'lever':'knock');return;}
     const count=event.removed.length;
     if(event.lines>=2||event.chain){dog.jump=run.s.seconds+1.4;sound('bark');}
-    const high=run.s.board.slice(0,4).some(row=>row.some(Boolean));
-    if(high&&!dog.high)sound('bark');
-    dog.high=high;
+    // Check after the whole tick, including any rows added by sabotage.
     if(!reduced && (event.power || count))flourish={...event,age:0};
     sound(event.power==='steam'?'rail':event.power==='blast'?'blast':event.power==='bolt'?'zap':count?'bell':event.power?'whiz':'block');
     if(count || event.power) say(event.chain?'Chain ×'+(event.chain+1):(names[event.power]|| (event.lines>1?'Multi':'Clear'))+(count?' +'+count:''));
@@ -218,17 +216,23 @@
   function stationDog(s,t){
     const now=s.seconds, busy=s.guards.some(g=>g.active);
     let x=dog.x??265,y=778,flip=x>trent,pose=0;
-    if(s.transit||departure){
+    if(dog.tug>0){
+      // Match the mouth to a rope on the emergency lever, including on a dispatch.
+      const k=reduced?1:Math.min(1,(.72-dog.tug)*2.6);
+      const arm=.16-.82*k;
+      const knobX=46+66*keys.indexOf("steam")+61*Math.sin(arm),knobY=774-61*Math.cos(arm);
+      x=knobX-44-18*k;y=775;pose=8;flip=false;
+      c.strokeStyle='#ffda86';c.lineWidth=4;c.beginPath();c.moveTo(x+26,y-21);c.lineTo(knobX,knobY);c.stroke();
+    }else if(s.transit||departure){
       const progress=s.transit?1-s.transit/2.2:departure;
-      x=45+330*Math.sin(progress*Math.PI);flip=progress>.5;
-      pose=13+Math.floor(t*12)%4;y=683;
+      const sprint=Math.sin(progress*Math.PI);
+      x+=sprint*(383-x);flip=progress>.5;
+      pose=13+Math.floor(t*12)%4;y=778-95*Math.min(1,sprint*3);
+      if(dog.jump>now){pose=7;y-=Math.abs(Math.sin((dog.jump-now)*5))*35;}
     }else if(dog.chase>now){
       const p=(dog.chase-now)/1.6;
       x=201+(dog.side?1:-1)*172*Math.sin(p*Math.PI);
       flip=(p>.5)!==!!dog.side;pose=13+Math.floor(t*12)%4;y=683;
-    }else if(dog.pull>now){
-      x=303;pose=8;flip=false;y=706;
-      c.strokeStyle='#eec16d';c.lineWidth=4;c.beginPath();c.moveTo(330,679);c.lineTo(362,694+(dog.pull-now)*29);c.stroke();
     }else if(dog.jump>now){
       pose=7;y-=Math.abs(Math.sin((dog.jump-now)*5))*45;
     }else if(dog.high||busy)pose=17+Math.floor(t*6)%2;
@@ -252,7 +256,7 @@
       if(i===lever || keys[i]==='steam' && (run.s.signal || run.s.pressure===100))glow(x,739,48,'#ffb43866');
       if(art[4].naturalWidth){
         c.save(); c.translate(x,774);
-        c.rotate(i===lever ? .16-.48*Math.min(1,Math.max(0,(pull-.19)*5)) : .16);
+        c.rotate(i===keys.indexOf("steam") && dog.tug>0 ? .16-.82*(reduced?1:Math.min(1,(.72-dog.tug)*2.6)):i===lever ? .16-.48*Math.min(1,Math.max(0,(pull-.19)*5)) : .16);
         c.drawImage(art[4],0,0,340,663,-16,-67,35,70);
         label({left:'‹',rotate:'↻',right:'›',swap:'⇄',drop:'↓',steam:'S'}[keys[i]],6,-12,13,'#412311');
         c.restore();
@@ -505,8 +509,8 @@
   function clock(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');}
   function action(key){
     if(mode!=='play' || !run.act(key)) return;
-    if(run.s.transit || phaseTime)return;
-    if(key==='mac'){lever=keys.indexOf('steam');pull=0;return;}
+    if(run.s.transit || phaseTime || key==='mac')return;
+    // Trent stays at his switch while Mac works the lever.
     if(key.startsWith('guard')){lever=key==='guard0'?0:5;pull=0;return;}
     lever=keys.indexOf(key);pull=0;
     spin=key==='rotate' && !reduced ? 1 : 0;
@@ -520,14 +524,18 @@
     if(!dt){frame=requestAnimationFrame(animate);return;}
     if(flourish && (flourish.age+=dt)>.7)flourish=null;
     phaseTime=Math.max(0,phaseTime-dt);ttl-=dt;pull+=dt;
+    dog.tug=Math.max(0,(dog.tug||0)-dt);
     const step=(trent>228?95:265)-dog.x;
- dog.x+=reduced?step:Math.sign(step)*Math.min(Math.abs(step),440*dt);
- const dx=20+lever*66-trent;
+    dog.x+=reduced?step:Math.sign(step)*Math.min(Math.abs(step),440*dt);
+    const dx=20+lever*66-trent;
     trent+=reduced?dx:Math.sign(dx)*Math.min(Math.abs(dx),1750*dt);
     for(const p of sparks){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=400*dt;}
     sparks=sparks.filter(p=>p.life>0);
     if(held && (repeat-=dt)<=0){action(held);repeat=.095;}
     run.tick(dt);
+    const high=run.s.board.slice(0,4).some(row=>row.some(Boolean));
+    if(high&&!dog.high)sound('bark');
+    dog.high=high;
     if(!run.s.result && run.s.route>0 && (!freightPost||freightPost.route<run.s.route)){
       // Save on departure, after the clearing piece has fully settled.
       freightPost=run.snapshot();

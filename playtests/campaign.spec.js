@@ -750,13 +750,120 @@ async function playScenario(page, touch, chapter, level, scenario) {
   await page.route('**/' + games[chapter][0] + '/game.js*', async route => {
     const response = await route.fetch();
     const script = await response.text();
-    const body = script.replace(/\}\)\(\);\s*$/, () =>
-      'window.checkScenario = ' + scenario.toString() + ';\n})();');
+    const hook = '\nwindow.checkScenario = ' + scenario.toString() + ';\n';
+    // The yard is a plain script. Other chapters close over their state.
+    const body = chapter === 4 ? script + hook :
+      script.replace(/\}\)\(\);\s*$/, () => hook + '})();');
     await route.fulfill({ response, body });
   });
   const game = await playLevel(page, touch, chapter, level);
   return game.locator('body').evaluate(() => window.checkScenario());
 }
+
+test('beach rescue needs a braced drag and rewards only once',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,0,1,()=>{
+    player.x=casualty.x;player.y=casualty.y;
+    const initial=ammo;
+    beachRescue(.02,{x:1,y:0});
+    const waiting=!casualty.drag&&!casualty.saved;
+    keyBrace=true;
+    for(let i=0;i<50;i++)beachRescue(.02,{x:1,y:0});
+    keyBrace=false;
+    return [waiting,casualty.saved,casualty.x===casualty.safe,ammo-initial];
+  });
+  expect(result).toEqual([true,true,true,4]);
+});
+
+test('Mac crosses under a stopped truck and emerges on the opposite side',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,4,1,()=>{
+    run.time=7;run.player.shield=100;update(.01);
+    const v=run.trucks[0];
+    Object.assign(run.pup,{x:v.x-103*LEVEL_SCALE,y:v.y-5*LEVEL_SCALE});
+    Object.assign(run.player,{x:v.x-130*LEVEL_SCALE,y:v.y+20});
+    companion(.02);
+    const duck=run.pup.duck>run.time;
+    for(let i=0;i<48;i++){run.time+=.02;companion(.02);}
+    return [v.parked,duck,run.pup.x>v.x+95*LEVEL_SCALE];
+  });
+  expect(result).toEqual([true,true,true]);
+});
+
+test('Mac holds a fleeing guard and the emergency rescue is consumed once',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,4,1,()=>{
+    const p=run.player,g=run.guards[0];
+    run.guards=[g];
+    Object.assign(g,{x:p.x-48*LEVEL_SCALE,y:p.y});
+    sendMac();update(.02);update(.02);
+    const held=run.mac.tugUntil>run.time;
+    run.mac=null;
+    Object.assign(p,{hull:1,shield:0});
+    Object.assign(g,{x:p.x,y:p.y,distracted:0});
+    update(.02);
+    return [held,p.hull,run.pup.save,p.shield>run.time];
+  });
+  expect(result).toEqual([true,1,false,true]);
+});
+
+test('yard companion finds a physical pickup and celebrates at delivery',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,4,1,()=>{
+    run.player.hull=2;run.pup.dig=run.time+.01;run.time+=.02;
+    companion(.02);
+    const find=run.pup.find;
+    const found=run.hearts.includes(find)&&!find.taken&&run.player.hull===2;
+    Object.assign(run.player,{x:find.x,y:find.y,shield:100});
+    run.time+=.6;update(.02);
+    const recovered=find.taken&&run.player.hull===3;
+    Object.assign(run.player,{x:depot.x,y:depot.y});
+    run.count=caches.length;update(.02);
+    for(let i=0;i<27;i++)update(.02);
+    return [found,recovered,!!run.delivered,run.pup.pose,distance(run.pup,run.player)<40*LEVEL_SCALE];
+  });
+  expect(result).toEqual([true,true,true,7,true]);
+});
+
+test('Mac still tugs the lever when clearing the last cargo on a train',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,5,1,()=>{
+    run.s.cleared=run.s.stage.ends[0]-1;
+    run.s.board.at(-1)[0]=2;
+    run.s.bone=true;
+    action('mac');
+    render();
+    return [run.s.route,run.s.bone,run.s.transit>0,dog.tug>0];
+  });
+  expect(result).toEqual([1,false,true,true]);
+});
+
+test('a camp barrel releases a lorry that breaks a second obstacle',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,3,()=>{
+    const barrel=obstacles.find(o=>o.type==='barrel');
+    const fence=obstacles.find(o=>o.type==='fence'&&o.x===barrel.x+478);
+    launch(barrel,1);
+    yardAction(.1);
+    const waiting=!lorry&&!fence.broken;
+    for(let j=0;j<52;j++)yardAction(.02);
+    render();
+    return [waiting,!!lorry,fence.broken];
+  });
+  expect(result).toEqual([true,true,true]);
+});
+
+test('the attic collapse, ladder exit and return to the roof happen once',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,10,3,()=>{
+    const index=PLATFORMS.indexOf(slideRoof);
+    placeOn(index);body.x=slideRoof.x+.7*slideRoof.w;
+    body.y=slopeTop(slideRoof,body.x);update(.02);render(.02);
+    const entered=!!attic;
+    held.right=true;
+    let climbing=false;
+    for(let i=0;i<400&&attic;i++){
+      update(.02);
+      if(attic?.exit)climbing=true;
+    }
+    held.right=false;update(.02);
+    return [entered,climbing,atticDone,!attic,stood===index,state];
+  });
+  expect(result).toEqual([true,true,true,true,true,'play']);
+});
 
 for (const level of [1, 2, 3]) {
   test('guard door blocks shots until open and resets on retry ' + level, async ({page, hasTouch}) => {

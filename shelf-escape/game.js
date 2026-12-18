@@ -590,7 +590,7 @@ function update(dt){
   const y=394-player.y;
   shots.push({x:player.x+player.face*24,y,vx:player.face*560});
   if(window.TrentSfx)window.TrentSfx.play('whiz');
-  if(!player.flock||elapsed-player.flock.t>5)player.flock={x:player.x+player.face*203,t:elapsed};
+  if(roomKinds[roomAt(player.x)]==='yard'&&(!player.flock||elapsed-player.flock.t>5))player.flock={x:player.x+player.face*203,t:elapsed};
  ammo--;shotsUsed++;nextShot=elapsed+reload;player.fire=.35;
   burst(player.x+player.face*25,y,'#ffd895',5);
  }
@@ -1201,7 +1201,8 @@ function render(){
     const phase=(elapsed*.19+j/3+i*.12+10)%1;
     const size=36+phase*55;
     g.globalAlpha=Math.sin(phase*Math.PI)*.28;
-    g.drawImage(steam,base+Math.sin(phase*4+i)*12,255-phase*100,size,size*.47);
+    const wake=player.moving?Math.max(0,1-Math.abs(player.x-camera-base)/135):0;
+    g.drawImage(steam,base+Math.sin(phase*4+i)*12+player.face*42*wake,255-phase*100-22*wake,size*(1+wake*.32),size*.47);
    }
   }
   g.globalAlpha=1;
@@ -1318,7 +1319,7 @@ function render(){
   }
  }
  if(!passage)depotLight(player.x,440,Math.max(16,43-player.y*.1),10,'#050b10dc');
- if(!passage&&player.flock)Winter.birds(g,player.flock.x,204,elapsed-player.flock.t,.8);
+ if(!passage&&kind==='yard'&&player.flock)Winter.birds(g,player.flock.x,204,elapsed-player.flock.t,.8);
  if(!passage&&player.moving&&!player.y)Winter.vapor(g,player.x-28*player.face,442,elapsed*4,.8,-player.face);
  drawToys();
  g.save();g.globalAlpha=buddyOpacity();

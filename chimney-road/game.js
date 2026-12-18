@@ -817,7 +817,7 @@
     fallScene = null;
     played = 0;
     PLATFORMS.forEach(function (roof) { roof.destroyed = false; });
-    attic=null;atticDone=false;snowCap=0;
+    attic=null;atticDone=false;snowCap=0;roofFlock=null;
     swing=raid=null;nextRaid=15;drifts=[];
     // Keep the chimney tutorial, objectives and boarding platform on solid ground.
     const clearSpan=(r,i)=>i>0 && i!==GOAL && !(eaves&&i===1) && r.role==='main' &&
@@ -1081,7 +1081,7 @@
     if(raid){
       var age=played-raid.start;
       if(age>2.25 && !raid.fired){
-        raid.fired=true;window.TrentSfx?.play('burst');
+        raid.fired=true;roofFlock={x:raid.x,y:raid.y,start:played};window.TrentSfx?.play('burst');
         if(Math.abs(body.x-raid.x)<82 && Math.abs(body.y-raid.y)<55 && !hurt)drop('Strafing run • Move clear of the lights');
       }
       if(age>3)raid=null;
@@ -1417,11 +1417,12 @@
     });
   }
 
-  var attic=null,atticDone=false,snowCap=0;
+  var attic=null,atticDone=false,snowCap=0,roofFlock=null;
   var loft=new Image();loft.src='art/attic.webp';
   function crossAttic(dt){
     const a=attic;
     a.t+=dt;
+    if(a.t<0)return;
     if(a.exit){
       a.exit+=dt;
       a.y-=dt*280;
@@ -1482,7 +1483,7 @@
   function update(dt) {
     if(attic){crossAttic(dt);return;}
     if(escapeMode&&!atticDone&&slideRoof&&body.ground&&PLATFORMS[stood]===slideRoof&&body.x>=slideRoof.x+slideRoof.w*.68){
-      atticDone=true;attic={t:0,x:104,y:0,vy:130,face:1,exit:0,guard:582,cool:0};
+      atticDone=true;attic={t:reduceMotion()?0:-.44,x:104,y:0,vy:130,face:1,exit:0,guard:582,cool:0};
       raid=null;drifts=[];jumpQueued=0;window.TrentSfx?.play('foley-impact-b');return;
     }
     snowCap=body.ground&&Math.abs(body.vx)<5?Math.min(1,snowCap+dt*.13):0;
@@ -2410,7 +2411,7 @@
       dpr * (view.ox + Math.sin(visualTime * 34) * mag),
       dpr * (view.oy + (reduceMotion() ? 0 : Math.cos(visualTime * 29) * mag * 0.4))
     );
-    if(attic){drawAttic();return;}
+    if(attic&&attic.t>=0){drawAttic();return;}
     if (fallScene && fallScene.time >= FALL_STREET_CUT) {
       drawStreetImpact();
       return;
@@ -2452,7 +2453,16 @@
       paintedProp(flags ? 'flag' : 'lantern', -19, flags ? -54 : 0, 38, 54);
       ctx.restore();
     });
-    if(raid)Winter.birds(ctx,raid.x-camX,raid.y-camY,played-raid.start-.9);
+    if(roofFlock)Winter.birds(ctx,roofFlock.x-camX,roofFlock.y-camY,played-roofFlock.start);
+    if(attic){
+      const age=.44+attic.t,x=body.x-camX,y=body.y-camY;
+      ctx.fillStyle='#1a1012';ctx.beginPath();ctx.ellipse(x,y+12,74*age/.44,23,.12,0,7);ctx.fill();
+      ctx.save();ctx.beginPath();ctx.rect(0,0,VIEW_W,y+19);ctx.clip();
+      ctx.translate(0,age*age*770);drawTrent();ctx.restore();
+      if(imageReady(roofBreakImg))drawPaintedRoofBreak({age,width:192},x,y);
+      ctx.fillStyle='rgba(12,16,25,'+clamp((age-.32)/.12,0,1)+')';ctx.fillRect(0,0,VIEW_W,VIEW_H);
+      return;
+    }
     drawTrent();
     if(state==='play'&&!body.climbing){
       Winter.vapor(ctx,body.x-camX+body.face*13,body.y-camY-107,played,.83,body.face);

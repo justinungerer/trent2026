@@ -52,6 +52,12 @@
   ].map(function (slot, index) {
     return { type: ['crate','barrel','fence'][index % 3], x: START_X + WALK * slot[0], y: BAND_TOP + BAND_H * slot[1] };
   });
+  // Keep the original obstacle indices stable for checkpoint restores.
+  if(!cellPassage){
+    for(const c of obstacles.filter(o=>o.type==='barrel')){
+      obstacles.push({type:'fence',x:c.x+478,y:c.y});
+    }
+  }
   var SANTA_H = Math.round(VIEW_H * 0.28);
   var MAX_HP = 5 + (window.TrentMissionBonus || 0);
   var MAX_STAMINA = 10;
@@ -564,9 +570,10 @@
   }
 
   var campPost;
-  var flying=[],tracks=[];
+  var flying=[],tracks=[],lorry=null;
+  var truckArt=new Image();truckArt.src='../chapter-2/art/cover.webp';
   function beginRun() {
-    flying=[];tracks=[];
+    flying=[];tracks=[];lorry=null;
     if(state!=='lose')campPost=null;
     window.Field?.begin(!!campPost);
     arrivalLamps = [null, null];
@@ -769,6 +776,20 @@
     if(!last||Math.hypot(santa.x-last.x,santa.y-last.y)>26)
       tracks.push({x:santa.x,y:santa.y,t:visualTime,side:last?-last.side:1});
     tracks=tracks.filter(p=>visualTime-p.t<12).slice(-90);
+    if(lorry){
+      const v=lorry;
+      v.t+=dt;v.x+=v.face*420*dt;
+      if(v.t>1.65)lorry=null;
+      for(const e of foes){
+        if(e.hp<=0||e.state==='gone'||KIND[e.kind].boss||v.hit.has(e))continue;
+        if(Math.abs(v.x-e.x)<104&&Math.abs(v.y-e.y)<60){
+          v.hit.add(e);hurtFoe(e,3);
+        }
+      }
+      for(const c of obstacles){
+        if(!c.broken&&Math.abs(v.x-c.x)<114&&Math.abs(v.y-c.y)<70)launch(c,v.face);
+      }
+    }
     flying=flying.filter(p=>p.t<1);
     for(const p of flying){
       p.t+=dt;
@@ -785,7 +806,10 @@
       for(const c of obstacles)if(!c.broken&&Math.hypot(c.x-p.x,c.y-p.y)<(barrel?270:65)){
         launch(c,p.face);if(!barrel)p.t=1;
       }
-      if(barrel){p.spent=true;sfx('foley-impact-b');if(!reduceMotion())shake=8;}
+      if(barrel){
+        // The blast releases the parked lorry. Its momentum can break a second barricade.
+        if(!cellPassage)lorry={x:p.x+112,y:p.y,face:p.face,t:0,hit:new Set()};
+        p.spent=true;sfx('foley-impact-b');if(!reduceMotion())shake=8;}
     }
   }
   function yardLife(){
@@ -801,7 +825,17 @@
       const t=reduceMotion()?0:visualTime;
       const flurry=t%7,duck=Math.max(0,1-Math.abs(flurry-1.14)*2.8);
       const speaking=Math.sin(t*4)>0;
-      Winter.soldier(ctx,2,x-41-8*duck,y,86+Math.sin(t*2)-duck*10);
+      const check=Math.max(0,Math.sin((flurry-4)*Math.PI/1.6))*(flurry>4&&flurry<5.6?1:0);
+      ctx.save();ctx.translate(x-41-8*duck,y);ctx.rotate(.14*check);
+      Winter.soldier(ctx,2,0,0,86+Math.sin(t*2)-duck*10);
+      if(check){
+        // Open the field pouch and raise the inspection lamp toward the rifle.
+        ctx.fillStyle='#573b26';ctx.fillRect(-10,-42,16,13);
+        ctx.fillStyle='#917149';ctx.fillRect(-10,-42-6*check,16,6);
+        ctx.fillStyle='#ffe2a1';ctx.shadowColor='#ffb747';ctx.shadowBlur=10;
+        ctx.fillRect(2-13*check,-43-24*check,4,5);
+      }
+      ctx.restore();
       Winter.soldier(ctx,3,x+30+8*duck,y,85+Math.sin(t*3)-duck*9);
       if(!reduceMotion()&&flurry<1.7){
         // A clump falls from the roof and both sentries jump back.
@@ -821,7 +855,17 @@
     }
     ctx.restore();
   }
+  function drawLorry(x,y,face,alpha){
+    if(!imageReady(truckArt))return;
+    ctx.save();ctx.globalAlpha=alpha;ctx.translate(x-cam,y);ctx.scale(face,1);
+    ctx.drawImage(truckArt,0,0,1254,577,-106,-91,212,98);ctx.restore();
+  }
   function airborne(){
+    if(lorry){
+      const v=lorry;
+      drawLorry(v.x,v.y,v.face,Math.max(0,Math.min(1,(1.65-v.t)*3)));
+      if(!reduceMotion())Winter.vapor(ctx,v.x-v.face*98-cam,v.y,v.t*2,2,-v.face);
+    }
     for(const p of flying){
       ctx.save();ctx.translate(p.x-cam,p.y-38);
       if(p.type==='barrel'){
@@ -1933,7 +1977,10 @@
     drawYard();
     drawGate();
     drawCampScenery();
-    if(!cellPassage)yardLife();
+    if(!cellPassage){
+      yardLife();
+      for(const c of obstacles)if(c.type==='barrel'&&!c.broken)drawLorry(c.x+112,c.y,1,1);
+    }
     drawSearchlights();
     obstacles.forEach(function (crate) {
       if (Math.abs(crate.x - cam - VIEW_W / 2) < VIEW_W / 2 + 80) {

@@ -1807,6 +1807,13 @@
     drawHandcar();
     visible.forEach(function (ob) { if (ob.x < distance) drawTrackObstacle(ob); });
     if(!reduceMotion()&&!inTunnel()&&imageReady(sidingPine)){
+      // Sweep the low branches across the bottom of the handcar on clear stretches.
+      const sweep=distance%211;
+      if(sweep<9&&speed>1&&distance>15&&!visible.some(o=>!o.cleared&&o.x>=distance&&o.x<distance+18)){
+        const x=(VIEW_W+520)*sweep/9-260;
+        ctx.save();ctx.globalAlpha=.72;
+        ctx.drawImage(sidingPine,x-198,CART_Y-45,396,660);ctx.restore();
+      }
       const phase=(distance%164)/164;
       if(phase>.55){
         const k=(phase-.55)/.45,side=Math.floor(distance/164)%2;

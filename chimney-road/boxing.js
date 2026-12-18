@@ -727,7 +727,20 @@
       var heroFeet = (470 - lunge + (bout?.down?100-bout.rise*14:0)) * scale;
       if(bout?.corner>0){
       const k=reduceMotion.matches?1:Math.min(1,(2.1-bout.corner)*2,bout.corner*2);
-      heroX-=k*165*scale;heroFeet+=k*48*scale;
+      const stride=reduceMotion.matches?0:Math.sin(k*Math.PI*3);
+      const cornerX=center-Math.min(width*.32,255*scale);
+      heroX+=k*(cornerX+48*scale-center);
+      heroFeet+=scale*(k*34-6*Math.abs(stride));
+      ctx.save();ctx.globalAlpha=k;ctx.translate(cornerX,0);ctx.scale(scale,scale);
+      const pad=ctx.createLinearGradient(-22,0,22,0);
+      pad.addColorStop(0,'#0b182a');pad.addColorStop(.46,'#416e94');pad.addColorStop(1,'#112840');
+      ctx.fillStyle=pad;ctx.fillRect(-22,146,44,244);
+      for(let i=0;i<3;i++){
+        const y=182+i*76;
+        ctx.fillStyle='#1b2c45';ctx.fillRect(-28,y-16,56,32);
+        ctx.strokeStyle='#efdfbe';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-26,y);ctx.lineTo(-450,y+48);ctx.stroke();
+      }
+      ctx.restore();
       ctx.save();ctx.fillStyle='#101b2bec';ctx.translate(center,95*scale);ctx.scale(scale,scale);
       ctx.fillRect(-167,-30,334,67);ctx.textAlign='center';ctx.fillStyle='#ffe2a1';ctx.font='bold 22px system-ui';
       ctx.fillText(bout.round===2?'ROUND TWO':'FINAL ROUND',0,-4);
