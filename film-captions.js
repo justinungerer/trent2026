@@ -176,22 +176,24 @@ window.TrentFilmCaptions = {
     ]
   },
   "frost": {
-    "frameCount": 1692,
-    "videoVersion": "boat-twelve-1",
+    "frameCount": 2004,
+    "videoVersion": "frost-ignition-1",
     "shots": [
       [0, "In the hangar stood a second sleigh.", "assets/chapter-one-film-art/blackout-d.webp", "d"],
-      [115, "Santa’s delivery sleigh was safe in the workshop. This was the test rig.", "assets/chapter-scenes/night-08.webp", "d"],
-      [295, "“Can it carry guns?” Trent asked.", "assets/story-film-art/frost-2.webp", "d"],
-      [400, "“For one flight,” the mechanic said.", "assets/chapter-scenes/night-08.webp", "d"],
-      [505, "The workshop stood at the far end of the valley.", "assets/story-film-art/frost-3.webp", "w"],
-      [652, "Behind those windows, the crew were carrying children downstairs.", "assets/story-film-art/wrap-4.webp", "d"],
-      [789, "The first engines came through the pass.", "assets/chapter-one-film-art/blackout-b.webp", "s"],
-      [904, "The runners lifted as the hangar roof peeled away.", "assets/chapter-film-art/frost-a.webp", "w"],
-      [1041, "Scouts out front. Heavy bombers in their wake.", "assets/level-film-art/the-scout-screen.webp", "w"],
-      [1167, "The command flagship hung back beyond the pass.", "assets/level-film-art/defend-the-workshop.webp", "w"],
-      [1293, "Its pilot had the workshop in sight.", "assets/story-film-art/frost-4.webp", "w"],
-      [1408, "Mack braced against Trent’s boots as the first tracers went by.", "assets/story-film-art/left-wing.webp", "w"],
-      [1566, "“If they get through us, there’s nobody left.”", "assets/chapter-film-art/frost-b.webp", "w"]
+      [116, "Santa’s delivery sleigh was safe in the workshop. This was the test rig.", "assets/chapter-scenes/night-08.webp", "d"],
+      [296, "“Can it carry guns?” Trent asked.", "assets/story-film-art/frost-2.webp", "d"],
+      [401, "“For one flight,” the mechanic said.", "assets/chapter-scenes/night-08.webp", "d"],
+      [506, "The workshop stood at the far end of the valley.", "assets/story-film-art/frost-3.webp", "w"],
+      [654, "Behind those windows, the crew were carrying children downstairs.", "assets/story-film-art/wrap-4.webp", "d"],
+      [791, "The first engines came through the pass.", "assets/chapter-one-film-art/blackout-b.webp", "s"],
+      [907, "The runners lifted as the hangar roof peeled away.", "assets/chapter-film-art/frost-a.webp", "w"],
+      [1044, "Scouts out front. Heavy bombers in their wake.", "assets/level-film-art/the-scout-screen.webp", "w"],
+      [1170, "The command flagship hung back beyond the pass.", "assets/level-film-art/defend-the-workshop.webp", "w"],
+      [1297, "Its pilot had the workshop in sight.", "assets/story-film-art/frost-4.webp", "w"],
+      [1412, "Mack braced against Trent’s boots as the first tracers went by.", "assets/story-film-art/left-wing.webp", "w"],
+      [1571, "Trent reached down and armed the sleigh’s weapons.", "assets/story-film-art/frost-arm.webp", "w"],
+      [1697, "He pushed the throttle wide open. The roar of the magic engines echoed off the mountains.", "assets/story-film-art/frost-throttle.webp", "w"],
+      [1878, "“If they get through us, there’s nobody left.”", "assets/chapter-film-art/frost-b.webp", "w"]
     ]
   },
   "the-scout-screen": {

@@ -77,6 +77,7 @@ def frames(shots,chapter,act,still=False):
         words=ctx.texture((W,H),4,caption(line).tobytes())
         pic.use(0)
         words.use(1)
+        program['cockpit'].value={'arm':1,'throttle':2}.get(fx,0)
         seed=idx+chapter*7+act*3
         deep=ref in [s[1] for s in shots[:idx]]
         x,y=FOCUS.get(ref,(.5,.37))

@@ -110,6 +110,8 @@ frost frost 0
 117w/bell The command flagship hung back beyond the pass.
 14w Its pilot had the workshop in sight.
 287w/mac-return Mack braced against Trent’s boots as the first tracers went by.
+289w/arm Trent reached down and armed the sleigh’s weapons.
+290w/throttle He pushed the throttle wide open. The roar of the magic engines echoed off the mountains.
 58w/gunfire “If they get through us, there’s nobody left.”
 
 the-scout-screen frost 1

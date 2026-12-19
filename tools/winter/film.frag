@@ -3,7 +3,7 @@ uniform sampler2D plate, words, haze;
 uniform vec4 clockData; // elapsed, shot age, remaining, normalized position
 uniform bool widescreen, throughBars;
 uniform sampler2D skyline, archive;
-uniform int cutaway;
+uniform int cutaway, cockpit;
 uniform vec4 lens; // crop, focus
 uniform vec4 cues; // zoom endpoints, atmosphere, direction
 uniform vec4 mixData; // film fade, warmth, caption fade, shot seed
@@ -35,7 +35,33 @@ void main(){
     vec2 focus=lens.zw+vec2(dir*.09*(p-.5),.025*sin(3.14*p));
     focus+=jolt*vec2(.026*sin(a*60.),.044*cos(a*44.));
     vec2 loc=uv*extent+(1.-extent)*clamp(focus,.01,.99);
+    // Rack down to the arming panel, then pull back from the throttle to the pass.
+    if(cockpit==1){
+        float down=smoothstep(.66,2.02,a);
+        extent=lens.xy/mix(1.04,2.08,down);
+        loc=uv*extent+(1.-extent)*vec2(mix(.5,.88,down),mix(.31,.997,down));
+    }else if(cockpit==2){
+        float pull=smoothstep(.34,2.55,a);
+        extent=lens.xy/mix(1.74,1.04,pull);
+        loc=uv*extent+(1.-extent)*vec2(.46,mix(.96,.19,pull));
+        loc+=vec2(sin(a*47.),cos(a*31.))*.006*exp(-2.*abs(a-.74));
+    }
     vec3 rgb=texture(plate,loc).rgb;
+    if(cockpit==1){
+        for(int i=0;i<3;i++){
+            vec2 lamp=vec2(.684,.847)+float(i)*vec2(.11,.008);
+            float d=length((loc-lamp)*vec2(1.,2.016));
+            float on=smoothstep(1.93,2.02,a-.23*float(i));
+            rgb*=1.-.88*(1.-smoothstep(.032,.057,d))*(1.-on);
+            rgb+=vec3(1.,.13,.02)*on*.72*exp(-18.*d);
+        }
+    }else if(cockpit==2){
+        float power=smoothstep(.58,1.5,a);
+        float trail=1.-smoothstep(.045,.14,abs(loc.y-.207+.21*loc.x));
+        float spark=texture(haze,vec2(loc.x-a*.92,loc.y*6.)).r;
+        rgb+=vec3(1.,.65,.2)*trail*power*(.14+spark*.72+.12*sin(24.*a));
+        rgb+=vec3(.55,.36,.13)*exp(-3.*abs(a-1.35));
+    }
     if(throughBars){
         vec2 city=vec2(.5,.27)+(uv-.5)*vec2(.81-.08*p,.256-.025*p);
         vec3 firelight=texture(skyline,city).rgb;

@@ -287,3 +287,5 @@ assets/chapter-scenes/yard-09.webp
 assets/opening-film-art/watch.webp
 assets/story-film-art/left-wing.webp
 assets/story-film-art/pursuit.webp
+assets/story-film-art/frost-arm.webp
+assets/story-film-art/frost-throttle.webp

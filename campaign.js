@@ -23,7 +23,7 @@ var CONTINUITY_FILM_SECONDS = {
   'depot-orders': 52,
   'escape-the-camp': 49,
   'freight-gate': 51,
-  'frost': 71,
+  'frost': 84,
   'gatehouse-code': 54,
   'hold-the-gate': 53,
   'lights-across-the-valley': 50,

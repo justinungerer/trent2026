@@ -74,7 +74,23 @@ def score(path,shots,chapter,act):
             put(t+.64,sound('gunfire'),.09,-.6,length)
         elif fx=='mac-growl':
             put(t+.14,sound('snow-step-b'),.095,-.25,length)
-        if fx:
+        if fx=='arm':
+            put(t+1.8,sound('lever'),.39,-.12)
+            for lamp in range(3):
+                put(t+1.93+.23*lamp,sound('foley-metal-a'),.17,.18*(lamp-1),.19)
+        elif fx=='throttle':
+            put(t+.32,sound('lever'),.36,.2)
+            put(t+.64,voice('drum',0),.6)
+            # Twin rising engine harmonics with staggered reflections from the cliffs.
+            age=np.arange(5*R)/R
+            phase=2*np.pi*np.cumsum(46+65*(1-np.exp(-age*1.55)))/R
+            roar=sum(np.sin(m*phase)*w for m,w in [(1,.48),(1.025,.3),(2,.21),(3,.14),(6,.07)])
+            roar*=np.minimum(1,age*9)*np.exp(-age*.59)
+            put(t+.6,sound('plane'),.31,-.12,4.8)
+            for lag,gain,side in [(0,.35,0),(.69,.16,-.78),(1.36,.115,.79),(2.24,.08,-.45)]:
+                put(t+.61+lag,roar,gain,side,4.8)
+                put(t+1.03+lag,voice('bell',79),gain*.23,side,3.4)
+        elif fx:
             put(t+.09 if hard else t+.45,sound(fx),.28 if hard else .18,.24*(-1)**i,length+.28)
     for s,v in [(.085,.17),(.17,.12),(.34,.08),(.49,.052)]:
         lag=int(s*R)
