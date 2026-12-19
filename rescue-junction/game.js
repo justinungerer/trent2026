@@ -455,6 +455,11 @@
     lamps(s);
     const progress=1-s.transit/2.2;
     const shift=reduced?0:s.transit?(progress<.5?470*(progress*2)**2:-470*((1-progress)*2)**2):departure*departure*470;
+    // The infirmary siding stays in the station when the train departs.
+    paint('bridge',252,604,182,46);
+    Aftermath.stain(c,346,612,31);
+    Aftermath.prop(c,1,375,614,69);
+    Aftermath.prop(c,0,324,619,47);
     c.save();c.translate(shift,0);
     layer('wagon',s.version,()=>{
       panel(5,110,297,515,'#c99451','#553524','#f0d29b');
@@ -504,9 +509,7 @@
     }
     c.restore();
     instruments(s,t);
-    Aftermath.stain(c,346,609,31);
-    Aftermath.prop(c,1,375,612,69);
-    Aftermath.prop(c,0,321,617,49);
+
     if(!reduced)for(let i=0;i<62;i++){
       const x=(i*113+t*14)%420,y=(i*73+t*(22+i%16))%696;
       if(y<100 || (x>305 && y<569))continue;

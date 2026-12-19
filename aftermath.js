@@ -38,12 +38,14 @@ window.Aftermath = (() => {
     dot(c,-5,0,2,2.6,0,'#540917bc');
     c.restore();
   }
-  function spray(c,x,y,side,seconds,size=1,upper=false){
+  function spray(c,x,y,side,seconds,size=1,upper=false,angle=0){
     if(seconds<0||seconds>.48||still.matches)return;
     c.save();c.translate(x,y);c.scale(size*(side||1),size);
     c.globalAlpha*=clamp((.48-seconds)*6);
     for(let i=0;i<19;i++){
-      const vx=upper?Math.sin(i*7)*135:45+i*13,vy=upper?-180-i*10:-70+Math.sin(i*4)*152;
+      const forward=45+i*13, spread=Math.sin(i*4)*152;
+      const vx=upper?Math.sin(i*7)*135:Math.cos(angle)*forward-Math.sin(angle)*spread;
+      const vy=upper?-180-i*10:-70+Math.sin(angle)*forward+Math.cos(angle)*spread;
       const t=seconds;
       dot(c,vx*t,vy*t+490*t*t,2+i%5,1+i%3*.45,Math.atan2(vy+980*t,vx),i%3?'#8d0f1d':'#c43732');
     }
@@ -56,26 +58,49 @@ window.Aftermath = (() => {
       dot(c,Math.sin(i*5)*.34,Math.cos(i*7)*.26,.23,.10,i,i%3?'#570d18bf':'#a71a21db');
     c.restore();
   }
-  function faceDamage(c,x,y,w,h,loss){
+  function faceDamage(c,x,y,w,h,loss,painted=false){
     if(loss<=0)return;
     c.save();c.translate(x,y);c.scale(w,h);
-    if(loss>.22)dot(c,.68,.42,.139,.084,.19,'#46122999');
-    if(loss>.46)dot(c,.34,.42,.135,.075,-.1,'#290f23ad');
-    dot(c,.47,.72,.09,.022,-.12,'#7e1022');
-    if(loss>.25)dot(c,.54,.64,.017,.079,-.08,'#84131a');
-    if(loss>.6)dot(c,.42,.79,.015,.08,.09,'#690b19');
-    if(loss>.75)wound(c,.72,.56,.2);
+    // Feather the swelling into the underlying skin, leaving the eyes readable.
+    function bruise(x,y,r){
+      c.save();c.translate(x,y);c.rotate(.13);c.scale(r,r*.68);
+      const g=c.createRadialGradient(0,0,.02,0,0,1);
+      g.addColorStop(0,'#370e24ac');g.addColorStop(.56,'#67163472');g.addColorStop(1,'#90432700');
+      c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+    }
+    c.globalAlpha*=.46+.54*loss;
+    if(loss>.18)bruise(.68,.46,(painted?.12:.16)*(.7+loss*.6));
+    if(loss>.46)bruise(.33,.45,painted?.12:.17);
+    const lip=painted?.798:.73;
+    c.lineCap='round';c.strokeStyle='#69121afa';c.lineWidth=.018;
+    c.beginPath();c.moveTo(.39,lip);c.lineTo(.443,lip-.011);c.lineTo(.46,lip+.008);
+    c.lineTo(.492,lip+.006);c.stroke();
+    if(loss>.25){
+      c.lineWidth=.014;
+      c.beginPath();c.moveTo(.543,lip-.159);c.bezierCurveTo(.519,lip-.115,.57,lip-.095,.55,lip-.044);c.stroke();
+      dot(c,.55,lip-.044,.009,.014,0,'#77131d');
+    }
+    if(loss>.6){
+      c.beginPath();c.moveTo(.437,lip);c.quadraticCurveTo(.426,lip+.046,.45,lip+.09);c.stroke();
+      dot(c,.45,lip+.09,.011,.016,0,'#66141b');
+    }
+    if(loss>.75){
+      bruise(.74,.56,.09);
+      dot(c,.748,.557,.048,.008,-.56,'#630e1c');
+      dot(c,.766,.574,.028,.006,-.52,'#8b2025');
+    }
     c.restore();
   }
   const portraits={};
   function portrait(c,x,y,r,loss,who='trent'){
     const santa=who==='santa', buddy=who==='buddy';
-    const pic=portraits[who] ||= load('assets/story-film-art/'+(santa?'camp-2':buddy?'cast-3':'wire-3')+'.webp');
+    const pic=portraits[who] ||= load(santa?'assets/chapter-scenes/camp-03.webp':'assets/story-film-art/'+(buddy?'cast-3':'wire-3')+'.webp');
     if(!pic.naturalWidth)return;
     c.save();c.translate(x,y);c.beginPath();c.arc(0,0,r,0,Math.PI*2);
     c.lineWidth=3;c.strokeStyle=loss>.65?'#cd5945':'#d7b57a';c.stroke();c.clip();
     const w=pic.naturalWidth,h=pic.naturalHeight;
-    c.drawImage(pic,w*.16,h*(santa?.16:buddy?.07:.098),w*.68,w*.68,-r,-r,r*2,r*2);
+    const crop=w*(santa?.385:.68);
+    c.drawImage(pic,w*(santa?.322:.16),h*(santa?.059:buddy?.07:.098),crop,crop,-r,-r,r*2,r*2);
     faceDamage(c,-r,-r,2*r,2*r,loss);
     c.restore();
   }
@@ -85,7 +110,14 @@ window.Aftermath = (() => {
     if(!el){
       el=document.createElement('img');el.alt='';el.className='damage-face';
       el.style.cssText='position:static;float:left;display:block;width:clamp(24px,4vw,38px);height:auto;aspect-ratio:1;margin-right:5px;background:none;pointer-events:none';
-      el.setAttribute('aria-hidden','true');node.parentElement.prepend(el);
+      el.setAttribute('aria-hidden','true');
+      if(node.parentElement.classList.contains('hud-block')){
+        const block=node.parentElement;
+        block.style.position='relative';
+        block.style.paddingLeft='clamp(28px,4.6vw,44px)';
+        Object.assign(el.style,{position:'absolute',left:'0',top:'4px'});
+      }
+      node.parentElement.prepend(el);
     }
     if(el.dataset.loss===String(loss))return;
     el.dataset.loss=loss;

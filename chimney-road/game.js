@@ -2662,7 +2662,7 @@
     if (imageReady(fallImg)) {
       Aftermath.stain(ctx,x+8,streetY+3,126,sinceImpact*4);
       const bounce=reduceMotion()?1:clamp(sinceImpact*2,0,1);
-      Aftermath.prop(ctx,2,x+45+bounce*95,streetY-42*Math.sin(bounce*Math.PI),36,bounce*6.28);
+      Aftermath.prop(ctx,7,x+66+bounce*83,streetY-42*Math.sin(bounce*Math.PI),42,bounce*6.28);
       drawFallPose(sinceImpact < .11 ? 2 : 3, x, streetY + 1, 133);
     } else if (imageReady(trentImg)) {
       ctx.save();

@@ -864,6 +864,36 @@ test('camp guards show hits and leave a casualty only on defeat', async ({page,h
   expect(result).toEqual([true,0,1]);
 });
 
+test('grenades throw nearby soldiers away from the blast and spare distant guards', async ({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,0,1,()=>{
+    const x=player.x+265,y=player.y;
+    soldiers=[-32,26,102].map(dx=>({mode:'stand',x:x+dx,y,wrap:false}));
+    hazards=[{kind:'grenade',tx:x,ty:y,t:.95,flight:1,r:58,spent:false}];
+    updateHazards(.1);
+    seaTime+=.17;
+    render();
+    return [fallen.map(s=>s.blast),soldiers[2].mode];
+  });
+  expect(result).toEqual([[-1,1],'stand']);
+});
+
+test('camp weapon marks follow the equipped weapon through contact and recovery', async ({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,1,()=>{
+    return ['club','chain','knuckles'].map(kind=>{
+      spawnFoe(waves[0],0);
+      const guard=foes[foes.length-1];
+      Object.assign(guard,{x:santa.x+60,y:santa.y,hp:1});
+      Object.assign(santa,{weapon:{kind,hits:3},face:1,anim:kind,atk:kind,hitDone:true,
+        atkT:hitAt('santa',kind),animT:hitAt('santa',kind)});
+      strike();
+      render();
+      santa.anim='idle';santa.atk='';render();
+      return [santa.weapon.stained,santa.weapon.hits,guard.hp];
+    });
+  });
+  expect(result).toEqual(Array(3).fill([true,2,0]));
+});
+
 test('beach wounds leave alternating prints and casualties until a fresh run', async ({page,hasTouch}) => {
   const result=await playScenario(page,hasTouch,0,1,()=>{
     controlVector=()=>({x:1,y:0});

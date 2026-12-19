@@ -205,12 +205,12 @@
       bout.round=round;bout.chain=0;bout.phase='recover';bout.timer=2.4;
         bout.counterLimit=2;bout.stamina=100;
         window.TrentSfx?.play('bell');
-        window.Field?.note(round===2?'Round 2 • Double combinations':'Final round • Triple combinations',1900);
+
       }
       if (bout.phase === 'recover') bout.counterHits++;
       bout.landed++;
       if(upper && !reduceMotion.matches)bout.slow=.19;
-      if(upper||bout.landed%4===1)recordImpact(move.side);
+      if(upper||bout.landed%4===1)recordImpact(-move.side);
       bout.flash = .20;
       bout.lastImpact = action.kind;
       if (window.TrentSfx) {
@@ -238,8 +238,10 @@
     }
     function recordImpact(side) {
       const n=bout.landed+bout.received;
-      bout.stains.push({x:side*(48+n*53%139),y:252+n*29%96,r:14+n%5*5,t:bout.time});
-      if(bout.stains.length>32)bout.stains.shift();
+      // Keep every mark for this bout. The finite opponent health bounds the count.
+      const sample=seed=>Math.abs(Math.sin((n+seed)*12.9898)*43758.5453)%1;
+      bout.stains.push({x:side*(34+sample(0)*158),y:224+sample(17)*108,
+        r:7+sample(34)*19,angle:(sample(51)-.5)*.68,t:bout.time});
     }
     function strike() {
       var dodged = (bout.dodgeHeld || bout.dodgeTime > 0) && (bout.attack === 'left' ? bout.dodge > 0 : bout.attack === 'right' ? bout.dodge < 0 : true);
@@ -362,6 +364,7 @@
     function sync() {
       host.classList.toggle('ringside',!!(bout?.corner||bout?.mode==='victory'));
       if (!bout) return;
+      host.querySelector('.boxing-hud').style.visibility=bout.mode==='victory'?'hidden':'';
       hudText(get('box-player-hp'), bout.hp + '/' + bout.max);
       var playerHit = get('box-player-hit');
       if (playerHit.hidden !== (bout.playerHitTime <= 0)) playerHit.hidden = bout.playerHitTime <= 0;
@@ -414,7 +417,7 @@
       ctx.restore();
       if(bout?.received && recoilPose===undefined){
         const gloves=[[89,37,111,37],[99,48,119,42],[77,42,99,59],[87,38,114,38],[86,44,112,39],[91,119,110,119]][frame];
-        for(let i=0;i<4;i+=2)Aftermath.wound(ctx,x+(gloves[i]-100)*height/200,y-height+gloves[i+1]*height/200,height*.044,Math.min(1,bout.received/7));
+        for(let i=0;i<4;i+=2)Aftermath.wound(ctx,x+(gloves[i]-100)*height/200,y-height+gloves[i+1]*height/200,height*.026,Math.min(1,bout.received/7));
       }
       if(!ready(face)||!ready(enemy))return;
       var head = faceBox(frame, x, y, height, recoilPose);
@@ -462,7 +465,7 @@
         ctx.clip();ctx.fillStyle='#d2beaa';ctx.fillRect(-12,-2,24,angry?5:3);
         ctx.restore();
       }
-      if(health<1)Aftermath.faceDamage(ctx,0,0,116,170,1-health);
+      if(health<1)Aftermath.faceDamage(ctx,0,0,116,161,1-health,true);
       if(health<=.75){
         if(faceMarks.every(ready))drawPaintedFaceDamage(ctx,0,0,116,161,health);
         else drawFaceDamage(ctx,0,0,116,161,health);
@@ -608,6 +611,30 @@
       ctx.fillStyle = light;ctx.fillRect(-1, -1, 2, 2);
       ctx.restore();
     }
+    // Bake settled marks once, at phone pixel density, for the rest of the bout.
+    function drawCanvasMarks(ctx,center,scale){
+      if(!bout.stains.length)return;
+      if(!bout.mat){
+        const mat=document.createElement('canvas');
+        mat.width=928;mat.height=340;
+        bout.mat=mat;bout.settled=0;
+      }
+      function mark(c,m,age){
+        c.save();c.translate(m.x,m.y);c.rotate(m.angle);
+        Aftermath.stain(c,0,0,m.r,age);c.restore();
+      }
+      const mat=bout.mat.getContext('2d');
+      mat.setTransform(2,0,0,2,464,-382);
+      while(bout.settled<bout.stains.length && bout.time-bout.stains[bout.settled].t>=3){
+        mark(mat,bout.stains[bout.settled++],3);
+      }
+      ctx.save();ctx.translate(center,0);ctx.scale(scale,scale);
+      ctx.drawImage(bout.mat,-232,191,464,170);
+      for(let i=bout.settled;i<bout.stains.length;i++){
+        const m=bout.stains[i];mark(ctx,m,bout.time-m.t);
+      }
+      ctx.restore();
+    }
     function drawRing(ctx, width, height, telling) {
       ctx.fillStyle = '#101b2c';
       ctx.fillRect(0, 0, width, height);
@@ -674,9 +701,7 @@
       drawRing(ctx, width, height, bout && bout.mode === 'fight' && bout.phase === 'tell');
 
       var scale = height / 390, center = width / 2;
-    if(bout){
-      for(const m of bout.stains)Aftermath.stain(ctx,center+m.x*scale,m.y*scale,m.r*scale,bout.time-m.t);
-    }
+    if(bout)drawCanvasMarks(ctx,center,scale);
     if(bout?.replay>0){
       if(ready(survivor)&&(reduceMotion.matches||bout.replay<1.04))aftermath(ctx,width,height);
       else replay(ctx,center,scale);
@@ -793,7 +818,13 @@
         sprite(ctx, heroContact, 2, 2, pose, heroX, heroFeet, 280 * scale);
         ctx.restore();
       } else {
-        sprite(ctx, hero, 2, 2, bout && bout.block ? 3 : 0, heroX, heroFeet, 280 * scale);
+        const blocking=bout && bout.block;
+        sprite(ctx, hero, 2, 2, blocking ? 3 : 0, heroX, heroFeet, 280 * scale);
+        if(bout?.landed && ready(hero)){
+          const gloves=blocking?[[80,59],[120,55]]:[[81,32],[124,31]];
+          for(const [x,y] of gloves)Aftermath.wound(ctx,heroX+(x-100)*1.4*scale,
+            heroFeet+(y-200)*1.4*scale,10*scale,Math.min(1,bout.landed/14));
+        }
       }
       if (action && extension > .02 && ready(hero)) {
         var side = PUNCHES[action.kind].side;
@@ -854,7 +885,7 @@
         if(bout.playerHitTime>0)Aftermath.spray(ctx,heroX,heroFeet-245*scale,bout.hitSide,.55-bout.playerHitTime,scale);
       }
       drawHitSplash(ctx, width, height);
-      if (bout) {
+      if (bout && bout.mode!=='victory') {
         ctx.fillStyle = '#371d20';
         var gaugeTop = Math.max(28, 32 * scale);
         ctx.fillRect(center - 120 * scale, gaugeTop, 240 * scale, 5);

@@ -365,6 +365,7 @@ window.testBoxing=()=>{
    previousHp=bout.enemy;
   }
  }
+ if(bout.stains.length<upperHits || bout.stains[0].t>10 || bout.stains.length<33)throw Error('Ring stains did not survive all rounds');
  if(!leftHits||!rightHits||!upperHits)throw Error('Missing a successful hit type');
  const seconds=fight.state().time;
  if(fight.state().enemy!==0||seconds<80||seconds>190)throw Error('Bout balance or counters failed '+JSON.stringify({seconds,mode:fight.state().mode,hp:fight.state().hp,enemy:fight.state().enemy}));
@@ -374,7 +375,8 @@ window.testBoxing=()=>{
  beginRun();body.x=GUARD_X;body.y=PLATFORMS[GOAL].y;checkBoarding();finishEncounter();fight.begin();
  for(let i=0;i<10000&&fight.state().mode==='fight';i++)fight.update(.02);
  if(fight.state().mode!=='lost')throw Error('Cannot lose boss fight');
- fight.begin();if(fight.state().enemy!==guardHp||fight.state().hp!==fight.state().max||fight.state().time!==0||fight.state().stars||fight.state().punchStreak)throw Error('Retry is not a fresh continuous bout');
+ fight.begin();if(fight.state().stains.length||fight.state().mat)throw Error('Ring was not cleaned on retry');
+ if(fight.state().enemy!==guardHp||fight.state().hp!==fight.state().max||fight.state().time!==0||fight.state().stars||fight.state().punchStreak)throw Error('Retry is not a fresh continuous bout');
  document.getElementById('box-pause').click();const time=fight.state().time;fight.update(5);
  if(fight.state().time!==time)throw Error('Boxing pause failed');fight.begin();
  return {seconds,leftHits,rightHits,upperHits,continuous:true,fullRetry:true};

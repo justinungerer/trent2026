@@ -214,6 +214,7 @@
       : loading ? cargo.reduce(function (count, bay) { return count + bay.length; }, 0) + ' / ' + LOAD_GOAL
         : score + ' / ' + NEED;
     timeEl.textContent = String(shown);
+    window.Aftermath?.badge(livesEl,1-lives/readLives());
     livesEl.textContent = String(lives);
     bowsEl.textContent = String(bowsLeft);
     lastEl.textContent = lastWord;
@@ -1263,8 +1264,9 @@
     if (sorting) drawIntakeDock();
     else if (loading) drawLoadingThreshold();
     else drawWrappingShop();
-    Aftermath.prop(ctx,sorting?5:4,719,321,86);
-    if(!loading)Aftermath.prop(ctx,sorting?4:5,584,320,69);
+    const work=reduceMotion()||jammed?0:Math.sin(visualTime*3.6);
+    Aftermath.prop(ctx,sorting?5:4,719,321+work*1.5,86,work*.043);
+    if(!loading)Aftermath.prop(ctx,sorting?4:5,584+work*5,320-Math.abs(work)*2,69,-work*.036);
     if (imageReady(beltImg)) {
       var beltShake = jammed && !reduceMotion() ? Math.sin(visualTime * 32) * 2 : 0;
       shopLight(621,376,197,13,'rgba(21,12,9,.62)');

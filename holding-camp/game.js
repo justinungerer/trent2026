@@ -750,7 +750,7 @@
   function hurtFoe(e, dmg) {
     e.hp -= dmg;
     e.struckAt=played;e.hitDir=santa.face;
-    if(santa.weapon)santa.weapon.stained=true;
+    if(santa.weapon && santa.atk===santa.weapon.kind)santa.weapon.stained=true;
     if(e.hp<=0)fallenGuards.push({x:e.x+santa.face*22,y:e.y,t:played});
     e.x = clamp(e.x + santa.face * 22, 40, WORLD_R);
     e.y = clamp(e.y + (e.y >= santa.y ? 10 : -10), BAND_TOP + 16, BAND_BOT - 8);
@@ -1680,6 +1680,12 @@
     }
   }
 
+  // Points in each painted cell, including the idle and walking poses.
+  const weaponTips={
+    club:[[51,58],[53,58],[49,55],[46,6],[75,14],[92,28],[81,61]],
+    chain:[[38,70],[34,72],[31,69],[18,27],[13,14],null,[82,47]],
+    knuckles:[[63,24],[63,27],[64,31],[64,54],[69,24],[83,26],[68,24]]
+  };
   function drawSheet(kind, anim, frame, x, y, face, height, alpha) {
     var pack = FR[kind];
     var spec = pack[anim];
@@ -1709,6 +1715,10 @@
       frameW * s,
       frameH * s
     );
+    if(kind==='santa' && santa.weapon?.stained && anim.startsWith(santa.weapon.kind)){
+      const tip=weaponTips[santa.weapon.kind][sourceFrame];
+      if(tip)Aftermath.wound(ctx,(tip[0]*.01*frameW-anchorX)*s,(tip[1]*.01*frameH-anchorY)*s,height*.082);
+    }
     ctx.restore();
   }
 
@@ -1749,8 +1759,12 @@
     var frame = santaContactFrames[santa.atk];
     if (frame === undefined || !santa.hitDone) return false;
     var contactAge = santa.atkT - hitAt('santa', santa.atk);
-    return contactAge < .09 && drawBrawlPose(santaContactImg, 2, 2, frame,
-      santa.x - cam, santa.y, santa.face, height, alpha);
+    if(contactAge>=.09 || !drawBrawlPose(santaContactImg,2,2,frame,santa.x-cam,santa.y,santa.face,height,alpha))return false;
+    if(frame>=2 && santa.weapon?.stained){
+      Aftermath.wound(ctx,santa.x-cam+santa.face*height*(frame===2?.43:.264),
+        santa.y-height*(frame===2?.665:.69),height*.085);
+    }
+    return true;
   }
 
   function shadow(x, y, width, far) {
@@ -2081,14 +2095,14 @@
           ctx.translate(santa.x - cam, santa.y);
           ctx.scale(santa.face, 1);
           ctx.drawImage(chainReachArt, chainStart, -h * .715, CLIP.santa.chain.reach - chainStart, h * 36 / 420);
+          if(santa.weapon?.stained)Aftermath.wound(ctx,CLIP.santa.chain.reach-12,-h*.67,h*.08);
           ctx.restore();
         }
       }
     }
     if(santa){
       if(santa.struckAt!=null)Aftermath.spray(ctx,santa.x-cam,santa.y-SANTA_H*.7,santa.hitDir,played-santa.struckAt,.56);
-      if(santa.weapon?.stained && santa.atk===santa.weapon.kind && santa.animT<.5)
-        Aftermath.wound(ctx,santa.x-cam+santa.face*SANTA_H*.47,santa.y-SANTA_H*.63,13);
+
     }
     airborne();
     if (!cellPassage && !reduceMotion()){

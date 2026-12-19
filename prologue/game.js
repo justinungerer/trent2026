@@ -802,9 +802,9 @@
       say('Soldier rescued. ' + marksEl.getAttribute('aria-label'));
     }
   }
-  function blastNearby(x,y){
+  function blastNearby(x,y,radius=112){
     for(const s of soldiers){
-      if(s.mode==='stand' && Math.hypot(s.x-x,s.y-y)<112)stopSoldier(s,false,Math.sign(s.x-x)||1);
+      if(s.mode==='stand' && Math.hypot(s.x-x,s.y-y)<radius)stopSoldier(s,false,Math.sign(s.x-x)||1);
     }
     for(const mine of mines)if(!mine.spent && !mine.fuse && Math.hypot(x-mine.x,y-mine.y)<145)mine.fuse=seaTime+.23;
   }
@@ -987,11 +987,11 @@
     lastFrame = performance.now();
   }
 
-  function startStumble(sourceX) {
+  function startStumble(sourceX,direction) {
     blastFall=Number.isFinite(sourceX)?(sourceX>player.x?-1:1):0;
     window.Field?.hit('Hit · ' + (player.maxHearts - player.stumbles - 1) + ' hearts left');
     player.stumbles += 1;
-    blood.push({x:player.x,y:player.y,time:seaTime,angle:player.facing>0?Math.PI:0});
+    blood.push({x:player.x,y:player.y,time:seaTime,angle:direction??((blastFall||-player.facing)>0?0:Math.PI)});
     state = 'stumble';
     stumbleT = 0;
     player.facing = 1;
@@ -1181,12 +1181,12 @@
     return { x: aim.x / m, y: aim.y / m };
   }
 
-  function stopSoldier(s, stabbed, blast) {
+  function stopSoldier(s, stabbed, blast, direction) {
     const dir=blast || (s.x<player.x?-1:1);
-    fallen.push({x:s.x,y:s.y,time:seaTime,dir,blast});
+    fallen.push({x:s.x,y:s.y,time:seaTime,dir,blast,stabbed});
     if(fallen.length>48)fallen.shift();
     if(stabbed)bladeHit=true;
-    blood.push({x:s.x,y:s.y,angle:dir<0?Math.PI:0,time:seaTime});
+    blood.push({x:s.x,y:s.y,angle:direction??(dir<0?Math.PI:0),time:seaTime});
     s.t = 0;
     if (s.wrap && placePickup(s, mines.concat(packs, hearts, dispatches,
       soldiers.filter(function (other) { return other !== s && other.mode === 'parcel'; })))) {
@@ -1335,6 +1335,7 @@
           h.y = h.ty;
           h.t = 0;
           h.life = 0.3;
+          blastNearby(h.x,h.y,h.r);
           h.hop = 0;
           hitR = h.r;
           if (window.TrentSfx) window.TrentSfx.play('blast');
@@ -1362,7 +1363,7 @@
           if (h.kind !== 'burst') remove = true;
           if (state === 'play') {
             if (!reduceMotion()) shake = 7;
-            startStumble(h.kind==='burst'?h.x:undefined);
+            startStumble(h.kind==='gunfire'?undefined:h.x,h.kind==='gunfire'?Math.atan2(h.vy,h.vx):undefined);
           }
         }
       }
@@ -1467,7 +1468,7 @@
         if (s.mode !== 'stand') continue;
         if (shotMeetsSoldier(x0, y0, shot.x, shot.y, s)) {
           detonations.push({x:s.x,y:s.y,t:seaTime});
-        stopSoldier(s);
+          stopSoldier(s,false,0,Math.atan2(shot.vy,shot.vx));
           shots.splice(i, 1);
           hit = true;
           break;
@@ -2455,12 +2456,13 @@
       if(x>-20&&x<cssW+20)Aftermath.footprint(ctx,x,worldToY(m.y),m.angle,s,m.side);
     }
     for(const m of fallen){
-      const age=seaTime-m.time,t=reduceMotion()?1:clamp(age/(m.blast?.62:.4),0,1);
-      const x=worldToX(m.x)+s*m.dir*(m.blast?110:18)*t,y=worldToY(m.y);
+      const age=seaTime-m.time,t=reduceMotion()?1:clamp(age/(m.blast?.62:m.stabbed?.36:.62),0,1);
+      const x=worldToX(m.x)+m.dir*(m.blast?110*s:m.stabbed?0:93*scale)*t,y=worldToY(m.y);
       if(x< -150||x>cssW+150)continue;
       Aftermath.stain(ctx,x,y,51*s,age-.25,rally&&m.x<740);
-      ctx.save();ctx.globalAlpha=clamp(t*2);
-      Aftermath.prop(ctx,1,x,y-(m.blast?90:12)*s*4*t*(1-t),109*s,m.dir*(t-1)*(m.blast?3:1));
+      ctx.save();ctx.globalAlpha=m.blast?1:clamp((t-.32)*1.6,0,1);
+      Aftermath.prop(ctx,1,x,y-(m.blast?90:m.stabbed?0:12)*s*4*t*(1-t),109*s,m.dir*(t-1)*(m.blast?3:1));
+      if(m.blast)Aftermath.prop(ctx,7,x-m.dir*80*t*s,y-290*t*(1-t)*s,36*s,m.dir*12.56*t);
       Aftermath.prop(ctx,2,x+m.dir*64*t*s,y-180*t*(1-t)*s,24*s,m.dir*6.28*t);
       ctx.restore();
     }
@@ -2472,7 +2474,7 @@
       var age = (seaTime - hit.time) / .28;
       ctx.save();
       ctx.translate(worldToX(hit.x), worldToY(hit.y) - 54 * unit());
-      Aftermath.spray(ctx,0,0,Math.sign(Math.cos(hit.angle)),age*.28,unit()*.7);
+      Aftermath.spray(ctx,0,0,1,age*.28,unit()*.7,false,hit.angle);
       ctx.rotate(hit.angle);
       ctx.globalAlpha = (1 - age) * .84;
       ctx.fillStyle = '#801c25';
@@ -2490,7 +2492,7 @@
   function trentIndex() {
     var pose = state === 'pause' ? pausedState : state;
     var n;
-    if (pose === 'stumble') {
+    if (pose === 'stumble' || pose === 'lose') {
       n = Math.min(3, Math.floor((stumbleT / STUMBLE_TIME) * 4));
       return 10 + n;
     }
@@ -2548,7 +2550,7 @@
     const ramp=rally?clamp((player.x-350)/150,0,1):1;
     const climb=reduceMotion()?0:Math.sin(ramp*Math.PI);
     ctx.translate(feetX,feetY-(1-ramp)*14*unit()-climb*19);
-    if(blastFall && player.stumbles>=player.maxHearts && pose==='stumble' && !reduceMotion()){
+    if(blastFall && player.stumbles>=player.maxHearts && (pose==='stumble'||pose==='lose') && !reduceMotion()){
       const t=clamp(stumbleT/STUMBLE_TIME,0,1);
       ctx.translate(blastFall*destH*.6*t,-destH*.52*Math.sin(t*Math.PI));
       ctx.rotate(blastFall*t*.69);
