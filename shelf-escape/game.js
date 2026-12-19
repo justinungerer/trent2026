@@ -39,7 +39,7 @@ const damage=params.get('ribbon')==='plain'?1:2;
 const reload=params.get('reload')==='slow'?.57:.27;
 const flashArt=new Image();flashArt.src='../listening-wire/art/painted-rifle-flash.webp';
 const art=Object.fromEntries(['elf-idle','elf-walk','elf-fire','elf-hurt','elf-die','guard-idle','guard-walk','guard-attack','guard-hurt'].map(name=>{const img=new Image();img.fetchPriority='low';img.src='./art/animated/'+name+'.png';return [name,img]}));
-const props=Object.fromEntries(['alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','depot-wall','guard-types','painted-runner-atlas','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters','painted-shelf-reactions','depot-window','depot-winch','depot-pipes','sorting-rack','sorting-conveyor','allied-drop-box','dispatch-exit-door','dispatch-exit-sign','captured-sentry'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
+const props=Object.fromEntries(['jump-spring','alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','depot-wall','guard-types','painted-runner-atlas','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters','painted-shelf-reactions','depot-window','depot-winch','depot-pipes','sorting-rack','sorting-conveyor','allied-drop-box','dispatch-exit-door','dispatch-exit-sign','captured-sentry'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
 const heart=new Image();
 heart.src='../chapter-2/art/painted-heart.webp';
 const steam=new Image();
@@ -253,7 +253,7 @@ function clearRiflePosition(x){
 function reset(){
  window.Field?.begin();
  shelfPost=0;drops=[];passage=null;shortcutHeld=false;
- for(const box of hurdles){box.x=box.anchor??box.x;box.steamAt=-2;}
+ for(const box of hurdles){box.x=box.anchor??box.x;box.steamAt=box.bounceAt=-2;}
  exitKeyFound=false;
  packageHintRevealed=false;
  dispatchDelivered=false;
@@ -452,6 +452,7 @@ function toyAction(dt){
   const boost=vent?Math.abs(player.x-x)<82:Math.abs(player.x-foot)<24;
   if(boost && player.y<=1 && player.vy<=0 && jumpQueued){
    if(vent)hurdles[i].steamAt=elapsed;
+   else hurdles[i].bounceAt=elapsed;
    player.vy=965;player.y=2;player.spin=elapsed+.76;
    window.TrentSfx?.play('bell',.48);
   }
@@ -475,18 +476,27 @@ function toyAction(dt){
   shelfPost=player.x;window.Field?.checkpoint('Depot checkpoint');
  }
 }
+function drawSpring(x,bounceAt){
+ const img=props['jump-spring'];
+ if(!img.naturalWidth)return;
+ const age=elapsed-bounceAt;
+ const pressed=player.y<=1&&Math.abs(player.x-x)<24;
+ const rebound=age<.45?-8*Math.cos(age*35)*Math.exp(-age*7):0;
+ const coil=reduceMotion.matches?14:14+(pressed?-8:rebound);
+ depotLight(x,445,35,6,'#080707d9');
+ // Keep the steel base planted and the enamel cap rigid. Only the coil flexes.
+ const left=x-30;
+ g.drawImage(img,0,732,1610,245,left,436,60,10);
+ g.drawImage(img,0,380,1610,352,left,436-coil,60,coil);
+ g.drawImage(img,0,0,1610,380,left,421-coil,60,15);
+}
 function drawToys(){
  for(let i=0;i<hurdles.length;i++){
   const x=hurdles[i].anchor??hurdles[i].x;
   if(roomAt(x)!==roomAt(player.x)||x<camera-530||x>camera+W+128)continue;
   const foot=x-98;
   g.save();
-  if(roomKinds[roomAt(x)]!=='boiler'){
-  g.strokeStyle='#ffd57c';g.lineWidth=4;
-  g.beginPath();for(let j=0;j<=8;j++)g.lineTo(foot+(j%2?13:-13),444-j*3);g.stroke();
-  g.fillStyle='#b13b29';g.fillRect(foot-23,415,46,8);
-  if(Math.abs(player.x-foot)<62)drawLocationSign(foot,360,'JUMP');
-  }
+  if(roomKinds[roomAt(x)]!=='boiler'&&Math.abs(player.x-foot)<62)drawLocationSign(foot,360,'JUMP');
   const d=drops[i],t=d?elapsed-d.at:0;
   if(t<1.55){
    const shake=reduceMotion.matches?0:Math.sin(t*40)*t*5;
@@ -1262,7 +1272,9 @@ function render(){
    }
    continue;
   }
-  if(!painted('wood-crate',box.x,445-box.clear/2,box.half*2+22,box.clear+10)){g.fillStyle='#8c5c3b';g.fillRect(box.x-box.half,445-box.clear,box.half*2,box.clear);g.strokeStyle='#3d2a22';g.strokeRect(box.x-box.half,445-box.clear,box.half*2,box.clear)}}
+  depotLight(box.x,445,43,8,'#090c13cc');
+  painted('wood-crate',box.x,445-box.clear/2,box.half*2+22,box.clear+10);
+ }
  if(!cell)desk(terminal.x,'field-radio',94,66,transmit<4);
  if(!alternate&&relays.every(r=>r.done)&&transmit<depotAerials.length){for(let i=0;i<depotAerials.length;i++){const x=depotAerials[i],active=transmit===i;if(active)glow(x,330,48,'#ffe29188');if(!painted('radio-aerial',x,393,43,104)){g.strokeStyle=active?'#ffe291':'#8aa9a5';g.lineWidth=4;g.beginPath();g.moveTo(x,360);g.lineTo(x,286);g.moveTo(x-12,304);g.lineTo(x+12,304);g.moveTo(x-9,292);g.lineTo(x+9,292);g.stroke()}}}
  if(cell){
@@ -1328,7 +1340,15 @@ function render(){
   g.translate(player.x,397-player.y);g.rotate((1-(player.spin-elapsed)/.76)*Math.PI*2*player.face);g.translate(-player.x,player.y-397);
  }
  if(passage)passageBuddy();else drawBuddy(motion);g.restore();
- for(const x of crates){if(!painted('wood-crate',x,424,74,50)){g.fillStyle='#8c5c3b';g.strokeStyle='#533c34';g.lineWidth=4;g.fillRect(x-35,406,70,42);g.strokeRect(x-35,406,70,42);g.beginPath();g.moveTo(x-30,410);g.lineTo(x+30,444);g.moveTo(x+30,410);g.lineTo(x-30,444);g.stroke()}}
+ for(const x of crates){
+  depotLight(x,445,43,7,'#090c13cc');
+  painted('wood-crate',x,424,74,50);
+ }
+ // Keep the spring visible in front of low cover, including the rail yard crate.
+ if(kind!=='boiler')for(const box of hurdles){
+  const x=box.anchor??box.x;
+  if(roomAt(x)===i)drawSpring(x-98,box.bounceAt);
+ }
  if(!alternate&&endWall-camera<W+50)painted('depot-wall',endWall,273,118,346);
  if(player.hidden){g.fillStyle='#e8f7e9';g.font='bold 12px system-ui';g.fillText('HIDDEN',player.x-25,330)}
  if(player.fire>.23&&flashArt.naturalWidth&&!reduceMotion.matches){

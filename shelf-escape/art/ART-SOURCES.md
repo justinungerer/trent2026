@@ -8,6 +8,7 @@ The pictures were generated as paintings on a flat color field, then keyed to tr
 
 | File | Pixels | Depicts |
 |------|--------|---------|
+| `props/jump-spring.webp` | 1610 × 977 | Red enamel jump pad with a brass coil and iron base, generated with transparent background |
 | `props/alarm-bell.webp` | 227 × 384 | Brass alarm bell with a red dome, hung from an iron bracket |
 | `props/depot-key.webp` | 344 × 384 | Brass skeleton key |
 | `props/order-page.webp` | 329 × 384 | Folded transport order with a wax seal |
