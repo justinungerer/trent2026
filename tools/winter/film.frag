@@ -1,6 +1,7 @@
 #version 330
 uniform sampler2D plate, words, haze;
 uniform vec4 clockData; // elapsed, shot age, remaining, normalized position
+uniform bool widescreen;
 uniform vec4 lens; // crop, focus
 uniform vec4 cues; // zoom endpoints, atmosphere, direction
 uniform vec4 mixData; // film fade, warmth, caption fade, shot seed
@@ -33,7 +34,7 @@ void main(){
     focus+=jolt*vec2(.026*sin(a*60.),.044*cos(a*44.));
     vec2 loc=uv*extent+(1.-extent)*clamp(focus,.01,.99);
     vec3 rgb=texture(plate,loc).rgb;
-    vec2 xy=uv*vec2(1.,1.77778);
+    vec2 xy=uv*(widescreen?vec2(1.77778,1.):vec2(1.,1.77778));
     float value=dot(rgb,vec3(.25,.65,.1));
     float warm=mixData.y;
     // Preserve practical lights and keep detail in blue-black winter shadows.
@@ -72,6 +73,11 @@ void main(){
         rgb+=dust*vec3(.58,.42,.22);
     }
     if(fire||blast)rgb+=vec3(1.,.49,.1)*flakes(xy,-t*.42,9.,-.7,.003,2.5)*(1.-edge);
+    if(widescreen){
+        rgb*=vec3(.88,.91,.97)*(1.-.5*smoothstep(.26,.66,dist));
+        rgb*=smoothstep(.025,.09,uv.y);
+        if(warm<0.) rgb*=.32;
+    }
     rgb*=1.-.87*smoothstep(.54,.87,uv.y);
     vec4 caption=texture(words,uv);
     rgb=mix(rgb,caption.rgb,caption.a*mixData.z);

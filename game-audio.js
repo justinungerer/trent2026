@@ -11,6 +11,7 @@
   var music = campaignMusic ? null : new Audio();
   var wantsMusic = false;
   var bossMusic = false;
+  var encounterFilm = null;
   var previousTrack = null;
   var gate = null;
   var orientation = window.TrentOrientation;
@@ -20,7 +21,7 @@
     audioSettings.applyVolume(music, 0.35 * volume);
   });
   var player = campaignMusic ? { sync: campaignMusic.sync } : window.TrentPlaylist.createPlayer(music, function () {
-    return !document.hidden && wantsMusic && parentMusicEnabled();
+    return !document.hidden && !encounterFilm && wantsMusic && parentMusicEnabled();
   }, function () {
     return bossMusic ? window.TrentPlaylist.bossFile : previousTrack;
   });
@@ -105,6 +106,20 @@
   }
 
   if (name === 'chimney-road') {
+    window.addEventListener('trent:encounter-film', function (event) {
+      var previous = encounterFilm;
+      encounterFilm = event.detail;
+      if (campaignMusic) {
+        if (encounterFilm) campaignMusic.startIntro('last-roof', encounterFilm);
+        else campaignMusic.stopIntro(previous);
+      } else {
+        sync();
+      }
+    });
+    if (!campaignMusic) audioSettings.subscribe('music', function (volume) {
+      var film = document.querySelector('#last-roof video');
+      if (film) audioSettings.applyVolume(film, .65 * volume);
+    });
     window.addEventListener('trent:boss-music', function (event) { setBossMusic(event.detail); });
   }
 

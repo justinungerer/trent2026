@@ -836,6 +836,51 @@ async function playScenario(page, touch, chapter, level, scenario) {
   return game.locator('body').evaluate(() => window.checkScenario());
 }
 
+for (const skip of [false, true]) {
+  test('last roof encounter ' + (skip ? 'recovers blocked playback and skips' : 'finishes before boxing'), async ({page, hasTouch}) => {
+    if (skip) await page.addInitScript(() => {
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        if (this.closest('#last-roof') && !this.dataset.blocked) {
+          this.dataset.blocked = '1';
+          return Promise.reject(new DOMException('Tap required', 'NotAllowedError'));
+        }
+        return play.call(this);
+      };
+    });
+    const approach = await playScenario(page, hasTouch, 10, 3, () => {
+      placeOn(GOAL);
+      body.x = GUARD_X - 55;
+      held.right = true;
+      return state;
+    });
+    expect(approach).toBe('play');
+    const game = page.frameLocator('#game');
+    const movie = game.locator('#last-roof video');
+    await expect(movie).toBeVisible();
+    await expect(game.locator('#box-start')).toBeHidden();
+    if (skip) await press(game.locator('#film-resume'), hasTouch);
+    await expect.poll(() => movie.evaluate(v => v.currentTime)).toBeGreaterThan(.12);
+    await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
+    if (skip) {
+      await press(game.locator('#film-skip'), hasTouch);
+    } else {
+      if (hasTouch) {
+        await page.setViewportSize(upright);
+        await expect(movie).toHaveJSProperty('paused', true);
+        await page.setViewportSize(sideways);
+        await expect(movie).toHaveJSProperty('paused', false);
+      }
+      await movie.evaluate(v => { v.currentTime = v.duration - .6; });
+    }
+    await expect(game.locator('#box-start')).toBeVisible();
+    await expect(movie).toBeHidden();
+    await expect(page.locator('#soundtrack')).toHaveAttribute('src', /enter-sandman/);
+    await press(game.locator('#box-start'), hasTouch);
+    await expect(game.locator('#box-left')).toBeVisible();
+  });
+}
+
 for (const level of [1, 2, 3]) {
   test('optional beach rescues add full hearts in prologue level ' + level, async ({page, hasTouch}) => {
     const result = await playScenario(page, hasTouch, 0, level, () => {

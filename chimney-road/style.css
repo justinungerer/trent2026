@@ -214,6 +214,29 @@ button:focus-visible {
 }
 
 .portrait { z-index: 40; }
+#last-roof {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  background: #020409;
+  display: grid;
+  place-items: center;
+}
+#last-roof video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#last-roof button {
+  position: relative;
+  background: #061121df;
+  color: #ffedcb;
+  border: 1px solid #c39c68;
+  border-radius: 10px;
+  padding: 0 18px;
+  font: bold 17px Georgia, serif;
+}
+#last-roof #film-skip {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+}
 
 .card {
   width: min(440px, 100%);

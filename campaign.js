@@ -585,6 +585,7 @@ function closeMission() {
   missionInstructionsAccepted = false;
   var menuButton = document.getElementById('mission-menu');
   menuButton.hidden = true;
+  menuButton.style.visibility = '';
   menuButton.onclick = null;
   menuButton.style.top = '';
   menuButton.style.right = '';
@@ -1200,6 +1201,7 @@ function placeMissionMenu() {
   var doc;
   try { doc = frame.contentDocument; } catch (e) { doc = null; }
   if (menu && !menu.hidden && doc) {
+    menu.style.visibility = doc.querySelector('#last-roof:not([hidden])') ? 'hidden' : '';
     var pause = doc.getElementById('box-pause');
     if (!pause || !pause.getClientRects().length) pause = doc.getElementById('pause');
     if (pause && pause.getClientRects().length) {

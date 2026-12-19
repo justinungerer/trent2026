@@ -838,6 +838,7 @@
   }
 
   function beginRun() {
+    if (state === 'encounter') closeEncounter();
     var retryingAfterFall = state === 'lost';
     window.Field?.begin();
     objectiveNoticeUntil = 0;
@@ -1014,12 +1015,70 @@
     say('Follow the lantern beneath the coach house, then climb back to the sleigh.');
   });
 
+  const encounter = document.getElementById('last-roof');
+  const movie = encounter.querySelector('video');
+  const resumeFilm = document.getElementById('film-resume');
+  const skipFilm = document.getElementById('film-skip');
+
+  function syncEncounter() {
+    if (state !== 'encounter') return;
+    if (document.hidden || portraitWanted()) {
+      movie.pause();
+      return;
+    }
+    if (!movie.paused || movie.ended || !resumeFilm.hidden) return;
+    movie.play().catch(function (error) {
+      if (state !== 'encounter' || document.hidden || portraitWanted() || !movie.paused) return;
+      if (error.name === 'NotSupportedError') return finishEncounter();
+      resumeFilm.hidden = false;
+    });
+  }
+
+  function closeEncounter() {
+    encounter.hidden = true;
+    movie.pause();
+    window.dispatchEvent(new CustomEvent('trent:encounter-film', {detail:null}));
+    movie.removeAttribute('src');
+    movie.load();
+  }
+
+  function startBoxing() {
+    state = 'boxing';
+    fight.start();
+    document.getElementById('box-start').focus({preventScroll:true});
+  }
+
+  function finishEncounter() {
+    if (state !== 'encounter') return;
+    closeEncounter();
+    startBoxing();
+  }
+
+  function beginEncounter() {
+    fallingBomb = null;
+    held.left = held.right = held.climb = held.down = false;
+    if (finalFightOnly) return startBoxing();
+    state = 'encounter';
+    resumeFilm.hidden = true;
+    encounter.hidden = false;
+    movie.src = 'art/last-roof.mp4?v=1';
+    window.dispatchEvent(new CustomEvent('trent:encounter-film', {detail:movie}));
+    syncEncounter();
+  }
+  movie.addEventListener('ended', finishEncounter);
+  movie.addEventListener('error', finishEncounter);
+  resumeFilm.addEventListener('click', function () {
+    resumeFilm.hidden = true;
+    syncEncounter();
+  });
+  skipFilm.addEventListener('click', finishEncounter);
+  document.addEventListener('visibilitychange', syncEncounter);
+
   function checkBoarding() {
     var roof = PLATFORMS[GOAL];
     if (escapeMode && !bossBeaten) {
       if (body.x >= GUARD_X - 42 && body.y >= roof.y - 178 && body.y <= roof.y + 25) {
-        state = 'boxing'; fallingBomb = null;
-        held.left = held.right = held.climb = held.down = false; fight.start();
+        if (state === 'play') beginEncounter();
       }
       return;
     }
@@ -2695,6 +2754,10 @@
     var dt = (now - lastFrame) / 1000;
     var f;
     lastFrame = now;
+    if (state === 'encounter') {
+      requestAnimationFrame(loop);
+      return;
+    }
     if (window.Field?.tick(now, state==='play'||state==='falling'||(state==='boxing'&&fight.state().mode==='fight'), state==='pause'||(state==='boxing'&&fight.state().mode==='pause'),render)) {
       requestAnimationFrame(loop);
       return;
@@ -2732,6 +2795,7 @@
   }
 
   function syncPortrait() {
+    syncEncounter();
     var show = portraitWanted();
     portraitEl.hidden = !show || window.TrentOrientation.embedded;
     if (show && state === 'play') {
@@ -2793,6 +2857,10 @@
   });
 
   window.addEventListener('keydown', function (event) {
+    if (state === 'encounter') {
+      if (event.key === 'Escape' && !portraitWanted()) finishEncounter();
+      return;
+    }
     if (event.key === 'Escape') {
       event.preventDefault();
       if (state === 'play') openPause();

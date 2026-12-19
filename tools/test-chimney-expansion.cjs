@@ -241,7 +241,7 @@ window.testIncomingBoxingDamage=()=>{
   {attack:'upper',dodge:1,stamina:0,loss:0}
  ];
  for(const sample of combinations){
-  beginRun();body.x=GUARD_X;body.y=PLATFORMS[GOAL].y;checkBoarding();fight.begin();
+  beginRun();body.x=GUARD_X;body.y=PLATFORMS[GOAL].y;checkBoarding();finishEncounter();fight.begin();
   const bout=fight.state();
   bout.phase='tell';bout.attack=sample.attack;bout.timer=.12;
   if(sample.stamina===0)bout.stamina=0;
@@ -272,6 +272,8 @@ window.testIncomingBoxingDamage=()=>{
 window.testBoxing=()=>{
  if(!escapeMode)return;
  beginRun();body.x=GUARD_X;body.y=PLATFORMS[GOAL].y;checkBoarding();
+ if(state!=='encounter'||encounter.hidden)throw Error('Missing encounter film');
+ skipFilm.click();
  if(state!=='boxing'||fight.state().mode!=='intro')throw Error('Guard contact did not start boxing intro');
  fight.begin();let bout=fight.state(),guardHp=bout.enemy;
  const tap=(button)=>document.getElementById(button).click();
@@ -350,7 +352,7 @@ window.testBoxing=()=>{
  // Let the knockout and slow-motion replay finish before checking the handoff.
  for(let frame=0;frame<260&&state!=='win';frame++)fight.update(1/60);
  if(state!=='win'||!bossBeaten)throw Error('Defeating the guard did not win');
- beginRun();body.x=GUARD_X;body.y=PLATFORMS[GOAL].y;checkBoarding();fight.begin();
+ beginRun();body.x=GUARD_X;body.y=PLATFORMS[GOAL].y;checkBoarding();finishEncounter();fight.begin();
  for(let i=0;i<10000&&fight.state().mode==='fight';i++)fight.update(.02);
  if(fight.state().mode!=='lost')throw Error('Cannot lose boss fight');
  fight.begin();if(fight.state().enemy!==guardHp||fight.state().hp!==fight.state().max||fight.state().time!==0||fight.state().stars||fight.state().punchStreak)throw Error('Retry is not a fresh continuous bout');
@@ -609,7 +611,7 @@ window.testFinalApproach=()=>{
   if(GUARD_X-camX>0&&GUARD_X-camX<VIEW_W)visible++;
   if(falls||!body.ground)throw Error('The approach interrupted the run');
  }
- if(state!=='boxing'||visible<90)throw Error('The guard must be visible before the fight begins');
+ if(state!=='encounter'||visible<90)throw Error('The guard must be visible before the fight begins');
  return {roofWidth:roof.w,visibleSeconds:visible/60};
 };
 `;
