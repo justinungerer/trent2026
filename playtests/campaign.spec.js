@@ -1013,6 +1013,30 @@ for (const level of [1, 2, 3]) {
     expect(result).toEqual([true, true, 0, 1]);
   });
 
+  test('Christmas lights hold until a directed jump ' + level, async ({page, hasTouch}) => {
+    const result = await playScenario(page, hasTouch, 10, level, () => {
+      const index = PLATFORMS.findIndex(r => r.swing && r.role === 'main' && !r.fragile);
+      if (index < 0) return 'missing lights';
+      placeOn(index);
+      const roof = PLATFORMS[index];
+      body.x = roof.x + roof.w - 85;
+      hurt = 5;
+      held.climb = true;
+      requestJump();
+      for (let i = 0; i < 28 && !swing; i++) update(.016);
+      held.climb = false;
+      if (!swing) return 'missed grip';
+      const start = body.x;
+      for (let i = 0; i < 70; i++) update(.016);
+      const crossed = swing?.roof === roof && body.x > start + 150;
+      held.right = true;
+      requestJump();
+      held.right = false;
+      return [crossed, !swing, body.vx > 0, body.vy < 0, airJumps];
+    });
+    expect(result).toEqual([true, true, true, true, 1]);
+  });
+
   test('loose tiles preserve checkpoint and snow slide accelerates ' + level, async ({page, hasTouch}) => {
     const result = await playScenario(page, hasTouch, 10, level, () => {
       const index = PLATFORMS.findIndex(r => r.fragile);

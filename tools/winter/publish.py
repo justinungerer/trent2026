@@ -12,6 +12,8 @@ for name,chapter,act,shots in scripts():
     data[name]=dict(frameCount=shots[-1][0],videoVersion='night-trent-1' if chapter==1 else 'level-effects-1' if act else 'winter-cut-1',shots=[[frame,text,PLATES[ref],kind] for frame,ref,kind,fx,text in shots[:-1]])
     if any(s[1] in portraits for s in shots[:-1]):
         data[name]['videoVersion']='blond-trent-2'
+    if name in ('above-the-lanterns', 'road-to-the-sleigh'):
+        data[name]['videoVersion']='rooftop-vigil-1'
 assert len(data)==46
 path.write_text("'use strict';\n\n// Film cues at 24 fps. Rebuild with tools/winter/publish.py.\nwindow.TrentFilmCaptions = {\n"+
     ',\n'.join('  '+json.dumps(name)+': {\n    "frameCount": '+str(d['frameCount'])+',\n    "videoVersion": "'+d['videoVersion']+'",\n    "shots": [\n'+

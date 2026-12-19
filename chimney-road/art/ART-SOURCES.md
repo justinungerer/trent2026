@@ -118,3 +118,7 @@ The level films use independent plates in `assets/level-film-art`. The shared pr
 - `chimney-sleigh-roof-climb.webp` — Wide side-on perspective of scarfed courier clambering across separated snowy pitched roofs, near-black winter architecture far below, layers of roof ridges and one long empty last roof visible ahead, sleigh light through windblown snow. Focus on distance and effort.
 - `chimney-sleigh-light-home.webp` — Epic vista from high above a frozen European village at the end of night. A red vintage sleigh with gold runners and wrapped gifts waits on the far snow-covered skyline roof, a warm ring of light in the blue-black night. Small silhouette of courier emerging on the approach. The route home seems close.
 - `chimney-sleigh-last-guard.webp` — Tense low view at the approach to an unusually long flat snowy roof. A lone grey-coated antagonist, seen at a distance entirely in cold backlit silhouette with both gloved fists raised, stands ahead of the warm-lit red vintage sleigh. Santa's modest hooded red silhouette stands farther back by wrapped gifts. Trent's olive shoulder/helmet in the far foreground. No real likeness, no logos or insignia, no weapons.
+
+## christmas-bulbs.webp
+
+Original painted four-color glass bulb atlas with transparent sockets and glass silhouettes. The swinging lights use separate glow and timing for each bulb. Roof bombs and aircraft strikes use the four painted ignition, fire and smoke frames from the Frosted Skies missile explosion atlas.

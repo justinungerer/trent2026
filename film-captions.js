@@ -696,33 +696,36 @@ window.TrentFilmCaptions = {
   },
   "above-the-lanterns": {
     "frameCount": 1272,
-    "videoVersion": "blond-trent-2",
+    "videoVersion": "rooftop-vigil-1",
     "shots": [
-      [0, "The flame steadied in Trent’s hands.", "assets/level-film-art/chimney-lanterns-returned.webp", "d"],
-      [120, "A bell struck somewhere above the roofs.", "assets/level-film-art/chimney-lanterns-bell-tower.webp", "w"],
-      [252, "Buddy pointed to a flag beside the tower.", "assets/level-film-art/above-the-lanterns.webp", "w"],
-      [396, "There were three along the escape route.", "assets/level-film-art/chimney-lanterns-far-signal.webp", "w"],
-      [527, "Patrols had taken the streets between them.", "assets/level-film-art/chimney-lanterns-passage.webp", "s"],
-      [659, "The roofs came together at a narrow junction.", "assets/level-film-art/chimney-lanterns-junction.webp", "w"],
-      [803, "One slip and he would fall into the alley.", "assets/level-film-art/chimney-eaves-return-route.webp", "w"],
-      [959, "Trent looked back to make sure they could see him.", "assets/level-film-art/above-the-lanterns.webp", "w"],
-      [1128, "He set off to mark all three crossings.", "assets/level-film-art/chimney-lanterns-far-signal.webp", "w"]
+      [0, "Trent cupped a hand over the flame.", "assets/level-film-art/chimney-lanterns-returned.webp", "d"],
+      [125, "Boots stopped in the alley below.", "assets/level-film-art/chimney-lanterns-passage.webp", "s"],
+      [238, "A searchlight crawled up the wall.", "assets/level-film-art/chimney-eaves-return-route.webp", "s"],
+      [352, "Then the great bell struck.", "assets/level-film-art/chimney-lanterns-bell-tower.webp", "w"],
+      [466, "The slate cracked under his heel.", "assets/level-film-art/chimney-lanterns-junction.webp", "w"],
+      [579, "The patrol never heard it.", "assets/level-film-art/chimney-lanterns-far-signal.webp", "w"],
+      [693, "“Buddy. When the bell rings, we run.”", "assets/level-film-art/above-the-lanterns.webp", "w"],
+      [818, "The beam swung back.", "assets/level-film-art/chimney-eaves-return-route.webp", "s"],
+      [931, "Trent held his breath.", "assets/story-film-art/wire-2.webp", "s"],
+      [1045, "One more stroke.", "assets/level-film-art/chimney-lanterns-bell-tower.webp", "w"],
+      [1158, "“Go! I’ll mark all three crossings.”", "assets/level-film-art/above-the-lanterns.webp", "w"]
     ]
   },
   "road-to-the-sleigh": {
     "frameCount": 1260,
-    "videoVersion": "blond-trent-2",
+    "videoVersion": "rooftop-vigil-1",
     "shots": [
-      [0, "The third flag whipped loose behind him.", "assets/level-film-art/chimney-sleigh-route-markers.webp", "w"],
-      [126, "A bomb took the roof where he’d been standing.", "assets/level-film-art/chimney-sleigh-raid.webp", "b"],
-      [275, "The way back slid into the street.", "assets/level-film-art/chimney-sleigh-roof-climb.webp", "w"],
-      [401, "Buddy pulled Santa across the break.", "assets/level-film-art/chimney-sleigh-light-home.webp", "w"],
-      [515, "Someone was waiting beside the sleigh.", "assets/level-film-art/chimney-sleigh-last-guard.webp", "s"],
-      [630, "The man who had given the order.", "assets/opening-film-art/orders.webp", "d"],
-      [756, "Hitler.", "assets/level-film-art/chimney-sleigh-last-guard.webp", "w"],
-      [870, "Between them lay the last few yards of Christmas.", "assets/story-film-art/frost-1.webp", "w"],
-      [1020, "Trent put down the lantern.", "assets/level-film-art/chimney-eaves-return-route.webp", "w"],
-      [1134, "“I told you I’d bring them home.”", "assets/level-film-art/chimney-sleigh-route-markers.webp", "w"]
+      [0, "Burning slate rained down on the village.", "assets/level-film-art/chimney-sleigh-raid.webp", "b"],
+      [122, "The bomber banked for another pass.", "assets/chapter-one-film-art/blackout-b.webp", "w"],
+      [234, "Through the smoke, Trent saw the sleigh.", "assets/level-film-art/chimney-sleigh-light-home.webp", "w"],
+      [357, "Hitler stood between them and the runners.", "assets/level-film-art/chimney-sleigh-last-guard.webp", "w"],
+      [479, "Trent remembered the order.", "assets/opening-film-art/orders.webp", "d"],
+      [591, "“Take Santa alive.”", "assets/opening-film-art/capture.webp", "s"],
+      [702, "All those nights behind the wire.", "assets/story-film-art/camp-2.webp", "d"],
+      [814, "Now Santa stood beside him.", "assets/story-film-art/chimney-3.webp", "w"],
+      [925, "“Trent. You’ve done enough.”", "assets/level-film-art/chimney-sleigh-route-markers.webp", "w"],
+      [1037, "Trent stepped to the edge.", "assets/level-film-art/chimney-sleigh-roof-climb.webp", "w"],
+      [1148, "“I promised I’d get you home.”", "assets/level-film-art/chimney-sleigh-route-markers.webp", "w"]
     ]
   }
 };

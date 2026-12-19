@@ -497,24 +497,27 @@ the-eaves chimney 1
 101e Get down to the lantern. Bring it back up.
 
 above-the-lanterns chimney 2
-108d The flame steadied in Trent’s hands.
-104w/bell A bell struck somewhere above the roofs.
-95w Buddy pointed to a flag beside the tower.
-105w There were three along the escape route.
-107s Patrols had taken the streets between them.
-106w The roofs came together at a narrow junction.
-103w/foley-wind-b One slip and he would fall into the alley.
-95w Trent looked back to make sure they could see him.
-105w He set off to mark all three crossings.
+108d/foley-metal-b Trent cupped a hand over the flame.
+107s/foley-impact-a Boots stopped in the alley below.
+103s A searchlight crawled up the wall.
+104w/bell Then the great bell struck.
+106w/foley-impact-b The slate cracked under his heel.
+105w The patrol never heard it.
+95w/foley-cloth-a “Buddy. When the bell rings, we run.”
+103s The beam swung back.
+40s/foley-cloth-b Trent held his breath.
+104w/bell One more stroke.
+95w/foley-impact-a “Go! I’ll mark all three crossings.”
 
 road-to-the-sleigh chimney 3
-113w The third flag whipped loose behind him.
-111b/blast A bomb took the roof where he’d been standing.
-112w The way back slid into the street.
-110w Buddy pulled Santa across the break.
-109s Someone was waiting beside the sleigh.
-183d/knock The man who had given the order.
-109w Hitler.
-11w Between them lay the last few yards of Christmas.
-103w Trent put down the lantern.
-113w “I told you I’d bring them home.”
+111b/blast Burning slate rained down on the village.
+78w/plane The bomber banked for another pass.
+110w Through the smoke, Trent saw the sleigh.
+109w/foley-metal-a Hitler stood between them and the runners.
+183d/knock Trent remembered the order.
+181s/foley-impact-b “Take Santa alive.”
+1d/foley-metal-b All those nights behind the wire.
+9w/foley-wind-a Now Santa stood beside him.
+113w “Trent. You’ve done enough.”
+112w/foley-cloth-b Trent stepped to the edge.
+113w “I promised I’d get you home.”
