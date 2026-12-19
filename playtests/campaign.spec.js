@@ -421,6 +421,18 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await expect(page.locator('#campaign-start')).toBeVisible();
 });
 
+test('the two-minute victory film finishes on Trent’s completion screen', async ({ page, hasTouch }) => {
+  await enterCode(page, hasTouch, '19820424');
+  await press(page.getByText('Ending video'), hasTouch);
+  await press(page.locator('#ending-play'), hasTouch);
+  const movie = page.locator('#ending-video');
+  await expect.poll(() => movie.evaluate(video => video.duration)).toBeCloseTo(120, 1);
+  await movie.evaluate(video => { video.currentTime = video.duration - 1; });
+  await expect(page.locator('#ending-gate h1')).toHaveText('Trent saved Christmas!');
+  await expect(page.locator('#ending-copy')).toContainText('HOME2026');
+  await expect(page.locator('#ending-home')).toBeVisible();
+});
+
 test('a failed ending stays recoverable', async ({ page, hasTouch }) => {
   await enterCode(page, hasTouch, '19820424');
   await press(page.getByText('Ending video'), hasTouch);

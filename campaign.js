@@ -1746,7 +1746,7 @@ function showPin(chapter) {
   var next = document.createElement('button');
   next.type = 'button';
   next.className = 'primary';
-  next.textContent = nextId ? 'Continue' : 'Replay the flight home';
+  next.textContent = nextId ? 'Continue' : 'Replay Trent’s victory';
   next.onclick = function () {
     if (chapter.id === 'prologue' && nextId) showCaptureCard(nextId);
     else if (nextId) openChapter(nextId);
@@ -1791,9 +1791,8 @@ function showRestored() {
   endingVideo.hidden = true;
   document.getElementById('ending-skip').hidden = true;
   document.getElementById('ending-gate').hidden = false;
-  document.querySelector('#ending-gate h1').textContent = 'Home';
-  document.getElementById('ending-copy').textContent = 'Christmas is restored. Completion password: ' + COMPLETION_PIN +
-    '. Trent, write it down. If you forget it, you’ll have to replay the final chapter to get back here.';
+  document.querySelector('#ending-gate h1').textContent = 'Trent saved Christmas!';
+  document.getElementById('ending-copy').textContent = 'You got Santa home in time, Trent. Merry Christmas! Save your password ' + COMPLETION_PIN + ' to replay any chapter or film.';
   document.getElementById('ending-play').hidden = true;
   const totals = Object.values(records);
   const stats = document.createElement('section');
@@ -1835,8 +1834,8 @@ function showEnding(returnToMenu) {
   endingVideo.hidden = true;
   document.getElementById('ending-skip').hidden = true;
   document.getElementById('ending-gate').hidden = false;
-  document.querySelector('#ending-gate h1').textContent = 'Flight home';
-  document.getElementById('ending-copy').textContent = 'The flight home, and Christmas restored.';
+  document.querySelector('#ending-gate h1').textContent = 'A hero’s welcome';
+  document.getElementById('ending-copy').textContent = 'Trent brought Santa home. Now it’s his turn to get a Christmas surprise.';
   document.getElementById('ending-play').hidden = false;
   document.getElementById('ending-home').hidden = true;
   document.getElementById('ending-play').focus({ preventScroll: true });
@@ -1866,7 +1865,7 @@ function playEnding() {
   endingVideo.setAttribute('webkit-playsinline', '');
   endingVideo.preload = 'auto';
   if (!endingVideo.getAttribute('src')) {
-    endingVideo.src = new URL('./assets/ending.mp4?v=animated-finale', location.href).href;
+    endingVideo.src = new URL('./assets/ending.mp4?v=trent-victory-120', location.href).href;
   }
   try { endingVideo.currentTime = 0; } catch (error) {}
   playFilm(endingVideo).catch(endingPlaybackFailed);
