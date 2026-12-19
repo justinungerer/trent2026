@@ -7,7 +7,7 @@ intro=path.read_text(encoding='utf-8-sig').split('window.TrentFilmCaptions = ',1
 data={'opening':json.loads(intro.strip().rstrip(';'))['opening']}
 # Keep the opening's independent version and cues from the opening edit.
 for name,chapter,act,shots in scripts():
-    data[name]=dict(frameCount=shots[-1][0],videoVersion='left-wing-1',
+    data[name]=dict(frameCount=shots[-1][0],videoVersion='boat-twelve-1',
         shots=[[frame,text,PLATES[ref],kind] for frame,ref,kind,fx,text in shots[:-1]])
 assert len(data)==46
 path.write_text("'use strict';\n\n// Film cues at 24 fps. Rebuild with tools/winter/publish.py.\nwindow.TrentFilmCaptions = {\n"+

@@ -124,8 +124,8 @@ var OPENING_FILM = {
     "December 1944",
     "“Dear Santa, you can keep the presents.”",
     "“Please bring Dad home for Christmas.”",
-    "Santa was tying a ribbon when the windows began to shake.",
-    "Hitler wanted every Allied child to wake up to an empty hearth.",
+    "Santa tied a star to the bear meant for that little girl.",
+    "Hitler signed the order himself. Break their will before dawn.",
     "“Take Santa alive.”",
     "Santa held the letter against his heart.",
     "",
@@ -142,14 +142,14 @@ var OPENING_FILM = {
     "Through the window, he saw a flash of red.",
     "Santa lifted his head.",
     "Santa was still alive.",
-    "One transmission would give him away. Buddy reached for the set.",
+    "The guards could trace a single call. Buddy called Trent anyway.",
     "“It’s Buddy. I’ve seen Santa. He’s alive.”",
     "“They’re coming for the workshop. You have to—”",
-    "Three men blocked the alley.",
+    "Three men cut Buddy off in the alley.",
     "“Buddy?”",
     "One last sound. A blow. Then static.",
     "Hockey had taught Trent to see a gap before it opened.",
-    "On skis he could beat the bombers to the relay posts.",
+    "On skis he could get the warning through before the bombs fell.",
     "“Left wing, Mack.”",
     "“We warn the valley. Then we bring them all home.”",
     "Trent Saves Christmas"
@@ -201,7 +201,7 @@ var CHAPTERS = [
     number: 1,
     title: 'The Night Broadcast',
     kicker: 'Chapter 1',
-    line: 'Months later, near Christmas, Trent tunes a field radio in the snow. Allied intel says Hitler has captured Santa and is holding him. Buddy, the elf on the shelf, was sent by the Allies to spy on the Nazis. He has been caught and has to be rescued. The same report says the Luftwaffe plans to bomb Santa’s secret workshop, and that the enemy plans to turn Rudolph into hamburgers. Trent straps on his skis to carry the warning through the valley.',
+    line: 'Months later, near Christmas, Trent tunes a field radio in the snow. Allied intel says Hitler has captured Santa and is holding him. Buddy, the elf on the shelf, was sent by the Allies to spy on the Nazis. He has been caught and has to be rescued. The same report says the Luftwaffe plans to bomb Santa’s secret workshop, and that Rudolph is being held in the freight yard. Trent straps on his skis to carry the warning through the valley.',
     filmSeconds: 34,
     captionFrames: [0, 137, 339, 485, 650, 733],
     videoVersion: 'night-blender-1',
@@ -233,7 +233,7 @@ var CHAPTERS = [
     number: 2,
     title: 'Frosted Skies',
     kicker: 'Chapter 2',
-    line: 'The Luftwaffe plans to bomb Santa’s secret workshop, and this flight is what stops that bombing. Trent takes the ribbon sleigh into the winter valley, breaks the raid, and turns it back before it reaches the roof.',
+    line: 'Trent and Mack fly the experimental sleigh against the scouts, bombers and flagship to save the crew and Santa’s delivery sleigh.',
     filmSeconds: 34,
     captionFrames: [0, 281, 417, 535, 652, 734],
     lines: [
@@ -264,7 +264,7 @@ var CHAPTERS = [
     number: 3,
     title: 'White Rail',
     kicker: 'Chapter 3',
-    line: 'The enemy plans to turn Rudolph into meat for hamburgers. White Rail is the race to stop that. Trent pumps a handcar through the snow and shifts tracks to miss crates, gaps, and a lowered signal arm. The yard mouth is the first half of the race.',
+    line: 'The freight yard holds Rudolph. Trent has to reach him before the next train leaves. Trent pumps a handcar through the snow and shifts tracks to miss crates, gaps, and a lowered signal arm. Buddy marked a safe approach with two pennants.',
     filmSeconds: 43,
     captionFrames: [0, 110, 322, 451, 682, 820],
     continuity: {
@@ -370,7 +370,7 @@ var CHAPTERS = [
     number: 6,
     title: 'The shelf operative',
     kicker: 'Chapter 6',
-    line: 'The depot is where Buddy, the elf on the shelf, is held. The quiz builds his ribbon gun. Then Trent plays as Buddy: wrap the guards, disable the relays, and leave the messages at the Allied drop box, then take the key back to the lit exit.',
+    line: 'Buddy has to escape his cell, restore the radio and leave the route to Santa’s camp in the Allied drop box before returning to Trent.',
     filmSeconds: 34,
     captionFrames: [0, 93, 241, 399, 575, 686],
     lines: [
@@ -1232,6 +1232,11 @@ function placeMissionMenu() {
   if (!frame) return;
   var doc;
   try { doc = frame.contentDocument; } catch (e) { doc = null; }
+  // During the briefing the pause control is hidden and has no useful position.
+  if (menu && !missionInstructionsAccepted && window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches) {
+    menu.style.top = menu.style.right = '';
+    return;
+  }
   if (menu && !menu.hidden && doc) {
     menu.style.visibility = doc.querySelector('#last-roof:not([hidden])') ? 'hidden' : '';
     var pause = doc.getElementById('box-pause');
@@ -1334,6 +1339,7 @@ function openMissionFrame(url, title) {
   var returnToMenu = active && active.returnToMenu;
   menuButton.textContent = returnToMenu === showSharedChapter ? 'Chapter start' : 'Chapter menu';
   menuButton.hidden = !returnToMenu;
+  document.getElementById('mission').classList.toggle('briefing-menu', Boolean(returnToMenu));
   menuButton.onclick = returnToMenu ? function () {
     confirmMissionExit(returnToMenu);
   } : null;
@@ -1498,9 +1504,9 @@ function preparePaintedIntro(chapter) {
       if (image.complete && image.naturalWidth) {
         var excess = zoom - 1;
         var pan = shot % 2 ? 0.77 : 0.23;
-        var diptych = /\/(bear|watch)\.webp$/.test(chapter.artwork[shot]);
+        var diptych = /\/(bear|watch|left-wing|pursuit)\.webp$/.test(chapter.artwork[shot]);
         var sourceWidth = image.naturalWidth / (diptych ? 2 : 1);
-        var left = diptych && chapter.weather[shot] === 'w' ? sourceWidth : 0;
+        var left = diptych && ['w', 'b'].includes(chapter.weather[shot]) ? sourceWidth : 0;
         var cropWidth = Math.min(sourceWidth, image.naturalHeight * width / height);
         var cropHeight = cropWidth * height / width;
         var focusX = portraitFocusX[chapter.artwork[shot]] ?? .5;
@@ -2071,7 +2077,7 @@ function playEnding() {
   endingVideo.setAttribute('webkit-playsinline', '');
   endingVideo.preload = 'auto';
   if (!endingVideo.getAttribute('src')) {
-    endingVideo.src = new URL('./assets/ending.mp4?v=left-wing-1', location.href).href;
+    endingVideo.src = new URL('./assets/ending.mp4?v=boat-twelve-1', location.href).href;
   }
   try { endingVideo.currentTime = 0; } catch (error) {}
   playFilm(endingVideo).catch(endingPlaybackFailed);
@@ -2091,7 +2097,7 @@ function playChapterScenes(chapter, levelIndex, done, back) {
   playIntro({
     id: chapter.id,
     musicLevel: level.original ? 'main' : level.id,
-    interludeEffects: './assets/bridge-audio/' + shots[0].art.replace('.webp', '.m4a') + '?v=left-wing-1',
+    interludeEffects: './assets/bridge-audio/' + shots[0].art.replace('.webp', '.m4a') + '?v=boat-twelve-1',
     kicker: chapter.kicker + (chapterComplete ? ' · Complete' : ' · Level ' + (levelIndex + 1) + ' complete'),
     title: chapterComplete ? chapter.title : level.title,
     filmSeconds: shots.length * secondsPerShot,
@@ -2161,6 +2167,7 @@ document.getElementById('intro-skip').onclick = function () {
 window.TrentOrientation.acceptMissionInstructions = function (source) {
   var frame = document.getElementById('game');
   if (document.getElementById('mission').hidden || source !== frame.contentWindow) return false;
+  document.getElementById('mission').classList.remove('briefing-menu');
   missionInstructionsAccepted = true;
   syncTurn();
   return true;

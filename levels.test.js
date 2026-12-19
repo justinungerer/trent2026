@@ -15,6 +15,34 @@ const chapters = vm.runInNewContext(
   campaign.slice(campaign.indexOf('var CHAPTERS = '), campaign.indexOf('var PIN_TO_ID = ')) + 'CHAPTERS'
 );
 
+test('campaign films keep chapter briefings, stage objectives and radio flashbacks in sync', () => {
+  const story = {};
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'film-captions.js'), 'utf8'), { window: story });
+  const films = story.TrentFilmCaptions;
+  const opening = vm.runInNewContext(campaign.slice(campaign.indexOf('var OPENING_FILM = '),
+    campaign.indexOf('var CAST_FILM = ')) + 'OPENING_FILM');
+  assert.deepEqual(Array.from(films.opening.shots, s => s[1]), Array.from(opening.lines));
+  assert.deepEqual(Array.from(films.opening.shots, s => s[0]), Array.from(opening.captionFrames));
+  const lines = id => Array.from(films[id].shots, s => s[1]);
+  const call = id => {
+    const script = lines(id);
+    const first = script.findIndex(line => line.startsWith('“It’s Buddy.'));
+    assert.ok(first >= 0, id);
+    return script.slice(first, first + 2);
+  };
+  for (const id of ['night', 'shelf']) assert.deepEqual(call(id), call('opening'));
+  const seen = new Set();
+  for (const chapter of chapters) {
+    for (const {id} of [chapter, ...window.TrentLevels[chapter.id]]) {
+      const script = lines(id).join(' ');
+      assert.ok(!seen.has(script), id);
+      seen.add(script);
+      assert.doesNotMatch(script, /\bMac\b/);
+    }
+  }
+  assert.equal(seen.size, 44);
+});
+
 test('every campaign level plays its story before opening the correct game stage', () => {
   let intro, finishIntro, mission, music;
   const context = {

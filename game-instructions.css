@@ -5,7 +5,7 @@
 
 /* Landscape HUDs are built for a wide screen. In the portrait briefing they
    collide and run off the edges, so only the instruction card stays up. */
-.reading-game-instructions :is(.hud, .hint, header, .thumbs, .track-pad, .move-pad, .attacks, .stick, .pad, .arms, .levers, .belt-controls, .boxing-left, .boxing-right, .boxing-pause, #pump, #brake, #send-mac, #tank-warning) {
+.reading-game-instructions :is(.hud, .hint, header, .thumbs, .track-pad, .move-pad, .attacks, .stick, .pad, .arms, .levers, .belt-controls, .boxing-left, .boxing-right, .boxing-pause, .boxing-hud, .move, .mark-controls, #jump, #pump, #brake, #send-mac, #tank-warning) {
   visibility: hidden;
 }
 
@@ -61,7 +61,7 @@
 
 @media (max-height: 640px) {
   .reading-game-instructions :is(#start-sheet, #sheet, #panel, #box-sheet) .card {
-    padding: 14px 16px;
+    padding: 12px 14px;
   }
   .reading-game-instructions :is(#start-sheet, #sheet, #panel, #box-sheet) h1 {
     font-size: clamp(1.65rem, 7vw, 2.35rem);
@@ -93,3 +93,16 @@
   line-height: 1.34;
 }
 .game-steps li + li { margin-top: 0.35em; }
+
+.reading-game-instructions .card .game-steps {
+  font-size: clamp(14px, 4vw, 16px);
+  line-height: 1.28;
+  text-align: left;
+}
+@media (max-height: 640px) {
+  .reading-game-instructions .card .game-steps {
+    margin-block: 6px;
+    line-height: 1.2;
+  }
+  .reading-game-instructions .card .game-steps li + li { margin-top: 3px; }
+}

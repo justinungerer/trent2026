@@ -68,9 +68,9 @@ def frames(shots,chapter,act,still=False):
     for idx,(start,ref,kind,fx,line) in enumerate(shots[:-1]):
         count=shots[idx+1][0]-start
         img=Image.open(ROOT/PLATES[ref]).convert('RGB')
-        if ref in (180,286):
+        if ref in (180,286,287,288):
             edge=img.width//2
-            img=img.crop((edge+3,0,img.width,img.height) if kind=='w' else (0,0,edge-3,img.height))
+            img=img.crop((edge+3,0,img.width,img.height) if kind in ('w','b') else (0,0,edge-3,img.height))
         aspect=img.width/img.height*H/W
         pic=ctx.texture(img.size,3,img.tobytes())
         pic.build_mipmaps()
@@ -80,9 +80,16 @@ def frames(shots,chapter,act,still=False):
         seed=idx+chapter*7+act*3
         deep=ref in [s[1] for s in shots[:idx]]
         x,y=FOCUS.get(ref,(.5,.37))
-        program['lens'].value=min(1,1/aspect),min(1,aspect),x,y
         far=1.31 if deep else 1.015
         close=1.58 if deep else 1.16+.045*(seed%4)
+        # When Mack reacts, cut in from the pair to his eyeline.
+        if ref==288 and kind=='w' and act==3:
+            x,y,far,close=.95,.57,1.62,1.84
+        elif ref==287 and chapter==2 and act==3:
+            x,y,far,close=.76,.68,1.51,1.82
+        elif ref==287 and chapter==1 and act==2:
+            x,y,far,close=.83,.82,1.38,1.85
+        program['lens'].value=min(1,1/aspect),min(1,aspect),x,y
         z=(close,far) if seed%3==1 or kind=='b' else (far,close)
         program['cues'].value=*z,'dwsrebl'.index(kind),(-1 if seed%2 else 1)
         for j in ([count//2] if still else range(count)):
@@ -96,7 +103,7 @@ def frames(shots,chapter,act,still=False):
         words.release()
         pic.release()
 
-FOCUS={286:(.82,.45),50:(.86,.02),64:(.68,.01),72:(.74,.01),117:(.34,.02),
+FOCUS={287:(.49,.55),286:(.82,.45),50:(.86,.02),64:(.68,.01),72:(.74,.01),117:(.34,.02),
  16:(.48,.23),84:(.56,.14),89:(.54,.19),
  1:(.51,.38),2:(.42,.54),3:(.55,.55),6:(.64,.32),11:(.48,.54),20:(.57,.39),23:(.53,.42),
  35:(.52,.32),48:(.44,.65),49:(.59,.46),51:(.67,.59),57:(.56,.51),61:(.62,.45),62:(.35,.4),
@@ -111,7 +118,11 @@ def render(name,chapter,act,shots):
         target=audio.with_suffix('.mp4')
         score(audio,shots,chapter,act)
         encoder=['-c:v','h264_nvenc','-preset','p4','-rc','vbr','-cq','21','-b:v','0'] if not os.getenv('WINTER_CPU') else ['-c:v','libx264','-preset','veryfast','-crf','22','-threads','7']
-        args=['ffmpeg','-nostdin','-v','error','-f','rawvideo','-pixel_format','rgba','-video_size','720x1280','-framerate','24','-i','pipe:0','-i',str(audio),*encoder,'-maxrate','3200k','-bufsize','5400k','-g','48','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-ar','48000','-movflags','+faststart',str(target)]
+        # One generation from the painted plates for mobile delivery.
+        mobile = os.getenv('WINTER_MOBILE') and not os.getenv('WINTER_CPU') and name!='cast'
+        if mobile:
+            encoder=['-c:v','h264_nvenc','-preset','p4','-rc','vbr','-cq','21','-b:v','1350k']
+        args=['ffmpeg','-nostdin','-v','error','-f','rawvideo','-pixel_format','rgba','-video_size','720x1280','-framerate','24','-i','pipe:0','-i',str(audio),*encoder,'-maxrate','1850k' if mobile else '3200k','-bufsize','3100k' if mobile else '5400k','-g','48','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-ar','48000','-movflags','+faststart',str(target)]
         with subprocess.Popen(args,stdin=subprocess.PIPE) as proc:
             with proc.stdin:
                 for data in frames(shots,chapter,act):proc.stdin.write(data)

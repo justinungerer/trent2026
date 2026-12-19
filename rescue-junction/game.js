@@ -35,7 +35,7 @@
   }
   const palette=['','#ee7252','#ffbd4c','#67c8bb','#81a3ff','#d68ce9','#9ed364','#f58eaa','#bcdeed','#8492a8','#cbb3a3','#bb5833'];
 
-  const names={bone:'Mac ready',mac:'Mac!',blast:'Blast',freeze:'Frost',bolt:'Bolt',coal:'Coal +30',fire:'Thaw',flare:'Flare',gear:'Swap +1',steam:'Steam'};
+  const names={bone:'Mack ready',mac:'Mack!',blast:'Blast',freeze:'Frost',bolt:'Bolt',coal:'Coal +30',fire:'Thaw',flare:'Flare',gear:'Swap +1',steam:'Steam'};
   const keys=Array.from(document.querySelectorAll('.controls button'),button=>button.id);
   const ox=14,oy=119,size=31;
   let run,mode,frame,last,held,repeat,lever,trent,pull,departure,notice,ttl,sparks;
@@ -48,7 +48,7 @@
   function effect(key,event){
     if(key==='chase'){
       dog.chase=run.s.seconds+1.6;dog.side=event;dog.used=true;
-      sound('bark');say('Mac saved it!');return;
+      sound('bark');say('Mack saved it!');return;
     }
     if(key==='lever'){Front.sound('ratchet',.55);dog.tug=0.72;sound('lever');return;}
     if(key==='split'){say('Split load!');sound('knock');return;}
@@ -254,7 +254,7 @@
     Winter.mac(c,pose,x,y,60,flip);
     if(s.bone&&!s.signal){
       panel(312,578,101,46,'#6f4928','#2d1b0b','#ffd676');
-      label('MAC',362,596,14,'#ffe8aa');label('Clear 2 rows',362,614,12);
+      label('MACK',362,596,14,'#ffe8aa');label('Clear 2 rows',362,614,12);
     }
   }
   function switches(){
@@ -557,7 +557,7 @@
   function action(key){
     if(mode!=='play' || !run.act(key)) return;
     if(run.s.transit || phaseTime || key==='mac')return;
-    // Trent stays at his switch while Mac works the lever.
+    // Trent stays at his switch while Mack works the lever.
     if(key.startsWith('guard')){lever=key==='guard0'?0:5;pull=0;return;}
     Front.sound('ratchet',.48);
     lever=keys.indexOf(key);pull=0;

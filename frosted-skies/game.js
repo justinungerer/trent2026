@@ -183,8 +183,8 @@ const workshopFinale = 100 * 1.25;
 const valleyFinale = 81 * (1 + 0.25 * 2) * 1.3;
 const stageTitle = scouts ? 'The Scout Screen' : 'Workshop Approach';
 const stageBrief = scouts
-  ? 'Intercept six scouts. Each escape costs the workshop one hit. Defeat the final flagship.'
-  : 'Intercept six bomber waves. Destroy every bomber in a wave to prevent one hit to the workshop. Defeat the commander and final flagship.';
+  ? 'Intercept six scouts, then destroy the command plane. Each escape costs the workshop one hit.'
+  : 'Stop six waves. Any escape costs the workshop one hit per wave. Beat the commander, then shoot the siege bomber’s wings to slow its fire.';
 const stars = Array.from({ length: 95 }, (_, i) => ({ x: (i * 179.31) % W, y: (i * 117.69) % H, s: 1 + i % 3 }));
 const pulse = document.createElement('button');
 pulse.textContent='Pulse ×1';

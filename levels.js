@@ -8,7 +8,7 @@ window.TrentLevels = {
       "title": "Ramp and Rally",
       "lines": [
         "The ramp dropped and the sea came rushing in.",
-        "A runner pressed a sealed dispatch into Trent’s hands.",
+        "Three sealed packets of soundings lay scattered in the surf.",
         "The shingle ridge would be dry, if he could reach it."
       ]
     },
@@ -17,9 +17,9 @@ window.TrentLevels = {
       "title": "Landing at Normandy",
       "original": true,
       "lines": [
-        "Trent held the dispatch close as he climbed the shingle ridge.",
+        "Trent reached the ridge with all three packets. Next came the mine reports.",
         "Smoke drifted across the beach, hiding the obstacles ahead.",
-        "Beyond the surf, the seawall offered a way forward."
+        "He had to get three mine reports to the seawall."
       ]
     },
     {
@@ -27,7 +27,7 @@ window.TrentLevels = {
       "title": "Through the Seawall",
       "lines": [
         "Behind the wall, the sea sounded a long way off.",
-        "Two pages of the dispatch lay scattered near the breach.",
+        "Three dispatches from the observation post lay scattered near the breach.",
         "Someone was still waiting for that message in the shelter."
       ]
     }
@@ -43,14 +43,14 @@ window.TrentLevels = {
         "lines": [
           "Santa had been taken. The bombers were closing in. Saving Christmas had fallen to Trent.",
           "The radio died before the full warning came through. The rest is in dispatch pouches on the mountain.",
-          "Two dispatch pouches were still out on the mountain, with a storm closing in.",
+          "Three dispatch pouches were still out on the mountain, with a storm closing in.",
           "Far below, one window still burned at the relay hut.",
           "Trent will recover what the storm has scattered and carry it down to the relay hut."
         ]
       },
       "lines": [
         "The signal died before the warning was complete.",
-        "Two dispatch pouches were still out on the mountain, with a storm closing in.",
+        "Three dispatch pouches were still out on the mountain, with a storm closing in.",
         "Far below, one window still burned at the relay hut."
       ]
     },
@@ -64,15 +64,15 @@ window.TrentLevels = {
         "lines": [
           "The dispatch is whole now. It confirms that the bombers are coming for Santa’s workshop.",
           "A blizzard rolled over the mountain. One by one, the ridges disappeared into the snow.",
-          "Through the storm, two Allied operators held their lanterns high.",
-          "The warning had to reach both of them before the valley went dark.",
-          "Two Allied operators are still on watch. Trent has to carry the warning to both before the valley goes dark."
+          "Through the storm, three Allied operators held their lanterns high.",
+          "The warning had to reach all three of them before the valley went dark.",
+          "Hold each of the three relay posts for one second before the valley goes dark."
         ]
       },
       "lines": [
         "The recovered pages confirmed the target. Santa’s workshop was next.",
-        "Through the storm, two Allied operators held their lanterns high.",
-        "The warning had to reach both of them before the valley went dark."
+        "Through the storm, three Allied operators held their lanterns high.",
+        "The warning had to reach all three of them before the valley went dark."
       ]
     },
     {
@@ -88,7 +88,7 @@ window.TrentLevels = {
           "On the far ridge, the first bombers broke through the clouds.",
           "One by one, the valley lights went out. Only the trail lanterns remained.",
           "Bombs tore into the runway. Across the ice, the workshop hangar was still standing.",
-          "The hangar doors opened. Trent’s war sleigh was waiting.",
+          "The hangar doors opened. The prototype sleigh was waiting.",
           "If Trent can cross the runway, he can meet the raid in the air."
         ]
       },
@@ -96,7 +96,7 @@ window.TrentLevels = {
         "On the far ridge, the first bombers broke through the clouds.",
         "One by one, the valley lights went out. Only the trail lanterns remained.",
         "Bombs tore into the runway. Across the ice, the workshop hangar was still standing.",
-        "The hangar doors opened. Trent’s war sleigh was waiting."
+        "The hangar doors opened. The prototype sleigh was waiting."
       ]
     }
   ],
@@ -136,7 +136,7 @@ window.TrentLevels = {
       "title": "Siding Signals",
       "lines": [
         "Snow hid the old switch hut almost to its windowsills.",
-        "Someone had left two pennants along the safe approach.",
+        "Buddy had left two pennants along the safe approach.",
         "Trent could only read the markers from the tracks beside them."
       ]
     },
@@ -185,9 +185,9 @@ window.TrentLevels = {
       "id": "the-stable-escape",
       "title": "The Stable Escape",
       "lines": [
-        "A stall door creaked at the back of the delivery yard.",
+        "Trent needed the key and five parcels before he could open Rudolph’s cage.",
         "Rudolph raised his head, and a red light shone through the slats.",
-        "The nearest way out ran through the locked service gate."
+        "Once the alarm rang, Mack would cover their run east to the service gate."
       ]
     }
   ],
@@ -206,7 +206,7 @@ window.TrentLevels = {
       "title": "The Switch Tower",
       "original": true,
       "lines": [
-        "With the points clear, Trent climbed into the switch tower.",
+        "Seven trains were still waiting below the tower.",
         "The destination board glowed above a row of levers.",
         "He checked each route carefully, keeping the trains moving toward the depot."
       ]
@@ -339,8 +339,8 @@ window.TrentLevels = {
       "id": "load-the-sleigh",
       "title": "Load the Sleigh",
       "lines": [
-        "The sleigh stood in the loading bay with fresh runners and warm blankets.",
-        "Trent sorted the wrapped gifts into two loads for the flight home.",
+        "Santa’s delivery sleigh stood in the loading bay, one runner bound in wire.",
+        "Trent had to load sixteen gifts in each of four bays, then the oversized gift.",
         "The kids would wake to find their presents where they belonged."
       ]
     }
@@ -350,7 +350,7 @@ window.TrentLevels = {
       "id": "the-eaves",
       "title": "The Eaves",
       "lines": [
-        "A lantern slipped from the sleigh and bounced off the gutter.",
+        "A lantern slipped from the supply sleigh and bounced off the gutter.",
         "It came to rest three roofs below the old coach house, almost lost in the storm.",
         "Trent could still see its glow through the drifting snow."
       ]

@@ -222,8 +222,8 @@
   var towerNote = document.getElementById('camp-towers');
   if (towerNote) {
     towerNote.hidden = cellPassage;
-    if (yardPassage) towerNote.textContent = 'Each searchlight exposure triggers one shot. Get clear before the light finds you again.';
-    if (gateFight) towerNote.textContent = 'Stay out of the bright circle where the searchlight lands. The tower fires brief bursts while you are in that circle.';
+    if (yardPassage) towerNote.textContent = 'Each time the light catches you, the tower fires once.';
+    if (gateFight) towerNote.textContent = 'Move out of the light. The tower fires bursts until you escape.';
   }
 
   var LIGHT_R = 86;

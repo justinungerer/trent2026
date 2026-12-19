@@ -126,6 +126,9 @@ async function playLevel(page, touch, chapter, level) {
   if (touch) {
     await expect(start).toBeVisible();
     await expectInsideViewport(start);
+    const menu = await page.locator('#mission-menu').boundingBox();
+    const card = await game.locator('.card:visible').first().boundingBox();
+    expect(card.y).toBeGreaterThanOrEqual(menu.y + menu.height);
   }
   await press(start, touch);
   if (touch && ![1,2,5].includes(chapter)) {
@@ -532,7 +535,7 @@ for (const [chapter, film] of chapterFilms.entries()) {
     await expect(movie).toHaveAttribute('src', `./assets/intro-video/${film}.mp4?v=${filmVersion}`);
     await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(film === 'shelf' ? 95 : 60);
     if (film === 'shelf') {
-      await expect(page.locator('#intro-title')).toHaveAttribute('aria-description', /Three men stepped out of the dark.*rifle butt drove the air.*ribbon gun lay beyond the bars/);
+      await expect(page.locator('#intro-title')).toHaveAttribute('aria-description', /Three men stepped out of the dark.*rifle butt drove the air.*ribbon gun lay just outside/);
     }
     await expect.poll(() => movie.evaluate(video => video.currentTime), { timeout: 12000 }).toBeGreaterThan(.1);
     await expect(movie).toHaveJSProperty('playbackRate', 1.15);
@@ -1008,7 +1011,7 @@ for (const level of [1, 2, 3]) {
   });
 }
 
-test('Mac crosses under a stopped truck and emerges on the opposite side',async({page,hasTouch})=>{
+test('Mack crosses under a stopped truck and emerges on the opposite side',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,4,1,()=>{
     run.time=7;run.player.shield=100;update(.01);
     const v=run.trucks[0];
@@ -1022,7 +1025,7 @@ test('Mac crosses under a stopped truck and emerges on the opposite side',async(
   expect(result).toEqual([true,true,true]);
 });
 
-test('Mac holds a fleeing guard and the emergency rescue is consumed once',async({page,hasTouch})=>{
+test('Mack holds a fleeing guard and the emergency rescue is consumed once',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,4,1,()=>{
     const p=run.player,g=run.guards[0];
     run.guards=[g];
@@ -1055,7 +1058,7 @@ test('yard companion finds a physical pickup and celebrates at delivery',async({
   expect(result).toEqual([true,true,true,7,true]);
 });
 
-test('Mac still tugs the lever when clearing the last cargo on a train',async({page,hasTouch})=>{
+test('Mack still tugs the lever when clearing the last cargo on a train',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,5,1,()=>{
     run.s.cleared=run.s.stage.ends[0]-1;
     run.s.board.at(-1)[0]=2;
@@ -1152,7 +1155,7 @@ for (const level of [1, 2, 3]) {
       const shot = () => rayWall(Math.atan2(door.dy, door.dx));
       const before = shot();
       raiseHatch(door, guard, .35);
-      if (door.lift !== 0 || door.warnedAt == null) throw Error('Mac must warn before the door opens');
+      if (door.lift !== 0 || door.warnedAt == null) throw Error('Mack must warn before the door opens');
       raiseHatch(door, guard, .55);
       paintWorld();
       const protectedDuringLift = door.lift > 0 && door.lift < 1 && shot() === before;
@@ -2006,7 +2009,7 @@ test('Trent looks back before leaving the beach',async({page,hasTouch})=>{
   expect(result).toEqual(['lookback',-1,false,true]);
 });
 
-test('stable cage triggers one alarm, capped pursuit and automatic Mac defense',async({page,hasTouch})=>{
+test('stable cage triggers one alarm, capped pursuit and automatic Mack defense',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,4,3,()=>{
     const sounds=[];
     const play=window.TrentSfx.play;

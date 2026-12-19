@@ -27,7 +27,7 @@ const lowShotY=420,highShotY=334;
 const playerSpeed=285;
 const hitInvincibility=3,hitPoseTime=.35;
 const chargerSpeed=140,chargerSight=480,chargerReach=32;
-// Each first page opens the next room. Stamping and shooting the lock
+// Page one of each pair opens the next room. Stamping and shooting the lock
 // releases the next pair of papers, then the aerials after the last pair.
 const dispatchBays=[
  {pages:[600,2730],diverterX:3270,ledgerX:3050,latchX:2250},
@@ -1498,26 +1498,26 @@ function resize(){
 window.addEventListener('resize',resize);
 resize();
 const missionSteps=cell?[
- 'Recover your ribbon kit. Follow the room names to find the fuse and start the generator.',
- 'Watch for an unmarked secret package. Jump to grab it whenever you find it.',
- 'With power restored and the package safe, get the exit key and return to Intake.'
+ 'Get the ribbon kit and fuse. Start the generator.',
+ 'Search for the unmarked secret package. Jump to grab it.',
+ 'With power and package secured, take the exit key back to Intake.'
 ]:dispatch?[
- 'Follow the room names. The first page of each pair opens the next room.',
+ 'Each first page opens the next room.',
  'Find the second page, set the diverter, then jump to the Mail room bell.',
  'Stamp the ledger and shoot the route lock.',
  'Connect both aerials and use the radio. Leave the messages in the Allied drop box.',
- 'Take the key left of the drop box and return to the starting door in the Mail room.'
+ 'Take the key left of the box back to the Mail room entrance.'
 ]:[
- 'The first order page opens the Rail yard. Find the second there and return to Records for the bell.',
- 'Follow the room names to find the key and cipher. Jump into each marked bell.',
+ 'Grab page one to open the Rail yard. Bring page two back to the Records bell.',
+ 'Find the key and cipher. Jump into each marked bell.',
  'Connect the aerial, use the radio, and shoot both train locks.',
  'Find the exit key and reach the hatch.'
 ];
 reset();
 overlay('intro',cell?'Out of the Cell':dispatch?'The Last Dispatch':'Operation Ribbonfall',[
  ...missionSteps,
- 'Walk into doors to cross. Push up by a shortcut to use it. Jump obstacles and fire at guards.',
- 'Pull down when you see DUCK. Ammo boxes and defeated guards give two shots.'
+ 'Follow room labels. Walk through doors or push up at shortcuts.',
+ 'Jump over hazards. Pull down to duck. Fire ribbons at guards and locks. Boxes and downed guards give 2 shots.'
 ],'Begin escape');
 let last=0;
 function frame(now){

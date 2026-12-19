@@ -760,6 +760,17 @@ body {
 
 .chapter-final-fight { grid-column: 1 / -1; }
 
+/* Keep the menu clear of the briefing, then give the game the whole frame. */
+@media (pointer: coarse) and (orientation: portrait) {
+  #mission.briefing-menu #mission-menu:not([hidden]) {
+    top: max(4px, env(safe-area-inset-top));
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  #mission.briefing-menu #game { margin-top: 50px; }
+  #mission.briefing-menu.rescue-yard #game { margin-top: calc(50px + env(safe-area-inset-top)); }
+}
+
 .mission-records { grid-column:1/-1; text-align:left; }
 .mission-records summary { padding:12px; font-weight:700; cursor:pointer; }
 .mission-records button { width:100%; margin:3px 0; }

@@ -297,7 +297,7 @@
   var fight = escapeMode ? window.TrentBoxing.create({ onWin: function () { bossBeaten = true; win(); } }) : null;
   var fallingBomb = null, bombNext = 3, roofBlasts = [];
   if (escapeMode) {
-    document.getElementById('roof-objective').textContent = 'Cross the bombed roofs and beat the guard at the sleigh.';
+    document.getElementById('roof-objective').textContent = 'Leave cracking roofs fast. Reach Hitler at the sleigh to start the final fight.';
   }
   var ICE_PATCHES = [];
   var WIND_ZONES = [];
@@ -1086,7 +1086,7 @@
     state = 'encounter';
     resumeFilm.hidden = true;
     encounter.hidden = false;
-    movie.src = 'art/last-roof.mp4?v=4';
+    movie.src = 'art/last-roof.mp4?v=5';
     window.dispatchEvent(new CustomEvent('trent:encounter-film', {detail:movie}));
     syncEncounter();
   }

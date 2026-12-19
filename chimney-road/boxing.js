@@ -91,10 +91,11 @@
     function start() {
       reset();host.hidden = false;document.querySelector('.move').hidden = true;document.getElementById('jump').hidden = true;document.querySelector('.hud').hidden = true;
       modal('Hitler guards the sleigh', [
-        'Use the highlighted punch. Switch sides after three hits.',
+        'Tap the lit punch. Switch sides after three hits. Rest to regain stamina.',
         'Land three punches in a row to earn an Uppercut. It can stun the boss.',
-        'When he flashes, hold Block or the indicated dodge until he swings.',
-        'Dodge at impact for double damage. If knocked down, tap Rise five times.'
+        'On a flash, hold Block or dodge as shown. Defend every swing in a combo.',
+        'Release to counter. Block earns one punch, dodge earns two. Dodge at impact for double damage.',
+        'One comeback per fight. Tap Rise five times in 8 seconds.'
       ], 'Fight');
       window.dispatchEvent(new CustomEvent('trent:boss-music', { detail: true }));
       sync();

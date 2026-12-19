@@ -285,3 +285,5 @@ assets/chapter-scenes/yard-07.webp
 assets/chapter-scenes/yard-08.webp
 assets/chapter-scenes/yard-09.webp
 assets/opening-film-art/watch.webp
+assets/story-film-art/left-wing.webp
+assets/story-film-art/pursuit.webp

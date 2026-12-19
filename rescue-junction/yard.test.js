@@ -201,7 +201,7 @@ test('bone is earned on landing, persists through a checkpoint and clears two ro
   assert.equal(s.board.flat().filter(Boolean).length,1);
   wait(r,.6);assert.equal(r.act('mac'),false);
 });
-test('Mac stops only the first unattended guard',()=>{
+test('Mack stops only the first unattended guard',()=>{
   const r=fixed(2),s=r.s;
   for(const expected of [0,3]){
     s.guards[0].wait=.01;r.tick(.02);

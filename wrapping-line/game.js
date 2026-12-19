@@ -98,18 +98,21 @@
       ? 'The good crates are ready for the wrapping line.'
       : 'The gifts are on their way to the children.';
     document.getElementById('wrap-how').textContent = sorting
-      ? 'Line up the bow. Wrap good crates and Reject damaged ones.'
-      : 'Select a bay, follow the moving gift with the arrows, and tap Load.';
+      ? 'Wrap intact crates. Reject torn or crushed ones.'
+      : 'Tap a bay to select it. Load intact gifts only. Let torn or crushed gifts pass.';
     document.getElementById('wrap-tip').textContent = sorting
-      ? 'A wrong sort costs one life. Start with three lives plus any quiz bonus.'
-      : 'Gifts weave more in each of four sections. Switch bays when one fills and let damaged gifts pass.';
+      ? 'Both actions score. Start with three lives plus any quiz bonus.'
+      : 'Switch bays when full. Watch for sharper turns in each section.';
     document.getElementById('wrap-score-label').textContent = sorting ? 'Sorted' : 'Loaded';
-    if (loading) wrapButton.textContent = 'Load';
+    if (loading) {
+      wrapButton.textContent = 'Load';
+      document.getElementById('wrap-bows').textContent = 'Even a miss spends a bow. Loading a damaged gift costs a life.';
+    }
   } else {
     rejectButton.textContent = 'Discard';
     rejectButton.setAttribute('aria-keyshortcuts', 'X');
     document.getElementById('wrap-tip').textContent =
-      'Every 3- or 5-point box comes with a 1-point box. Center wraps earn +1.';
+      'Wrap dead center for +1. Watch for a second gift beside high-value ones.';
   }
 
   var sceneImg = new Image();

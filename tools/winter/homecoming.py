@@ -34,13 +34,15 @@ def card(msg):
     assert f.getlength(msg)<1200
     d.text((640,643),msg,anchor='mm',fill='#ffefd4',stroke_width=2,stroke_fill='#080e16',font=f)
     return im
-cards=[(23,27.5,'Trent thought of the bear Mack found in the wreckage.'),
- (27.5,32,'Santa had read him the letter on the flight home.'),
+cards=[(23,27.5,'Mack had found the bear. Trent had sewn its ear back on.'),
+ (27.5,32,'On the flight home, Santa read him the letter.'),
  (32,36.5,'“Please bring Dad home for Christmas.”'),
- (36.5,41,'A second letter was waiting under her tree.'),
+ (36.5,41,'In his reply, her father named his boat. Twelve.'),
  (41,46.5,'“I’m on the train. I’ll be home by morning. Love, Dad.”'),
- (46.5,51,'The bear still had a crooked ear where Trent had sewn it.'),
- (51,55,'Then someone knocked three times.')]
+ (46.5,51,'Trent’s warning had saved that boat at Normandy.'),
+ (51,55,'At dawn, her father knocked three times.')]
+boat_path=(root/'tools/winter/plates.txt').read_text().splitlines()[61]
+boat=Image.open(root/boat_path).convert('RGB')
 opening=card('His hands still shook after the fight.')
 # Replace the two older dog captions baked into the victory master.
 reunion=card('Mack heard it first. Someone was calling Trent’s name.')
@@ -61,7 +63,8 @@ def insert(t,im):
             d.ellipse((x,y,x+4*k,y+4*k),(228,239,255,round(160*k)))
     elif i==1:im=crop(letter,.28+.045*u,1.13-.12*u)
     elif i==2:im=crop(window,.07+.075*u,1.3+.16*u)
-    if i < 3:
+    elif i==3:im=crop(boat,.28+.08*u,1.02+.13*u)
+    if i < 4:
         # Bring the memory in from darkness, then let the street lights return.
         strength=.82*smooth(min(t-a,b-t)/.32)+.18
         im=Image.blend(Image.new('RGB',size,(3,8,16)),im,strength)

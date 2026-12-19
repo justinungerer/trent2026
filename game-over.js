@@ -24,7 +24,7 @@
       'Trent went off the spur before he reached the loading lantern. Buddy’s freight sat untouched as snow covered his name on the crate. The next train took it deeper into enemy territory.'
     ],
     yard: [
-      'The inspectors took Trent at the freight gate. The records stayed under the wagons, and Buddy’s name never left the manifest. Mac waited by the tracks until the yard went dark.',
+      'The inspectors took Trent at the freight gate. The records stayed under the wagons, and Buddy’s name never left the manifest. Mack waited by the tracks until the yard went dark.',
       'The inspectors dragged Trent away before he reached the mail hatch. The dispatches stayed in the yard, soaked through with sleet. By morning, there was no one left who knew where Buddy had gone.',
       'The guards slammed the stable gate before Rudolph could follow Trent. Rudolph lifted his head once when he heard the latch. The red light behind the slats went out before morning.'
     ],

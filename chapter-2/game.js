@@ -217,7 +217,7 @@ let mode='intro',run,stick,last=0;
 let escapeTime=0;
 const exitNotice=document.getElementById('exit-notice');
 const goal=freight?'Collect all three pieces of Intel and reach the freight office.'
- :stable?'Collect the key and five parcels. Walk to Rudolph’s cage in the northwest to unlock it. When the alarm sounds, run east to the service gate. Mac will hold off guards.'
+ :stable?'Collect the key and five parcels. Walk to Rudolph’s cage in the northwest to unlock it. When the alarm sounds, run east to the service gate. Mack will hold off guards.'
  :'Find Buddy’s five dispatches';
 if(freight||stable){
  ui.title.textContent=freight?'Freight Gate':'The Stable Escape';
@@ -256,8 +256,8 @@ function reset(notice){
 }
 function sync(){
  updateStatus();
- const macAction=run.mac?.returning?'MAC RETURNING':run.mac?'MAC CHASING':'SEND MAC';
- macButton.textContent=run.rescue?'MAC · GUARDING':macAction+' · '+run.macUses;
+ const macAction=run.mac?.returning?'MACK RETURNING':run.mac?'MACK CHASING':'SEND MACK';
+ macButton.textContent=run.rescue?'MACK · GUARDING':macAction+' · '+run.macUses;
  macButton.disabled=!!run.rescue||!!run.delivered||mode!=='play'||run.macUses===0||Boolean(run.mac);
 }
 function updateStatus(){
@@ -345,7 +345,7 @@ function sendMac(){
   chaseUntil:run.time+MAC_CHASE_SECONDS,target,waypoint:null,pathDue:0,retreat:null,
   returning:false,scared:false,moving:false,stride:0,launchedAt:run.time,cornerUntil:0};
  run.macUses--;
- announce('Mac is after the guards.');if(window.TrentSfx)window.TrentSfx.play('bark');
+ announce('Mack is after the guards.');if(window.TrentSfx)window.TrentSfx.play('bark');
  sync();
 }
 macButton.addEventListener('pointerdown',event=>{
@@ -445,7 +445,7 @@ function companion(dt){
  if(unseen && distance(unseen,p)<310*u && t>m.alert && distance(unseen,p)<(unseen.lastRange??Infinity)){
   const threat=unseen;
   m.alert=t+6;window.TrentSfx?.play('mac-growl',.9,Math.sign(threat.x-p.x)*.8);
-   window.Field?.note('Mac growls · Guard '+(threat.x<p.x?'left':'right'),1000);
+   window.Field?.note('Mack growls · Guard '+(threat.x<p.x?'left':'right'),1000);
  }
  if(unseen)unseen.lastRange=distance(unseen,p);
  const lead=run.mail.filter((o,i)=>!o.taken&&(!stable||i!==0||run.count===caches.length-1)&&distance(o,p)<182*u&&!lineBlocked(p,o)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
@@ -479,7 +479,7 @@ function companion(dt){
    m.pose=17+Math.floor(t*6)%2;
  }else if(lead&&travel<.1){
    m.pose=1;m.angle=Math.atan2(lead.y-m.y,lead.x-m.x);
-   if(m.scent!==lead){m.scent=lead;announce('Mac has the scent!');}
+   if(m.scent!==lead){m.scent=lead;announce('Mack has the scent!');}
  }else if(m.idle>2)m.pose=[3,4,5,0][Math.floor((m.idle-2)/2)%4];
  if(m.dig&&(rush||p.moving||travel>.1)){m.dig=0;m.nextDig=t+5;}
  if(m.dig){
@@ -490,7 +490,7 @@ function companion(dt){
    const spot={x:m.x,y:m.y,taken:false,dug:t};
      (heart?run.hearts:run.bones).push(spot);
      m.find=spot;
-     announce(heart?'Mac dug up a heart!':'Mac dug up a bone!');
+     announce(heart?'Mack dug up a heart!':'Mack dug up a bone!');
      window.TrentSfx?.play('knock');
    }
  }else if(!rush&&m.idle>.6&&t>8&&t>(m.nextDig||0)&&!lead){
@@ -537,7 +537,7 @@ function updateMac(player,dt){
       if(mac.scared)mac.pickup=run.mail.find((m,i)=>!m.taken&&(!stable||i>1)&&distance(m,mac)<155*LEVEL_SCALE&&!lineBlocked(m,mac));
   mac.waypoint=null;
   target.waypoint=null;
-  announce('Mac is coming back.');
+  announce('Mack is coming back.');
   sync();
  }
  if(mac.scared&&!mac.returning&&!mac.tugged&&distance(mac,target)<39*LEVEL_SCALE){
@@ -568,11 +568,11 @@ function updateMac(player,dt){
    if(window.TrentSfx)window.TrentSfx.play('mac-return',.85);
   }
   if(returnDistance>18*LEVEL_SCALE)return;
-  if(mac.parcel&&!mac.parcel.taken){mac.parcel.x=player.x;mac.parcel.y=player.y;announce('Mac brought back a parcel');}
+  if(mac.parcel&&!mac.parcel.taken){mac.parcel.x=player.x;mac.parcel.y=player.y;announce('Mack brought back a parcel');}
   run.mac=null;
   if(!mac.scared){
    run.macUses++;
-   announce('Mac couldn’t reach the guard. Attack returned.');
+   announce('Mack couldn’t reach the guard. Attack returned.');
   }
   sync();
   return;
@@ -585,7 +585,7 @@ function updateMac(player,dt){
     target.spotlightChase=false;
   mac.retreat=retreatPoint(target,player);
   target.waypoint=null;
-  announce('Mac chased off the nearest guard.');
+  announce('Mack chased off the nearest guard.');
  }
 }
 const movement=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'];
@@ -638,7 +638,7 @@ function freeRudolph(){
  }
  summonPursuit();
  if(!run.cutTime)window.TrentSfx?.play('stable-alarm',1.45);
- announce('Alarm! Run east to the service gate. Mac has your back!');
+ announce('Alarm! Run east to the service gate. Mack has your back!');
 }
 function summonPursuit(){
  // The usual spotlight dispatches half the yard. The alarm sends half that many.
@@ -849,7 +849,7 @@ function update(dt){
     run.pup.save=false;if(yardPost)yardPost.save=false;
     guard.distracted=run.time+4;p.shield=run.time+3;
     run.pup.rush=run.time+1.35;run.pup.target=guard;
-    window.TrentSfx?.play('bark');announce('Mac saved you! Get clear.');continue;
+    window.TrentSfx?.play('bark');announce('Mack saved you! Get clear.');continue;
    }
    window.Field?.hit('Caught · −1 heart');p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
    if(!p.hull){
@@ -869,7 +869,7 @@ function update(dt){
   if(bone.taken||(bone.dug&&run.time-bone.dug<.55)||distance(p,bone)>=25*LEVEL_SCALE)continue;
   bone.taken=true;
   run.macUses++;
-  announce('Dog bone found · +1 Mac attack');if(window.TrentSfx)window.TrentSfx.play('knock');
+  announce('Dog bone found · +1 Mack attack');if(window.TrentSfx)window.TrentSfx.play('knock');
   sync();
  }
  for(const item of run.mail){
@@ -1324,7 +1324,7 @@ function render(){
   else if(!paintedReaction('duty',duty,mac,mac.y+10*LEVEL_SCALE,60,flip)
    &&!paintedReaction('painted-mac-sortie',macReaction(mac),mac,mac.y+8*LEVEL_SCALE,52,flip)
    &&!paintedGait('painted-mac-stride',mac,mac.y+8*LEVEL_SCALE,52,flip,!mac.returning,mac.returning?46:64)
-   &&!sprite('painted-mac',mac.x,mac.y-13*LEVEL_SCALE,76,51,flip))label('MAC',mac.x,mac.y);
+   &&!sprite('painted-mac',mac.x,mac.y-13*LEVEL_SCALE,76,51,flip))label('MACK',mac.x,mac.y);
  }
  for(const print of run.prints){
   ctx.fillStyle='rgba(35,48,71,'+Math.min(.28,(print.until-run.time)*.12)+')';

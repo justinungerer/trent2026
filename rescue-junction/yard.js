@@ -4,13 +4,13 @@
   const stages=[
     {title:'Clear the Points',ends:[27,63,99,144],speed:.55,
       routes:['East line','West line','Frozen points','Main junction'],
-      tip:'Light four inspection lamps. Every green signal releases a train. Land a bone and tap Mac to clear two rows.'},
+      tip:'Light four lamps by clearing cargo. Each green signal sends a train. Clear ice twice to break it.'},
     {title:'The Switch Tower',ends:[27,54,81,108,144,174,210],speed:.43,
       routes:['Freight','Coal run','Steel cargo','Ice freight','Express','Guard patrol','Depot line'],
-      tip:'Dispatch seven trains. Ice and steel crack on the first clear. Tap guards to stop them. Mac catches one you miss.'},
+      tip:'Dispatch seven trains. Clear ice and steel twice. Tap guards to stop sabotage. Mack catches one you miss.'},
     {title:'Rescue Express',ends:[72,162,225],speed:.36,
       routes:['Service spur','Departure track','Rescue line'],
-      tip:'Clear the spur, then the track. Watch both sides for guards. Pull the departure lever to send the marked engine to Buddy.'}
+      tip:'Clear all three routes. Tap guards on both sides. At the last signal, tap Pull to send the train to Buddy.'}
   ];
   for(const stage of stages)stage.goal=stage.ends.at(-1);
   const powers=[
