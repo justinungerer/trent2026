@@ -17,4 +17,8 @@ def encode(file):
     if quality<.985 or dest.stat().st_size>file.stat().st_size*.9:shutil.copyfile(file,dest)
     print(file.stem,quality,dest.stat().st_size,flush=True)
 with ThreadPoolExecutor(2) as pool:
-    list(pool.map(encode,sorted(base.glob('*-video/*.mp4'))))
+    films=sorted(base.glob('*-video/*.mp4'))
+    if sys.argv[2:]:
+        films=[f for f in films if f.stem in sys.argv[2:]]
+        assert {f.stem for f in films}==set(sys.argv[2:])
+    list(pool.map(encode,films))

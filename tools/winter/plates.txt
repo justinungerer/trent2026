@@ -14,7 +14,7 @@ assets/story-film-art/frost-2.webp
 assets/story-film-art/frost-3.webp
 assets/story-film-art/frost-4.webp
 assets/story-film-art/night-1.webp
-assets/story-film-art/night-2.webp
+assets/chapter-one-film-art/trent-radio.webp
 assets/story-film-art/night-3.webp
 assets/story-film-art/night-4.webp
 assets/story-film-art/opening-1.webp
@@ -82,12 +82,12 @@ assets/chapter-one-film-art/blackout-d.webp
 assets/chapter-one-film-art/blackout-runway-raid.webp
 assets/chapter-one-film-art/broadcast-a.webp
 assets/chapter-one-film-art/broadcast-c.webp
-assets/chapter-one-film-art/broadcast-d.webp
+assets/chapter-one-film-art/trent-skis.webp
 assets/chapter-one-film-art/broken-a.webp
 assets/chapter-one-film-art/broken-b.webp
 assets/chapter-one-film-art/broken-c.webp
 assets/chapter-one-film-art/broken-d.webp
-assets/chapter-one-film-art/broken-orders.webp
+assets/chapter-one-film-art/trent-orders.webp
 assets/chapter-one-film-art/valley-a.webp
 assets/chapter-one-film-art/valley-b.webp
 assets/chapter-one-film-art/valley-blizzard.webp

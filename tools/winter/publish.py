@@ -6,7 +6,7 @@ path=ROOT/'film-captions.js'
 intro=path.read_text(encoding='utf-8-sig').split('window.TrentFilmCaptions = ',1)[1]
 data={'opening':json.loads(intro.strip().rstrip(';'))['opening']}
 for name,chapter,act,shots in scripts():
-    data[name]=dict(frameCount=shots[-1][0],videoVersion='winter-cut-1',shots=[[frame,text,PLATES[ref],kind] for frame,ref,kind,fx,text in shots[:-1]])
+    data[name]=dict(frameCount=shots[-1][0],videoVersion='night-trent-1' if chapter==1 else 'level-effects-1' if act else 'winter-cut-1',shots=[[frame,text,PLATES[ref],kind] for frame,ref,kind,fx,text in shots[:-1]])
 assert len(data)==46
 path.write_text("'use strict';\n\n// Film cues at 24 fps. Rebuild with tools/winter/publish.py.\nwindow.TrentFilmCaptions = {\n"+
     ',\n'.join('  '+json.dumps(name)+': {\n    "frameCount": '+str(d['frameCount'])+',\n    "videoVersion": "'+d['videoVersion']+'",\n    "shots": [\n'+

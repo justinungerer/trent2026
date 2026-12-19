@@ -264,11 +264,20 @@ test('regular campaign displays both level closings before the chapter ending an
   await press(page.getByRole('button', { name: /^Continue at Prologue/ }), hasTouch);
   await press(page.locator('#intro-skip'), hasTouch);
   const chapters = ['ramp-and-rally', 'normandy-crossing', 'through-the-seawall'];
+  const track = page.locator('#soundtrack');
+  let previous = '';
   for (const [index, level] of chapters.entries()) {
+    await expect.poll(() => track.evaluate(a => a.paused ? 0 : a.currentTime)).toBeGreaterThan(.1);
+    const song = await track.evaluate(a => a.src);
+    expect(song).not.toBe(previous);
+    previous = song;
+    await track.evaluate(a => { a.currentTime = 8; });
     await expect(page.locator('#intro-video')).toHaveAttribute('src', new RegExp(level + '\\.mp4'));
     await press(page.locator('#intro-skip'), hasTouch);
     const game = page.frameLocator('#game');
     await expect(game.locator('#start, #action')).toBeVisible();
+    await expect(track).toHaveJSProperty('src', song);
+    expect(await track.evaluate(a => a.currentTime)).toBeGreaterThanOrEqual(7.9);
     await game.locator('#start, #action').evaluate(element => {
       const gameWindow = element.ownerDocument.defaultView;
       const runId = new URL(gameWindow.location.href).searchParams.get('runId');
@@ -276,6 +285,9 @@ test('regular campaign displays both level closings before the chapter ending an
     });
     await expect(page.locator('#mission')).toBeHidden();
     await expect(page.locator('#intro-kicker')).toHaveText(index === 2 ? 'Prologue · Complete' : 'Prologue · Level ' + (index + 1) + ' complete');
+    await expect(track).toHaveJSProperty('src', song);
+    await expect(track).toHaveJSProperty('paused', false);
+    expect(await track.evaluate(a => a.currentTime)).toBeGreaterThanOrEqual(7.9);
     if (index !== 1) await press(page.locator('#intro-skip'), hasTouch);
     else await expect(page.locator('#intro-kicker')).toHaveText('Prologue · Level 3', { timeout: 21000 });
   }
@@ -798,19 +810,52 @@ async function playScenario(page, touch, chapter, level, scenario) {
   return game.locator('body').evaluate(() => window.checkScenario());
 }
 
-test('beach rescue needs a braced drag and rewards only once',async({page,hasTouch})=>{
-  const result=await playScenario(page,hasTouch,0,1,()=>{
-    player.x=casualty.x;player.y=casualty.y;
-    const initial=ammo;
-    beachRescue(.02,{x:1,y:0});
-    const waiting=!casualty.drag&&!casualty.saved;
-    keyBrace=true;
-    for(let i=0;i<50;i++)beachRescue(.02,{x:1,y:0});
-    keyBrace=false;
-    return [waiting,casualty.saved,casualty.x===casualty.safe,ammo-initial];
+for (const level of [1, 2, 3]) {
+  test('optional beach rescues add full hearts in prologue level ' + level, async ({page, hasTouch}) => {
+    const result = await playScenario(page, hasTouch, 0, level, () => {
+      const initial = [soldiers.length, player.maxHearts, casualties.length];
+      const ammoBefore = ammo;
+      const health = [];
+      const waiting = [];
+      const positions = casualties.map(a => (a.x - START_X) / (GOAL_X - START_X));
+      casualties.forEach((a, i) => {
+        player.x = a.x;
+        player.y = a.y;
+        if (i === 1) player.stumbles = 1;
+        beachRescue(.02, {x:1,y:0});
+        waiting.push(!a.drag && !a.saved);
+        keyBrace = true;
+        for (let j=0; j<50; j++) beachRescue(.02, {x:1,y:0});
+        keyBrace = false;
+        health.push([a.saved, player.maxHearts, player.stumbles, marksEl.querySelectorAll('i:not(.used)').length]);
+      });
+      const rounds = ammo - ammoBefore;
+      player.stumbles = 4;
+      startStumble();
+      updateStumble(STUMBLE_TIME);
+      const afterFive = state;
+      startStumble();
+      updateStumble(STUMBLE_TIME);
+      const afterSix = state;
+      beachPost = {x:player.x, y:player.y, dispatch:dispatches.map(d => d.taken)};
+      beginRun();
+      const restored = [player.maxHearts, casualties.filter(a => a.saved).length];
+      state = 'pause';
+      beginRun();
+      return {initial, positions, waiting, health, rounds, afterFive, afterSix, restored, fresh:[player.maxHearts, marksEl.childElementCount]};
+    });
+    expect(result.initial).toEqual([12,3,3]);
+    expect(result.positions[1]).toBeGreaterThan(.5);
+    expect(result.positions[2]).toBeGreaterThan(.8);
+    expect(result.waiting).toEqual([true,true,true]);
+    expect(result.health).toEqual([[true,4,0,4],[true,5,1,4],[true,6,1,5]]);
+    expect(result.rounds).toBe(12);
+    expect(result.afterFive).toBe('play');
+    expect(result.afterSix).toBe('lose');
+    expect(result.restored).toEqual([6,3]);
+    expect(result.fresh).toEqual([3,3]);
   });
-  expect(result).toEqual([true,true,true,4]);
-});
+}
 
 test('Mac crosses under a stopped truck and emerges on the opposite side',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,4,1,()=>{
@@ -1051,17 +1096,29 @@ test('completed level replay keeps independent best times and scores in campaign
   await expect(page.locator('#ending-home')).toBeEnabled();
 });
 
-test('ski checkpoint reopens a failed run with collected dispatches',async({page,hasTouch})=>{
+test('ski checkpoint retries keep dispatches and stop after the third retry',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,1,2,()=>{
     run.checkpoint=run.level.checkpoints[1];
     run.collected.add(0);
-    run.failed=true;
-    run.damage=run.fallLimit;
-    gameOver();
-    el('retry-slope').click();
-    return [state,run.z===run.checkpoint,run.damage,run.failed,run.collected.has(0)];
+    const attempts=[];
+    for (let i=0; i<4; i++) {
+      run.failed=true;
+      run.damage=run.fallLimit;
+      gameOver();
+      if (el('retry-slope').hidden) break;
+      el('retry-slope').click();
+      attempts.push([state,run.z===run.checkpoint,run.fallLimit-run.damage,run.failed,
+        run.collected.has(0),el('retries').textContent]);
+    }
+    return attempts;
   });
-  expect(result).toEqual(['run',true,0,false,true]);
+  expect(result).toEqual([2,1,0].map(n=>['run',true,2,false,true,'Retries '+n]));
+  const game=page.frameLocator('#game');
+  await expect(game.locator('#failure-title')).toHaveText('Game over');
+  await expect(game.locator('#retry-slope')).toBeHidden();
+  await press(game.locator('#restart-level'),hasTouch);
+  await expect(game.locator('#retries')).toHaveText('Retries 3');
+  await expect(game.locator('#lives .spent')).toHaveCount(0);
 });
 
 test('freight renderer reduces pixel cost after sustained slow frames',async({page,hasTouch})=>{
@@ -1132,14 +1189,17 @@ for (const chapter of [0, 1, 2, 5, 6]) {
   });
 }
 
-test('cinematic score replaces the playlist during level playback', async ({ page, hasTouch }) => {
+test('level film uses the gameplay playlist and separate sound effects', async ({ page, hasTouch }) => {
   await enterCode(page, hasTouch, '19820424');
   await press(page.locator('#test-mode'), hasTouch);
   await press(page.locator('.chapter-menu-row').nth(5).locator('.chapter-minigame'), hasTouch);
   const movie = page.locator('#intro-video');
   await expect.poll(() => movie.evaluate(v => v.currentTime), { timeout: 12000 }).toBeGreaterThan(.15);
-  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', false);
   await expect(movie).toHaveJSProperty('muted', false);
+  await page.evaluate(() => window.TrentAudioSettings.set('effects', 0));
+  await expect(movie).toHaveJSProperty('muted', true);
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', false);
 });
 
 test('painted fallback keeps the story visible with reduced motion', async ({ page, hasTouch }) => {
@@ -1181,7 +1241,7 @@ test('blocked opening audio can be restored without restarting the film', async 
   await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
 });
 
-test('closing score follows the scene after an autoplay denial and a rotation', async ({page, hasTouch}) => {
+test('closing effects recover from autoplay denial and rotation while level music continues', async ({page, hasTouch}) => {
   await page.setViewportSize(smallPhone);
   await page.addInitScript(() => {
     const play = HTMLAudioElement.prototype.play;
@@ -1198,7 +1258,7 @@ test('closing score follows the scene after an autoplay denial and a rotation', 
   await press(page.locator('.chapter-menu-row').nth(10).getByRole('button', {name: /^Level closing/}), hasTouch);
   const sound = page.locator('#intro-sound');
   await expect(sound).toBeVisible();
-  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', false);
   const menu = await page.locator('#intro-menu').boundingBox();
   const heading = await page.locator('.intro-heading').boundingBox();
   expect(heading.y).toBeGreaterThan(menu.y + menu.height);
@@ -1230,10 +1290,11 @@ test('opening flows into the prologue and level one without a burst of menu musi
   await finishFilm(page.locator('.opening-film video'));
   const movie = page.locator('#intro-video');
   await expect(movie).toHaveAttribute('src', /prologue\.mp4/);
+  expect(await page.evaluate(() => window.playlistStarts)).toBe(0);
   await finishFilm(movie);
   await expect(movie).toHaveAttribute('src', /ramp-and-rally\.mp4/);
   await expect.poll(() => movie.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
-  expect(await page.evaluate(() => window.playlistStarts)).toBe(0);
+  await expect.poll(() => page.evaluate(() => window.playlistStarts)).toBe(1);
   await finishFilm(movie);
   await expect(page.frameLocator('#game').locator('#start, #action')).toBeVisible();
   await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', false);
@@ -1254,4 +1315,48 @@ test('switching to stills mid-film preserves the current story position', async 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect.poll(progress).toBeGreaterThan(.71);
   await expect(movie).toHaveJSProperty('paused', true);
+});
+
+test('Scout Screen allows corner steering during bridge passes and keeps the shield reward', async ({page, hasTouch}) => {
+  const game = await playLevel(page, hasTouch, 2, 1);
+  const result = await game.locator('canvas').evaluate(canvas => {
+    const rect = canvas.getBoundingClientRect();
+    const point = (x,y) => ({clientX:rect.left+x*rect.width/W, clientY:rect.top+y*rect.height/H});
+    const corners = [];
+    time = 26;
+    for (const [x,y] of [[0,0],[W,0],[W,H],[0,H]]) {
+      beginSteer(1, point(player.x,player.y));
+      steer(1, point(x,y));
+      update(.05);
+      endSteer(1, true);
+      corners.push([player.x,player.y]);
+    }
+    time = 33;
+    passId = 2;
+    const span = bridge();
+    player.x = span.x;
+    player.y = span.y - 1;
+    player.shield = 0;
+    const initial = score;
+    flyPass(.01);
+    flyPass(.01);
+    return {corners, shield:player.shield, reward:score-initial};
+  });
+  expect(result.corners).toEqual([[25,45],[455,45],[455,715],[25,715]]);
+  expect(result.shield).toBe(2);
+  expect(result.reward).toBe(100);
+});
+
+test('marked scouts have 96 HP and escape at 14.25 seconds', async ({page, hasTouch}) => {
+  const game = await playLevel(page, hasTouch, 2, 1);
+  const result = await game.locator('canvas').evaluate(() => {
+    spawnObjectiveWave();
+    const scout = enemies.at(-1);
+    const initial = workshopHull;
+    for (let frame=0; frame<284; frame++) fly(scout, .05);
+    const before = [!!scout.escaped, workshopHull];
+    fly(scout, .051);
+    return [scout.hp, scout.maxHp, ...before, scout.escaped, initial-workshopHull];
+  });
+  expect(result).toEqual([96,96,false,3,true,1]);
 });

@@ -1,4 +1,4 @@
-"""Original chamber score. The three descending bell notes recall the opening."""
+"""Chamber score for chapter films and effects-only mixes for level scenes."""
 import wave
 from functools import lru_cache
 import numpy as np
@@ -46,22 +46,24 @@ def score(path,shots,chapter,act):
         t=frame/24
         length=(shots[i+1][0]-frame)/24
         last=i==len(shots)-2
-        root=38+key+(0 if last else changes[i%8])
-        light=chapter==9 or (last and chapter in [2,5,8])
-        for j,interval in enumerate([0,7,12,16 if light else 15]):
-            put(t+j*.047,voice('bow',root+interval),[.12,.079,.08,.058][j],.28*(-1)**j,length+.48)
         hard=kind in 'be' or (act==3 and i%3==1)
-        if hard or last or i%4==0:
-            put(t,voice('drum',0),.45 if hard else .27)
-            if t:put(t-2,voice('rise',0),.063 if hard else .032)
-        if i==0 or last or i%4==2:
-            motif=[74,69,77,76] if not last else [74,77,81,74]
-            for j,pitch in enumerate(motif[:4 if last else 3]):
-                put(t+.2+j*length*.215,voice('bell',pitch+key),.072 if last else .048,.18*(-1)**j)
-        if hard or (i%3==1 and chapter in [1,2,3,7,10]):
-            interval=[.50,.44,.36,.4][act]
-            for j in range(int(length/interval)):
-                put(t+j*interval,voice('pulse',root+12*(j%2)),.105 if j%3==0 else .062,.16*(-1)**j,.44)
+        # Level openings and closings share the live gameplay playlist.
+        if act == 0:
+            root=38+key+(0 if last else changes[i%8])
+            light=chapter==9 or (last and chapter in [2,5,8])
+            for j,interval in enumerate([0,7,12,16 if light else 15]):
+                put(t+j*.047,voice('bow',root+interval),[.12,.079,.08,.058][j],.28*(-1)**j,length+.48)
+            if hard or last or i%4==0:
+                put(t,voice('drum',0),.45 if hard else .27)
+                if t:put(t-2,voice('rise',0),.063 if hard else .032)
+            if i==0 or last or i%4==2:
+                motif=[74,69,77,76] if not last else [74,77,81,74]
+                for j,pitch in enumerate(motif[:4 if last else 3]):
+                    put(t+.2+j*length*.215,voice('bell',pitch+key),.072 if last else .048,.18*(-1)**j)
+            if hard or (i%3==1 and chapter in [1,2,3,7,10]):
+                interval=[.50,.44,.36,.4][act]
+                for j in range(int(length/interval)):
+                    put(t+j*interval,voice('pulse',root+12*(j%2)),.105 if j%3==0 else .062,.16*(-1)**j,.44)
         if kind in 'wsbr':
             put(t,sound('foley-wind-a' if i%2 else 'foley-wind-b'),.103,.14*(-1)**i,length)
         if fx:

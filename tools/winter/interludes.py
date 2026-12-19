@@ -1,4 +1,4 @@
-"""Publish the 33 illustrated interludes and their short music cues."""
+"""Publish the 33 illustrated interludes and their sound effects."""
 from render import CHAPTERS, ROOT, HERE, PLATES
 from score import score
 from pathlib import Path

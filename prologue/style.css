@@ -99,16 +99,18 @@ button:focus-visible {
 }
 
 .marks i {
-  display: block;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid #f7f4ec;
-  background: transparent;
-  box-shadow: 0 1px 2px rgba(12, 18, 28, 0.65);
+  width: 22px;
+  height: 22px;
+  background: url('../chapter-2/art/painted-heart.webp') center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px #111a);
 }
 
-.marks i.used { background: #e2b15a; }
+.marks i.used { filter: grayscale(1) brightness(.6); opacity: .65; }
+
+@media (max-width: 660px) {
+  .marks { gap: 2px; }
+  .marks i { width: 18px; height: 18px; }
+}
 
 #pause {
   padding: 0 14px;
@@ -323,3 +325,13 @@ button:focus-visible {
     transition: none !important;
   }
 }
+
+/* Clear the campaign's floating chapter button on short portrait screens. */
+html.reading-game-instructions[data-menu-geometry] #start-sheet {
+  padding-top: calc(var(--chapter-menu-bottom) + 8px);
+}
+@media (max-height: 650px) {
+  #start-sheet .game-steps { font-size: 15px; line-height: 1.24; }
+  #start-sheet .game-steps li + li { margin-top: .3em; }
+}
+.stage ~ .field-call { top: 21%; }

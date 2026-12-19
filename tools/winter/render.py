@@ -2,6 +2,7 @@
 from pathlib import Path
 from PIL import Image, ImageFont, ImageDraw
 import json, subprocess, sys, time, tempfile, os
+import shutil
 import moderngl as gl
 import numpy as np
 from score import score
@@ -95,7 +96,8 @@ def frames(shots,chapter,act,still=False):
         words.release()
         pic.release()
 
-FOCUS={1:(.51,.38),2:(.42,.54),3:(.55,.55),6:(.64,.32),11:(.48,.54),20:(.57,.39),23:(.53,.42),
+FOCUS={16:(.48,.23),84:(.56,.14),89:(.54,.19),
+ 1:(.51,.38),2:(.42,.54),3:(.55,.55),6:(.64,.32),11:(.48,.54),20:(.57,.39),23:(.53,.42),
  35:(.52,.32),48:(.44,.65),49:(.59,.46),51:(.67,.59),57:(.56,.51),61:(.62,.45),62:(.35,.4),
  74:(.54,.59),86:(.49,.46),90:(.46,.66),94:(.41,.66),101:(.62,.47),108:(.6,.54),114:(.46,.65),
  119:(.5,.67),123:(.68,.58),136:(.45,.47),151:(.43,.48),160:(.55,.46),164:(.65,.42),175:(.55,.45),
@@ -113,10 +115,25 @@ def render(name,chapter,act,shots):
             with proc.stdin:
                 for data in frames(shots,chapter,act):proc.stdin.write(data)
             if proc.wait():raise RuntimeError(name)
-        import shutil
         shutil.copyfile(target,dest)
     print(name,round(time.time()-start,1),dest.stat().st_size,flush=True)
+def refresh_level_audio(name, chapter, act, shots):
+    dest=ROOT/'assets'/'level-video'/(name+'.mp4')
+    with tempfile.TemporaryDirectory(dir=ROOT.parent) as folder:
+        audio=Path(folder)/'effects.wav'
+        target=audio.with_suffix('.mp4')
+        score(audio,shots,chapter,act)
+        subprocess.run(['ffmpeg','-nostdin','-v','error','-i',str(dest),'-i',str(audio),
+            '-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','128k',
+            '-ar','48000','-movflags','+faststart',str(target)],check=True)
+        shutil.copyfile(target,dest)
+    print(name,flush=True)
+
 if __name__=='__main__':
-    setup()
-    for movie in scripts():
-        if movie[0] in sys.argv or 'all' in sys.argv:render(*movie)
+    if 'level-audio' in sys.argv:
+        for movie in scripts():
+            if movie[2]:refresh_level_audio(*movie)
+    else:
+        setup()
+        for movie in scripts():
+            if movie[0] in sys.argv or 'all' in sys.argv:render(*movie)

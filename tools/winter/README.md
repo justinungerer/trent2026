@@ -4,6 +4,8 @@ Run from the repository root with Python 3.11+, Pillow, NumPy, ModernGL, FFmpeg 
 
 Each cuts.txt section starts with the movie name, chapter and act. Each shot gives a zero-based plates.txt index, a one-letter atmosphere cue, an optional slash and sound cue, and the caption. Keep plate indices stable. The renderer distributes the frame budget from durations.json by reading time at 24 fps.
 
+Act zero films carry their own score. Level films and closings contain only effects so the campaign playlist can run continuously. Run `python tools/winter/render.py level-audio` to rebuild the 33 level audio tracks without re-encoding the picture.
+
 1. Run `python tools/winter/render.py all` to replace the cast, chapter and level films. Substitute one or more movie names for all to preview individual changes.
 2. Run `python tools/winter/publish.py` to update the matching reduced-motion scenes and captions. The opening is preserved. Bump the version in publish.py when changing films.
 3. Run `python tools/winter/interludes.py` to publish bridges.txt into chapter-scenes.js and rebuild the 33 audio cues.

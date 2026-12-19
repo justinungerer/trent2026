@@ -742,7 +742,7 @@
 
   function createRun(index, bonus = 0) {
     const run = {
-      index, level: levels[index], course: createCourse(index), checkpoint: 0, collected: new Set(),
+      index, level: levels[index], course: createCourse(index), checkpoint: 0, retriesLeft: 3, collected: new Set(),
       elapsed: 0, loops: 0, crashes: 0, damage: 0, fallLimit: Math.min(6, 3 + bonus), finished: false, failed: false,
       notice: '', noticeUntil: 0, braking: false
     };
@@ -763,9 +763,14 @@
   }
 
   function retryCheckpoint(run) {
+    if (run.finished || run.retriesLeft <= 0) return false;
+    run.retriesLeft--;
+    // Only a knockout starts a retry with two hearts. Pause retries preserve health.
+    if (run.damage >= run.fallLimit) run.damage = run.fallLimit - 2;
+    run.failed = false;
     restore(run, run.checkpoint);
-    run.damage = 0;
-    announce(run, 'Back at the checkpoint. Your dispatch is safe.');
+    announce(run, run.retriesLeft ? 'Back on the trail.' : 'Last chance. No retries left.');
+    return true;
   }
 
   function takeHit(run, message) {
@@ -881,7 +886,7 @@
     }
     if (!atRelay) run.relayHold = 0;
     for (const heart of run.course.hearts) {
-      if (heart.taken || run.damage <= 0 || !crosses(heart, HEART_RADIUS)) continue;
+      if (run.recoverAtCheckpoint || heart.taken || run.damage <= 0 || !crosses(heart, HEART_RADIUS)) continue;
       heart.taken = true;
       run.damage--;
       sfx('life');
@@ -998,7 +1003,6 @@
     const nextCheckpoint = run.level.checkpoints.filter(z => z <= run.z).at(-1);
     if (!run.recoverAtCheckpoint && nextCheckpoint > run.checkpoint) {
       run.checkpoint = nextCheckpoint;
-      run.damage = 0;
     }
     if (!falling && !run.recoverAtCheckpoint && !run.pendingReturn && run.z >= run.course.length && run.collected.size === run.level.markers.length) run.finished = true;
   }

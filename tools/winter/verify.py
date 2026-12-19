@@ -24,4 +24,4 @@ def check(file):
     assert audio['codec_name']=='aac' and abs(float(audio['duration'])-sec)<.05,(file,audio)
 with ThreadPoolExecutor(4) as pool:
     list(pool.map(check,movies+cues))
-print('47 H.264 films and 33 interlude scores verified.')
+print('47 H.264 films and 33 interlude effects tracks verified.')

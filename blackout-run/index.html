@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#071525">
   <title>Blackout Run</title>
 <link rel="preload" as="image" href="../assets/winter-props.webp">
-  <link rel="stylesheet" href="style.css?v=relay-feedback">
+  <link rel="stylesheet" href="style.css?v=trail-retries-1">
   <script src="../orientation.js?v=phone-layout" defer></script><script src="../field-kit.js?v=portrait-pause-2" defer></script>
   <script src="../playlist.js?v=chapter-level-music" defer></script>
   <script src="../audio-settings.js?v=volume-menu" defer></script>
   <script src="../sfx.js?v=volume-menu" defer></script>
   <script src="../game-audio.js?v=volume-menu" defer></script>
   <script src="../game-over.js?v=level-stories" defer></script>
-  <script src="course.js?v=level-game-over" defer></script>
-  <script src="../winter.js?v=paint3"></script><script src="game.js?v=paint3" defer></script>
+  <script src="course.js?v=trail-retries-2" defer></script>
+  <script src="../winter.js?v=paint3"></script><script src="game.js?v=trail-retries-2" defer></script>
 <link rel="preload" as="image" href="../assets/winter-effects.webp">
 </head>
 <body>
@@ -26,7 +26,10 @@
         <button id="pause" type="button">Menu</button>
       </div>
       <progress id="progress" value="0" max="100" aria-label="Distance to the finish"></progress>
-      <p id="lives" aria-label="Lives"></p>
+      <div class="trail-status">
+        <p id="lives" aria-label="Lives"></p>
+        <span id="retries"></span>
+      </div>
       <p id="route-hint"></p>
       <p id="notice" role="status"></p>
     </section>
@@ -43,9 +46,9 @@
           <div id="levels" role="group" aria-label="Choose a level"></div>
           <p id="briefing"></p>
           <ul class="controls game-steps">
-            <li>Trent skis downhill on his own once the run starts.</li>
-            <li>Hold the left or right arrow to steer around bombs and rifle lanes.</li>
-            <li>Three lives. Hearts restore one. Lose them all and the level ends.</li>
+            <li>Trent skis automatically. Hold an arrow to steer.</li>
+            <li>Only heart pickups heal you. Checkpoints save progress.</li>
+            <li>Three checkpoint retries per level. If you lose all your hearts, retry with two.</li>
           </ul>
           <p id="briefing-bonus" hidden></p>
         </div>
@@ -72,9 +75,9 @@
     </section>
     <section id="gameover" class="overlay" hidden>
       <div class="panel">
-        <h2>Game over</h2>
+        <h2 id="failure-title">Game over</h2>
         <p id="gameover-copy">Rudolph was made into hamburgers.</p>
-        <button id="retry-slope" type="button" hidden>Retry checkpoint</button>
+        <button class="primary" id="retry-slope" type="button" hidden>Retry checkpoint</button>
         <button class="primary" id="restart-level" type="button">Retry Level</button>
       </div>
     </section>

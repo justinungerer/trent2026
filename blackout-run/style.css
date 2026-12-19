@@ -8,7 +8,9 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; }
 .status-line { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 #level-name { display: block; font-size: .78rem; color: #c4d8ea; }
 #run-status { display: block; margin-top: 2px; font-size: 1.05rem; }
-#lives { margin: 8px 0 0; font-size: 1.45rem; letter-spacing: .14em; line-height: 1; color: #ff5d6c; }
+.trail-status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; max-width: calc(100% - 148px); }
+#retries { color: #ffe3ab; font-size: .83rem; font-weight: 750; white-space: nowrap; }
+#lives { margin: 0; font-size: 1.45rem; letter-spacing: .14em; line-height: 1; color: #ff5d6c; }
 #lives .spent { color: #7f93a8; }
 #route-hint, #notice { margin: 6px 0 0; font-size: .84rem; font-weight: 650; min-height: 1.1em; }
 #route-hint { color: #ffe3ab; }
@@ -34,6 +36,12 @@ h2 { font-size: 2.15rem; }
 
 #rotate { z-index: 10; background: #0c171e; }
 
+#ski-game:has(#levels[hidden]) #start-sheet {
+  padding-top: max(124px, calc(var(--chapter-menu-bottom, 0px) + 8px));
+}
+@media (max-height: 650px) {
+  #start-sheet .premise { display: none; }
+}
 #ski-game #start-sheet {
   touch-action: pan-y;
   background: linear-gradient(#07152573 0%, #07152535 48%, transparent 66%);

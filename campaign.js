@@ -1493,7 +1493,7 @@ function prepareIntroVideo(chapter, resetClock) {
     displayVideo(false);
   }
   sound.onclick = function () {
-    if (!requested || !window.TrentMusic?.enabled()) return;
+    if (!requested || (!chapter.musicLevel && !window.TrentMusic?.enabled())) return;
     video.muted = false;
     playFilm(video).then(function () { sound.hidden = true; }).catch(function () {
       video.muted = true;
@@ -1541,7 +1541,8 @@ function prepareIntroVideo(chapter, resetClock) {
         video.src = path + '?v=' + (chapter.continuity ? chapter.continuity.videoVersion || REVISED_FILM_VERSION : CONTINUITY_FILM_VERSION);
       }
       if (!playingScore && window.TrentMusic) {
-        window.TrentMusic.startIntro('campaign', video);
+        if (chapter.musicLevel) window.TrentMusic.startLevelEffects(video);
+        else window.TrentMusic.startIntro('campaign', video);
         playingScore = true;
       }
       playFilm(video).catch(function (error) {
@@ -1621,6 +1622,7 @@ function playIntro(chapter, done, back) {
   var fallbackArt;
   stopIntro();
   token = introToken;
+  if (chapter.musicLevel) window.TrentMusic?.startLevel(chapter.id, chapter.musicLevel);
   document.getElementById('intro-kicker').textContent = chapter.kicker;
   var introTitle = document.getElementById('intro-title');
   introTitle.textContent = chapter.title;
@@ -1639,13 +1641,12 @@ function playIntro(chapter, done, back) {
   syncTurn();
   if (chapter.artwork) {
     painted = preparePaintedIntro(chapter);
-    var cue = new Audio(chapter.interludeScore);
-    window.TrentMusic?.startIntro('interlude', cue);
+    var cue = new Audio(chapter.interludeEffects);
+    window.TrentMusic?.startLevelEffects(cue);
     var cueButton = document.getElementById('intro-sound');
     var cueBlocked = false;
     var waitingForArt = false;
     cueButton.onclick = function () {
-      if (!window.TrentMusic?.enabled()) return;
       cueBlocked = false;
       cueButton.hidden = true;
       resetPaintedClock();
@@ -1659,7 +1660,7 @@ function playIntro(chapter, done, back) {
       cue.play().catch(function (error) {
         if (token !== introToken || cueSuspended || waitingForArt || error.name === 'AbortError') return;
         cueBlocked = true;
-        if (error.name === 'NotAllowedError' && window.TrentMusic?.enabled()) cueButton.hidden = false;
+        if (error.name === 'NotAllowedError' && !cue.muted) cueButton.hidden = false;
         else window.TrentMusic?.stopIntro();
       });
     };
@@ -2038,7 +2039,8 @@ function playChapterScenes(chapter, levelIndex, done, back) {
   var level = levels[levelIndex];
   playIntro({
     id: chapter.id,
-    interludeScore: './assets/bridge-audio/' + shots[0].art.replace('.webp', '.m4a') + '?v=winter-cut-1',
+    musicLevel: level.original ? 'main' : level.id,
+    interludeEffects: './assets/bridge-audio/' + shots[0].art.replace('.webp', '.m4a') + '?v=level-effects-1',
     kicker: chapter.kicker + (chapterComplete ? ' · Complete' : ' · Level ' + (levelIndex + 1) + ' complete'),
     title: chapterComplete ? chapter.title : level.title,
     filmSeconds: shots.length * secondsPerShot,

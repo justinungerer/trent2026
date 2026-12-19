@@ -100,9 +100,13 @@
     el('gameover').hidden = state !== 'gameover';
     el('hud').hidden = state !== 'run' && state !== 'paused';
     updateMissedWarning();
-    if (next === 'paused') el('resume').focus({ preventScroll: true });
+    if (next === 'paused') {
+      el('checkpoint').hidden = !run.checkpoint || !run.retriesLeft;
+      el('checkpoint').textContent = checkpointLabel();
+      el('resume').focus({ preventScroll: true });
+    }
     if (next === 'results') el('next').focus({ preventScroll: true });
-    if (next === 'gameover') el('restart-level').focus({ preventScroll: true });
+    if (next === 'gameover') el(run.retriesLeft ? 'retry-slope' : 'restart-level').focus({ preventScroll: true });
   }
 
   function choose(index) {
@@ -146,9 +150,20 @@
     if (embedded) sendToCampaign('blackout-run:complete');
   }
 
+  function checkpointLabel() {
+    return (run.checkpoint ? 'Retry checkpoint' : 'Retry from start') + ' · ' + run.retriesLeft + ' left';
+  }
+
   function gameOver() {
-    el('gameover-copy').textContent = window.TrentGameOver('night', run.index);
-    el('retry-slope').hidden=!run.checkpoint;
+    const canRetry = run.retriesLeft > 0;
+    el('failure-title').textContent = canRetry ? 'Out of hearts' : 'Game over';
+    el('gameover-copy').textContent = canRetry
+      ? 'Continue with two hearts. Pick up hearts on the trail to recover more.'
+      : window.TrentGameOver('night', run.index) + ' No checkpoint retries left.';
+    el('retry-slope').hidden = !canRetry;
+    el('restart-level').classList.toggle('primary', !canRetry);
+    el('retry-slope').textContent = checkpointLabel();
+    el('restart-level').textContent = canRetry ? 'Restart level' : 'Retry Level';
     show('gameover');
   }
 
@@ -157,11 +172,11 @@
     pause: () => show('paused'),
     resume: () => show('run'),
     checkpoint: () => {
-      run.failed=false;
-      retryCheckpoint(run);
+      if ((state !== 'paused' && state !== 'gameover') || !retryCheckpoint(run)) return;
       cameraX=run.x;
       relayReply=null;
       show('run');
+      updateHud();
     },
     'retry-slope': () => actions.checkpoint(),
     choose: () => choose(selected),
@@ -1130,6 +1145,8 @@
     const status = run.level.objective ? `${run.level.objective} ${run.collected.size}/${run.course.markers.length}` : 'Deliver the warning';
     if (el('run-status').textContent !== status) el('run-status').textContent = status;
     paintLives(falls);
+    const retries = 'Retries ' + run.retriesLeft;
+    if (el('retries').textContent !== retries) el('retries').textContent = retries;
     if (el('progress').value !== progress) el('progress').value = progress;
     const marker = run.course.markers.find(item => !run.collected.has(item.id));
     let hint = '';

@@ -178,7 +178,8 @@
     item.smoke = { x: item.x + (item.w || 0) / 2, y: item.y + (item.h || 0) / 2, radius: radius };
     hazardSmoke.push(item);
   }
-  var player = { x: START_X, y: START_Y, stumbles: 0, step: 0, facing: 1 };
+  var BASE_HEARTS = 3;
+  var player = { maxHearts: BASE_HEARTS, x: START_X, y: START_Y, stumbles: 0, step: 0, facing: 1 };
   var seaTime = 0;
   var footprints = [];
   var lastPrint = null;
@@ -429,6 +430,7 @@
     player.x = START_X;
     player.y = START_Y;
     frameCamera();
+    player.maxHearts = BASE_HEARTS;
     player.stumbles = 0;
     player.step = 0;
     player.facing = 1;
@@ -688,14 +690,13 @@
   }
 
   function renderHud() {
-    var dots;
-    var i;
     distanceEl.textContent = metersLeft() + ' m';
-    dots = marksEl.querySelectorAll('i');
-    for (i = 0; i < dots.length; i++) {
-      dots[i].classList.toggle('used', i < player.stumbles);
+    while (marksEl.childElementCount < player.maxHearts) marksEl.appendChild(document.createElement('i'));
+    while (marksEl.childElementCount > player.maxHearts) marksEl.lastElementChild.remove();
+    for (var i = 0; i < player.maxHearts; i++) {
+      marksEl.children[i].classList.toggle('used', i < player.stumbles);
     }
-    marksEl.setAttribute('aria-label', player.stumbles + ' of 3 stumbles');
+    marksEl.setAttribute('aria-label', (player.maxHearts - player.stumbles) + ' of ' + player.maxHearts + ' hearts');
     if (ammoEl) ammoEl.textContent = String(ammo);
   }
 
@@ -740,42 +741,72 @@
     window.TrentSfx?.play('block');
     window.Field?.note('Braced • Held ground',700);
   }
-  var casualty=null,cases=[],detonations=[],rampAge=0;
-  function setupLanding(restore){
-    cases=[];detonations=[];rampAge=restore?2:0;casualty=null;
-    if(rally&&!restore){player.x=350;window.Field?.note('Move right · Wade ashore',2000);}
-    const start=restore?player.x+520:1040;
-    for(let x=start;x<Math.min(start+1250,GOAL_X-200)&&!casualty;x+=48){
-      for(const y of [340,430,250,530,160,615]){
-        if([0,30,60,90,120,150].some(d=>blocked(x+d,y)||bombSites.some(site=>hitsObstacle(site,x+d,y))||mines.some(m=>Math.hypot(m.x-x-d,m.y-y)<74)))continue;
-        casualty={x,y,coverY:y,safe:x+148,drag:false,saved:false};break;
+  var casualties=[],cases=[],detonations=[],rampAge=0;
+  function placeCasualty(start) {
+    // Reserve a clear drag path all the way to the log, including future bomb sites.
+    for (let x=start; x<GOAL_X-220; x+=40) {
+      for (const y of [340,430,250,530,160,615]) {
+        if ([0,30,60,90,120,150].some(d => blocked(x+d,y) ||
+          bombSites.some(site => hitsObstacle(site,x+d,y)) ||
+          placed.some(item => Math.hypot(item.x-x-d,item.y-y)<74))) continue;
+        return {x,y,originX:x,coverY:y,safe:x+148,drag:false,saved:false};
       }
     }
+    throw new Error('No clear rescue route on the beach');
+  }
+  function setupLanding(restore){
+    cases=[];detonations=[];rampAge=restore?2:0;
+    if(rally&&!restore){player.x=350;window.Field?.note('Move right · Wade ashore',2000);}
+    if (!restore) {
+      const span = GOAL_X - START_X;
+      casualties = [1040, START_X + span * .56, START_X + span * .82].map(placeCasualty);
+    } else {
+      // Keep the same soldiers on checkpoint retries so none can pay out twice.
+      for (const a of casualties) {
+        a.drag=false;
+        a.x=a.saved?a.safe:a.originX;
+        a.y=a.coverY;
+        if (a.saved) player.maxHearts++;
+      }
+      renderHud();
+    }
+  }
+  function nearbyCasualty(radius) {
+    return casualties.find(a => !a.saved && (a.drag || Math.hypot(player.x-a.x,player.y-a.y)<radius));
   }
   function beachRescue(dt,stick){
-    const a=casualty;
     rampAge+=dt;
-    if(!a||a.saved)return;
-    if(!a.drag&&Math.hypot(player.x-a.x,player.y-a.y)<68){
+    const a=nearbyCasualty(68);
+    if(!a)return;
+    if(!a.drag){
       movementNotice='Hold Brace and move right to rescue';
       if(isBracing())a.drag=true;
     }
     if(!a.drag)return;
     if(!isBracing()){a.drag=false;return;}
-    tryMove(stick.x*SPEED*dt*.6,stick.y*SPEED*dt*.6);
+    const pace=SPEED*dt*.6;
+    const dy=stick.x>0 && Math.abs(stick.y)<.2
+      ? clamp(a.coverY-player.y,-pace,pace) : stick.y*pace;
+    tryMove(stick.x*pace,dy);
     a.x=player.x-32;a.y=player.y+4;
     movementNotice='Drag to the marked log';
     if(Math.hypot(player.x-a.safe,player.y-a.coverY)<57){
-      a.saved=true;a.drag=false;a.x=a.safe;a.y=a.coverY;player.stumbles=Math.max(0,player.stumbles-1);ammo+=4;
-      window.Field?.note('Soldier safe · +4 ammo',1700);window.TrentSfx?.play('bell');renderHud();
+      a.saved=true;a.drag=false;a.x=a.safe;a.y=a.coverY;
+      player.maxHearts++;
+      ammo+=4;
+      movementNotice='';
+      window.Field?.note('Soldier safe · +1 heart · +4 ammo',1900);
+      window.TrentSfx?.play('bell');
+      renderHud();
+      say('Soldier rescued. ' + marksEl.getAttribute('aria-label'));
     }
   }
   function blastNearby(x,y){
     for(const mine of mines)if(!mine.spent && !mine.fuse && Math.hypot(x-mine.x,y-mine.y)<145)mine.fuse=seaTime+.23;
   }
   function beachDebris(){
-    const a=casualty;
-    if(a&&Math.abs(worldToX(a.x)-cssW/2)<cssW){
+    for(const a of casualties){
+      if(Math.abs(worldToX(a.x)-cssW/2)>=cssW)continue;
       const x=worldToX(a.x),y=worldToY(a.y),s=unit();
       const tx=worldToX(a.safe),ty=worldToY(a.coverY);
       if(imageReady(logImg))ctx.drawImage(logImg,tx-46*s,ty+7*s,106*s,35*s);
@@ -796,23 +827,6 @@
       const age=seaTime-d.t;
       ctx.fillStyle='#311d1499';ctx.beginPath();ctx.ellipse(worldToX(d.x),worldToY(d.y),13*unit(),6*unit(),0,0,7);ctx.fill();
       if(!reduceMotion()&&age<1)drawWeatherEffect(0,worldToX(d.x)-25,worldToY(d.y)-age*34,54,.65*(1-age));
-    }
-  }
-  function drawSquad(){
-    if (!imageReady(trentWalkImg)) return;
-    for (var i=0;i<2;i++){
-      var x=player.x-108-i*80+Math.sin(seaTime*1.4+i)*42;
-      var y=clamp(player.y+(i?112:-96),45,BEACH_W-24);
-      var cover=obstacles.find(o=>o.kind==='log' && Math.abs(o.x-x)<135 && Math.abs(o.y-y)<110);
-      var duck=cover && shell && !shell.spent;
-      if (duck){x=cover.x+40;y=cover.y+72;}
-      var img=duck && imageReady(trentActionImg)?trentActionImg:trentWalkImg;
-      var w=img.naturalWidth/4,h=img.naturalHeight/2;
-      var n=duck?3:reduceMotion()?0:Math.floor(seaTime*10+i*3)%8;
-      var size=unit()*(duck?68:90);
-      ctx.save();ctx.globalAlpha=.81;
-      ctx.drawImage(img,n%4*w,Math.floor(n/4)*h,w,h,worldToX(x)-size*w/h/2,worldToY(y)-size,size*w/h,size);
-      ctx.restore();
     }
   }
   function drawFlyovers() {
@@ -956,14 +970,14 @@
   }
 
   function startStumble() {
-    window.Field?.hit('Stumble '+(player.stumbles+1)+' / 3');
+    window.Field?.hit('Hit · ' + (player.maxHearts - player.stumbles - 1) + ' hearts left');
     player.stumbles += 1;
     state = 'stumble';
     stumbleT = 0;
     player.facing = 1;
     renderHud();
     if (window.TrentSfx) window.TrentSfx.play('oof');
-    say('Stumble ' + player.stumbles + ' of 3.');
+    say(marksEl.getAttribute('aria-label'));
   }
 
   function lose() {
@@ -1011,30 +1025,14 @@
   }
 
   function makeSoldiers() {
-    var spots = [
-      { x: 1320, y: 36, wrap: false },
-      { x: 1880, y: 118, wrap: true },
-      { x: 2360, y: 64, wrap: false },
-      { x: 3300, y: 40, wrap: true },
-      { x: 3800, y: 214, wrap: false },
-      { x: 4480, y: 136, wrap: true },
-      { x: 5400, y: 42, wrap: false },
-      { x: 6400, y: 176, wrap: true }
-    ];
-    spots = spots.filter(function (spot) { return spot.x < GOAL_X; });
-    spots = spots.concat(spots.map(function (spot) { return Object.assign({}, spot); }));
-    spots.forEach(function (spot, index) {
-      spot.x = START_X + 650 + index * (GOAL_X - START_X - 1050) / spots.length;
-      spot.y = 90 + index % 5 * 150;
-    });
+    var count = 12;
     var list = [];
-    var i;
     var home;
     var lo;
     var hi;
-    for (i = 0; i < spots.length; i++) {
-      if (spots[i].x >= GOAL_X) continue;
-      home = spots[i].y;
+    for (var i = 0; i < count; i++) {
+      var x = START_X + 650 + i * (GOAL_X - START_X - 1050) / count;
+      home = 90 + i % 5 * 150;
       lo = clamp(home - 72, 18, BEACH_W - 18);
       hi = clamp(home + 72, 18, BEACH_W - 18);
       if (hi - lo < 88) {
@@ -1042,19 +1040,19 @@
         else lo = Math.max(18, hi - 110);
       }
       list.push({
-        x: spots[i].x,
+        x: x,
         y: home,
         lo: lo,
         hi: hi,
         vy: (i % 2 === 0 ? 1 : -1) * (44 + (i % 4) * 8),
         walk: i * 0.17,
-        wrap: spots[i].wrap,
+        wrap: i % 2 === 1,
         mode: 'stand',
         t: 0,
         cool: 2 * (1.1 + (i % 4) * 0.45),
         facing: -1,
         away: 1,
-        smoke: breach && i % 5 === 2 ? { x: spots[i].x, y: home, radius: 94 } : null
+        smoke: breach && i % 5 === 2 ? { x: x, y: home, radius: 94 } : null
       });
     }
     return list;
@@ -1587,7 +1585,7 @@
       movementNotice = 'Braced. Release Brace to walk.';
     }
     beachRescue(dt,stick);
-    tryStab(beforeX, beforeY);
+    if (!bracing) tryStab(beforeX, beforeY);
     if (updateMinesAndPacks()) return;
     hearts.forEach(function (item) {
       if (!item.taken && player.stumbles > 0 && Math.hypot(player.x - item.x, player.y - item.y) < 38) {
@@ -1654,7 +1652,7 @@
     updateHazards(dt);
     updateSurf(dt);
     if (stumbleT < STUMBLE_TIME) return;
-    if (player.stumbles >= 3) lose();
+    if (player.stumbles >= player.maxHearts) lose();
     else state = 'play';
   }
 
@@ -2449,7 +2447,7 @@
     if (pose === 'stumble') {
       var age = stumbleT / STUMBLE_TIME;
       if (age < .26) return 2;
-      if (age > .58 && player.stumbles < 3) return 3;
+      if (age > .58 && player.stumbles < player.maxHearts) return 3;
     }
     if (pose === 'play') {
       if (isBracing()) return 0;
@@ -2488,7 +2486,7 @@
     ctx.translate(feetX,feetY-(1-ramp)*14*unit()-climb*19);
     ctx.scale(face * depth, depth);
     if(climb>0)ctx.rotate(.22*climb);
-    if(casualty?.drag)ctx.rotate(.22);
+    if(casualties.some(a=>a.drag))ctx.rotate(.22);
     if (!reduceMotion() && pose === 'play' && isBracing()) {
       ctx.rotate(-.075 + Math.sin(visualTime * 13) * (surfHold >= 0 ? .04 : .016));
     }
@@ -2790,7 +2788,7 @@
     drawFlyovers();
     drawBlockingGround();
     drawMinesAndPacks();
-    drawSquad();beachDebris();
+    beachDebris();
     drawSoldiers();
     drawBarrage();
     hazardSmoke.forEach(function (item) { if (item.kind !== 'crater' || item.hit) drawCover(item.smoke); });
@@ -2812,8 +2810,8 @@
       }
     }
     drawBlood();
-    drawAim();
-    if((!rally||player.x>=740)&&(!casualty||casualty.saved||Math.hypot(player.x-casualty.x,player.y-casualty.y)>90))drawDispatchArrow();
+    if (!nearbyCasualty(100)) drawAim();
+    if((!rally||player.x>=740)&&!nearbyCasualty(90))drawDispatchArrow();
   }
 
   function drawDispatchArrow() {

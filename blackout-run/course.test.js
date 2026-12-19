@@ -66,3 +66,46 @@ test('the last fall at the finish takes priority over a checkpoint or victory', 
   assert.equal(run.failed, true);
   assert.equal(run.finished, false);
 });
+
+test('checkpoints save progress without healing or replenishing retries on all three slopes', () => {
+  const {createRun, step, retryCheckpoint, center} = require('./course.js');
+  for (const level of [0, 1, 2]) {
+    const run = createRun(level, 2);
+    run.damage = 2;
+    run.grace = 3;
+    run.course.attacks = [];
+    run.course.markers.forEach(marker => run.collected.add(marker.id));
+    const heart = {z:run.level.checkpoints[1] + 2, x:center(level, run.level.checkpoints[1])};
+    run.course.hearts = [heart];
+    const coast = () => step(run, .01, {steer:0, brake:false});
+    run.z = run.level.checkpoints[1] - .01;
+    run.x = run.target = heart.x;
+    coast();
+    assert.equal(run.checkpoint, run.level.checkpoints[1]);
+    assert.equal(run.damage, 2);
+    assert.equal(retryCheckpoint(run), true);
+    assert.equal(run.damage, 2);
+    for (let frame=0; frame<20; frame++) coast();
+    assert.equal(heart.taken, true);
+    assert.equal(run.damage, 1);
+    assert.equal(retryCheckpoint(run), true);
+    for (let frame=0; frame<20; frame++) coast();
+    assert.equal(run.damage, 1);
+    run.z = run.level.checkpoints[2] - .01;
+    coast();
+    assert.equal(run.checkpoint, run.level.checkpoints[2]);
+    assert.equal(run.damage, 1);
+    assert.equal(run.retriesLeft, 1);
+    run.damage = run.fallLimit;
+    run.failed = true;
+    assert.equal(retryCheckpoint(run), true);
+    assert.equal(run.fallLimit - run.damage, 2);
+    assert.equal(run.retriesLeft, 0);
+    run.failed = true;
+    run.damage = run.fallLimit;
+    assert.equal(retryCheckpoint(run), false);
+    assert.equal(run.failed, true);
+    assert.equal(run.damage, run.fallLimit);
+    assert.equal(createRun(level).retriesLeft, 3);
+  }
+});

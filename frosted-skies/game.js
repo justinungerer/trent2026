@@ -10,7 +10,11 @@ const LOADOUT_KEY = 'trent-frost-loadout';
 const scouts = stage === 'the-scout-screen';
 const workshop = stage === 'workshop-approach';
 const intercept = scouts || workshop;
-const SCOUT_SECONDS = 9.5;
+const SCOUT_SECONDS = 14.25;
+const SCOUT_HP = 96;
+// Leave space only for the sleigh itself on the scout run.
+const FLIGHT_TOP = scouts ? 45 : 315;
+const FLIGHT_BOTTOM = H - (scouts ? 45 : 55);
 const WORKSHOP_HULL = 3;
 const OBJECTIVE_WAVES = scouts ? [1, 1, 1, 1, 1, 1] : [1, 2, 3, 4, 5, 5];
 const OBJECTIVE_START = 14;
@@ -227,7 +231,7 @@ function flyPass(dt){
   const c=cloudPosition(time);
   cloudCover=Math.hypot((player.x-c.x)/98,(player.y-c.y)/65)<1;
  }else if(id%3===2){
-  player.x=clamp(player.x,ridgeWidth(player.y,-1)+25,W-ridgeWidth(player.y,1)-25);
+  if (!scouts) player.x=clamp(player.x,ridgeWidth(player.y,-1)+25,W-ridgeWidth(player.y,1)-25);
       const b=bridge();
       if(b.y>=player.y&&bridgePassed!==b.id){
         bridgePassed=b.id;
@@ -413,7 +417,7 @@ function beginSteer(id, point) {
 function steer(id, point) {
   if (drag?.id !== id) return;
   const p = pointer(point);
-  aim = { x: clamp(p.x + drag.dx, 25, W - 25), y: clamp(p.y + drag.dy, 315, H - 55) };
+  aim = { x: clamp(p.x + drag.dx, 25, W - 25), y: clamp(p.y + drag.dy, FLIGHT_TOP, FLIGHT_BOTTOM) };
 }
 function endSteer(id, canceled) {
   if (drag?.id !== id) return;
@@ -548,8 +552,7 @@ function spawn() {
 function spawnObjectiveWave() {
   const x = OBJECTIVE_LANES[objectiveWave % OBJECTIVE_LANES.length];
   const kind = scouts ? 'drone' : 'bomber';
-  // The old marked scout had 60 HP and the old marked hauler had 80 HP.
-  const hp = scouts ? CRAFT.drone.hp * 5 * 3 * 2 : CRAFT.bomber.hp;
+  const hp = scouts ? SCOUT_HP : CRAFT.bomber.hp;
   const count = OBJECTIVE_WAVES[objectiveWave++];
   const formation = { hitWorkshop: false };
   for (let i = 0; i < count; i++) {
@@ -987,7 +990,7 @@ function update(dt) {
     player.y += ((down('s', 'arrowdown') ? 1 : 0) - (down('w', 'arrowup') ? 1 : 0)) * 300 * dt;
   }
   player.x = clamp(player.x, 25, W - 25);
-  player.y = clamp(player.y, 315, H - 55);
+  player.y = clamp(player.y, FLIGHT_TOP, FLIGHT_BOTTOM);
   flyPass(dt);
   player.bank += (clamp((player.x - x0) * .12, -.65, .65) - player.bank) * Math.min(dt * 13, 1);
   armWeapons(dt);
@@ -1278,9 +1281,10 @@ function render() {
   }
   if(pass===2)for(const side of [-1,1]){
     const ridge=side<0?0:W;
-    g.fillStyle='#172b48ae';g.beginPath();g.moveTo(ridge,0);
-    for(let i=0;i<42;i++)g.lineTo(ridge-side*ridgeWidth(i*19,side),i*19);
-    g.lineTo(ridge,H);g.fill();
+    if (!scouts) {
+      g.fillStyle='#172b48ae';g.beginPath();g.moveTo(ridge,0);
+      for(let i=0;i<42;i++)g.lineTo(ridge-side*ridgeWidth(i*19,side),i*19);
+      g.lineTo(ridge,H);g.fill();
       g.save();g.clip();
       const cliffs=Winter.image('white-rail/art/painted-rail-cliff.webp');
       if(cliffs.naturalWidth){
@@ -1288,6 +1292,7 @@ function render() {
         for(let y=time*225%400-400;y<H;y+=400)g.drawImage(cliffs,ridge-220,y,440,402);
       }
       g.restore();
+    }
     const beam=240+Math.cos(time*1.3)*190;
     polygon(scanned?'rgba(255,128,64,.31)':'rgba(255,231,161,.22)',[[ridge-16,H],[beam-76,0],[beam+76,0],[ridge+16,H]]);
   }
@@ -1467,11 +1472,18 @@ function render() {
       polygon(flame, [[x + dx - 5, y + 39], [x + dx + 5, y + 39], [x + dx - bank * 15, y + 70 + Math.sin(time * 45) * 8]]);
     }
     ship('sleigh', x, y + recoil * 30, 62, bank * .52);
-  if(cloudCover||scanned){
-    g.save();g.textAlign='center';g.font='bold 14px system-ui';
-    g.fillStyle='#071a2de3';g.fillRect(x-45,y-72,90,22);
-    g.fillStyle=cloudCover?'#86ffe9':'#ffab7e';g.fillText(cloudCover?'HIDDEN':'SPOTTED',x,y-56);g.restore();
-  }
+    if (cloudCover || scanned) {
+      const labelX = clamp(x, 50, W - 50);
+      const labelY = y < 80 ? y + 62 : y - 72;
+      g.save();
+      g.textAlign = 'center';
+      g.font = 'bold 14px system-ui';
+      g.fillStyle = '#071a2de3';
+      g.fillRect(labelX - 45, labelY, 90, 22);
+      g.fillStyle = cloudCover ? '#86ffe9' : '#ffab7e';
+      g.fillText(cloudCover ? 'HIDDEN' : 'SPOTTED', labelX, labelY + 16);
+      g.restore();
+    }
     if (guard > 0) {
       g.save();
       g.globalAlpha = .45 + (reduceMotion.matches ? 0 : .2 * Math.sin(time * 8));
