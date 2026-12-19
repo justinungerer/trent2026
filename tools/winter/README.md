@@ -13,3 +13,7 @@ Act zero films carry their own score. Level films and closings contain only effe
 5. Run `python tools/winter/verify.py` to check deployed film formats, timing and audio against the campaign.
 
 The finale is a separate edit. Run `python tools/winter/homecoming.py path/to/original.mp4 assets/ending.mp4` with the original two-minute assets/ending.mp4 from commit a63cee0 as input. Using an already edited film would layer the homecoming audio twice.
+
+## Trent portrait continuity
+
+The cast portrait in `assets/story-film-art/cast-1.webp` establishes Trent's blond hair. The shared paintings listed in `publish.py` use localized ImageGen edits to match it, including his hair beneath helmets and goggles. Keep the camera framing in `render.py` and the wide portrait crops in `campaign.js` aligned. The opening uses the two halves of `assets/opening-film-art/resolve.webp` for the radio and lantern scenes.

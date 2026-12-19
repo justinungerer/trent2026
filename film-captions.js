@@ -4,7 +4,7 @@
 window.TrentFilmCaptions = {
   "opening": {
     "frameCount": 1728,
-    "videoVersion": "winter-promise-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "December 1944"],
       [120, "Santa had one last ribbon to tie."],
@@ -35,7 +35,7 @@ window.TrentFilmCaptions = {
   },
   "prologue": {
     "frameCount": 1506,
-    "videoVersion": "winter-cut-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "Normandy, June 1944. Six months earlier.", "assets/story-film-art/prologue-3.webp", "r"],
       [104, "The engines cut out a hundred yards from shore.", "assets/chapter-film-art/prologue-a.webp", "r"],
@@ -53,7 +53,7 @@ window.TrentFilmCaptions = {
   },
   "ramp-and-rally": {
     "frameCount": 1129,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The bow chains pulled tight.", "assets/chapter-film-art/prologue-a.webp", "r"],
       [107, "“Keep it high. Don’t let the seal get wet.”", "assets/story-film-art/prologue-2.webp", "d"],
@@ -68,7 +68,7 @@ window.TrentFilmCaptions = {
   },
   "normandy-crossing": {
     "frameCount": 1212,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The shingle gave way under every step.", "assets/chapter-scenes/prologue-03.webp", "r"],
       [123, "A shadow ran across the stones ahead of him.", "assets/level-film-art/normandy-crossing.webp", "r"],
@@ -83,7 +83,7 @@ window.TrentFilmCaptions = {
   },
   "through-the-seawall": {
     "frameCount": 1153,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "Trent hit the stone shoulder first.", "assets/level-film-art/through-the-seawall.webp", "r"],
       [119, "A shell struck the far side.", "assets/chapter-scenes/prologue-04.webp", "r"],
@@ -159,7 +159,7 @@ window.TrentFilmCaptions = {
   },
   "frost": {
     "frameCount": 1692,
-    "videoVersion": "winter-cut-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "They had built it to carry presents.", "assets/chapter-one-film-art/blackout-d.webp", "w"],
       [127, "Now the crew were bolting guns to the runners.", "assets/chapter-scenes/night-08.webp", "d"],
@@ -177,7 +177,7 @@ window.TrentFilmCaptions = {
   },
   "the-scout-screen": {
     "frameCount": 1188,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The ridges closed in around him.", "assets/story-film-art/frost-3.webp", "w"],
       [124, "A wing flashed across his sights.", "assets/level-film-art/the-scout-screen.webp", "s"],
@@ -192,7 +192,7 @@ window.TrentFilmCaptions = {
   },
   "workshop-approach": {
     "frameCount": 1201,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "Someone in the workshop had taped the windows.", "assets/story-film-art/wrap-4.webp", "d"],
       [136, "The first blast blew the frames clean out.", "assets/level-film-art/workshop-approach.webp", "b"],
@@ -207,7 +207,7 @@ window.TrentFilmCaptions = {
   },
   "defend-the-workshop": {
     "frameCount": 1225,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "For a moment the sky was empty.", "assets/story-film-art/frost-4.webp", "w"],
       [126, "Then the needle on the compass swung hard.", "assets/story-film-art/frost-2.webp", "d"],
@@ -222,7 +222,7 @@ window.TrentFilmCaptions = {
   },
   "rail": {
     "frameCount": 1968,
-    "videoVersion": "winter-cut-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The sound of the raid died in the mountains.", "assets/story-film-art/frost-3.webp", "w"],
       [152, "The ground crew counted the men who came out.", "assets/chapter-scenes/night-07.webp", "w"],
@@ -242,7 +242,7 @@ window.TrentFilmCaptions = {
   },
   "siding-signals": {
     "frameCount": 1188,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "Snow came up to the windows of the switch hut.", "assets/story-film-art/rail-3.webp", "w"],
       [157, "Buddy had drawn two pennants in the margin.", "assets/level-film-art/freight-gate.webp", "d"],
@@ -256,7 +256,7 @@ window.TrentFilmCaptions = {
   },
   "ride-to-the-yard": {
     "frameCount": 1320,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The second pennant pointed into the cutting.", "assets/chapter-scenes/rail-01.webp", "w"],
       [142, "The handcar picked up speed on the grade.", "assets/level-film-art/ride-to-the-yard.webp", "w"],
@@ -271,7 +271,7 @@ window.TrentFilmCaptions = {
   },
   "the-loading-spur": {
     "frameCount": 1176,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The yard opened like a fan of black knives.", "assets/story-film-art/tower-2.webp", "w"],
       [140, "Snow had buried the numbers on the points.", "assets/chapter-scenes/rail-04.webp", "w"],
@@ -286,7 +286,7 @@ window.TrentFilmCaptions = {
   },
   "yard": {
     "frameCount": 1861,
-    "videoVersion": "winter-cut-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The freight yard had a smell Trent knew from Normandy.", "assets/story-film-art/yard-1.webp", "s"],
       [165, "Coal smoke. Wet wool. Hot metal.", "assets/story-film-art/tower-4.webp", "w"],
@@ -305,7 +305,7 @@ window.TrentFilmCaptions = {
   },
   "freight-gate": {
     "frameCount": 1212,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The sentry checked the seal on every wagon.", "assets/story-film-art/rail-4.webp", "s"],
       [158, "His copy of the manifest had three corners torn away.", "assets/story-film-art/yard-2.webp", "d"],
@@ -319,7 +319,7 @@ window.TrentFilmCaptions = {
   },
   "yard-dispatches": {
     "frameCount": 1260,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "Beyond the gate, the lamps swung in the wind.", "assets/story-film-art/yard-1.webp", "s"],
       [162, "Mac caught the scent under the first wagon.", "assets/level-film-art/yard-dispatches.webp", "w"],
@@ -333,7 +333,7 @@ window.TrentFilmCaptions = {
   },
   "the-stable-escape": {
     "frameCount": 1188,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "A strip of red fell across the stable floor.", "assets/level-film-art/the-stable-escape.webp", "w"],
       [149, "Rudolph tried to stand and went down hard.", "assets/story-film-art/yard-3.webp", "w"],
@@ -348,7 +348,7 @@ window.TrentFilmCaptions = {
   },
   "tower": {
     "frameCount": 1628,
-    "videoVersion": "winter-cut-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "Rudolph’s leg was swelling through the bandages.", "assets/chapter-scenes/yard-08.webp", "w"],
       [133, "He could walk. He couldn’t fly.", "assets/story-film-art/yard-4.webp", "w"],
@@ -365,7 +365,7 @@ window.TrentFilmCaptions = {
   },
   "clear-the-points": {
     "frameCount": 1188,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The inspection trains stood nose to tail.", "assets/level-film-art/send-the-rescue-train.webp", "w"],
       [124, "A route card lay under the ice on the sill.", "assets/level-film-art/clear-the-points.webp", "d"],
@@ -380,7 +380,7 @@ window.TrentFilmCaptions = {
   },
   "tower-routes": {
     "frameCount": 1176,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The last inspection wagon rolled clear.", "assets/story-film-art/tower-4.webp", "w"],
       [126, "Seven routes lit up on the board.", "assets/level-film-art/tower-routes.webp", "d"],
@@ -394,7 +394,7 @@ window.TrentFilmCaptions = {
   },
   "send-the-rescue-train": {
     "frameCount": 1213,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The rescue engine eased out of cover.", "assets/level-film-art/send-the-rescue-train.webp", "w"],
       [128, "There were empty seats behind the tender.", "assets/story-film-art/tower-4.webp", "w"],
@@ -476,7 +476,7 @@ window.TrentFilmCaptions = {
   },
   "wire": {
     "frameCount": 1704,
-    "videoVersion": "winter-cut-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "Buddy had drawn the road in pencil on packing paper.", "assets/chapter-scenes/shelf-08.webp", "w"],
       [168, "It ended beneath a radio mast.", "assets/story-film-art/wire-2.webp", "w"],
@@ -494,7 +494,7 @@ window.TrentFilmCaptions = {
   },
   "the-listening-post": {
     "frameCount": 1351,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The aerial was still turning over the outpost.", "assets/chapter-film-art/wire-a.webp", "s"],
       [153, "Trent followed the wire along the skirting board.", "assets/level-film-art/corridor-route.webp", "l"],
@@ -509,7 +509,7 @@ window.TrentFilmCaptions = {
   },
   "corridor-route": {
     "frameCount": 1260,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The steps behind him stopped when he stopped.", "assets/level-film-art/corridor-route.webp", "l"],
       [163, "Then a bolt slid back somewhere ahead.", "assets/level-film-art/camp-outer-door.webp", "d"],
@@ -523,7 +523,7 @@ window.TrentFilmCaptions = {
   },
   "gatehouse-code": {
     "frameCount": 1296,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "A man in the gatehouse slipped him a note.", "assets/level-film-art/gatehouse-code.webp", "d"],
       [170, "“The key is still here.”", "assets/story-film-art/opening-1.webp", "d"],
@@ -538,7 +538,7 @@ window.TrentFilmCaptions = {
   },
   "camp": {
     "frameCount": 1860,
-    "videoVersion": "winter-cut-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "Beyond the outpost, the road ended at a fence.", "assets/story-film-art/camp-1.webp", "w"],
       [138, "High on the wall, a patch of frost melted.", "assets/chapter-scenes/wire-09.webp", "w"],
@@ -602,7 +602,7 @@ window.TrentFilmCaptions = {
   },
   "wrap": {
     "frameCount": 1716,
-    "videoVersion": "winter-cut-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The first window lit up before they reached the workshop.", "assets/story-film-art/wrap-4.webp", "d"],
       [164, "Nobody inside had expected to see Santa again.", "assets/story-film-art/wrap-1.webp", "d"],
@@ -620,7 +620,7 @@ window.TrentFilmCaptions = {
   },
   "sort-the-first-crates": {
     "frameCount": 1236,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The last freight came in with snow on its wheels.", "assets/level-film-art/sort-the-first-crates-1.webp", "w"],
       [173, "Crates hit the floor faster than the crew could stack them.", "assets/level-film-art/sort-the-first-crates-3.webp", "d"],
@@ -634,7 +634,7 @@ window.TrentFilmCaptions = {
   },
   "packing-line": {
     "frameCount": 1236,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The belt coughed once.", "assets/level-film-art/packing-line-start.webp", "d"],
       [137, "Buddy struck the housing with his palm.", "assets/level-film-art/packing-line-handoff.webp", "d"],
@@ -648,7 +648,7 @@ window.TrentFilmCaptions = {
   },
   "load-the-sleigh": {
     "frameCount": 1260,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The sleigh waited just outside the loading doors.", "assets/level-film-art/load-the-sleigh-1.webp", "d"],
       [148, "Four bays. Blankets along the runners.", "assets/level-film-art/load-the-sleigh-start.webp", "d"],
@@ -663,7 +663,7 @@ window.TrentFilmCaptions = {
   },
   "chimney": {
     "frameCount": 1549,
-    "videoVersion": "winter-cut-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The runners struck sparks as the crew hauled the sleigh uphill.", "assets/level-film-art/load-the-sleigh-3.webp", "w"],
       [164, "Patrols had closed every street below the workshop.", "assets/chapter-film-art/chimney-a.webp", "s"],
@@ -681,7 +681,7 @@ window.TrentFilmCaptions = {
   },
   "the-eaves": {
     "frameCount": 1284,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "A single lamp marked the way back to the sleigh.", "assets/level-film-art/chimney-eaves-first-sight.webp", "w"],
       [164, "The bracket snapped.", "assets/level-film-art/the-eaves.webp", "w"],
@@ -696,7 +696,7 @@ window.TrentFilmCaptions = {
   },
   "above-the-lanterns": {
     "frameCount": 1272,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The flame steadied in Trent’s hands.", "assets/level-film-art/chimney-lanterns-returned.webp", "d"],
       [120, "A bell struck somewhere above the roofs.", "assets/level-film-art/chimney-lanterns-bell-tower.webp", "w"],
@@ -711,7 +711,7 @@ window.TrentFilmCaptions = {
   },
   "road-to-the-sleigh": {
     "frameCount": 1260,
-    "videoVersion": "level-effects-1",
+    "videoVersion": "blond-trent-2",
     "shots": [
       [0, "The third flag whipped loose behind him.", "assets/level-film-art/chimney-sleigh-route-markers.webp", "w"],
       [126, "A bomb took the roof where he’d been standing.", "assets/level-film-art/chimney-sleigh-raid.webp", "b"],

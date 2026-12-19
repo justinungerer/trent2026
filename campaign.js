@@ -9,7 +9,7 @@ var PIN_KEY = 'trent-campaign-pin';
 var FILM_PLAYBACK_RATE = 1.15;
 var OPENING_PLAYBACK_RATE = 1; // Keep the embedded score at its recorded tempo.
 var FILM_VERSION = 'trent-blonde-intro-1';
-var CHAPTER_CLOSING_ART_VERSION = 'blonde-trent-1';
+var CHAPTER_CLOSING_ART_VERSION = 'blond-trent-2';
 var CONTINUITY_FILM_VERSION = 'continuity-portrait-1';
 var REVISED_FILM_VERSION = 'continuity-portrait-3';
 var CONTINUITY_FILM_SECONDS = {
@@ -1413,11 +1413,16 @@ function drawWinterAir(ctx, chapter, shot, t, width, height) {
   ctx.restore();
 }
 
+// Match the film framing when wide illustrations are cropped for portrait stills.
+var portraitFocusX = {
+  'assets/chapter-film-art/rail-b.webp': .68,
+  'assets/chapter-film-art/wire-b.webp': .74
+};
 function preparePaintedIntro(chapter) {
   var images = chapter.artwork.map(function (path) {
     var image = new Image();
     image.decoding = 'async';
-    image.src = path;
+    image.src = chapter.staticArt ? path + '?v=' + CHAPTER_CLOSING_ART_VERSION : path;
     return image;
   });
   var waitingShot = -1;
@@ -1459,7 +1464,8 @@ function preparePaintedIntro(chapter) {
         var left = diptych && chapter.weather[shot] === 'w' ? sourceWidth : 0;
         var cropWidth = Math.min(sourceWidth, image.naturalHeight * width / height);
         var cropHeight = cropWidth * height / width;
-        ctx.drawImage(image, left+(sourceWidth-cropWidth)/2, (image.naturalHeight-cropHeight)*.4,
+        var focusX = portraitFocusX[chapter.artwork[shot]] ?? .5;
+        ctx.drawImage(image, left+(sourceWidth-cropWidth)*focusX, (image.naturalHeight-cropHeight)*.4,
           cropWidth, cropHeight, -width*excess*pan, -height*excess*.43, width*zoom, height*zoom);
       }
       drawWinterAir(ctx, chapter, shot, elapsed / 1000, width, height);
