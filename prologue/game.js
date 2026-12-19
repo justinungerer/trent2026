@@ -116,7 +116,9 @@
       hearts.push({ x: gateX + 460, y: gapY + 110, r: 18 });
     }
     if (rally || column % 3 === 1) packs.push({ x: gateX + 320, y: gapY + 103, r: 14 });
-    addCrater(gateX + 315, gapY > 400 ? 200 : 680);
+    // Stage the first pass in view of the landing craft.
+    if (column === 0) reserveImpact(rally ? 754 : 635, 175);
+    else reserveImpact(gateX + 315, gapY > 400 ? 200 : 680);
   }
   if (rally) dispatches = [{ x: 1940, y: 470 }, { x: 3890, y: 270 }, { x: 5970, y: 410 }];
   if (breach) dispatches = [{ x: 2400, y: 210 }, { x: 6400, y: 420 }, { x: 10500, y: 625 }];
@@ -336,10 +338,83 @@
     return list;
   }
 
-  var originalLogs;
+  // These sites were reserved during layout so no drop can bury a pickup.
+  // They enter the collision list only after a bomber reaches the beach.
+  var bombSites = obstacles.filter(o => o.kind === 'crater');
+  var beachLayout = obstacles.filter(o => o.kind !== 'crater');
+  var STRIKE_TIME = 1.55, FALL_TIME = .94;
+  var strikes = [], shellScars = [], nextFlyover = 0;
+  var bomber = new Image(), bomb = new Image(), bomberMask;
+  bomber.src = '../frosted-skies/art/painted-formation-bomber.webp';
+  bomb.src = '../chimney-road/art/painted-bomb.webp';
+
+  function launchStrike(target, directed) {
+    var strike = {
+      x: target.x, y: target.y, land: seaTime + STRIKE_TIME, direction: target.x >= player.x ? 1 : -1,
+      site: directed ? null : target, spent: false, whistled: false
+    };
+    strikes.push(strike);
+    nextFlyover = strike.land + .3;
+    window.TrentSfx?.play('plane', .72);
+    return strike;
+  }
+
+  function impact(strike) {
+    strike.spent = true;
+    if (strike.site) {
+      var site = strike.site;
+      site.hit = true;
+      // If Trent ran inside the landing zone, let him step out first.
+      site.clearing = hitsObstacle(site, player.x, player.y);
+      obstacles.push(site);
+    } else {
+      // Player-targeted shells may hit a wire opening. Leave shallow marks
+      // there instead of adding impassable terrain to a mandatory passage.
+      shellScars.push(strike);
+      if (shellScars.length > 24) shellScars.shift();
+    }
+    window.TrentSfx?.play('blast', strike.site ? .75 : 1);
+    if (!reduceMotion()) shake = Math.max(shake, strike.site ? 4 : 9);
+    if (strike.site) return;
+    blastNearby(strike.x, strike.y);
+    var near = Math.hypot(strike.x-player.x,strike.y-player.y)<70;
+    var protectedByLog = obstacles.some(o=>o.kind==='log' && hitsObstacle(o,(strike.x+player.x)/2,(strike.y+player.y)/2));
+    obstacles=obstacles.filter(o=>o.kind!=='log' || Math.hypot(strike.x-clamp(strike.x,o.x,o.x+o.w),strike.y-o.y)>100);
+    if (near && !protectedByLog && state === 'play') {
+      if (isBracing()) rewardBrace();
+      else startStumble();
+    }
+  }
+
+  function updateStrikes() {
+    for (const site of bombSites) {
+      if (site.clearing && !hitsObstacle(site, player.x, player.y)) site.clearing = false;
+    }
+    if (state === 'play' && seaTime >= nextFlyover && nextShell - seaTime > STRIKE_TIME + .15) {
+      var site = bombSites.find(o => !o.hit &&
+        Math.abs(worldToX(o.x) - cssW / 2) < cssW / 2 - 24 &&
+        worldToY(o.y) > 42 && worldToY(o.y) < cssH - 24);
+      if (site) launchStrike(site, false);
+    }
+    for (var i = strikes.length - 1; i >= 0; i--) {
+      var strike = strikes[i];
+      var remaining = strike.land - seaTime;
+      if (!strike.whistled && remaining <= FALL_TIME) {
+        strike.whistled = true;
+        window.TrentSfx?.play('whistle', .8);
+      }
+      if (!strike.spent && remaining <= 0) impact(strike);
+      if (remaining < -1.65) strikes.splice(i, 1);
+    }
+  }
+
+
   function resetWorld() {
-    if(!originalLogs) originalLogs=obstacles.filter(o=>o.kind==='log');
-    for (const log of originalLogs) if(!obstacles.includes(log)) obstacles.push(log);
+    obstacles = beachLayout.slice();
+    strikes = [];
+    shellScars = [];
+    nextFlyover = .35;
+    bombSites.forEach(site => { site.hit = site.clearing = false; });
     stabUntil = 0;
     blood.length = 0;
     footprints.length = 0;
@@ -450,7 +525,7 @@
   }
 
   function blockingObstacle(x, y) {
-    return obstacles.find(function (obstacle) { return hitsObstacle(obstacle, x, y); });
+    return obstacles.find(function (obstacle) { return !obstacle.clearing && hitsObstacle(obstacle, x, y); });
   }
 
   function craterFits(x, y) {
@@ -475,7 +550,7 @@
     return true;
   }
 
-  function addCrater(x, y) {
+  function reserveImpact(x, y) {
     var step;
     var ring;
     var angle;
@@ -651,22 +726,13 @@
       window.Field?.checkpoint('Rally point secured');
     }
     if (seaTime >= nextShell) {
-      shell = {x:player.x+aim.x*105,y:player.y+aim.y*105,land:seaTime+1.55};
+      shell = launchStrike({
+        x: clamp(player.x+aim.x*105, MIN_X, GOAL_X),
+        y: clamp(player.y+aim.y*105, 30, BEACH_W-30)
+      }, true);
       nextShell = seaTime + (rush?2.4:breach?6:9);
-      window.TrentSfx?.play('whistle');
     }
-    if (!shell || shell.spent || seaTime < shell.land) return;
-    shell.spent = true;blastNearby(shell.x,shell.y);
-    hazards.push({kind:'burst',mine:true,x:shell.x,y:shell.y,t:0,r:66,life:.38,spent:true});
-    window.TrentSfx?.play('blast');
-    if (!reduceMotion()) shake=9;
-    var near = Math.hypot(shell.x-player.x,shell.y-player.y)<70;
-    var protectedByLog = obstacles.some(o=>o.kind==='log' && hitsObstacle(o,(shell.x+player.x)/2,(shell.y+player.y)/2));
-    obstacles=obstacles.filter(o=>o.kind!=='log' || Math.hypot(shell.x-clamp(shell.x,o.x,o.x+o.w),shell.y-o.y)>100);
-    if (near && !protectedByLog) {
-      if (isBracing()) rewardBrace();
-      else startStumble();
-    }
+    updateStrikes();
   }
   function rewardBrace(){
     if (seaTime<braceUntil) return;
@@ -681,7 +747,7 @@
     const start=restore?player.x+520:1040;
     for(let x=start;x<Math.min(start+1250,GOAL_X-200)&&!casualty;x+=48){
       for(const y of [340,430,250,530,160,615]){
-        if([0,30,60,90,120,150].some(d=>blocked(x+d,y)||mines.some(m=>Math.hypot(m.x-x-d,m.y-y)<74)))continue;
+        if([0,30,60,90,120,150].some(d=>blocked(x+d,y)||bombSites.some(site=>hitsObstacle(site,x+d,y))||mines.some(m=>Math.hypot(m.x-x-d,m.y-y)<74)))continue;
         casualty={x,y,coverY:y,safe:x+148,drag:false,saved:false};break;
       }
     }
@@ -749,13 +815,100 @@
       ctx.restore();
     }
   }
+  function drawFlyovers() {
+    if (!strikes.length || !imageReady(bomber)) return;
+    if (!bomberMask) {
+      bomberMask = document.createElement('canvas');
+      bomberMask.width = 512;
+      bomberMask.height = Math.round(512 * bomber.naturalHeight / bomber.naturalWidth);
+      var ink = bomberMask.getContext('2d');
+      ink.drawImage(bomber, 0, 0, 512, bomberMask.height);
+      ink.globalCompositeOperation = 'source-in';
+      ink.fillStyle = '#111724';
+      ink.fillRect(0, 0, 512, bomberMask.height);
+    }
+    for (const strike of strikes) {
+      var t = STRIKE_TIME - (strike.land - seaTime);
+      if (t >= 1.4) continue;
+      var dir = strike.direction;
+      var travel = reduceMotion() ? 0 : (t - .72) * 1250;
+      var wing = 405 * scale;
+      var length = wing * bomberMask.height / 512;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, Math.max(0,worldToY(0)), cssW, BEACH_W * scale);
+      ctx.clip();
+      ctx.translate(worldToX(strike.x + dir * travel), worldToY(strike.y - travel * .18));
+      ctx.scale(1, .76);
+      ctx.rotate(-dir * (Math.PI / 2 + .18));
+      ctx.globalAlpha = (reduceMotion() ? .25 : .54) * clamp(Math.min(t,1.4-t)*4,0,1);
+      ctx.drawImage(bomberMask, -wing/2, -length/2, wing, length);
+      ctx.restore();
+    }
+  }
+
+  function drawAirStrikes() {
+    for (const strike of strikes) {
+      var x = worldToX(strike.x), y = worldToY(strike.y);
+      var age = seaTime - strike.land;
+      if (age < 0) {
+        if (age < -FALL_TIME) continue;
+        var p = 1 + age / FALL_TIME;
+        var lift = (1 - p*p) * Math.min(310 * scale, Math.max(80, y - 35));
+        var drift = strike.direction * 138 * scale * (1 - p);
+        var size = (72 - 31 * p) * unit();
+        ctx.save();
+        ctx.fillStyle = 'rgba(26,19,14,' + (.22 + p*.54) + ')';
+        ctx.beginPath();
+        ctx.ellipse(x - drift, y, (7 + p*10)*unit(), (4 + p*4)*unit(), 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.translate(x - drift, y - lift);
+        ctx.rotate(-strike.direction * (.55 - .43*p));
+        if (imageReady(bomb)) {
+          var w = size * bomb.naturalWidth / bomb.naturalHeight;
+          ctx.drawImage(bomb, -w/2, -size*.88, w, size);
+        } else {
+          ctx.fillStyle = '#38382a';
+          ctx.beginPath();ctx.ellipse(0,-size*.35,size*.17,size*.44,0,0,Math.PI*2);ctx.fill();
+        }
+        ctx.restore();
+        continue;
+      }
+      if (age < .52) {
+        var phase = age / .52;
+        var width = (112 + Math.sqrt(phase)*108)*unit();
+        if (!Winter.effect(ctx,0,phase*4,x,y+22*unit(),width)) {
+          drawWeatherEffect(2,x,y,width,1-phase);
+        }
+        if (!reduceMotion()) {
+          ctx.save();
+          ctx.globalAlpha = 1 - phase;
+          for (var n=0;n<18;n++) {
+            var side = Math.cos(n*2.4), speed = 95+(n*53)%160;
+            ctx.fillStyle = n%3 ? '#473428' : '#dcac6c';
+            ctx.beginPath();
+            ctx.ellipse(x+side*speed*age*unit(), y+((330*age-speed)*age)*unit(),
+              2+n%3,1+n%2,n+age*8,0,Math.PI*2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+      if (age > .18) {
+        var smokeAge = (age-.18)/1.47;
+        drawWeatherEffect(0,x-28*smokeAge,y-(20+smokeAge*62)*unit(),
+          (85+96*smokeAge)*unit(),.78*(1-smokeAge));
+      }
+    }
+  }
+
   function drawBarrage(){
     if(!shell || shell.spent)return;
     var x=worldToX(shell.x),y=worldToY(shell.y),r=70*scale;
     ctx.save();ctx.strokeStyle='#ffe0a4';ctx.fillStyle='#d6402444';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.strokeStyle='#ef592f';ctx.lineWidth=4;
-    ctx.beginPath();ctx.arc(x,y,r*Math.max(0,(shell.land-seaTime)/1.55),0,Math.PI*2);ctx.stroke();ctx.restore();
+    ctx.beginPath();ctx.arc(x,y,r*Math.max(0,(shell.land-seaTime)/STRIKE_TIME),0,Math.PI*2);ctx.stroke();ctx.restore();
   }
   function beginRun() {
     var restore = state==='lose' && beachPost;
@@ -1492,6 +1645,7 @@
   }
 
   function updateStumble(dt) {
+    updateStrikes();
     stumbleT += dt;
     tickWeapons(dt);
     moveActiveSoldiers(dt);
@@ -1567,6 +1721,11 @@
   function frameCamera() {
     var view = cssW / Math.max(scale, 0.001);
     cameraX = player.x - view / 2;
+    // Look ahead from the ramp so the first bomb lands clear of the chapter menu.
+    if (rally && player.x < 740) {
+      var lookAhead = clamp(bombSites[0].x - START_X - view * .21, 0, view * .18);
+      cameraX += lookAhead * clamp((740 - player.x) / (740 - START_X), 0, 1);
+    }
     var screenY = worldToY(player.y);
     if (screenY > cssH * .75) cameraY += (screenY - cssH * .75) / scale;
     if (screenY < cssH * .25) cameraY -= (cssH * .25 - screenY) / scale;
@@ -1731,7 +1890,6 @@
     if (left < -230 * scale) return;
     ctx.drawImage(wallImg, left - 230 * scale, worldToY(0), 230 * scale, BEACH_W * scale);
     for (var wallY = 30; wallY < BEACH_W; wallY += 94) {
-      drawPainted(craterImg, MIN_X - 43, wallY + 24, 72);
       ctx.strokeStyle = '#63574a';
       ctx.lineWidth = Math.max(1, 2 * scale);
       ctx.beginPath();
@@ -2620,19 +2778,25 @@
     }
     else if (breach) drawBreachGround();
     else drawShingleRidge();
+    ctx.save();
+    ctx.globalAlpha = .73;
+    for (const scar of shellScars) drawPainted(craterImg, scar.x, scar.y, 81);
+    ctx.restore();
     drawObstacles();
     drawCraft();
     drawWall();
     drawSmoke();
     drawSurf();
+    drawFlyovers();
     drawBlockingGround();
     drawMinesAndPacks();
     drawSquad();beachDebris();
     drawSoldiers();
     drawBarrage();
-    hazardSmoke.forEach(function (item) { drawCover(item.smoke); });
+    hazardSmoke.forEach(function (item) { if (item.kind !== 'crater' || item.hit) drawCover(item.smoke); });
     soldiers.forEach(function (soldier) { if (soldier.smoke) drawCover(soldier.smoke); });
     drawHazards();
+    drawAirStrikes();
     drawShots();
     drawTrent();
     if(rally&&player.x<740){

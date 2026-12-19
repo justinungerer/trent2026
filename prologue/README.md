@@ -32,7 +32,7 @@ Buttons are at least 48 pixels. Brace is larger so it is easy to hold.
 
 Reach the seawall to win.
 
-Surf runs up the sand on a cycle. If Trent is in that water and he is not bracing, the wave shoves him backward and he stumbles: he falls, then gets up. Bracing holds him, with only a short shove. Wire, metal hedgehogs, and craters are solid. Walk around them. Smoke hides the path until he is close. The foam still shows through the smoke so a wave stays readable.
+Surf runs up the sand on a cycle. If Trent is in that water and he is not bracing, the wave shoves him backward and he stumbles: he falls, then gets up. Bracing holds him, with only a short shove. Wire and metal hedgehogs are solid. Watch for a bomber’s shadow, then a falling bomb. A deep crater blocks the sand after the blast. If Trent is inside it, he can walk out. The marked barrage still calls for a dodge or Brace and leaves shallow, passable marks. Smoke hides the path until he is close. The foam still shows through the smoke so a wave stays readable.
 
 Three stumbles ends the run. He gets up at the landing craft and can try again. A stumble is not a death. The page does not dispatch a victory event on failure.
 
