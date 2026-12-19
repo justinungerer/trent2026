@@ -423,7 +423,7 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await expect.poll(() => opening.evaluate(video => video.currentTime)).toBeGreaterThan(.1);
   await expect(opening).toHaveJSProperty('playbackRate', 1);
   await expect(opening).toHaveJSProperty('duration', 144);
-  await expect(opening).toHaveAttribute('aria-label', /Buddy the elf.*spying.*Nazis.*top shelf/);
+  await expect(opening).toHaveAttribute('aria-label', /Buddy had spied on the Nazis from the top shelf.*Hockey had taught Trent.*Left wing, Mack/);
   await expect(opening).not.toHaveAttribute('aria-label', /Normandy|prologue|beach/i);
   await expect(opening).toHaveJSProperty('muted', false);
   await expect(track).toHaveJSProperty('paused', true);
@@ -532,7 +532,7 @@ for (const [chapter, film] of chapterFilms.entries()) {
     await expect(movie).toHaveAttribute('src', `./assets/intro-video/${film}.mp4?v=${filmVersion}`);
     await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(film === 'shelf' ? 95 : 60);
     if (film === 'shelf') {
-      await expect(page.locator('#intro-title')).toHaveAttribute('aria-description', /Three men stepped out of the dark.*took the papers and threw him into a cell.*ribbon kit was still on the bench outside/);
+      await expect(page.locator('#intro-title')).toHaveAttribute('aria-description', /Three men stepped out of the dark.*rifle butt drove the air.*ribbon gun lay beyond the bars/);
     }
     await expect.poll(() => movie.evaluate(video => video.currentTime), { timeout: 12000 }).toBeGreaterThan(.1);
     await expect(movie).toHaveJSProperty('playbackRate', 1.15);

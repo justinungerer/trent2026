@@ -124,34 +124,34 @@ var OPENING_FILM = {
     "December 1944",
     "“Dear Santa, you can keep the presents.”",
     "“Please bring Dad home for Christmas.”",
-    "Santa was tying the last ribbon when he heard the engines.",
-    "Hitler meant to break the Allies’ spirit by stealing Christmas.",
+    "Santa was tying a ribbon when the windows began to shake.",
+    "Hitler wanted every Allied child to wake up to an empty hearth.",
     "“Take Santa alive.”",
+    "Santa held the letter against his heart.",
     "",
-    "",
-    "The soldiers dragged him out into the snow.",
-    "The bear fell from his arms.",
-    "At the rail depot, two Nazi officers unfolded a map.",
-    "Buddy the elf had been spying on the Nazis from the top shelf for weeks.",
-    "This time, he heard Santa’s name.",
-    "They’d take Santa to the prison camp.",
+    "They beat him to his knees and dragged him away.",
+    "The bear with the little gold star fell into a drift.",
+    "Two Nazi officers spread a map across the depot desk.",
+    "For weeks, Buddy had spied on the Nazis from the top shelf.",
+    "Tonight they laid out the whole raid beneath his feet.",
+    "Santa would disappear behind the wire.",
     "Rudolph was already locked in the freight yard.",
     "The bombers were headed for the workshop.",
-    "By dawn, every gift inside would be ash.",
-    "Buddy waited for the guard to pass.",
+    "The night shift would be trapped inside.",
+    "Buddy counted the sentry’s steps.",
     "Through the window, he saw a flash of red.",
-    "",
+    "Santa lifted his head.",
     "Santa was still alive.",
-    "Buddy broke radio silence to reach his friend, Trent.",
+    "One transmission would give him away. Buddy reached for the set.",
     "“It’s Buddy. I’ve seen Santa. He’s alive.”",
     "“They’re coming for the workshop. You have to—”",
-    "",
+    "Three men blocked the alley.",
     "“Buddy?”",
-    "The line went dead.",
-    "Trent Ungerer knew a shortcut to the valley radio towers.",
-    "On skis, he could beat the bombers there.",
-    "“Come on, Mack.”",
-    "“We’ll stop those planes. Then we’ll bring Santa and Buddy home.”",
+    "One last sound. A blow. Then static.",
+    "Hockey had taught Trent to see a gap before it opened.",
+    "On skis he could beat the bombers to the relay posts.",
+    "“Left wing, Mack.”",
+    "“We warn the valley. Then we bring them all home.”",
     "Trent Saves Christmas"
   ]
 };
@@ -162,7 +162,7 @@ var CAST_FILM = {
   "captionFrames": [0, 120, 240],
   "lines": [
     "Starring Trent Ungerer as the Allied war hero",
-    "A cameo by Mac, Trent’s faithful guardian",
+    "A cameo by Mack, Trent’s faithful guardian",
     "Introducing Buddy, the notorious Elf on the Shelf"
   ]
 };
@@ -309,11 +309,11 @@ var CHAPTERS = [
     number: 4,
     title: 'Special Delivery',
     kicker: 'Chapter 4',
-    line: 'Trent and his bulldog Mac slip into the freight yard to find Rudolph and Buddy. While Mac sends the inspectors running, Trent takes the dispatches that identify Buddy’s depot.',
+    line: 'Trent and his bulldog Mack slip into the freight yard to find Rudolph and Buddy. While Mack sends the inspectors running, Trent takes the dispatches that identify Buddy’s depot.',
     filmSeconds: 30,
     captionFrames: [0, 146, 255, 419, 501, 583],
     lines: [
-      "Trent keeps his bulldog Mac close as they slip past the freight wagons.",
+      "Trent keeps his bulldog Mack close as they slip past the freight wagons.",
       "Trent finds a dispatch pouch beneath a pile of freight ledgers.",
       "Inside is the order that put Rudolph in danger, along with the address of a guarded depot.",
       "Trent sneaks into the stables and frees Rudolph.",
@@ -1498,7 +1498,7 @@ function preparePaintedIntro(chapter) {
       if (image.complete && image.naturalWidth) {
         var excess = zoom - 1;
         var pan = shot % 2 ? 0.77 : 0.23;
-        var diptych = chapter.artwork[shot].endsWith('/bear.webp');
+        var diptych = /\/(bear|watch)\.webp$/.test(chapter.artwork[shot]);
         var sourceWidth = image.naturalWidth / (diptych ? 2 : 1);
         var left = diptych && chapter.weather[shot] === 'w' ? sourceWidth : 0;
         var cropWidth = Math.min(sourceWidth, image.naturalHeight * width / height);
@@ -2071,7 +2071,7 @@ function playEnding() {
   endingVideo.setAttribute('webkit-playsinline', '');
   endingVideo.preload = 'auto';
   if (!endingVideo.getAttribute('src')) {
-    endingVideo.src = new URL('./assets/ending.mp4?v=home-fire-1', location.href).href;
+    endingVideo.src = new URL('./assets/ending.mp4?v=left-wing-1', location.href).href;
   }
   try { endingVideo.currentTime = 0; } catch (error) {}
   playFilm(endingVideo).catch(endingPlaybackFailed);
@@ -2091,7 +2091,7 @@ function playChapterScenes(chapter, levelIndex, done, back) {
   playIntro({
     id: chapter.id,
     musicLevel: level.original ? 'main' : level.id,
-    interludeEffects: './assets/bridge-audio/' + shots[0].art.replace('.webp', '.m4a') + '?v=level-effects-1',
+    interludeEffects: './assets/bridge-audio/' + shots[0].art.replace('.webp', '.m4a') + '?v=left-wing-1',
     kicker: chapter.kicker + (chapterComplete ? ' · Complete' : ' · Level ' + (levelIndex + 1) + ' complete'),
     title: chapterComplete ? chapter.title : level.title,
     filmSeconds: shots.length * secondsPerShot,

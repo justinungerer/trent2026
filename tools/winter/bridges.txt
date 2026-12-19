@@ -1,109 +1,109 @@
-223r/beach-wave-hit The wave put Trent on his knees. The seal stayed dry.
-224r/plane The smoke lifted. The seawall was still a beach away.
-225r At the foot of the wall, the guns sounded miles away.
-226r/foley-paper-a Two pages had blown through the breach. The shelter lamp was still burning.
+223r/beach-wave-hit A wave put Trent on his knees. He held the packet above the foam.
+224r/plane The smoke parted. A bomber’s shadow swept over the shingle.
+225r/gunfire Against the seawall, Trent felt the rounds striking through the stone.
+226r/foley-paper-a He checked the seal. Still intact. The shelter lamp was just beyond the breach.
 227d/foley-paper-b Trent pressed the wet pages flat. An officer moved the landing pins.
-228d/depot-radio The operator called the next wave off the rocks.
-229r The runner saw his seal and gave Trent a single nod.
-230d Someone put a mug in his shaking hands.
+228d/depot-radio “Turn them east. There are mines off the rocks.”
+229r Aboard the next boat, the coxswain swung the bow clear.
+230d Trent couldn’t stop his hands shaking long enough to drink.
 231w/foley-wind-b Six months later, the same hands reached for a radio.
 
-214d/foley-paper-a All three pouches. The torn edges met over the workshop.
-215w Three relay posts lay below him. He needed an answer from every one.
-216w/depot-radio The third operator took the warning. A click came back from the first.
-217b/blast The warning beat the bombs to the runway by seconds.
-218w/foley-metal-a Trent dived inside. The blast buckled the doors behind him.
-219d/depot-radio “Workshop here. We got them under cover.”
+214d/foley-paper-a Three pouches. Three lines on the map. All of them ended at the workshop.
+215w/mac-return Mack shook the snow from his coat. Three relay lamps glowed below them.
+216w/depot-radio “Last post here. The warning’s through.” Then Trent heard the engines.
+217b/blast The runway erupted. A second blast blew out the relay windows.
+218w/foley-metal-a Trent dragged Mack under the hangar door as the steel buckled.
+219d/depot-radio “Workshop here. We’re moving the children downstairs.”
 220d A mechanic pulled the canvas free. Frost fell from the rafters.
 221d/foley-metal-b “She was meant for Santa,” he said. “Bring her back.”
-222w/plane One window still burned as Trent climbed into the storm.
+222w/plane The hangar roof peeled back as they cleared the runway.
 
-205w The last scout broke away above the trees.
-206w/plane Behind it the heavy bombers came down through the clouds.
-207d/blast People crawled out from beneath the glass. The roof had held.
-208s A shadow crossed the valley. The flagship was coming.
-209w/plane The flagship fell into cloud. The formation turned back.
+205w The last scout went down. Its smoke marked a path straight to the workshop.
+206w/plane Through the smoke came the heavy bombers.
+207d/blast The cellar doors held. Glass showered the workers on the steps.
+208s/plane The flagship’s shadow blotted out the yard.
+209w/plane One engine burning, the flagship rolled into the cloud and never came out.
 210w One worker stepped outside with a lantern. Then another.
-211w Trent lifted a hand from the controls to wave.
-212d/foley-paper-a In his lap the old dispatch still carried Rudolph’s freight number.
+211w Trent lifted a bloody glove. A dozen hands waved back.
+212d/foley-paper-a Mack pawed at Trent’s coat. The dispatch was still inside.
 213w Below the pines, a railway ran straight into enemy ground.
 
-232w Two pennants. Buddy had left a way in.
+232w Two pennants. Buddy’s way in had survived the bombs.
 233s/plane A wing shadow crossed the bridge. Trent leaned into the handle.
-234w/rail The handcar held the rails. Behind him the cutting collapsed.
-235w One lantern still marked the spur where Buddy’s freight came off.
+234w/rail The last wheel cleared the joint as the cutting collapsed behind them.
+235w/whistle The yard whistle sounded. One lantern still marked the loading spur.
 236w/foley-metal-a Trent caught the chain an inch above the rail.
-237w Under the frost he found Buddy’s mark.
-238w/mac-return Something warm pushed against his knee. Mac.
-239s They watched a patrol pass through a gap in the boards.
+237w Under the frost he found Buddy’s knot in a length of ribbon.
+238w/mac-return Mack climbed down beside him and went still.
+239s/corridor-step Two rifles passed the gap between the boards.
 240w A red glow showed through the slats beyond the yard.
 
-277d/foley-paper-a Three scraps made one manifest. Trent had the wagon numbers.
-278s The inspection gate opened. Beyond it lay Buddy’s dispatches.
-279d/stamp The fifth dispatch slipped through the hatch just as the patrol returned.
-280d/rudolph-snort Rudolph heard Trent and tried to stand.
-281w/foley-metal-a The service gate swung open. Trent matched Rudolph’s painful pace.
-282w Mac came back for them. Only then did Trent stop.
+277d/foley-paper-a Three scraps made a manifest. Beside one number the clerk had written “Lame.”
+278s/foley-metal-b The inspection gate opened. A guard looked up from the mail hatch.
+279d/stamp The last dispatch cleared the slot. A rifle butt struck the hatch.
+280d/rudolph-snort They found Rudolph behind bars. An alarm wire ran from the lock.
+281w/foley-metal-a Trent got Rudolph through the service gate. The alarm was still ringing.
+282w/mac-return Mack came limping out of the smoke. Trent dropped to his knees beside him.
 283d Rudolph touched his nose to the depot address. “Buddy.”
 284w/foley-cloth-b Trent tore a strip from his coat and bound the injured leg.
-285w/train-chuff Rudolph couldn’t fly. One train could still reach the depot.
+285w/train-chuff Rudolph couldn’t fly. The rescue train could carry them both to Buddy’s depot.
 
-250w/rail Four green lamps. The last inspection wagon rolled clear.
-251s A guard passed the tower window. Then another.
-252w/lever Seven trains through. The line to the depot stayed open.
-253w/train-chuff The rescue crew watched the tower for the last signal.
-254d/lever Trent hauled the lever down and ran for the stairs.
-255w/whistle The driver held the train until Trent caught the rail.
+250w/rail Four green lamps. The last wagon cleared the points with inches to spare.
+251s/corridor-step A shadow crossed the tower glass. Steel scraped against the door.
+252w/lever Seven trains through. Steam rolled down the stairs behind the fleeing guards.
+253w/train-chuff The rescue crew watched the board. Three signals were still red.
+254d/lever Trent pulled the last lever. Mack was already halfway down the stairs.
+255w/whistle The driver slowed just enough. Trent caught the rail and hauled Mack aboard.
 256d Blankets lay folded on the empty seats. One for every prisoner.
-257w Trent sat with Rudolph until the train slowed at the depot.
-258d/whistle Behind a locked door, Buddy knew that whistle.
+257w Trent sat beside Rudolph until the depot came into view.
+258d/whistle Behind a locked door, Buddy heard two short blasts. He knew who’d sent them.
 
-241d/foley-metal-a Buddy shut the door behind him. The ribbon gun still worked.
-242l/depot-radio A radio crackled beyond the freight. The orders were somewhere in between.
-243d/depot-radio “We hear you, Buddy. Send the route.”
-244d/foley-paper-b He folded the papers inside his coat. The drop box was across the yard.
-245d/foley-metal-b Six pages hit the bottom. This time the warning got through.
-246l Buddy took the brass key back through the sorting bays.
-247w The crew wrapped him in a blanket. He pointed toward the box.
+241d/foley-metal-a Buddy threw the bolt behind him. A fist struck the door from the other side.
+242l/depot-radio A voice came through the static. He needed the orders to answer it.
+243d/depot-radio “We hear you, Buddy. Send the route before they cut the power.”
+244d/foley-paper-b The lights flickered. He tucked the first orders inside his coat.
+245d/foley-metal-b Six pages hit the bottom of the box. The lights went out.
+246l/corridor-step Buddy took the brass key back to the entrance, counting doors by touch.
+247w/mac-return Mack heard the key turn. Trent caught Buddy as he stumbled out.
 248d “You opened the line for me, Trent. I found the road for you.”
-249w/foley-paper-a Buddy’s road led to an outpost. Beyond it lay Santa’s camp.
+249w/foley-paper-a Buddy traced the road to Santa’s camp. Behind them a carriage door slammed.
 
-259d The report confirmed the capture. The cell number had been torn off.
-260s/corridor-step When the patrol passed, Trent went looking for the missing number.
-261d/foley-paper-a At the green door, the reports agreed. Rudolph was in the gatehouse.
-262l A folded note showed where the guards hid the key.
-263d/foley-metal-b Trent turned the lock and let Rudolph take the first step.
-264w/rudolph-snort They passed through the green door together.
+259d The patrol had taken Rudolph. Someone had torn out the cell number.
+260s/corridor-step Mack waited for a guard to open the next room. Trent slipped in behind him.
+261d/foley-paper-a Every report bore the same stamp. Gatehouse.
+262l/foley-paper-a A hand beckoned from the dark. A folded note changed hands.
+263d/foley-metal-b The key turned. Trent let Rudolph take the first step.
+264w/rudolph-snort They cleared the green door as a bolt slammed home behind them.
 265w Buddy ran out of the trees and put both arms around Rudolph.
-266w In the red glow of his nose they found the camp road.
+266w Mack and Trent followed the red glow down the last mile of camp road.
 267w A high window misted over from inside. Santa was alive.
 
-187d/foley-metal-a Santa turned the warden’s key in the outer door.
-188s Behind him the lock fell quiet. Ahead every light came on.
-189d Santa held the wall until his hands stopped shaking.
-190s Beyond the lights he saw Rudolph waiting in the snow.
-191w/snow-step-b This time Trent could reach him with both hands.
+187d/foley-metal-a Santa turned the warden’s key. Blood from his palm filled the grooves.
+188s/foley-metal-a As the bolt slid home behind him, the gatehouse lit up.
+189d The last guard fell. Santa held the wall until the shaking passed.
+190s/mac-return Beyond the yard, Mack barked. A red light answered.
+191w/snow-step-b At the fence, Trent caught Santa before his legs gave way.
 192w Rudolph lowered his head into Santa’s gloves.
-193w “You came for me.” Trent looked at his friends. “We all did.”
-194w Through the trees the workshop windows were still alight.
-195d/bell The door opened. All four of them walked in together.
+193w “You came for me.” Trent looked down at Mack. “We all did.”
+194w Through the trees the workshop still glowed. Smoke rose through the rafters.
+195d/bell A worker saw the red coat and threw the doors wide.
 
-268d The horse rolled the length of the bench without a wobble.
-269d/foley-metal-b The first good cartons reached the rollers. Buddy started the line.
-270d/foley-cloth-a Buddy tied off the last parcel. The crew caught the stack as it tilted.
-271w Santa swung the doors wide. Four empty bays waited in the sleigh.
-272d/foley-impact-a The oversized gift slid home. The runners took the weight.
+268d The little horse rolled straight. Above it a roof beam split.
+269d/foley-metal-b The first good cartons reached the rollers. Buddy hit the starter.
+270d/foley-cloth-a Buddy tied off the last parcel as the motor belched smoke.
+271w/foley-wind-a Santa threw the doors wide. Four empty bays and a runner held by wire.
+272d/foley-impact-a The last parcel slid home. The wire pulled tight and held.
 273d The belt stopped. In the sudden quiet, someone began to clap.
-274d Trent checked the tag with the star. He knew that child’s name now.
+274d Trent stitched the bear’s ear by lantern light, then tucked the star back in.
 275w/bell Rudolph leaned against the harness. His leg held.
-276w The sleigh went ahead by the ridge. The others took the roofs.
+276w/plane The crew took the sleigh up the ridge. Gunfire drove the others onto the roofs.
 
-196w/foley-metal-a Trent clipped the lantern back on. The flame held.
-197w Buddy saw a flag above the bell tower. Two more marked the route.
-198w Trent counted three friends beneath the last flag. All safe.
-199b/blast The roof behind them vanished. A man stood beside the sleigh.
-200w The fight was over. Santa held the light while Trent caught his breath.
-201w/foley-cloth-a One parcel slipped. Buddy caught it and Trent tied it down.
-202w/bell The runners cleared the chimney. For the first time in months, Trent laughed.
-203w Santa put the lantern in his hands. “Take us home.”
-204d A child was still awake, watching the sky.
+196w/foley-metal-a Trent hooked the lantern back in place with his good hand.
+197w/bell The bell tower shook. Buddy spotted the first crossing flag in the glare.
+198w The last flag snapped in the wind. Santa and Buddy crossed with Mack at their heels.
+199b/blast The roof vanished behind them. Through the smoke a man waited by the sleigh.
+200w The fight was over. Santa held the light while Trent tried to stand.
+201w/foley-cloth-a The bear slid toward the edge. Buddy caught it by the ribbon.
+202w/bell The runners cleared the chimney. The last guns fell silent.
+203w Santa put the lantern in Trent’s hands. “Take us home.”
+204d Far below, one little girl still waited by the window.

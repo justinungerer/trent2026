@@ -34,14 +34,18 @@ def card(msg):
     assert f.getlength(msg)<1200
     d.text((640,643),msg,anchor='mm',fill='#ffefd4',stroke_width=2,stroke_fill='#080e16',font=f)
     return im
-cards=[(23,27.5,'The night they took Santa, one toy fell into the snow.'),
- (27.5,32,'He remembered the little girl who had asked for it.'),
+cards=[(23,27.5,'Trent thought of the bear Mack found in the wreckage.'),
+ (27.5,32,'Santa had read him the letter on the flight home.'),
  (32,36.5,'“Please bring Dad home for Christmas.”'),
- (36.5,41,'That night, a letter came from the front.'),
+ (36.5,41,'A second letter was waiting under her tree.'),
  (41,46.5,'“I’m on the train. I’ll be home by morning. Love, Dad.”'),
- (46.5,51,'Trent had saved her bear.'),
- (51,55,'Then came a knock at the door.')]
-opening=card('It took both hands to lift the lantern.')
+ (46.5,51,'The bear still had a crooked ear where Trent had sewn it.'),
+ (51,55,'Then someone knocked three times.')]
+opening=card('His hands still shook after the fight.')
+# Replace the two older dog captions baked into the victory master.
+reunion=card('Mack heard it first. Someone was calling Trent’s name.')
+cheer=card('“And one for Mack!”')
+left_wing=card('“Good night, left wing.”')
 layers=[card(msg) for _,_,msg in cards]
 rng=random.Random(1944)
 snow=[(rng.random()*1280,rng.random()*720,rng.uniform(.3,1)) for _ in range(200)]
@@ -93,8 +97,15 @@ with TemporaryDirectory() as tmp:
                 raw=im.tobytes()
             if 23*24<=frame<55*24:
                 raw=insert(frame/24,Image.frombytes('RGB',size,raw)).tobytes()
+            if 55*24<=frame<1500 or 93*24<=frame<2367:
+                shot=Image.frombytes('RGB',size,raw)
+                label=reunion if frame<1500 else cheer
+                shot.paste(label,(0,0),label)
+                raw=shot.tobytes()
             if frame>=114*24:
                 still=Image.blend(Image.frombytes('RGB',size,raw),home,smooth((frame-114*24)/24))
+                if frame>=115*24:
+                    still.paste(left_wing,(0,0),left_wing)
                 raw=Image.blend(still,Image.new('RGB',size),smooth((frame-119*24)/24)).tobytes()
             writer.stdin.write(raw)
     assert reader.wait()==writer.wait()==0

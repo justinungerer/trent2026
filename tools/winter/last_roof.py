@@ -12,11 +12,11 @@ shots = [
     (0, 27, .5, .49, 1.02, 1.25, 'w', 'The sleigh bells fell silent.'),
     (3, 108, .5, .51, 1.33, 1.08, 'e', '“There you are, old man.”', 'Hitler'),
     (6, 1, .51, .31, 1.03, 1.38, 'l', '“I kept your cell.”', 'Hitler'),
-    (9, 9, .5, .40, 1.14, 1.03, 'w', 'Trent felt Santa flinch.'),
+    (9, 9, .5, .40, 1.14, 1.03, 'w', 'Trent felt Santa reach for his arm.'),
     (12, 40, .51, .25, 1.06, 1.25, 's', '“Buddy. Get him to the sleigh.”', 'Trent'),
-    (15, 7, .5, .47, 1.25, 1.02, 'w', '“What about you?”', 'Buddy'),
-    (18, 113, .55, .5, 1.10, 1.31, 'w', 'Trent lowered the lantern.'),
-    (21, 111, .49, .29, 1.03, 1.24, 'e', '“Look at what I did to this town.”', 'Hitler'),
+    (15, 7, .5, .47, 1.25, 1.02, 'w', '“Trent, the roof is giving way!”', 'Buddy'),
+    (18, 113, .55, .5, 1.10, 1.31, 'w', 'Mack held the left. Trent closed the gap.'),
+    (21, 111, .49, .29, 1.03, 1.24, 'e', '“I’ll burn every house beneath your feet.”', 'Hitler'),
     (24.5, 182, .54, .77, 1.04, 1.18, 'e', '“Step aside. Give me Santa.”', 'Hitler'),
     (27.5, 41, .49, .245, 1.09, 1.53, 'd', '“You have to get through me if you want Santa.”', 'Trent'),
     (32, None, .5, .43, 1.23, 1.01, 'w', 'THE LAST ROOF'),
@@ -43,6 +43,7 @@ def mix(path):
         add(t+.15,voice('drum',0),.16)
     for i,t in enumerate([3,4.45,9.5,10.55,11.5]):
         add(t,sound('snow-step-a' if i%2 else 'snow-step-b'),.38,.35-i*.14)
+    add(18.1,sound('mac-growl'),.33,-.55)
     add(18.7,sound('foley-metal-a'),.24)
     add(19.0,voice('rise',0),.08)
     add(21,sound('blast'),.27,-.22)

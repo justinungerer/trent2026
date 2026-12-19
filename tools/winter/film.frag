@@ -84,6 +84,13 @@ void main(){
         float reveal=first?smoothstep(.05,.82,a):last?smoothstep(.79,1.17,a):smoothstep(.32,1.35,a);
         rgb=mix(rgb,printColor,gate*reveal*(last?1.:.95));
     }
+    // A blast bleaches the exposure, then leaves the eye struggling to adjust.
+    if(blast){
+        float shock=exp(-a*8.);
+        float afterimage=smoothstep(.05,.34,a)*exp(-a*1.45);
+        rgb=mix(rgb,vec3(1.,.81,.59),.51*shock);
+        rgb*=1.-afterimage*vec3(.42,.65,.81);
+    }
     float dist=length((uv-.5)*vec2(1.23,1.));
     rgb*=1.-.47*smoothstep(.28,.84,dist);
     rgb=max(rgb,vec3(.012,.028,.052));

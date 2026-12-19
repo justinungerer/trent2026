@@ -68,7 +68,7 @@ def frames(shots,chapter,act,still=False):
     for idx,(start,ref,kind,fx,line) in enumerate(shots[:-1]):
         count=shots[idx+1][0]-start
         img=Image.open(ROOT/PLATES[ref]).convert('RGB')
-        if ref==180:
+        if ref in (180,286):
             edge=img.width//2
             img=img.crop((edge+3,0,img.width,img.height) if kind=='w' else (0,0,edge-3,img.height))
         aspect=img.width/img.height*H/W
@@ -96,7 +96,7 @@ def frames(shots,chapter,act,still=False):
         words.release()
         pic.release()
 
-FOCUS={50:(.86,.02),64:(.68,.01),72:(.74,.01),117:(.34,.02),
+FOCUS={286:(.82,.45),50:(.86,.02),64:(.68,.01),72:(.74,.01),117:(.34,.02),
  16:(.48,.23),84:(.56,.14),89:(.54,.19),
  1:(.51,.38),2:(.42,.54),3:(.55,.55),6:(.64,.32),11:(.48,.54),20:(.57,.39),23:(.53,.42),
  35:(.52,.32),48:(.44,.65),49:(.59,.46),51:(.67,.59),57:(.56,.51),61:(.62,.45),62:(.35,.4),

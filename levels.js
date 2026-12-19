@@ -177,7 +177,7 @@ window.TrentLevels = {
       "original": true,
       "lines": [
         "Beyond the inspection gate, wagons cast long shadows across the yard.",
-        "Trent and Mac searched for dispatches that might lead them to Buddy.",
+        "Trent and Mack searched for dispatches that might lead them to Buddy.",
         "Patrols crossed the loading lanes, and the mail hatch lay on the far side."
       ]
     },

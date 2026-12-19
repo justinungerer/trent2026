@@ -14,8 +14,10 @@ Act zero films carry their own score. Level films and closings contain only effe
 
 The opening is a separate 144-second edit. Its captions and 24 fps cue times live in OPENING_FILM in campaign.js and the opening entry in film-captions.js. Keep both in sync with the cuts in tools/render_winter_opening.py. The paired letter and watch paintings contain the child's letter and Buddy's surveillance shots. Run `python tools/render_winter_opening.py --preview` to inspect the full storyboard in preview.jpg, then `python tools/render_winter_opening.py assets/opening.mp4` to render with the score from tools/winter_score.py. Update the opening videoVersion and script versions in index.html when publishing.
 
+The last confrontation is a separate 36-second landscape edit. Run `python tools/winter/last_roof.py` and change the revision in `chimney-road/game.js` when publishing. The hero’s “left wing” call to Mack returns here and in the homecoming. The campaign uses the established portrait of Buddy in both the opening and the depot flashback. Plates 180 and 286 are paired paintings. Cue `w` selects the right side and other cues select the left in both the renderer and the stills player.
+
 The finale is a separate edit. Run `python tools/winter/homecoming.py path/to/original.mp4 assets/ending.mp4` with the original two-minute assets/ending.mp4 from commit a63cee0 as input. Using an already edited film would layer the homecoming audio twice.
 
 ## Trent portrait continuity
 
-The cast portrait in `assets/story-film-art/cast-1.webp` establishes Trent's blond hair. The shared paintings listed in `publish.py` use localized ImageGen edits to match it, including his hair beneath helmets and goggles. Keep the camera framing in `render.py` and the wide portrait crops in `campaign.js` aligned. The opening uses the two halves of `assets/opening-film-art/resolve.webp` for the radio and lantern scenes.
+The cast portrait in `assets/story-film-art/cast-1.webp` establishes Trent's blond hair. The shared Trent paintings in `plates.txt` use localized ImageGen edits to match it, including his hair beneath helmets and goggles. Keep the camera framing in `render.py` and the wide portrait crops in `campaign.js` aligned. The opening uses the two halves of `assets/opening-film-art/resolve.webp` for the radio and lantern scenes.

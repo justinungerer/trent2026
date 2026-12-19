@@ -66,6 +66,14 @@ def score(path,shots,chapter,act):
                     put(t+j*interval,voice('pulse',root+12*(j%2)),.105 if j%3==0 else .062,.16*(-1)**j,.44)
         if kind in 'wsbr':
             put(t,sound('foley-wind-a' if i%2 else 'foley-wind-b'),.103,.14*(-1)**i,length)
+        # Let the shock cross the stereo field before debris hits the ground.
+        if fx=='blast':
+            put(t+.30,sound('foley-impact-b'),.21,-.53,length)
+            put(t+.72,sound('foley-metal-a'),.12,.58,length)
+        elif fx=='gunfire':
+            put(t+.64,sound('gunfire'),.09,-.6,length)
+        elif fx=='mac-growl':
+            put(t+.14,sound('snow-step-b'),.095,-.25,length)
         if fx:
             put(t+.09 if hard else t+.45,sound(fx),.28 if hard else .18,.24*(-1)**i,length+.28)
     for s,v in [(.085,.17),(.17,.12),(.34,.08),(.49,.052)]:

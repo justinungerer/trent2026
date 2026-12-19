@@ -10,18 +10,27 @@ movies=[*delivery.glob('*-video/*.mp4'),*assets.glob('*.mp4')]
 cues=list((assets/'bridge-audio').glob('*.m4a'))
 assert {p.stem for p in movies}==set(data)|{'ending'}
 assert len(movies)==47 and len(cues)==33
+movies.append(root/'chimney-road/art/last-roof.mp4')
+landscape={'ending':120*24,'last-roof':36*24}
+for name,film in data.items():
+    starts=[shot[0] for shot in film['shots']]+[film['frameCount']]
+    assert starts[0]==0 and all(a<b for a,b in zip(starts,starts[1:])),name
+    for shot in film['shots']:
+        if name!='opening':
+            assert (root/shot[2]).is_file(),(name,shot[2])
+
 def check(file):
     streams=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(file)]))['streams']
     if file.suffix=='.m4a':
         sec=35 if file.stem.endswith('-05') else 14
     else:
         v=streams[0]
-        frames=2880 if file.stem=='ending' else data[file.stem]['frameCount']
+        frames=landscape[file.stem] if file.stem in landscape else data[file.stem]['frameCount']
         assert v['codec_name']=='h264' and int(v['nb_frames'])==frames and v['r_frame_rate']=='24/1',file
-        assert (v['width'],v['height'])==((1280,720) if file.stem=='ending' else (720,1280)),file
+        assert (v['width'],v['height'])==((1280,720) if file.stem in landscape else (720,1280)),file
         sec=frames/24
     audio=streams[-1]
     assert audio['codec_name']=='aac' and abs(float(audio['duration'])-sec)<.05,(file,audio)
 with ThreadPoolExecutor(4) as pool:
     list(pool.map(check,movies+cues))
-print('47 H.264 films and 33 interlude effects tracks verified.')
+print('48 H.264 films and 33 interlude effects tracks verified.')
