@@ -1610,3 +1610,34 @@ test('White Rail tunnel blocks falling bombs, covered impacts and queued flyover
   });
   expect(result).toEqual([true,true,0,true,true,0,0]);
 });
+
+
+test('all 17 metal songs play before a repeat across level starts and a reload',async({page,hasTouch})=>{
+  test.setTimeout(60000);
+  await enterCode(page,hasTouch,'19820424');
+  const songs=await page.evaluate(()=>TrentPlaylist.files);
+  expect(new Set(songs).size).toBe(17);
+  const played=[];
+  const player=page.locator('#soundtrack');
+  for(let i=0;i<18;i++){
+    if(i===8) await enterCode(page,hasTouch,'19820424');
+    const song=await player.evaluate(audio=>{
+      TrentMusic.startLevel('rail','main',true);
+      const source=audio.src;
+      TrentMusic.startLevel('rail','main');
+      if(source!==audio.src)throw Error('Track changed entering gameplay');
+      return source.split('/').pop();
+    });
+    expect(songs).toContain(song);
+    await expect.poll(()=>player.evaluate(a=>a.paused ? 0 : a.currentTime)).toBeGreaterThan(.04);
+    played.push(song);
+  }
+  expect(played.slice(0,17).sort()).toEqual(songs.sort());
+  expect(played[17]).not.toBe(played[16]);
+  await player.evaluate(a=>{ a.currentTime=12; TrentMusic.startBoss(); });
+  await expect(player).toHaveAttribute('src',/metallica-enter-sandman/);
+  await expect.poll(()=>player.evaluate(a=>a.currentTime)).toBeGreaterThan(.04);
+  await page.evaluate(()=>TrentMusic.endBoss());
+  await expect.poll(()=>player.evaluate(a=>a.currentTime)).toBeGreaterThan(11.9);
+  expect(await player.evaluate(a=>a.src.split('/').pop())).toBe(played[17]);
+});

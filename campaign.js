@@ -1622,7 +1622,7 @@ function playIntro(chapter, done, back) {
   var fallbackArt;
   stopIntro();
   token = introToken;
-  if (chapter.musicLevel) window.TrentMusic?.startLevel(chapter.id, chapter.musicLevel);
+  if (chapter.musicLevel) window.TrentMusic?.startLevel(chapter.id, chapter.musicLevel, chapter.newLevel);
   document.getElementById('intro-kicker').textContent = chapter.kicker;
   var introTitle = document.getElementById('intro-title');
   introTitle.textContent = chapter.title;
@@ -1769,6 +1769,7 @@ function launchMissionLevel(run) {
     var filmSeconds = level.filmSeconds || 24;
     playIntro({
       id: run.chapter.id,
+      newLevel: true,
       musicLevel: level.original ? 'main' : level.id,
       kicker: run.chapter.kicker + ' · Level ' + (run.levelIndex + 1),
       title: level.title,
@@ -1790,7 +1791,7 @@ function launchMissionLevel(run) {
 
 function openMissionLevel(run, stage) {
   var chapter = run.chapter;
-  if (window.TrentMusic) window.TrentMusic.startLevel(chapter.id, stage || 'main');
+  if (window.TrentMusic && !run.finalFight) window.TrentMusic.startLevel(chapter.id, stage || 'main');
   run.runId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
   if (chapter.id === 'shelf') {
     window.TrentChapter6.startMission(run.score, {

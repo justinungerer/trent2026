@@ -53,6 +53,7 @@ test('every campaign level plays its story before opening the correct game stage
         assert.ok(captionFrames.every((frame, i) => frame < (captionFrames[i + 1] ?? frameCount)));
       }
       assert.equal(intro.videoPath, './assets/level-video/' + level.id + '.mp4');
+      assert.equal(intro.newLevel, true);
       assert.equal(intro.musicLevel, level.original ? 'main' : level.id);
       finishIntro();
       const stage = level.original ? null : level.id;

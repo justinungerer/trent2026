@@ -58,17 +58,44 @@ document.addEventListener('pointerdown', syncMusic);
 document.addEventListener('keydown', syncMusic);
 document.addEventListener('visibilitychange', syncMusic);
 
+// Draw without replacement. Only new level runs advance this rotation.
+const rotationKey = 'trent-level-music-v1';
+const levelSongs = window.TrentPlaylist.files;
+let remainingSongs = [];
+let lastSong = null;
+try {
+  const saved = JSON.parse(localStorage.getItem(rotationKey));
+  if (Array.isArray(saved?.remaining) && levelSongs.includes(saved.last) &&
+      new Set(saved.remaining).size === saved.remaining.length &&
+      saved.remaining.every(song => levelSongs.includes(song) && song !== saved.last)) {
+    remainingSongs = saved.remaining;
+    lastSong = saved.last;
+  }
+} catch {}
+
+function nextLevelSong() {
+  if (!remainingSongs.length) remainingSongs = levelSongs.slice();
+  const choices = remainingSongs.filter(song => song !== lastSong && !soundtrack.src.endsWith('/' + song));
+  const pool = choices.length ? choices : remainingSongs;
+  lastSong = pool[Math.floor(Math.random() * pool.length)];
+  remainingSongs.splice(remainingSongs.indexOf(lastSong), 1);
+  try {
+    localStorage.setItem(rotationKey, JSON.stringify({ remaining: remainingSongs, last: lastSong }));
+  } catch {}
+  return lastSong;
+}
+
 // A segment spans its film, instructions, gameplay, and completion screens.
 // Keeping the same key preserves the source and playback position on retries.
-function startMusicSegment(key, fixedTrack) {
-  if (musicSegment === key) { syncMusic(); return; }
+function startMusicSegment(key, fixedTrack, fresh = false) {
+  if (!fresh && musicSegment === key) { syncMusic(); return; }
   musicSegment = key;
   segmentTrack = fixedTrack || null;
   playlistPlayer.next();
 }
 
 function startBossMusic() {
-  if (!beforeBoss) beforeBoss = { segment: musicSegment, track: soundtrack.src };
+  if (!beforeBoss) beforeBoss = { segment: musicSegment, track: soundtrack.src, position: soundtrack.currentTime };
   startMusicSegment('boss:chimney', window.TrentPlaylist.bossFile);
 }
 
@@ -76,7 +103,10 @@ function endBossMusic() {
   if (!beforeBoss) return;
   const previous = beforeBoss;
   beforeBoss = null;
-  if (musicSegment === 'boss:chimney') startMusicSegment(previous.segment, previous.track);
+  if (musicSegment === 'boss:chimney') {
+    startMusicSegment(previous.segment, previous.track);
+    if (previous.position > 0) soundtrack.currentTime = previous.position;
+  }
 }
 
 window.TrentMusic = {
@@ -86,9 +116,14 @@ window.TrentMusic = {
   sync: syncMusic,
   startScene: syncMusic,
   startChapter: function (id) { startMusicSegment('chapter:' + id); },
-  startLevel: function (chapterId, levelId) { startMusicSegment('level:' + chapterId + ':' + levelId); },
+  startLevel: function (chapterId, levelId, fresh = false) {
+    const key = 'level:' + chapterId + ':' + levelId;
+    startMusicSegment(key, fresh ? nextLevelSong() : null, fresh);
+  },
   startLevelEffects: function (media) {
     levelEffects = media;
+    // Recheck playback after a mobile browser starts the movie's effects audio.
+    media.addEventListener('playing', syncMusic);
     updateLevelEffects();
   },
   startIntro: function (filmId, video) {
@@ -107,6 +142,7 @@ window.TrentMusic = {
   },
   stopIntro: function (reusable) {
     if (levelEffects) {
+      levelEffects.removeEventListener('playing', syncMusic);
       window.TrentAudioSettings.release(levelEffects);
       levelEffects = null;
     }
