@@ -394,6 +394,15 @@ test('test mode returns to the chapter menu within the entered password unlocks'
   await expect(page.locator('#mission')).toBeHidden();
 });
 
+async function openEnding(page, touch) {
+  await press(page.getByText('Ending video'), touch);
+  if (touch) {
+    await expect(page.locator('#turn-note')).toHaveText('The ending film plays in landscape.');
+    await page.setViewportSize(sideways);
+    await expect(page.locator('#turn-gate')).toBeHidden();
+  }
+}
+
 test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => {
   await page.goto('/');
   await press(page.locator('#campaign-start'), hasTouch);
@@ -421,7 +430,7 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await press(page.locator('#intro-skip'), hasTouch);
   await expect(page.locator('#intro-kicker')).toContainText('Level 1');
   await enterCode(page, hasTouch, '19820424');
-  await press(page.getByText('Ending video'), hasTouch);
+  await openEnding(page, hasTouch);
   await press(page.locator('#ending-play'), hasTouch);
   await expect.poll(() => page.locator('#ending-video').evaluate(video => video.currentTime)).toBeGreaterThan(.1);
   if (hasTouch) await expectReachableWithShiftedViewport(page, page.locator('#ending-skip'));
@@ -437,6 +446,7 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await expect.poll(() => page.locator('#ending-video').evaluate(video => video.paused ? 0 : video.currentTime)).toBeGreaterThan(.1);
   await expect(page.locator('#ending-video')).toHaveJSProperty('playbackRate', 1.15);
   await press(page.locator('#ending-skip'), hasTouch);
+  if (hasTouch) await page.setViewportSize(upright);
   await expect(page.locator('#ending-copy')).toContainText('HOME2026');
   await press(page.locator('#ending-home'), hasTouch);
   await expect(page.locator('#campaign-start')).toBeVisible();
@@ -459,12 +469,27 @@ test('opening respects music off and restores the chapter menu on completion', a
 
 test('the two-minute victory film finishes on Trent’s completion screen', async ({ page, hasTouch }) => {
   await enterCode(page, hasTouch, '19820424');
-  await press(page.getByText('Ending video'), hasTouch);
+  await openEnding(page, hasTouch);
   await press(page.locator('#ending-play'), hasTouch);
   const movie = page.locator('#ending-video');
   await expect.poll(() => movie.evaluate(video => video.duration)).toBeCloseTo(120, 1);
+  if (hasTouch) {
+    await expect.poll(() => movie.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
+    const bounds = await movie.boundingBox();
+    expect(bounds.width).toBeGreaterThan(bounds.height);
+    await page.setViewportSize(upright);
+    await expect(movie).toHaveJSProperty('paused', true);
+    const pausedAt = await movie.evaluate(v => v.currentTime);
+    await page.setViewportSize(sideways);
+    await expect.poll(() => movie.evaluate(v => v.currentTime)).toBeGreaterThan(pausedAt);
+  }
   await movie.evaluate(video => { video.currentTime = video.duration - 1; });
   await expect(page.locator('#ending-gate h1')).toHaveText('Trent saved Christmas!');
+  if (hasTouch) {
+    await expect(page.locator('#turn-heading')).toHaveText('Turn your phone upright');
+    await page.setViewportSize(upright);
+    await expect(page.locator('#turn-gate')).toBeHidden();
+  }
   await expect(page.locator('#ending-copy')).toContainText('HOME2026');
   await expect(page.locator('#ending-home')).toBeVisible();
   await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', false);
@@ -473,7 +498,7 @@ test('the two-minute victory film finishes on Trent’s completion screen', asyn
 
 test('a failed ending stays recoverable', async ({ page, hasTouch }) => {
   await enterCode(page, hasTouch, '19820424');
-  await press(page.getByText('Ending video'), hasTouch);
+  await openEnding(page, hasTouch);
   // Feed invalid bytes to the media decoder even when WebKit fetches video outside page routing.
   await page.locator('#ending-video').evaluate(video => {
     const invalid = URL.createObjectURL(new Blob(['invalid video'], { type: 'video/mp4' }));
@@ -487,6 +512,7 @@ test('a failed ending stays recoverable', async ({ page, hasTouch }) => {
   await expect(page.locator('#ending-copy')).toContainText('did not start');
   await expect(page.locator('#ending-home')).toBeHidden();
   await press(page.locator('#ending-skip'), hasTouch);
+  if (hasTouch) await page.setViewportSize(upright);
   await expect(page.locator('#ending-copy')).toContainText('HOME2026');
 });
 

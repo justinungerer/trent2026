@@ -1073,7 +1073,12 @@ function showOpeningFilm(done, film) {
   }, 500);
 }
 
+function endingNeedsLandscape() {
+  return !ending.hidden && document.getElementById('ending-home').hidden;
+}
+
 function wantsLandscape() {
+  if (endingNeedsLandscape()) return true;
   return missionInstructionsAccepted && missionLandscape && !document.getElementById('mission').hidden;
 }
 
@@ -1105,7 +1110,7 @@ function syncTurn() {
   if (gate.hidden === needed) gate.hidden = !needed;
   if (needed) {
     heading.textContent = landscape ? 'Turn your phone sideways' : 'Turn your phone upright';
-    note.textContent = landscape ? 'This minigame plays in landscape.' :
+    note.textContent = endingNeedsLandscape() ? 'The ending film plays in landscape.' : landscape ? 'This minigame plays in landscape.' :
       document.getElementById('mission').hidden ? 'The campaign continues in portrait.' :
       missionInstructionsAccepted ? 'This minigame plays in portrait.' : 'Read the minigame instructions in portrait.';
     mark.classList.toggle('upright', !landscape);
@@ -1982,6 +1987,7 @@ function showRestored() {
   document.getElementById('ending-home').before(stats);
   document.getElementById('ending-home').hidden = false;
   document.getElementById('ending-gate').scrollTop=0;
+  syncTurn();
   document.getElementById('ending-home').focus({ preventScroll: true });
 }
 
@@ -2003,6 +2009,7 @@ function showEnding(returnToMenu) {
   document.getElementById('ending-copy').textContent = 'Trent brought Santa home. Now it’s his turn to get a Christmas surprise.';
   document.getElementById('ending-play').hidden = false;
   document.getElementById('ending-home').hidden = true;
+  syncTurn();
   document.getElementById('ending-play').focus({ preventScroll: true });
 }
 
