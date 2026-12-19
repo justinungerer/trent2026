@@ -252,6 +252,8 @@ button:focus-visible {
   font-weight: 800;
 }
 
+/* Scale the paired actions and their tap areas, leaving the solo Load button unchanged. */
+.sorting-controls:has(#reject-box:not([hidden])) { zoom: 1.25; }
 #wrap-box, #reject-box { min-height: 81px; }
 #wrap-box { background: #efe6d6; color: #1c2430; }
 .belt-controls button:disabled { opacity: 0.65; }

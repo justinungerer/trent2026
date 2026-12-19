@@ -1447,9 +1447,9 @@
   }
 
   resetBelt(false);
+  renderHud(); // Set action visibility before measuring space above the buttons.
   resize();
   syncPortrait();
-  renderHud();
   lastFrame = performance.now();
   requestAnimationFrame(loop);
 })();
