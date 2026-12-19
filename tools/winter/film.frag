@@ -1,7 +1,9 @@
 #version 330
 uniform sampler2D plate, words, haze;
 uniform vec4 clockData; // elapsed, shot age, remaining, normalized position
-uniform bool widescreen;
+uniform bool widescreen, throughBars;
+uniform sampler2D skyline, archive;
+uniform int cutaway;
 uniform vec4 lens; // crop, focus
 uniform vec4 cues; // zoom endpoints, atmosphere, direction
 uniform vec4 mixData; // film fade, warmth, caption fade, shot seed
@@ -34,6 +36,12 @@ void main(){
     focus+=jolt*vec2(.026*sin(a*60.),.044*cos(a*44.));
     vec2 loc=uv*extent+(1.-extent)*clamp(focus,.01,.99);
     vec3 rgb=texture(plate,loc).rgb;
+    if(throughBars){
+        vec2 city=vec2(.5,.27)+(uv-.5)*vec2(.81-.08*p,.256-.025*p);
+        vec3 firelight=texture(skyline,city).rgb;
+        float gap=smoothstep(.032,.19,dot(rgb,vec3(.25,.65,.1)));
+        rgb=mix(rgb*.64,firelight,gap);
+    }
     vec2 xy=uv*(widescreen?vec2(1.77778,1.):vec2(1.,1.77778));
     float value=dot(rgb,vec3(.25,.65,.1));
     float warm=mixData.y;
@@ -58,6 +66,24 @@ void main(){
     float flame=exp(-3.3*length(vec2(edge,xy.y-.78)));
     rgb+=(fire||blast?1.:.17)*vec3(1.,.42,.09)*flame*(.22+flicker*.35+fog);
     rgb+=vec3(1.,.68,.33)*jolt*(.16+.95*flame);
+    if(cutaway>0){
+        // Frame the archival still independently of the painted background.
+        bool first=cutaway==1, last=cutaway==3;
+        vec2 jitter=hash(vec2(floor(t*24.),12.))-.5;
+        float width=first?1.46-.21*p:last?.93-.20*p:1.20+.16*p;
+        vec2 center=vec2(first?.68:last?.5:.32,last?.31:.355);
+        vec2 q=vec2(.5,.19)+(uv-center)*vec2(width,width*.413)+jitter*.002;
+        float luma=texture(archive,clamp(q,0.,1.)).r;
+        float gate=smoothstep(0.,.12,min(q.x,1.-q.x))*smoothstep(0.,.055,q.y);
+        gate*=1.-smoothstep(.39,.56,q.y);
+        if(cutaway==2) gate*=1.-smoothstep(.59,.82,q.x);
+        float grain=hash(floor(gl_FragCoord.xy)+floor(t*24.)).x-.5;
+        float beam=.91+.048*jitter.x+.04*sin(t*31.);
+        vec3 light=mix(vec3(.52,.65,.86),vec3(1.,.83,.65),smoothstep(.38,.65,q.x));
+        vec3 printColor=light*pow(max(0.,luma-.045),1.32)*beam+vec3(.018,.022,.03)+grain*.036;
+        float reveal=first?smoothstep(.05,.82,a):last?smoothstep(.79,1.17,a):smoothstep(.32,1.35,a);
+        rgb=mix(rgb,printColor,gate*reveal*(last?1.:.95));
+    }
     float dist=length((uv-.5)*vec2(1.23,1.));
     rgb*=1.-.47*smoothstep(.28,.84,dist);
     rgb=max(rgb,vec3(.012,.028,.052));

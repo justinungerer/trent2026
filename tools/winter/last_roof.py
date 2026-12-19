@@ -1,4 +1,4 @@
-"""Render the 28-second landscape encounter film from the campaign paintings."""
+"""Render the 36-second landscape encounter film from the campaign paintings."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess, wave
@@ -10,16 +10,18 @@ from score import R, voice, sound
 # Time, painting, focus, opening and closing zoom, atmosphere, subtitle
 shots = [
     (0, 27, .5, .49, 1.02, 1.25, 'w', 'The sleigh bells fell silent.'),
-    (3, 108, .5, .51, 1.33, 1.08, 'e', 'A voice came out of the dark.'),
-    (6, 1, .51, .31, 1.03, 1.38, 'l', '“I kept your cell, old man.”'),
+    (3, 108, .5, .51, 1.33, 1.08, 'e', '“There you are, old man.”', 'Hitler'),
+    (6, 1, .51, .31, 1.03, 1.38, 'l', '“I kept your cell.”', 'Hitler'),
     (9, 9, .5, .40, 1.14, 1.03, 'w', 'Trent felt Santa flinch.'),
-    (12, 40, .51, .25, 1.06, 1.25, 's', '“Buddy. Get him to the sleigh.”'),
-    (15, 7, .5, .47, 1.25, 1.02, 'w', '“What do I tell the children?”'),
+    (12, 40, .51, .25, 1.06, 1.25, 's', '“Buddy. Get him to the sleigh.”', 'Trent'),
+    (15, 7, .5, .47, 1.25, 1.02, 'w', '“What about you?”', 'Buddy'),
     (18, 113, .55, .5, 1.10, 1.31, 'w', 'Trent lowered the lantern.'),
-    (20.5, 41, .49, .245, 1.13, 1.53, 'd', '“Tell them Santa’s on his way.”'),
-    (24, None, .5, .43, 1.23, 1.01, 'w', 'THE LAST ROOF'),
+    (21, 111, .49, .29, 1.03, 1.24, 'e', '“Look at what I did to this town.”', 'Hitler'),
+    (24.5, 182, .54, .77, 1.04, 1.18, 'e', '“Step aside. Give me Santa.”', 'Hitler'),
+    (27.5, 41, .49, .245, 1.09, 1.53, 'd', '“You have to get through me if you want Santa.”', 'Trent'),
+    (32, None, .5, .43, 1.23, 1.01, 'w', 'THE LAST ROOF'),
 ]
-duration = 28
+duration = 36
 
 def mix(path):
     track = np.zeros((R*duration, 2))
@@ -27,7 +29,7 @@ def mix(path):
         start = round(t*R)
         data = samples[:len(track)-start]
         track[start:start+len(data)] += data[:, None]*volume*np.array([1-pan,1+pan])
-    for i,t in enumerate([0,4,8,12,16,20,24]):
+    for i,t in enumerate(range(0,duration,4)):
         add(t, sound('foley-wind-b' if i%2 else 'foley-wind-a'), .18, (-1)**i*.26)
         for n,amp in [(26,.23),(33,.105),(39 if i<5 else 38,.066)]:
             add(t, voice('bow', n), amp)
@@ -36,16 +38,20 @@ def mix(path):
     add(3.95,voice('rise',0),.088)
     add(6,sound('foley-metal-b'),.48)
     add(6,voice('bell',38),.22)
-    for t in [6,9,12,15,16.5,18,19,20,24]:
+    for t in [6,9,12,15,16.5,18,19,20,21,24.5,25.5,26.25,27,32]:
         add(t,voice('drum',0),.43)
         add(t+.15,voice('drum',0),.16)
     for i,t in enumerate([3,4.45,9.5,10.55,11.5]):
         add(t,sound('snow-step-a' if i%2 else 'snow-step-b'),.38,.35-i*.14)
     add(18.7,sound('foley-metal-a'),.24)
-    track[int(R*20.5):R*24] *= np.linspace(1,0,R*7//2)[:,None]**5
-    add(22,voice('rise',0),.115)
-    add(24,sound('foley-impact-b'),.45)
-    add(24,voice('bell',50),.18)
+    add(19.0,voice('rise',0),.08)
+    add(21,sound('blast'),.27,-.22)
+    add(24.5,sound('snow-step-b'),.41)
+    add(26,sound('snow-step-a'),.47)
+    track[int(R*27.5):R*32] *= np.linspace(1,0,R*9//2)[:,None]**5
+    add(30,voice('rise',0),.115)
+    add(32,sound('foley-impact-b'),.45)
+    add(32,voice('bell',50),.18)
     track[-R:] *= np.linspace(1,0,R)[:,None]
     with wave.open(str(path),'wb') as f:
         f.setparams((2,2,R,0,'NONE',''))
@@ -56,7 +62,20 @@ def frames(preview=False):
     r.setup()
     prog = r.program
     prog['widescreen'].value = True
-    for i,(start,ref,x,y,z0,z1,kind,line) in enumerate(shots):
+    # Photomontage: the burning skyline seen through the bars of Santa's cell.
+    town = Image.open(r.ROOT/r.PLATES[111]).convert('RGB')
+    skyline = r.ctx.texture(town.size,3,town.tobytes())
+    skyline.build_mipmaps()
+    skyline.use(3)
+    prog['skyline'].value = 3
+    source = Image.open(Path(__file__).with_name('last-roof-portrait.png')).convert('RGB')
+    portrait = r.ctx.texture(source.size,3,source.tobytes())
+    portrait.build_mipmaps()
+    portrait.use(4)
+    prog['archive'].value = 4
+    for i,(start,ref,x,y,z0,z1,kind,line,*speaker) in enumerate(shots):
+        prog['cutaway'].value = {3:1,21:2,24.5:3}.get(start,0)
+        prog['throughBars'].value = ref == 182
         title = ref is None
         path = 'chimney-road/art/boxing-rooftop.webp' if title else r.PLATES[ref]
         image = Image.open(r.ROOT/path).convert('RGB')
@@ -70,6 +89,13 @@ def frames(preview=False):
         if title:
             for top in [284,438]:
                 pen.line((264,top,1016,top),fill='#aa7743',width=3)
+        if speaker:
+            name = speaker[0]
+            label = ImageFont.truetype('C:/Windows/Fonts/georgiab.ttf',30)
+            tint = '#ff9076' if name == 'Hitler' else '#ffda94'
+            pen.text((640,550),' '.join(name.upper()),font=label,anchor='mm',
+                     fill=tint,stroke_width=2,stroke_fill='#080b12')
+        assert face.getlength(line)<1160, line
         pen.text((640,360 if title else 610),line,font=face,anchor='mm',fill='#ffdfaa' if title else '#fff0da',stroke_width=2,stroke_fill='#080b12')
         words = r.ctx.texture(text.size,4,text.tobytes())
         words.use(1)
@@ -81,13 +107,15 @@ def frames(preview=False):
         for j in ([count//2] if preview else range(count)):
             t = start+j/24
             fade = min(1,t*2,(duration-t)*1.5)
-            if i in (1,7): fade *= min(1,(count-j-1)/12)
+            if end in (6,21,32): fade *= min(1,(count-j-1)/12)
             prog['clockData'].value = t,j/24,(count-j)/24,j/(count-1)
             prog['mixData'].value = fade,-.1 if title else .04,min(1,j/8,(count-j)/8),i*.24
             r.quad.render(vertices=3)
             yield r.screen.read(components=4)
         picture.release()
         words.release()
+    portrait.release()
+    skyline.release()
 
 if __name__ == '__main__':
     with TemporaryDirectory() as temp:
