@@ -209,6 +209,7 @@ test('chapter password, quiz, saved progress and level retries', async ({ page, 
     });
     await expect(page.locator('#intro-kicker')).toHaveText(i===2?'Chapter 5 · Complete':'Chapter 5 · Level '+(i+1)+' complete');
     await press(levelSkip, hasTouch);
+    if(i<2) await press(page.locator('#skip-save'), hasTouch);
   }
   await expect(page.locator('.pin-code')).toHaveText('DEPOT');
   await enterCode(page, hasTouch, 'rail');
@@ -270,6 +271,7 @@ test('regular campaign displays both level closings before the chapter ending an
   const track = page.locator('#soundtrack');
   let previous = '';
   for (const [index, level] of chapters.entries()) {
+    await expect(page.locator('#intro-kicker')).toHaveText('Prologue · Level ' + (index + 1));
     await expect.poll(() => track.evaluate(a => a.paused ? 0 : a.currentTime)).toBeGreaterThan(.1);
     const song = await track.evaluate(a => a.src);
     expect(song).not.toBe(previous);
@@ -292,10 +294,12 @@ test('regular campaign displays both level closings before the chapter ending an
     await expect(track).toHaveJSProperty('paused', false);
     expect(await track.evaluate(a => a.currentTime)).toBeGreaterThanOrEqual(7.9);
     if (index !== 1) await press(page.locator('#intro-skip'), hasTouch);
-    else await expect(page.locator('#intro-kicker')).toHaveText('Prologue · Level 3', { timeout: 21000 });
+    else await expect(page.locator('#save-continue')).toBeVisible({ timeout: 21000 });
+    if (index < 2) await press(page.locator('#save-continue'), hasTouch);
   }
   await expect(page.locator('.pin-code')).toHaveText('NIGHT');
-  await press(page.getByRole('button', { name: 'Continue', exact: true }), hasTouch);
+  await press(page.locator('#save-continue'), hasTouch);
+  await press(page.locator('#continue-saved'), hasTouch);
   await expect(page.locator('#intro-video')).toHaveAttribute('src', /night\.mp4/);
   await expect.poll(() => page.locator('#intro-video').evaluate(v => v.currentTime)).toBeGreaterThan(.1);
   await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
@@ -1136,12 +1140,13 @@ for (const level of [1, 2, 3]) {
         if(solid(step.x,step.y,.16))throw Error('Compass sent player through wall');
         player.x=step.x;player.y=step.y;
         collectPickups();checkRudolphCell();
+        if (sealed && missionReady()) update(0);
       }
       function finishedRoute(){return atExit()&&exitUnlocked();}
       return {won:finishedRoute(),doors,rooms:offices.length};
     });
     expect(result.won).toBe(true);
-    expect(result.doors).toBe([1,3,2][level-1]);
+    expect(result.doors).toBe([2,4,3][level-1]);
     expect(result.rooms).toBeGreaterThan([5,7,9][level-1]);
   });
 
@@ -2047,4 +2052,125 @@ test('stable cage triggers one alarm, capped pursuit and automatic Mack defense'
       alarms:sounds.filter(s=>s==='stable-alarm').length};
   });
   expect(result).toEqual({locked:true,ready:true,released:true,capped:true,defended:true,followed:true,escaped:true,alarms:1});
+});
+
+// Exercise the new checkpoint boundary inside each running game. Jump to the
+// approach so the assertions don't depend on animation speed or quiz loadout.
+const extensionChecks = [
+  () => {
+    player.x=(oldGoal+START_X)/2+2;beachAction(.01);
+    const first=beachPost;
+    player.x=oldGoal+1;beachAction(.01);
+    const post=beachPost;
+    lose();beginRun();
+    return first.x<post.x && player.x===post.x && GOAL_X>player.x && Field.retriesLeft===2;
+  },
+  () => {
+    const z=run.level.checkpoints.at(-1);
+    run.level.markers.forEach((_,i)=>run.collected.add(i));
+    run.z=z-.01;run.x=run.target=center(run.index,z);
+    step(run,.02,{steer:0,brake:false});
+    return run.checkpoint===z && run.course.length>z && retryCheckpoint(run) && run.z===z;
+  },
+  () => {
+    time=finaleAt*.45;update(.01);
+    enemies=[];miniQueue=[];minisAlive=0;
+    if(intercept)spawnObjectiveWave();
+    else {minisAlive++;spawnBoss('boss');}
+    time=finaleAt-CROSSING_SECONDS;update(.01);
+    spawn();
+    const fan=enemies.some(e=>e.crossing);
+    gameOver('hull');ui.action.click();
+    const restored=intercept?enemies.some(e=>e.objective):minisAlive===1;
+    return restored && fan && flightPost.crossing && time>=finaleAt-CROSSING_SECONDS && time<finaleAt && Field.retriesLeft===2;
+  },
+  () => {
+    distance=790;railAction(.01);
+    distance=1561;railAction(.01);
+    failLine();beginRun();
+    return distance===1560 && FINISH>distance && obstacles.some(o=>o.x>distance) && Field.retriesLeft===2;
+  },
+  () => {
+    for(const item of run.mail.slice(Number(stable))){
+      run.player.x=item.x;run.player.y=item.y;run.player.shield=5;update(.01);
+    }
+    mode='lost';ui.start.click();
+    return run.count===caches.length-Number(stable) && !blocked(depot.x,depot.y,radius) && Field.retriesLeft===2;
+  },
+  async () => {
+    const s=run.s;
+    s.route=s.stage.ends.length-2;s.cleared=s.stage.ends[s.route];s.delay=.001;
+    await new Promise(resolve=>setTimeout(resolve,300));
+    if(!freightPost||freightPost.route!==s.stage.ends.length-1)return false;
+    s.result='lost';begin(s.level,true);
+    return run.s.route===s.stage.ends.length-1 && !run.s.result && Field.retriesLeft===2;
+  },
+  () => {
+    guards=[];player.x=annex+76;player.y=0;update(.01);
+    player.x+=120;player.dying=.81;update(.01);
+    render();
+    return shelfPost>=annex && player.x===shelfPost && player.x<routeEnd && Field.retriesLeft===2;
+  },
+  () => {
+    dispatchesFound=dispatchesNeeded;hasCellKey=rudolphFreed=true;
+    pickups=pickups.filter(p=>p.kind!=='key'&&p.kind!=='dispatch');
+    update(.01);
+    const key=pickups.find(p=>p.release);
+    if(!key || exitUnlocked() || !scentRoute())return false;
+    player.x=key.x;player.y=key.y;collectPickups();
+    return exitUnlocked() && !!rallyPoint;
+  },
+  () => {
+    for(const w of waves)if(w.at<.79)Object.assign(w,{spawned:true,sent:w.batches,members:[],pending:[]});
+    santa.x=START_X+WALK*.8;update(.01);
+    showLose();beginRun();
+    return pincerSaved && santa.x>START_X+WALK*.78 && waves.some(w=>w.together && w.at<.96) && Field.retriesLeft===2;
+  },
+  () => {
+    spawned=Math.ceil(roundDeck.length*.41);sorted=44;score=200;
+    if(loading)cargo=cargo.map(()=>Array(9).fill(PRESENT_TYPES[0]));
+    update(0);
+    if(!beltPost)return false;
+    spawned=roundDeck.findIndex(p=>p.divert!==undefined)+1;
+    sorted=76;score=325;
+    if(loading)cargo=cargo.map(()=>Array(16).fill(PRESENT_TYPES[0]));
+    beltTime=roundDeck[spawned-1].at;
+    update(0);
+    state='over';beginRun();
+    return beltPost.divert && beltTime>0 && Field.retriesLeft===2;
+  },
+  () => {
+    const landing=PLATFORMS.indexOf(bellLanding);
+    placeOn(landing);cp=landing;
+    drop('snow');finishFall();render(.01);
+    const relay=PLATFORMS.filter(r=>r.role==='relay');
+    if(stood!==landing || relay.length<4 || GUARD_X<=bellLanding.x+bellLanding.w)return false;
+    // Cross the new span with real jump physics, bypassing the optional swings.
+    // Isolate platform reachability from random lantern and snowball impacts.
+    tutorialPassed=true;hurt=30;
+    held.right=held.down=true;
+    for(let i=0;i<1350 && state==='play';i++){
+      if(stood===GOAL)return true;
+      if(body.ground && stood>=0){
+        const roof=PLATFORMS[stood];
+        const block=ROOF_BLOCKS.find(b=>b.roof===stood && b.x>body.x && b.x-body.x<35);
+        if(block || roof.x+roof.w-body.x<32)requestJump();
+      }
+      visualTime+=1/60;
+      update(1/60);
+    }
+    return [state,body.x,body.y,stood,PLATFORMS[stood]?.name,PLATFORMS[stood]?.x,fallScene?.reason,PLATFORMS[GOAL].x];
+  }
+];
+test.describe('extension checkpoint',()=>{
+  test.describe.configure({mode:'parallel'});
+  for(const [chapter,check] of extensionChecks.entries())for(const level of [1,2,3]){
+    test(games[chapter][0]+' stage '+level,async({page,hasTouch})=>{
+      test.skip(!hasTouch);
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      expect(await playScenario(page,true,chapter,level,check)).toBe(true);
+      expect(errors).toEqual([]);
+    });
+  }
 });

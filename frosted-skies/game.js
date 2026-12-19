@@ -16,7 +16,7 @@ const SCOUT_HP = 96;
 const FLIGHT_TOP = 45;
 const FLIGHT_BOTTOM = H - 45;
 const WORKSHOP_HULL = 3;
-const OBJECTIVE_WAVES = scouts ? [1, 1, 1, 1, 1, 1] : [1, 2, 3, 4, 5, 5];
+const OBJECTIVE_WAVES = scouts ? [1, 1, 1, 1, 1, 1, 1, 1] : [1, 2, 3, 4, 5, 5, 2, 5];
 const OBJECTIVE_START = 14;
 const OBJECTIVE_SPACING = 17;
 const OBJECTIVE_LANES = [112, W - 112, W / 2];
@@ -179,12 +179,13 @@ let workshopDenseFlights;
 let miniQueue;
 // Level 2 used to reach the flagship about 100s in. Stretch that flight by a quarter.
 // Level 3 used to reach it about 81s in, then a quarter for each elite, then another 30%.
+const CROSSING_SECONDS = 2 * OBJECTIVE_SPACING;
 const workshopFinale = 100 * 1.25;
 const valleyFinale = 81 * (1 + 0.25 * 2) * 1.3;
 const stageTitle = scouts ? 'The Scout Screen' : 'Workshop Approach';
 const stageBrief = scouts
-  ? 'Intercept six scouts, then destroy the command plane. Each escape costs the workshop one hit.'
-  : 'Stop six waves. Any escape costs the workshop one hit per wave. Beat the commander, then shoot the siege bomber’s wings to slow its fire.';
+  ? 'Stop six scouts and two reinforcements. Destroy the command plane. Each escape costs the workshop one hit.'
+  : 'Stop six waves plus two reserve waves. Each missed wave costs one hit. Beat the commander, then shoot the siege bomber’s wings to slow its fire.';
 const stars = Array.from({ length: 95 }, (_, i) => ({ x: (i * 179.31) % W, y: (i * 117.69) % H, s: 1 + i % 3 }));
 const pulse = document.createElement('button');
 pulse.textContent='Pulse ×1';
@@ -298,7 +299,7 @@ let flightPost;
   eliteWarningUntil = 0;
   clearAt = null;
   minisAlive = 0;
-  finaleAt = intercept ? workshopFinale : valleyFinale;
+  finaleAt = (intercept ? workshopFinale : valleyFinale) + CROSSING_SECONDS;
   miniQueue = scouts ? [] : workshop ? [finaleAt * .75] : [finaleAt * .5, finaleAt * .75];
   aimReleased = false;
   player = {
@@ -308,10 +309,11 @@ let flightPost;
   shieldDrops = (scouts ? [5, 25, 50] : [5, finaleAt * 0.28, finaleAt * 0.62]).map((at, index) => ({
     at, x: index % 2 ? 340 : 140, sent: false
   }));
+  shieldDrops.push({at:finaleAt-15,x:W/2,sent:false});
   enemies = []; shots = []; bolts = []; sparks = []; parcels = [];
   wraps = []; recoil = 0; shake = 0; time = 0; score = 0; wave = 0; aim = null; drag = null; kills = 0;
   if(restore){
-      ({time,score,wave,kills,objectiveWave,regularSpawnCount,workshopDenseFlights}=restore);
+      ({time,score,wave,kills,objectiveWave,regularSpawnCount,workshopDenseFlights,workshopHull}=restore);
       if(restore.spent){
         pulse.disabled=true;pulse.style.opacity='.55';pulse.textContent='Spent';
       }
@@ -319,6 +321,9 @@ let flightPost;
       player.cool=player.stack.map(()=>0);
       player.shield=3;
       miniQueue=restore.queue.slice();
+      enemies=structuredClone(restore.missionEnemies);
+      minisAlive=enemies.filter(e=>e.kind==='boss').length;
+      ui.phase.textContent=restore.phase;
       shieldDrops.forEach(d=>d.sent=d.at<time);
       nextWave=time+2;
       window.Field?.note('Back at the flight checkpoint');
@@ -514,7 +519,7 @@ function spawn() {
   if (next >= 1) pool.push('hauler');
   if (next >= 3) pool.push('wisp');
   const cols = Math.min(6, count);
-  const span = (W - 80) / (cols - 1);
+  const span = (W - 80) / Math.max(1, cols - 1);
   for (let i = 0; i < count; i++) {
     const col = i % cols;
     const row = Math.floor(i / cols);
@@ -528,7 +533,7 @@ function spawn() {
       base: x, age: 0,
       fire: spec.reload * (0.4 + (i % 4) * 0.18),
       hp: spec.hp, kind, mode: (next + i) % 3, side: (i + next) % 2 ? 1 : -1,
-      armedExtra: armed && i >= 6, born: time
+      crossing: time >= finaleAt-CROSSING_SECONDS && !finalSpawned, armedExtra: armed && i >= 6, born: time
     });
     if (strafe) {
       const direction = (i + next) % 2 ? 1 : -1;
@@ -691,7 +696,11 @@ function fly(enemy, dt) {
     amp = 76; freq = 4.5;
   }
   enemy.y += speed * dt;
-  enemy.x = clamp(enemy.base + Math.sin(enemy.age * freq) * enemy.side * amp, 22, W - 22);
+  if (enemy.crossing) {
+    // Opposing flights trade sides in a fan, then peel back out.
+    const sweep = (1-Math.cos(enemy.age*(scouts ? .85 : workshop ? 1 : 1.18)))*.5;
+    enemy.x = clamp(enemy.base + (W-2*enemy.base)*sweep + enemy.side*38,22,W-22);
+  } else enemy.x = clamp(enemy.base + Math.sin(enemy.age * freq) * enemy.side * amp, 22, W - 22);
 }
 function paintHull() {
   Aftermath.badge(ui.hull,1-player.hull/MAX_HULL);
@@ -987,10 +996,19 @@ function armWeapons(dt) {
 }
 function update(dt) {
   time += dt;
-    if(!flightPost && time>=finaleAt*.45 && !minisAlive && !finalSpawned){
-      flightPost={spent:pulse.disabled,time,score,wave,kills,objectiveWave,regularSpawnCount,workshopDenseFlights,queue:miniQueue.slice(),stack:player.stack.slice()};
-      window.Field?.checkpoint('Flight checkpoint');
-    }
+  const crossingAt = finaleAt - CROSSING_SECONDS;
+  const crossing = time >= crossingAt;
+  if (!finalSpawned && (flightPost ? crossing && !flightPost.crossing : time >= crossingAt * .45)) {
+    // Never drop an unfinished wave or commander on retry. Clone the group
+    // together so bombers still share one workshop hit per formation.
+    const active = enemies.filter(e => (e.objective || e.kind==='boss') && e.hp>0 && !e.escaped);
+    flightPost = {
+      crossing, workshopHull, spent:pulse.disabled, time, score, wave, kills, objectiveWave,
+      regularSpawnCount, workshopDenseFlights, queue:miniQueue.slice(), stack:player.stack.slice(),
+      phase:ui.phase.textContent, missionEnemies:structuredClone(active)
+    };
+    window.Field?.checkpoint(crossing ? 'Checkpoint • Crossfire — watch both flanks' : 'Flight checkpoint');
+  }
     if (clearAt !== null && time >= clearAt) {
     clearFlight('Final aircraft destroyed. Flight objectives complete.');
     return;

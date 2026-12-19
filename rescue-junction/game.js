@@ -458,7 +458,7 @@
       Front.fire(c,364,603,87,t);
     }else s.raidSound=false;
     const count=s.stage.ends.length;
-    label('0'+(s.level+1)+'   /   '+(s.level===2?'PHASE':'TRAIN')+' '+(s.route+1)+' OF '+count,49,22,13,'#ffd88c','left');
+    label('0'+(s.level+1)+'   /   '+(s.level===2?'PHASE':'ROUTE')+' '+(s.route+1)+' OF '+count,49,22,13,'#ffd88c','left');
     label(s.stage.routes[s.route],48,46,innerWidth<=350?17:20,'#fff5da','left');
     label(Math.min(s.cleared,s.stage.ends[s.route])+' / '+s.stage.ends[s.route]+' cleared',49,67,16,'#c5eddf','left');
     lamps(s);
@@ -587,7 +587,7 @@
     if(!run.s.result && run.s.route>0 && (!freightPost||freightPost.route<run.s.route)){
       // Save on departure, after the clearing piece has fully settled.
       freightPost=run.snapshot();
-      window.Field?.checkpoint('Route '+(run.s.route+1)+' saved');
+      window.Field?.checkpoint(run.s.route===run.s.stage.ends.length-1?'Checkpoint • Crane loads from alternate sides':'Route '+(run.s.route+1)+' saved');
     }
     spin=Math.max(0,spin-dt*7);
     visualY=reduced || run.s.delay ? run.s.y : Math.min(run.s.y,visualY+dt*9);
@@ -605,7 +605,7 @@
       window.parent.postMessage({type:'rescue-junction:complete',runId},location.origin);
       return;
     }
-    byId('result-title').textContent=won?(['Four routes clear','Seven trains away','Next stop, Buddy’s depot!'][s.level]):(window.Field?.retriesLeft===0?'Game over':'Wagon full');
+    byId('result-title').textContent=won?(['Shunting siding clear','Seven trains away','Next stop, Buddy’s depot!'][s.level]):(window.Field?.retriesLeft===0?'Game over':'Wagon full');
     byId('result-copy').textContent=s.cleared+' crates · '+s.score+' points · '+clock(s.seconds)+
       (won && s.level<2?' — '+stages[s.level+1].tip:'');
     byId('next').hidden=!won || s.level===2;

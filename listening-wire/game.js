@@ -56,6 +56,11 @@
       { width: 25, height: 19, seed: 1944, shortcuts: 6, baseGuards: 26 };
   // Three tiles of room depth and one solid outer wall around the original maze.
   const margin=4, spawn=margin+1.5;
+  // One more maze wing. Keep dimensions odd for the two-tile carving stride.
+  maze.width += listening ? 4 : gatehouse ? 8 : 6;
+  maze.baseGuards = Math.round(maze.baseGuards*1.2);
+  maze.shortcuts = Math.round(maze.shortcuts*1.2);
+  var sealRoom, sealed;
   var MAP_W = maze.width;
   var MAP_H = maze.height;
   var sceneryFloors = new Uint8Array(MAP_W * MAP_H);
@@ -93,7 +98,7 @@
     document.getElementById('corridor-stage-title').textContent = 'Rudolph’s Cell';
     document.getElementById('corridor-stage-goal').textContent =
       'Find the key in a guard room. Enter the jail and approach Rudolph’s bars, then reach the green exit.';
-    document.getElementById('map-objectives').textContent = 'K = cell key · R = Rudolph’s cell · E = exit · Green = complete or unlocked';
+    document.getElementById('map-objectives').textContent = 'K = key · R = Rudolph’s cell · E = exit · Green = complete or unlocked';
     document.getElementById('wire-win-title').textContent = 'Rudolph is free';
   } else {
     dispatchImg.src = '../chapter-2/art/mail.webp';
@@ -101,7 +106,7 @@
     document.getElementById('corridor-stage-goal').textContent = listening
       ? 'Collect the dispatch, then reach the green exit.'
       : 'Collect all three dispatches, then reach the green exit.';
-    document.getElementById('map-objectives').textContent = 'D = dispatch · E = exit · Green = collected or unlocked';
+    document.getElementById('map-objectives').textContent = 'D = dispatch · K = exit key · E = exit · Green = collected or unlocked';
     document.getElementById('wire-win-title').textContent = 'Dispatches secured';
   }
 
@@ -556,6 +561,8 @@
       var collected = !activeObjectives.some(function (other) { return other.x === p.x && other.y === p.y; });
       drawObjectiveMarker(g, size, p, p.kind === 'key' ? 'K' : 'D', p.kind === 'key' ? '#ffdc75' : '#d9acff', collected);
     });
+    const release = pickups.find(p=>p.release);
+    if(release)drawObjectiveMarker(g,size,release,'K','#ffdc75',false);
     if (LEVEL.cell) drawObjectiveMarker(g, size, LEVEL.cell, 'R', '#81e9ff', rudolphFreed);
     drawObjectiveMarker(g, size, { x: EXIT_X, y: EXIT_Y }, 'E', '#ffb080', exitUnlocked());
     g.save();
@@ -1086,6 +1093,7 @@
     dispatchesFound = 0;
     hasCellKey = false;
     rudolphFreed = false;
+    sealed = true;
     cellOpenedAt = 0;
     nextGuardStep = 0;
     nextFootstep = 0;
@@ -1493,6 +1501,11 @@
       }
       if (p.kind === 'key') {
         pickups.splice(i, 1);
+        if(p.release){
+          window.TrentSfx?.play('foley-metal-a');
+          showToast('Exit unlocked. Follow Mack to green.');
+          continue;
+        }
         hasCellKey = true;
         rallyPoint = {...player};
         window.Field?.checkpoint();
@@ -1613,10 +1626,13 @@
       window.TrentSfx.play('foley-metal-b');
       window.TrentSfx.play('rudolph-snort', .8);
     }
-    showToast('Rudolph is free! Head to the green exit.');
+    showToast('Rudolph is free! Follow Mack for the exit key.');
   }
 
   function exitUnlocked() {
+    return !sealed && missionReady() && !pickups.some(p=>p.release);
+  }
+  function missionReady(){
     return gatehouse ? hasCellKey && rudolphFreed : dispatchesFound === dispatchesNeeded;
   }
 
@@ -1679,10 +1695,19 @@
       bursts[i].life -= dt;
       if (bursts[i].life <= 0) bursts.splice(i, 1);
     }
+    if (sealed && missionReady()){
+      sealed=false;
+      rallyPoint={...player};
+      pickups.push({...sealRoom,kind:'key',release:true,n:1,bob:0});
+      window.Field?.checkpoint('Checkpoint • Follow Mack to the exit key');
+      hintEl.hidden=true;
+      showToast(gatehouse?'Rudolph is free! Follow Mack to the exit key.':'Exit sealed. Follow Mack to the office key.');
+      toastT=3;
+    }
     if (state === 'play' && atExit()) {
       if (exitUnlocked()) win();
       else if (toastT <= 0) {
-        showToast(gatehouse ? 'Exit locked. Free Rudolph first.' :
+        showToast(missionReady() ? 'Follow Mack to the exit key.' : gatehouse ? 'Exit locked. Free Rudolph first.' :
           'Exit locked. Dispatches: ' + dispatchesFound + '/' + dispatchesNeeded + '.');
       }
     }
@@ -2444,8 +2469,11 @@
     }
     // The first two caches hold extra ammunition for low quiz loadouts.
     stores.forEach((room,i)=>stock(room,i===0?1:2,i===0?0:-1,'ammo',i<2?4:2));
-    for(let i=0;i<12;i++)stock(stores[i%stores.length],i<stores.length?2:3,1,'health',1);
-    for(let i=stores.length;i<14;i++)stock(stores[i%stores.length],3,-1,'ammo',2);
+    for(let i=0;i<14;i++)stock(stores[i%stores.length],i<stores.length?2:3,1,'health',1);
+    for(let i=stores.length;i<17;i++)stock(stores[i%stores.length],3,-1,'ammo',2);
+    // The exit release is in a different guard office from every story pickup.
+    const spare=stores.filter(r=>!goals.some(f=>stores[Math.floor(stores.length*f)]===r));
+    sealRoom=roomPoint(spare[Math.floor(spare.length*(listening?.82:gatehouse?.61:.39))],3,0);
     for(const fraction of goals){
       const room=stores[Math.floor(stores.length*fraction)];
       stock(room,3,0,gatehouse?'key':'dispatch',1);

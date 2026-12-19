@@ -13,8 +13,9 @@ const params=new URLSearchParams(location.search);
 const cell=params.get('stage')==='out-of-the-cell';
 const dispatch=params.get('stage')==='the-last-dispatch';
 const alternate=cell||dispatch;
-const routeEnd=cell?6340:dispatch?8030:14100;
-const worldEnd=alternate?routeEnd+250:14300;
+const annex=cell?6340:dispatch?8030:14100;
+const routeEnd=annex+(cell?1520:dispatch?1900:2950);
+const worldEnd=alternate?routeEnd+250:routeEnd+200;
 const startX=100;
 const dispatchDropX=4190;
 const exitX=cell?185:dispatch?startX:routeEnd;
@@ -34,7 +35,7 @@ const dispatchBays=[
  {pages:[3700,5140],diverterX:5600,ledgerX:5380,latchX:4550},
  {pages:[6080,7880],diverterX:6510,ledgerX:4710,latchX:6880}
 ];
-const dispatchRadioX=7440;
+const dispatchRadioX=routeEnd-240;
 const dispatchAerials=[7700,6600];
 const depotAerials=[7530];
 let packageFound=false,dispatchDelivered=false,exitKeyFound=false;
@@ -64,6 +65,11 @@ const keys=new Set(),sticks={move:{id:null,x:0,y:0}};
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const snow=Array.from({length:80},(_,i)=>({x:(i*197.37)%W,y:(i*113.91)%H,size:0.6+i%3*.45,speed:14+i%4*11,depth:i%2?.28:.65}));
 const endWall=worldEnd-36, crates=alternate?[405,890,1510,2150,2670,3050,3850,4450,5050,5750,6150].filter(x=>x<routeEnd&&(!cell||x!==2150&&Math.abs(x-secretPackageX)>75)):[420,1000,1600,2300,3000,3500,4200,5000,5750,6300,7000,7800,8500,9200,9800,10400,11200,12200,13200,13800];
+// A firing gallery: jump the low cargo, then duck behind the next pallet.
+for(let x=annex+380;x<routeEnd-330;x+=1050){
+ hurdles.push({x,half:24,clear:52});
+ crates.push(x+205);
+}
 const lowCover=[...crates.map(x=>({x,half:35})),...hurdles];
 /* Spaced ammo boxes, then half of them. Keep a box ahead of each hurdle when it fits. */
 const supplies=(()=>{
@@ -108,7 +114,7 @@ const supplies=(()=>{
  return chosen;
 })();
 const guardDropAmmo=2;
-const lifePickups=[1810,4630,7330,11920].filter(x=>x<routeEnd).map(x=>({x,found:false}));
+const lifePickups=[1810,4630,7330,11920].filter(x=>x<annex).concat(annex+790).map(x=>({x,found:false}));
 let state='intro',player,guards,shots,guardShots,particles,wraps,ammoDrops,relays,documents,locks,terminal,elapsed,camera,ammo,shotsUsed,nextShot,transmit,finished,session,collectedSupplies=new Set(),alarmNotice,fireQueued=false,spaceWasDown=false,jumpQueued=false,pendingFire=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // Keep mission coordinates stable for saves and backtracking. Every doorway
@@ -116,6 +122,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const roomEdges=cell?[1940,3620,5380]:dispatch?[2520,4910,7120]:[2600,5400,8100,10920,12920];
 const roomKinds=cell?['intake','workshop','boiler','archive']:
  dispatch?['sorting','archive','boiler','radio']:['archive','yard','boiler','radio','sorting','workshop'];
+roomEdges.push(annex);
+roomKinds.push(cell?'yard':dispatch?'workshop':'sorting');
 const roomNames={intake:'Intake',workshop:'Toy shop',boiler:'Boilers',archive:'Records',sorting:'Mail room',radio:'Wireless',yard:'Rail yard'};
 const roomArt={};
 for(const name of ['archive-boiler','radio-workshop','room-fixtures','buddy-door-walk','sorting-annex-aligned']){
@@ -130,6 +138,7 @@ function roomBounds(i){
  return {left:roomEdges[i-1]??0,right:roomEdges[i]??worldEnd};
 }
 function doorReady(i){
+ if(i===roomEdges.length-1)return cell?powerRestored:locks.every(l=>l.done);
  // The first page and the installed fuse open the doors to the next objectives.
  if(!alternate&&i===0&&documents[0].pages[0].found)return true;
  if(!alternate&&i===2&&documents[2].step===2)return true;
@@ -273,10 +282,16 @@ function reset(){
  player={x:startX,y:0,vy:0,hp:3,shield:0,face:1,fire:0,dying:0,moving:false,duckPose:0};
  const baseline=cell?3:dispatch?4:16;
  guards=Array.from({length:Math.ceil(baseline*1.5)},(_,index)=>{
-  const laneX=450+index*(routeEnd-1050)/(Math.ceil(baseline*1.5)-1);
+  const laneX=450+index*(annex-1050)/(Math.ceil(baseline*1.5)-1);
   const x=index%2?laneX:clearRiflePosition(laneX);
   return {x,home:x,hp:index%2?1:2,kind:index%2?'charger':'rifleman',dir:index%2?1:-1,stun:0,attack:0,cooldown:(1.8+index%3*.4)*(index%2?1:rifleFirstAimScale/firingRate)};
  });
+ const reinforcements=Math.round(guards.length*(routeEnd-annex)/annex);
+ for(let i=0;i<reinforcements;i++){
+  const slot=annex+760+i*(routeEnd-annex-1050)/Math.max(1,reinforcements-1);
+  const x=i%2?slot:clearRiflePosition(slot);
+  guards.push({x,home:x,hp:i%2?1:2,kind:i%2?'charger':'rifleman',dir:-1,stun:0,attack:0,cooldown:2});
+ }
  shots=[];guardShots=[];particles=[];wraps=[];ammoDrops=[];
  documents=[
   {name:'transport orders',found:false,pages:[{x:1350,found:false},{x:3220,found:false}]},
@@ -492,7 +507,9 @@ function toyAction(dt){
    drop.claimed=true;ammo+=2;window.TrentSfx?.play('bell');window.Field?.note('Toy train • +2 rounds');
   }
  }
- if(player.x>routeEnd*.51&&!shelfPost&&player.y===0){
+ if(player.x>=annex && shelfPost<annex && player.y===0){
+  shelfPost=annex+75;window.Field?.checkpoint('Checkpoint • Jump cargo, duck behind pallets');
+ }else if(player.x>annex*.51&&!shelfPost&&player.y===0){
   shelfPost=player.x;window.Field?.checkpoint('Depot checkpoint');
  }
 }

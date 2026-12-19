@@ -90,7 +90,7 @@
     ...level,
     steeringEdge: ZIGZAGS[index] ? 58 : 52,
     markers: level.markers.map(distance),
-    checkpoints: level.checkpoints.map(distance),
+    checkpoints: [...level.checkpoints.map(distance),courseLength(index)],
     forks: level.forks.map(([start, end, side]) => ({ start: distance(start), end: distance(end), side })),
     attacks: { ...level.attacks, start: distance(level.attacks.start), end: distance(level.attacks.end) }
   }));
@@ -168,7 +168,7 @@
 
   function createCourse(index) {
     const level = levels[index];
-    const length = courseLength(index);
+    let length = courseLength(index);
     const random = courseRandom(index);
     const markers = level.markers.map((z, id) => {
       const path = trails(index, z);
@@ -706,6 +706,32 @@
         }
       }
     }
+    // Switchback bowl beyond the last relay. Keep one edge open on each turn.
+    const lip = length;
+    length = Math.round(lip * 1.2);
+    const spread = (n,i) => lip + 130 + (length-lip-280)*(i+.5)/n;
+    const count = Math.round(obstacles.length/5);
+    const samples = obstacles.slice();
+    for (let i=0;i<count;i++) {
+      const z=spread(count,i), lane=trails(index,z)[0];
+      const side=Math.floor(i/(index+2))%2 ? 1 : -1;
+      const item=samples[Math.floor(i*samples.length/count)];
+      obstacles.push({...item,z,x:lane.x+side*(.25+.35*(i%2))*lane.width});
+    }
+    const extraTrees=Math.round(trees.length/5);
+    for(let i=0;i<extraTrees;i++){
+      const z=spread(extraTrees,i), edge=treeLine(index,z);
+      trees.push({...trees[i],z,x:i%2?edge.right+2:edge.left-2});
+    }
+    const raids=Math.round(attacks.length/5);
+    for(let i=0;i<raids;i++){
+      const z=spread(raids,i), side=i%2?1:-1, sample=attacks[Math.floor((i+.5)*attacks.length/raids)];
+      attacks.push({...sample,z,side,shooterX:gunnerX(index,z,side)});
+    }
+    for(let i=0;i<2;i++){
+      const z=spread(2,i), lane=trails(index,z)[0];
+      hearts.push({type:'heart',z,x:lane.x+(i?1:-1)*lane.width*.72,scale:1});
+    }
     const finish = { type: index === 2 ? 'hangar' : 'cabin', z: length + 27, x: center(index, length) };
     const separateFromPickups = items => {
       for (const item of items) {
@@ -749,7 +775,7 @@
     };
     restore(run, 0);
     run.grace = 0;
-    run.hazards = [.11,.34,.57,.79,.92].slice(0,3+index).map((p,i)=>{
+    run.hazards = [...[.11,.34,.57,.79,.92].slice(0,3+index).map(p=>p/1.2),.93].map((p,i)=>{
       let z=run.course.length*p;
       while(run.course.markers.some(m=>Math.abs(m.z-z)<165)) z+=100;
       const lane=trails(index,z)[0];
@@ -835,6 +861,10 @@
     run.grace = Math.max(0, run.grace - dt);
     const { left, right } = treeLine(run.index, run.z);
     if (!falling && !input.brake && input.steer) run.target += input.steer * dt * 15;
+    if(run.z>courseLength(run.index) && !input.brake && !falling){
+      const gust=Math.sin((run.z-courseLength(run.index))/(100-run.index*18));
+      run.target+=gust*dt*(2+run.index);
+    }
     run.target = clamp(run.target, left, right);
     const steering = !falling && !input.brake;
     const offset = run.target - run.x;
@@ -1004,6 +1034,7 @@
     const nextCheckpoint = run.level.checkpoints.filter(z => z <= run.z).at(-1);
     if (!run.recoverAtCheckpoint && nextCheckpoint > run.checkpoint) {
       run.checkpoint = nextCheckpoint;
+      if(nextCheckpoint===courseLength(run.index))announce(run,'Switchbacks • Steer against the gusts');
     }
     if (!falling && !run.recoverAtCheckpoint && !run.pendingReturn && run.z >= run.course.length && run.collected.size === run.level.markers.length) run.finished = true;
   }

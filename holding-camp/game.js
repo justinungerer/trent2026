@@ -38,6 +38,7 @@
   var yardPassage = !cellPassage && !gateFight;
   var GATE_GUARD_LIMIT = 2;
   var WALK = cellPassage ? 8520 : gateFight ? 1770 * 3 : Math.round(Math.round(OLD_WALK * 5 * (VIEW_W / OLD_VIEW)) * 3 * .8);
+  WALK = Math.round(WALK * 1.25);
   var START_X = 340;
   var OUTBOUND = 1;
   var GATE_X = START_X + WALK;
@@ -58,6 +59,8 @@
       obstacles.push({type:'fence',x:c.x+478,y:c.y});
     }
   }
+  obstacles.push({type:'fence',x:START_X+.81*WALK,y:BAND_TOP+.32*BAND_H},
+    {type:'barrel',x:START_X+.852*WALK,y:BAND_TOP+.64*BAND_H});
   var SANTA_H = Math.round(VIEW_H * 0.28);
   var MAX_HP = 5 + (window.TrentMissionBonus || 0);
   var MAX_STAMINA = 10;
@@ -215,6 +218,22 @@
       foes: yardPassage ? [{ k: 'warden', side: 'left' }, enforcer] : [enforcer]
     });
   }
+  // Reserve the final stretch for pincer teams. Keep the original boss wave last.
+  if(cellPassage)PICK_PLAN.push({at:.925,y:.27});
+  const finale=WAVE_PLAN.pop();
+  const force=WAVE_PLAN.reduce((n,w)=>n+w.foes.length*(w.batches||1)*(w.extraGroup?2:1),0);
+  WAVE_PLAN.forEach(w=>w.at*=.8);
+  const reinforcements=Math.max(2,Math.round(force/4));
+  const teams=Math.ceil(reinforcements/3);
+  for(let i=0;i<teams;i++){
+    const flank=(i%2===0)!==gateFight;
+    const foes=Array.from({length:Math.min(3,reinforcements-i*3)},(_,j)=>({
+      k:j===0?(cellPassage?'mid':'heavy'):j===1?'light':'mid',
+      side:(j===0)===flank?'left':'right'
+    }));
+    WAVE_PLAN.push({at:.81+.135*i/teams,foes,together:true});
+  }
+  WAVE_PLAN.push(finale);
   document.getElementById('camp-goal').textContent = cellPassage
     ? 'Beat the Key Warden at the far right. Take his key back to the exit halfway along the passage.'
     : gateFight ? 'Clear each section of guards. Beat the Yard Enforcer at the gate.'
@@ -419,9 +438,9 @@
         got: false
       });
     }
-    for (var slot = 1; slot <= (cellPassage || yardPassage ? 8 : 6); slot++) {
+    for (var slot = 1; slot <= (cellPassage || yardPassage ? 10 : 8); slot++) {
       out.push({
-        x: START_X + slot * WALK / (cellPassage || yardPassage ? 9 : 7),
+        x: START_X + slot * WALK / (cellPassage || yardPassage ? 11 : 9),
         y: BAND_TOP + BAND_H * (slot % 2 ? .5 : .73),
         got: false, stamina: true
       });
@@ -570,14 +589,14 @@
     }
   }
 
-  var campPost;
+  var campPost, pincerSaved;
   var gateBreach=null,fallenGuards=[],bloodTrail=[],lastTrack=0;
   var flying=[],tracks=[],lorry=null;
   var truckArt=new Image();truckArt.src='../chapter-2/art/cover.webp';
   function beginRun() {
     gateBreach=null;fallenGuards=[];bloodTrail=[];lastTrack=0;
     flying=[];tracks=[];lorry=null;
-    if(!window.Field?.begin(state==='lose' && !!campPost))campPost=null;
+    if(!window.Field?.begin(state==='lose' && !!campPost)){campPost=null;pincerSaved=false;}
     arrivalLamps = [null, null];
     resetMoveStick();
     keyTaken = false;
@@ -1351,11 +1370,12 @@
     var leftLimit = santa.x - CAMERA_MARGIN * 2;
     var rightLimit = santa.x - CAMERA_MARGIN;
     cam = clamp(clamp(cam, leftLimit, rightLimit), 0, WORLD_R - VIEW_W);
-    if(!campPost && santa.x>=START_X+WALK*.5){
+    if((!campPost && santa.x>=START_X+WALK*.4) || (!pincerSaved && santa.x>=START_X+WALK*.79)){
+      pincerSaved=santa.x>=START_X+WALK*.79;
       campPost=JSON.stringify({played,cam,keyTaken,picks,foes,x:santa.x,y:santa.y,
         crates:obstacles.map(({broken,dents})=>({broken,dents})),
         waves:waves.map(w=>({...w,members:w.members.map(e=>foes.indexOf(e)).filter(id=>id>=0)}))});
-      window.Field?.checkpoint('Camp checkpoint');
+      window.Field?.checkpoint(pincerSaved?'Checkpoint • Pincer attack — guard both sides':'Camp checkpoint');
     }
     considerSpawns();
     santa.x = clamp(santa.x, 48, frontX());

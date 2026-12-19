@@ -92,17 +92,22 @@
     GOAL_X = START_X + 2 * (GOAL_X - START_X);
     TOTAL_METERS *= 2;
   }
+  // The last quarter crosses a double breach. The two lanes rejoin at each log.
+  var oldGoal = GOAL_X;
+  GOAL_X += (oldGoal - START_X) / 4;
+  TOTAL_METERS *= 1.25;
   var WALL_X = GOAL_X + 42;
   var hearts = [];
   var openings = breach ? [570, 345, 125, 620, 240] : [140, 530, 280, 620, 390];
   var firstColumnX = START_X + 630;
   // Leave 30 units after the last log, which extends 415 units past its column.
   var lastColumnX = GOAL_X - 445;
-  var columns = rally ? 9 : Math.ceil((lastColumnX - firstColumnX) / 650) + 1;
+  var columns = rally ? 12 : Math.ceil((lastColumnX - firstColumnX) / 650) + 1;
   var columnSpacing = rally ? 650 : (lastColumnX - firstColumnX) / (columns - 1);
   for (var column = 0; column < columns; column++) {
     var gateX = firstColumnX + column * columnSpacing;
-    var gapY = openings[column % openings.length];
+    var split = gateX >= oldGoal;
+    var gapY = split ? (column % 2 ? 120 : 220) : openings[column % openings.length];
     wireGaps.push({ x: gateX + 27, y: gapY + 80 });
     obstacles.push(
       { kind: 'wire', x: gateX, y: 0, w: 54, h: gapY },
@@ -110,6 +115,14 @@
       { kind: 'log', x: gateX + 170, y: gapY < 400 ? gapY + 245 : gapY - 165, w: 245, h: 42 },
       { kind: 'hedgehog', x: gateX + 95, y: gapY + 20, r: 22 }
     );
+    if (split) {
+      const wire = obstacles[obstacles.length - 3];
+      const forkY = breach ? 630 : rally ? 520 : 590;
+      wire.h = forkY - wire.y;
+      obstacles.push({kind:'wire', x:gateX, y:forkY+150, w:54, h:BEACH_W-forkY-150});
+      wireGaps.push({x:gateX+27,y:forkY+75});
+      if (column % 2) gapY = forkY;
+    }
     if (column % 2 === 0) mines.push({ x: gateX + 355, y: gapY + 18, r: 16 });
     // The seawall crossing adds one extra heart for every two regular ones.
     if (column % 2 === 0 || (!rally && column % 4 === 1)) {
@@ -723,9 +736,9 @@
     var rush = breach && GOAL_X-player.x < 950 && !missingDispatches().length;
     if (rush && !sprint) window.Field?.note('Seawall • Sprint through the barrage');
     sprint = rush;
-    if (!beachPost && player.x > (START_X+GOAL_X)/2) {
+    if ((!beachPost && player.x > (START_X+oldGoal)/2) || (player.x >= oldGoal && beachPost && beachPost.x < oldGoal)) {
       beachPost = {x:player.x,y:player.y,dispatch:dispatches.map(d=>d.taken)};
-      window.Field?.checkpoint('Rally point secured');
+      window.Field?.checkpoint(player.x >= oldGoal ? 'Checkpoint • Split wire — choose either opening' : 'Rally point secured');
     }
     if (seaTime >= nextShell) {
       shell = launchStrike({
@@ -760,7 +773,7 @@
     if(rally&&!restore){player.x=350;window.Field?.note('Move right · Wade ashore',2000);}
     if (!restore) {
       const span = GOAL_X - START_X;
-      casualties = [1040, START_X + span * .56, START_X + span * .82].map(placeCasualty);
+      casualties = [1040, START_X + span * .56, START_X + span * .72, START_X + span * .91].map(placeCasualty);
     } else {
       // Keep the same soldiers on checkpoint retries so none can pay out twice.
       for (const a of casualties) {
@@ -1054,7 +1067,7 @@
   }
 
   function makeSoldiers() {
-    var count = 12;
+    var count = 15;
     var list = [];
     var home;
     var lo;

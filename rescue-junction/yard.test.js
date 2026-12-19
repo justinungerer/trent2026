@@ -17,7 +17,7 @@ test('turns preserve the special crate and kick safely at the wall',()=>{
 });
 test('a completed load clears nine crates and sends only its train away',()=>{
   const r=fixed(0),s=r.s;
-  s.route=3;s.cleared=s.stage.goal-W;
+  s.route=s.stage.ends.length-1;s.cleared=s.stage.goal-W;
   s.board[H-1].fill(1);
   s.board[H-1][4]=0;
   s.cells=[{x:0,y:0,color:3}];s.x=4;
@@ -73,7 +73,7 @@ test('steam removes cargo, cancels sabotage and does not spend the falling piece
 });
 test('final signal stops play until the player pulls',()=>{
   const r=fixed(2),s=r.s;
-  s.cleared=220;s.route=2;s.pressure=100;
+  s.cleared=s.stage.goal-5;s.route=s.stage.ends.length-1;s.pressure=100;
   r.act('steam');
   assert.equal(s.signal,true);
   assert.ok(!r.act('drop'));
@@ -151,7 +151,9 @@ test('a paced player can dispatch all trains using ordinary placements',t=>{
     total+=s.seconds;
     assert.equal(s.result,'won');
   }
-  assert.ok(total>=420 && total<=600);
+  // Compare play time per crate against the original 579-crate campaign.
+  const normalized=total*579/stages.reduce((sum,stage)=>sum+stage.goal,0);
+  assert.ok(normalized>=420 && normalized<=600);
 });
 test('a large cascade carries through two dispatches without another drop',()=>{
   const r=fixed(0),s=r.s;

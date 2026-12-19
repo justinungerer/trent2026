@@ -1,0 +1,122 @@
+'use strict';
+const { test, expect } = require('@playwright/test');
+const slot='trent-campaign-save';
+test.use({hasTouch:true,isMobile:true});
+test.describe.configure({mode:'parallel'});
+test.beforeEach(async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  await expect(page.locator('#campaign-start')).toBeVisible();
+});
+const saved=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),slot);
+async function finish(page,chapter,index,score=9){
+  await page.evaluate(({chapter,index,score})=>{
+    const ch=byId(chapter);
+    active={chapter:ch,levels:TrentLevels[chapter],levelIndex:index,score,
+      flightLoadout:chapter==='frost'?['laser','missile','volley']:undefined};
+    finishMission();
+  },{chapter,index,score});
+  await page.locator('#intro-skip').click();
+}
+test('save and quit restores weapons and quiz bonus after reload',async({page})=>{
+  await finish(page,'frost',0);
+  await page.locator('#save-quit').click();
+  await expect(page.locator('#continue-game')).toContainText('Level 2');
+  await page.reload();
+  await page.locator('#continue-game').click();
+  await expect(page.locator('#intro-kicker')).toContainText('Level 2');
+  await page.locator('#intro-skip').click();
+  const game=page.frameLocator('#game');
+  await game.locator('#action').click();
+  expect(await game.locator('body').evaluate(()=>player.stack)).toEqual(['laser','missile','volley']);
+  expect(new URL(await page.locator('#game').getAttribute('src')).searchParams.get('bonus')).toBe('2');
+});
+test('restore Buddy equipment, auto-save, backup and settings',async({page})=>{
+  await finish(page,'shelf',0,10);
+  await page.check('#auto-save');
+  await page.click('#save-quit');
+  await page.waitForSelector('#continue-game');
+  const first=await saved(page);
+  await page.reload();
+  await page.click('#continue-game');
+  await page.click('#intro-skip');
+  await expect(page.frameLocator('#game').locator('#action')).toBeVisible();
+  const query=new URL(await page.locator('#game').getAttribute('src')).searchParams;
+  expect(query.get('charges')).toBe('4');
+  await page.evaluate(()=>finishMission());
+  await page.click('#intro-skip');
+  await expect(page.locator('#intro-kicker')).toContainText('Level 3');
+  expect((await saved(page)).level).not.toBe(first.level);
+  await page.reload();
+  await page.click('#auto-save-setting');
+  expect((await saved(page)).auto).toBe(false);
+  await page.evaluate(k=>localStorage.setItem(k,'{'),slot);
+  await page.reload();
+  await expect(page.locator('.save-home')).toContainText('Recovered');
+  await expect(page.locator('#continue-game')).toContainText('Level 2');
+});
+test('password sharing and chapter transitions keep campaign separate',async({page})=>{
+  await finish(page,'night',2);
+  await expect(page.locator('.pin-code')).toHaveText('SKY');
+  await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:async d=>window.lastShare=d}));
+  await page.click('#share-password');
+  expect((await page.evaluate(()=>window.lastShare)).text).toContain('SKY');
+  await page.click('#save-quit');
+  await page.waitForSelector('#continue-game');
+  const first=await saved(page);
+  await page.fill('#pin','HOME');
+  await page.click('#campaign-start');
+  await expect(page.locator('.chapter-menu-row').last()).toContainText('Continue at');
+  expect(await saved(page)).toEqual(first);
+  await page.reload();
+  await page.click('#continue-game');
+  await expect(page.locator('#intro-kicker')).toContainText('Chapter 2');
+});
+test('new game and earlier saves require consent, skipping leaves old save intact',async({page})=>{
+  await finish(page,'rail',1);
+  await page.click('#save-quit');
+  await page.waitForSelector('#continue-game');
+  const first=await saved(page);
+  const warnings=[];
+  page.on('dialog',async d=>{warnings.push(d.message());await d.dismiss();});
+  await page.click('#campaign-start');
+  await expect(page.locator('#continue-game')).toBeVisible();
+  await finish(page,'prologue',0,0);
+  await page.click('#save-continue');
+  await page.click('#skip-save');
+  expect(warnings).toHaveLength(2);
+  expect(await saved(page)).toEqual(first);
+});
+test('failed storage never claims success and never blocks play',async({page})=>{
+  await finish(page,'night',0);
+  await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('quota');};});
+  await page.click('#save-continue');
+  await expect(page.locator('.save-result')).toContainText('Save failed');
+  await page.click('#skip-save');
+  await expect(page.locator('#intro-kicker')).toContainText('Level 2');
+});
+test('test mode skips save prompts and victory is resumable',async({page})=>{
+  await page.evaluate(()=>{testMode=true;});
+  await finish(page,'prologue',0,0);
+  await expect(page.locator('#intro-kicker')).toContainText('Level 2');
+  expect(await saved(page)).toBeNull();
+  await page.reload();
+  await finish(page,'chimney',2);
+  await page.click('#save-quit');
+  await expect(page.locator('#continue-game')).toContainText('100%');
+  await page.reload();
+  await page.click('#continue-game');
+  await expect(page.locator('#ending')).toBeVisible();
+});
+test('small phone fits all choices and chapter select can share again',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await finish(page,'shelf',2);
+  await expect(page.locator('#skip-save')).toBeInViewport({ratio:1});
+  await page.tap('#save-quit');
+  await page.tap('#saved-chapters');
+  await page.tap('.menu-password summary');
+  await expect(page.locator('.menu-password .pin-code')).toHaveText('WIRE');
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined}));
+  await page.tap('#copy-password');
+  await expect(page.locator('.menu-password small')).toContainText('Touch and hold');
+});

@@ -69,9 +69,9 @@ test('sorting converts a quarter of intact crates and preserves the point distri
   const belt = loadBelt('sort-the-first-crates');
   const crates = Array.from(belt.deck(), entry => entry.type);
   const changed = crates.filter(type => type.damaged && type.points > 0);
-  assert.equal(changed.length, 18);
-  assert.equal(crates.filter(type => type.damaged).length, 42);
-  assert.deepEqual([1, 3, 5].map(points => crates.filter(type => type.points === points).length), [32, 24, 16]);
+  assert.equal(changed.length, 23);
+  assert.equal(crates.filter(type => type.damaged).length, 53);
+  assert.deepEqual([1, 3, 5].map(points => crates.filter(type => type.points === points).length), [40, 30, 20]);
   assert.deepEqual(crates.slice(0, 4).map(type => type.id), ['plain', 'ribbon', 'torn', 'gilt']);
 
   belt.place(changed[0], 0);
@@ -117,8 +117,8 @@ test('packing lets players discard damaged packages and charges each missed one 
   assert.equal(belt.snapshot().lives, 6);
 });
 
-test('packing ends at its 275-point goal and loading still lets damaged packages pass', () => {
-  for (const [points, result] of [[274, 'over'], [275, 'win']]) {
+test('packing ends at its 367-point goal and loading still lets damaged packages pass', () => {
+  for (const [points, result] of [[366, 'over'], [367, 'win']]) {
     const belt = loadBelt('packing-line');
     belt.finish(points);
     assert.equal(belt.snapshot().state, result);
@@ -134,7 +134,7 @@ test('packing ends at its 275-point goal and loading still lets damaged packages
 test('full bay blocks every Load attempt until another bay is selected', () => {
   const belt = loadBelt('load-the-sleigh');
   const load = belt.node('wrap-box');
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 20; i++) {
     belt.place(belt.types[0], 0);
     load.click();
   }

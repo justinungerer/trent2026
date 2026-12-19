@@ -42,20 +42,20 @@
   var GAP_HITS = loadingSpur ? 1 : 2;
   var TRACK_COUNT = loadingSpur ? 5 : 3;
   var CENTER_LANE = (TRACK_COUNT - 1) / 2;
-  var FINISH = 1560;
+  var FINISH = 1950;
   var BRIDGE_HALF = 30;
   function onBridgeBank(at) {
     return siding && bridges.some(b => Math.abs(at - b.x) <= BRIDGE_HALF + 13);
   }
   var DENSITY_SCALE = FINISH / 1200 * TRACK_COUNT / 3;
   var BOMBER_COUNT = Math.round((siding ? 16 : loadingSpur ? 36 * 0.5 : 26) * DENSITY_SCALE);
-  var TANK_COUNT = siding ? 0 : Math.round(3 * TRACK_COUNT * (middleLevel ? 1.5 : 1));
+  var TANK_COUNT = siding ? 0 : Math.round(3.75 * TRACK_COUNT * (middleLevel ? 1.5 : 1));
   var TANK_SHOTS = middleLevel ? 2 : 1;
   var TANK_SHOT_INTERVAL = 1.5;
   var SHELL_TIME = 1.25 * 1.5;
   /* Level 3 bombers cut 1.5× the old four stretches on every track.
      The other planes still pass, but their bombs do not cut a rail. */
-  var BREAKS_PER_TRACK = 4 * 1.5;
+  var BREAKS_PER_TRACK = Math.round(6 * FINISH / 1560);
   function railBreakPlan() {
     var plan = [];
     var i;
@@ -80,7 +80,7 @@
   }
   var railBreaksByPlane = railBreakPlan();
   var HIT_PROTECTION_SECONDS = 3;
-  document.getElementById('rail-goal').textContent = 'Reach the end of the 1,560 m line on any of the ' + TRACK_COUNT + ' tracks.';
+  document.getElementById('rail-goal').textContent = 'Cross 1,560 m, then ride the rolling grades for another 390 m. Finish on any track.';
   document.getElementById('rail-gap-hits').textContent = GAP_HITS === 1 ? 'one' : 'two';
   var tankHelp = document.getElementById('tank-help');
   tankHelp.hidden = TANK_COUNT === 0;
@@ -358,6 +358,10 @@
   engine.src='./art/painted-express-front.webp';
   function railAction(dt) {
     if (distance>785 && !railPost) {railPost=785;window.Field?.checkpoint('Signal house • Checkpoint');}
+    if (distance >= 1560 && railPost < 1560) {
+      railPost = 1560;
+      window.Field?.checkpoint('Checkpoint • Rolling grades — pump uphill, brake downhill');
+    }
     if (railEvents.length && distance>=railEvents[0] && !train){
       railEvents.shift();
       train={lane:occupiedLane(),remaining:2.65};
@@ -504,11 +508,20 @@
     obstacles = makeObstacles();
     train=pursuit=null;
     railEvents=siding?[270]:middleLevel?[240,780,1170]:[175,680,1120,1390];
+    if (!siding) railEvents.push(middleLevel ? 1730 : 1810);
     bridges = [{kind:'gap', lane:CENTER_LANE, x:515, w:9}];
     if (siding) bridges.push(
       {kind:'gap', lane:0, x:960, w:10},
       {kind:'gap', lane:2, x:1350, w:12}
     );
+    if (siding) bridges.push({kind:'gap',lane:1,x:1760,w:11});
+    // A travelling line of barriers leaves an open rail on each bend.
+    const tail = obstacles.filter(o => o.x > 1560);
+    tail.forEach((o,i) => {
+      const sweep = Math.floor(i / (loadingSpur ? 3 : 2)) % (2 * (TRACK_COUNT - 1));
+      const open = Math.abs(sweep - TRACK_COUNT + 1);
+      o.lane = (open + 1 + i % (TRACK_COUNT-1)) % TRACK_COUNT;
+    });
     obstacles = obstacles.filter(o => !bridges.some(b => Math.abs(o.x-b.x) <= 22));
     obstacles.push(...bridges);
     bombs = [];
@@ -720,7 +733,11 @@
     if (effort > 1) effort = 1;
     if (!pumping || effort === 0) target = 0;
     else target = SPEED_FLOOR + (MAX_SPEED - SPEED_FLOOR) * effort;
-    if(loadingSpur && distance>1290){
+    if(distance>=1560){
+      const grade = Math.sin((distance-1560) * Math.PI / (siding ? 95 : middleLevel ? 78 : 62));
+      if (grade>0) target=Math.max(target,brakeHeld?7:grade*29);
+      else target*=1+.28*grade;
+    } else if(loadingSpur && distance>1290){
       if(distance-speed*dt<=1290)window.Field?.note('Runaway descent • Brake to slow');
       target=Math.max(target,brakeHeld?9:30+(distance-1290)*.04);
     }

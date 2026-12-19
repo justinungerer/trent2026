@@ -37,13 +37,13 @@
   var sorting = stage === 'sort-the-first-crates';
   var loading = stage === 'load-the-sleigh';
   var packing = !sorting && !loading;
-  var NEED = 275;
+  var NEED = 367;
   var MISSED_DAMAGE_COST = 2;
   var DAMAGE_WARNING_SECONDS = 1.35;
   var BATCH_VALUE = 125;
-  var SORT_GOAL = 72;
-  var SORT_CRATES = 96;
-  var BAY_CAPACITY = 16;
+  var SORT_GOAL = 90;
+  var SORT_CRATES = 120;
+  var BAY_CAPACITY = 20;
   var BAY_COUNT = cargoButtons.length;
   var LOAD_GOAL = BAY_CAPACITY * BAY_COUNT;
   var bayLeft = 428;
@@ -53,7 +53,8 @@
     { count: 24, speed: 0.79, weave: 0 },
     { count: 24, speed: 0.86, weave: 1 / 3 },
     { count: 24, speed: 0.93, weave: 2 / 3 },
-    { count: 56, speed: 1, weave: 1 }
+    { count: 56, speed: 1, weave: 1 },
+    { count: 32, speed: 1, weave: .85 }
   ];
   var LOAD_BELT_RATE = 0.8;
   var LOAD_GIFT_SCALE = 0.75;
@@ -86,9 +87,9 @@
     { id: 'torn', name: 'Torn', points: -5, damaged: true, weight: 2, src: 'art/present-torn.webp' },
     { id: 'crushed', name: 'Crushed', points: -5, damaged: true, weight: 1, src: 'art/present-crushed.webp' }
   ];
-  var objective = sorting ? 'Sort ' + SORT_GOAL + ' crates in total. Both correct actions count.'
-    : loading ? 'Load ' + BAY_CAPACITY + ' gifts into each of four bays, then load the oversized gift.'
-      : 'Reach ' + NEED + ' points across three batches.';
+  var objective = sorting ? 'Sort 72 crates plus 18 rush orders (' + SORT_GOAL + ' total).'
+    : loading ? 'Load 16 gifts plus 4 rush orders per bay. Fill all four bays, then load the oversized gift.'
+      : 'Score ' + NEED + ' points total. The rush batch adds 92 to the original 275.';
   document.getElementById('wrap-goal').textContent = objective;
   if (sorting || loading) {
     document.getElementById('wrap-jam-tip').hidden = true;
@@ -101,8 +102,8 @@
       ? 'Wrap intact crates. Reject torn or crushed ones.'
       : 'Tap a bay to select it. Load intact gifts only. Let torn or crushed gifts pass.';
     document.getElementById('wrap-tip').textContent = sorting
-      ? 'Both actions score. Start with three lives plus any quiz bonus.'
-      : 'Switch bays when full. Watch for sharper turns in each section.';
+      ? 'Both actions score. Watch for late lane changes.'
+      : 'Switch bays when full. Rush orders change lanes.';
     document.getElementById('wrap-score-label').textContent = sorting ? 'Sorted' : 'Loaded';
     if (loading) {
       wrapButton.textContent = 'Load';
@@ -246,7 +247,7 @@
     else if (selectedBayFull()) {
       message = 'BAY ' + (selectedBay + 1) + ' IS FULL\nChoose another bay';
       urgent = true;
-    } else if (batch) message = loading ? 'Section ' + batch + ' / ' + LOAD_SECTIONS.length : 'Batch ' + batch + ' / 3';
+    } else if (batch) message = loading ? 'Section ' + batch + ' / ' + LOAD_SECTIONS.length : 'Batch ' + batch + ' / 4';
     beltMessage.hidden = !message || state !== 'play' || (!damageWarning.hidden && !urgent);
     beltMessage.classList.toggle('urgent', urgent);
     beltMessage.classList.toggle('bay-full', selectedBayFull());
@@ -353,8 +354,8 @@
         }
       });
     } else {
-      var rates = [0.84, 1.06, 1.3];
-      for (var number = 1; number <= 3; number++) {
+      var rates = [0.84, 1.06, 1.3, 1.3];
+      for (var number = 1; number <= 4; number++) {
         speed = SPEED * rates[number - 1] * 1.15 * 1.10;
         var value = 0;
         var index = 0;
@@ -371,12 +372,21 @@
           index++;
           next += number === 1 ? 0.92 : number === 2 ? 0.75 : 0.65;
         }
-        if (number < 3) {
+        if (number < 4) {
           add(PRESENT_TYPES[4], 2, number, true);
           next += (SPAWN_X - TARGET) / speed + 1.25;
         }
       }
     }
+    // The last shipment uses a diverter. Each parcel changes lanes before
+    // reaching the bow. Paired presents exchange lanes together.
+    const split=sorting?72:loading?96:deck.findIndex(p=>p.batch===4);
+    deck.forEach((p,i)=>{
+      if(i<split || p.jam)return;
+      const lane=LANES.indexOf(p.y);
+      const offset=sorting?1:loading?2:3;
+      p.divert=LANES[(lane+offset)%LANES.length];
+    });
     roundDeck = deck;
     var last = deck[deck.length - 1];
     return last.at + travelTime(last.speed, HIT_HALF_WIDTH) + 0.12;
@@ -424,10 +434,10 @@
   }
   function saveBelt(){
     // Keep the actual deck and in-flight parcels. Type objects hold artwork.
-    beltPost={roundDeck,spawned,batch,deadline,beltTime,beltTravel,bowsLeft,score,sorted,
+    beltPost={divert:roundDeck[spawned-1]?.divert!==undefined,roundDeck,spawned,batch,deadline,beltTime,beltTravel,bowsLeft,score,sorted,
       markY,played,selectedBay,surgeAt,runaway,cargo:cargo.map(b=>b.slice()),
       parcels:parcels.filter(p=>p.loadedAt===undefined&&p.rejectedAt===undefined).map(p=>({...p}))};
-    window.Field?.checkpoint('Belt checkpoint');
+    window.Field?.checkpoint(beltPost.divert?'Checkpoint • Track the lane change before the bow':'Belt checkpoint');
   }
   function beginRun() {
     scrapsUntil=0;checkedShipment=-1;
@@ -697,7 +707,8 @@
   });
 
   function update(dt) {
-    if(!beltPost && !jammed && !departure && !finalDispatch && spawned>=roundDeck.length/2 && lives>0 && checkedShipment!==spawned){
+    const second = spawned>0 && roundDeck[spawned-1]?.divert!==undefined;
+    if((!beltPost || (second && !beltPost.divert)) && !jammed && !departure && !finalDispatch && spawned>=roundDeck.length*.40 && lives>0 && checkedShipment!==spawned){
       checkedShipment=spawned;
       if(canResumeBelt())saveBelt();
     }
@@ -730,7 +741,7 @@
       parcels.push(Object.assign({ x: SPAWN_X, judged: false, hit: false, laneY: entry.y }, entry));
       if (entry.batch && entry.batch !== batch) {
         batch = entry.batch;
-        say(loading ? 'Section ' + batch + ' of ' + LOAD_SECTIONS.length + '.' : 'Batch ' + batch + ' of 3.');
+        say(loading ? 'Section ' + batch + ' of ' + LOAD_SECTIONS.length + '.' : 'Batch ' + batch + ' of 4.');
       }
     }
     for (var i = parcels.length - 1; i >= 0; i--) {
@@ -744,7 +755,10 @@
         continue;
       }
       parcel.x -= parcel.speed * dt;
-      if (loading && (parcel.final || parcel.weave)) {
+      if(parcel.divert!==undefined){
+        const t=Math.min(1,Math.max(0,((SPAWN_X-parcel.x)/(SPAWN_X-TARGET)-.12)/.46));
+        parcel.y=parcel.laneY+(parcel.divert-parcel.laneY)*t*t*(3-2*t);
+      } else if (loading && (parcel.final || parcel.weave)) {
         var center = (MARK_MIN + MARK_MAX) / 2;
         var amplitude = parcel.final ? 46 : (MARK_MAX - MARK_MIN) / 2;
         var phase = LANES.indexOf(parcel.laneY) * Math.PI / 2;
@@ -859,8 +873,8 @@
   function drawWrappingShop() {
     var travel = reduceMotion() ? 0 : beltTravel;
     var index = Math.max(0, batch - 1);
-    var tint = ['rgba(232,176,105,.29)', 'rgba(123,171,171,.29)', 'rgba(220,142,110,.37)'][index];
-    var reel = ['#905443', '#557879', '#9a664b'][index];
+    var tint = ['rgba(232,176,105,.29)', 'rgba(123,171,171,.29)', 'rgba(220,142,110,.37)','rgba(142,199,219,.34)'][index];
+    var reel = ['#905443', '#557879', '#9a664b','#448b98'][index];
     shopLight(486, 109, 312, 130, tint);
     for (var spool = 0; spool < 3; spool++) {
       drawRibbonReel(255, 79 + spool * 27, reel, travel * (.017 + spool * .003));
@@ -1163,7 +1177,7 @@
   }
 
   function cargoSpot(bay, slot) {
-    return { x: bayLeft + 8 + bay * BAY_SPACING + slot % 4 * 13, y: bayTop + 57 - Math.floor(slot / 4) * 11 };
+    return { x: bayLeft + 8 + bay * BAY_SPACING + slot % 4 * 13, y: bayTop + 57 - Math.floor(slot / 4) * 9 };
   }
 
   function drawCargo() {

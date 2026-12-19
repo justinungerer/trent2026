@@ -218,7 +218,7 @@ test('Level 2 names the destination and opens each required crossing before send
  assert.deepEqual(route,{state:'won',route:[
   'Records','Rail yard','Records','Rail yard','Records','Rail yard','Rail yard',
   'Boilers','Rail yard','Boilers','Wireless','Boilers','Wireless','Wireless',
-  'Mail room','Wireless','Toy shop'
+  'Mail room','Wireless','Mail room'
  ]});
 });
 
@@ -344,7 +344,7 @@ test('Level 1 names ordinary destinations but never points to the secret package
   reset();
   JSON.stringify({route,hidden,clear,needsJump,reset:!packageFound&&!powerRestored&&!fuseFound&&!collectedSupplies.size})`));
  assert.deepEqual(result,{route:['Recover the ribbon kit · Intake','Pick up the fuse · Boilers',
-  'Start the generator · Toy shop','Find the exit key · Records','Return to the exit · Intake'],
+  'Start the generator · Toy shop','Find the exit key · Rail yard','Return to the exit · Intake'],
   hidden:true,clear:true,needsJump:true,reset:true});
 });
 
@@ -526,7 +526,7 @@ test('low frame rates advance real time in small steps and bound long stalls',()
 test('Buddy walks through both sides of every doorway, preserving the mission',()=>{
  for(const stage of ['out-of-the-cell','','the-last-dispatch']){
   const {run}=game('?stage='+stage);
-  const crossings=run(`start(); guards=[]; relays.forEach(r=>r.done=true);locks.forEach(l=>l.done=true);
+  const crossings=run(`start(); powerRestored=true; guards=[]; relays.forEach(r=>r.done=true);locks.forEach(l=>l.done=true);
     let crossings=0;
     for(const direction of [1,-1]){
      for(const edge of direction>0?roomEdges:[...roomEdges].reverse()){
@@ -540,7 +540,7 @@ test('Buddy walks through both sides of every doorway, preserving the mission',(
      }
     }
     crossings`);
-  assert.equal(crossings,stage?6:10);
+  assert.equal(crossings,stage?8:12);
  }
 });
 test('return passage is an optional route back to intake after the key',()=>{

@@ -2,15 +2,15 @@
 (function(root){
   const W=9,H=16;
   const stages=[
-    {title:'Clear the Points',ends:[27,63,99,144],speed:.55,
-      routes:['East line','West line','Frozen points','Main junction'],
-      tip:'Light four lamps by clearing cargo. Each green signal sends a train. Clear ice twice to break it.'},
-    {title:'The Switch Tower',ends:[27,54,81,108,144,174,210],speed:.43,
-      routes:['Freight','Coal run','Steel cargo','Ice freight','Express','Guard patrol','Depot line'],
-      tip:'Dispatch seven trains. Clear ice and steel twice. Tap guards to stop sabotage. Mack catches one you miss.'},
-    {title:'Rescue Express',ends:[72,162,225],speed:.36,
-      routes:['Service spur','Departure track','Rescue line'],
-      tip:'Clear all three routes. Tap guards on both sides. At the last signal, tap Pull to send the train to Buddy.'}
+    {title:'Clear the Points',ends:[27,63,99,144,180],speed:.55,
+      routes:['East line','West line','Frozen points','Main junction','Shunting siding'],
+      tip:'Dispatch four trains, then clear the shunting siding. Break ice with two clears.'},
+    {title:'The Switch Tower',ends:[27,54,81,108,144,174,210,246],speed:.43,
+      routes:['Freight','Coal run','Steel cargo','Ice freight','Express','Guard patrol','Depot line','Rotary crane'],
+      tip:'Dispatch seven trains, then clear the rotary crane. Clear ice and steel twice. Tap guards to stop sabotage. Mack catches one you miss.'},
+    {title:'Rescue Express',ends:[72,162,225,288],speed:.36,
+      routes:['Service spur','Departure track','Rescue line','Crosswind spur'],
+      tip:'Clear all four routes. Tap guards on both sides. At the last signal, tap Pull to send the train to Buddy.'}
   ];
   for(const stage of stages)stage.goal=stage.ends.at(-1);
   const powers=[
@@ -36,7 +36,7 @@
       }));
       serial++;
       const pool=powers[level];
-      const cadence=level===2 && s.route===2?3:level===0?5:4;
+      const cadence=level===2 && s.route>=2?3:level===0?5:4;
       if(serial%cadence===0)cells[0].power=pool[(Math.floor(serial/cadence)-1)%pool.length];
       if(level===1 && s.route===1 && serial%3===0)cells[0].power='coal';
       if((level===1 && s.route===2) || (level===2 && s.route===1)){
@@ -59,6 +59,11 @@
       s.next=s.after;
       s.after=piece();
       s.x=Math.floor((W-width(s.cells))/2);
+      if(s.route===stage.ends.length-1){
+        // The crane loads from alternating ends. Fall back to the middle on a high stack.
+        const edge=s.loads%2?0:W-width(s.cells);
+        if(fits(s.cells,edge,0))s.x=edge;
+      }
       s.y=gravity=ground=0;
       if(!fits(s.cells,s.x,0)) s.result='lost';
     }

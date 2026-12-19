@@ -246,6 +246,31 @@
     WORLD_BOTTOM += tallest;
   }
   var GOAL = PLATFORMS.findIndex(function (roof) { return roof.goal; });
+  // Keep the old landing as the last safe return before a split skyline.
+  // Only the new boarding roof adds a checkpoint. Upper and lower ledges
+  // share horizontal space so players can drop out of a missed swing.
+  const bellLanding=PLATFORMS[GOAL];
+  const destinationName=bellLanding.name;
+  bellLanding.name='Bell tower approach';
+  bellLanding.goal=false;
+  bellLanding.permanent=true;
+  const relaySteps=eaves?[85,165,85,0]:flags?[90,175,85,155,75,0]:[85,160,80,0,85,165,80,0];
+  let relayX=bellLanding.x+bellLanding.w;
+  for(const [i,rise] of relaySteps.entries()){
+    const w=i%2?230:185;
+    const x=relayX+(i%2?90:70);
+    const y=bellLanding.y-rise;
+    const span={x,y,w,name:'Bell relay '+(i+1),role:'relay',relay:true,permanent:true};
+    PLATFORMS.push(span);
+    tierAnchors.push({x,y,w});
+    if(i%2===1 && rise>100){
+      PLATFORMS.push({x:x-40,y:bellLanding.y+35,w:w+65,name:'Bell gallery',role:'relay',relay:true,permanent:true});
+    }
+    relayX=x+w;
+  }
+  GOAL=PLATFORMS.length;
+  PLATFORMS.push({...bellLanding,name:destinationName,x:relayX+72,goal:true,w:Math.max(450,bellLanding.w),cap:null});
+  WORLD_W=PLATFORMS[GOAL].x+PLATFORMS[GOAL].w+24;
   var finalApproach = escapeMode ? PLATFORMS[GOAL].w : 0;
   if (finalApproach) {
     PLATFORMS[GOAL].w += finalApproach;
@@ -288,7 +313,7 @@
         (eaves && (index <= 2 || lanternDescent.includes(roof)))) return null;
     var height = 26 + (index % 3) * 7;
     var width = eaves ? height * .98 : Math.min(44, roof.w * .18);
-    return { x: roof.x + roof.w * .58, y: roof.y - height, w: width, h: height, bottom: roof.y, roof: index };
+    return { x: roof.x + roof.w * (roof.relay ? .20 : .58), y: roof.y - height, w: width, h: height, bottom: roof.y, roof: index };
   }).filter(Boolean);
   var SLEIGH_X = PLATFORMS[GOAL].x + finalApproach + 250;
   var SLEIGH_W = 168;
@@ -864,7 +889,7 @@
     let spans=0;
     PLATFORMS.forEach((r,i)=>{
       r.shed=false;
-      r.fragile=r!==slideRoof && clearSpan(r,i) && r.w>=160 && spans++%2===0;
+      r.fragile=r!==bellLanding && r!==slideRoof && clearSpan(r,i) && r.w>=160 && spans++%2===0;
       r.crackAt=r.rebuildAt=0;
       const edge=r.x+r.w;
       // Check the entire arc, including the reach of Trent's boots.
@@ -893,7 +918,7 @@
     held.left = held.right = held.climb = held.down = false;
     lookDown = 0;
     placeOn(0, retryingAfterFall ? FALL_INVINCIBILITY : undefined);
-    cp = 0;
+    cp = 0;bellLanding.announced=false;
     state = 'play';
     startSheet.hidden = true;
     pauseSheet.hidden = true;
@@ -1847,7 +1872,7 @@
         if (best.id < 0) onCrate = true;
         else {
           stood = best.id;
-          if (!PLATFORMS[best.id].fragile && (PLATFORMS[best.id].permanent || (!escapeMode && PLATFORMS[best.id].role === 'main'))) cp = best.id;
+          if (!PLATFORMS[best.id].relay && !PLATFORMS[best.id].fragile && (PLATFORMS[best.id].permanent || (!escapeMode && PLATFORMS[best.id].role === 'main'))) cp = best.id;
         }
       }
       if (!onCrate && body.x > box.x - 16 && body.x < box.x + box.w + 16 && body.y > box.y + 18 && body.y - 48 < box.y + box.h) {
@@ -1905,9 +1930,13 @@
         }
       }
     }
+    if (state === 'play' && stood===PLATFORMS.indexOf(bellLanding) && !bellLanding.announced){
+      bellLanding.announced=true;
+      window.Field?.note('Checkpoint • Swing high or drop to the bell gallery');
+    }
     if (state === 'play') updateBombing(dt);
     if (escapeMode && state === 'play' && body.ground) {
-      PLATFORMS.forEach(function (roof, index) { if (roof.permanent && !roof.fragile && !roof.destroyed && Math.abs(body.y - roof.y) < 1 && body.x >= roof.x + 10 && body.x <= roof.x + roof.w - 10) cp = index; });
+      PLATFORMS.forEach(function (roof, index) { if (roof.permanent && !roof.relay && !roof.fragile && !roof.destroyed && Math.abs(body.y - roof.y) < 1 && body.x >= roof.x + 10 && body.x <= roof.x + roof.w - 10) cp = index; });
     }
     if (state === 'play' && (body.y > WORLD_BOTTOM - 120 || body.x < -40 || body.x > WORLD_W + 40)) drop();
     if (state !== 'play') return;

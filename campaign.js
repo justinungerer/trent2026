@@ -840,6 +840,16 @@ function showChapterMenu(lastChapter, complete, testPassword, quizAssist) {
     chapters.appendChild(row);
   });
   section.appendChild(chapters);
+  if (!testMode && !testPassword) {
+    const unlocked = CHAPTERS[lastChapter];
+    const share = document.createElement('details');
+    share.className = 'menu-password';
+    share.innerHTML = '<summary>Share chapter password</summary><p class="pin-code"></p>';
+    const code = share.querySelector('.pin-code');
+    code.textContent = complete ? COMPLETION_PIN : unlocked.pin;
+    window.TrentSaves.shareButtons(code, code.textContent, complete ? 'All chapters' : unlocked.kicker);
+    section.appendChild(share);
+  }
   section.appendChild(button('Start screen', showStart, 'primary'));
   campaignRoot.appendChild(section);
   title.focus({ preventScroll: true });
@@ -858,6 +868,7 @@ function showRules() {
     '<p>Get at least five answers right to enter the chapter’s minigame. A lower score ends the run. Scores of eight, nine, and ten earn increasingly useful bonuses. Each level starts with your full earned loadout.</p>' +
     '<p>Pass the quiz to earn a quiz password. Use it to restart that chapter with the correct answers highlighted in green.</p>' +
     '<p>Play the three minigame levels in order. If you lose, you can retry the level or start that minigame over.</p>' +
+    '<p>After each campaign level, save on this browser or keep playing without saving. Continue Game starts the next level. In-level checkpoints last only for the current run. Clearing site data removes local saves.</p>' +
     '<p>Finish Level 3 to earn the password for the next chapter. Entering it lets you replay completed chapters with or without their quizzes.</p>' +
     '<button class="primary" type="button">Close</button></div>';
   modal.querySelector('.primary').onclick = function () {
@@ -935,7 +946,7 @@ function showStart() {
     var pin = normalizePin(input.value);
     event.preventDefault();
     if (!pin) {
-      showOpeningFilm(showLogo, CAST_FILM);
+      window.TrentSaves.newGame(() => showOpeningFilm(showLogo, CAST_FILM));
       return;
     }
     if (pin === TEST_PIN) {
@@ -961,6 +972,7 @@ function showStart() {
   section.appendChild(title);
   section.appendChild(form);
   section.appendChild(start);
+  window.TrentSaves.home(section, form, start);
   campaignRoot.appendChild(section);
   title.focus({ preventScroll: true });
 }
@@ -1798,7 +1810,8 @@ function launchGame(chapter, score, options) {
     returnToMenu: options.returnToMenu,
     replayEnding: options.replayEnding,
     levels: levels,
-    levelIndex: practice ? selectedLevel : 0,
+    levelIndex: practice ? selectedLevel : (options.resumeIndex || 0),
+    flightLoadout: options.flightLoadout,
     practice: practice
   };
   launchMissionLevel(active);
@@ -1939,61 +1952,13 @@ function showQuizPin(chapter, score, options) {
   var code = section.querySelector('.pin-code');
   code.textContent = chapter.quizPin;
   code.setAttribute('aria-label', 'Quiz password ' + code.textContent);
-  section.querySelector('button').onclick = function () {
+  window.TrentSaves.shareButtons(code, chapter.quizPin, chapter.kicker + ' quiz');
+  section.querySelector('.primary').onclick = function () {
     launchGame(chapter, score, options);
   };
   campaignRoot.replaceChildren(section);
   campaignRoot.hidden = false;
   section.querySelector('h1').focus({ preventScroll: true });
-}
-
-function showPin(chapter) {
-  var section = document.createElement('section');
-  var kicker = document.createElement('p');
-  var title = document.createElement('h1');
-  var code = document.createElement('p');
-  var copy = document.createElement('p');
-  var home = document.createElement('button');
-  var nextId = chapter.nextId;
-  var password = nextId ? byId(nextId).pin : COMPLETION_PIN;
-  storePin(password);
-  closeMission();
-  ending.hidden = true;
-  cinema.hidden = true;
-  campaignRoot.hidden = false;
-  campaignRoot.innerHTML = '';
-  section.className = 'campaign-start pin-card';
-  kicker.className = 'eyebrow';
-  kicker.textContent = 'Remember this code';
-  title.tabIndex = -1;
-  title.textContent = chapter.title;
-  code.className = 'pin-code';
-  code.textContent = password;
-  code.setAttribute('aria-label', 'Continue code ' + password);
-  copy.className = 'lead';
-  copy.textContent = (nextId ? 'Use this password to open ' + byId(nextId).title + ' and replay earlier chapters. ' :
-    'This completion password opens every chapter for replay. ') +
-    'Trent, write it down. If you forget it, you’ll have to replay ' + chapter.title + ' to get back here.';
-  home.type = 'button';
-  home.className = 'secondary';
-  home.textContent = 'Start screen';
-  home.onclick = showStart;
-  section.appendChild(kicker);
-  section.appendChild(title);
-  section.appendChild(code);
-  section.appendChild(copy);
-  section.appendChild(home);
-  campaignRoot.appendChild(section);
-  title.focus({ preventScroll: true });
-  var next = document.createElement('button');
-  next.type = 'button';
-  next.className = 'primary';
-  next.textContent = nextId ? 'Continue' : 'Replay Trent’s victory';
-  next.onclick = function () {
-    if (nextId) openChapter(nextId);
-    else showEnding();
-  };
-  section.insertBefore(next, home);
 }
 
 function showRestored() {
@@ -2124,18 +2089,24 @@ function finishMission() {
   run.runId = null;
   closeMission();
   playChapterScenes(run.chapter, run.levelIndex, function () {
+    if (!run.returnToMenu && window.TrentSaves && !testMode) {
+      window.TrentSaves.offer(run, advance);
+    } else advance();
+  }, run.returnToMenu);
+
+  function advance() {
     if (!chapterComplete) {
       run.levelIndex++;
       launchMissionLevel(run);
     } else if (run.replayEnding) showEnding(run.returnToMenu);
     else if (run.returnToMenu) run.returnToMenu();
     else finishChapter(run.chapter);
-  }, run.returnToMenu);
+  }
 }
 
 function finishChapter(chapter) {
   active = null;
-  if (chapter.pin) showPin(chapter);
+  if (chapter.nextId) openChapter(chapter.nextId);
   else showEnding();
 }
 

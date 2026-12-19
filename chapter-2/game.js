@@ -18,7 +18,7 @@ const MAC_USES=stable?4:2;
 document.getElementById('mac-starting-uses').textContent=MAC_USES;
 const yardSize={w:1080,h:720};
 const YARD_ZOOM=1.65;
-const world={w:yardSize.w*2,h:yardSize.h*2};
+const world={w:yardSize.w*2.5,h:yardSize.h*2};
 const [southwest,northwest,southeast,northeast]=[
  {x:0,y:yardSize.h},{x:0,y:0},{x:yardSize.w,y:yardSize.h},{x:yardSize.w,y:0}
 ];
@@ -96,6 +96,22 @@ const mines=inEachSection([
 ]);
 // Leave room to approach the cage door from the south.
 if(stable)mines.find(m=>m.x===210&&m.y===210).x=285;
+// A narrow customs apron east of the old depot. Staggered cover leaves two
+// diagonal paths between the sweeping beams and a clear approach at the gate.
+const apron = yardSize.w*2;
+depot.x=apron+455;
+for(let i=0;i<6;i++){
+ const y=150+i*215;
+ mines.push({x:apron+(i%2?165:365),y});
+ shelves.push({x:apron+(i%2?280:85),y:y-55,w:116,h:48});
+}
+hearts.push({x:apron+80,y:465});
+macBones.push({x:apron+430,y:810});
+const patrolCount=Math.round(patrols.length/4);
+for(let i=0;i<patrolCount;i++){
+ const y=200+1100*i/patrolCount;
+ patrols.push([[apron+40,y],[apron+490,y+120],[apron+230,y+60]]);
+}
 const smokingMineCount=Math.round(mines.length*.20);
 const localBeams=[
  {route:[[220,200],[480,200],[480,360],[220,360]],r:58,speed:64},
@@ -136,6 +152,10 @@ const extraCover=freight?[
 ];
 shelves.push(...inEachSection(extraCover));
 if(stable)shelves.push({cage:true,x:caches[0].x-50,y:caches[0].y-108,w:100,h:90});
+for(let i=0,n=Math.round(beams.length/4);i<n;i++){
+ const y=70+i*1300/n;
+ beams.push({route:[[apron+40,y],[apron+485,y+275],[apron+485,y],[apron+40,y+275]],r:56,speed:82});
+}
 const scalePoint=p=>{p.x*=LEVEL_SCALE;p.y*=LEVEL_SCALE;return p;};
 yardSize.w*=LEVEL_SCALE;yardSize.h*=LEVEL_SCALE;
 world.w*=LEVEL_SCALE;world.h*=LEVEL_SCALE;
@@ -642,7 +662,7 @@ function freeRudolph(){
 }
 function summonPursuit(){
  // The usual spotlight dispatches half the yard. The alarm sends half that many.
- const limit=Math.ceil(run.guards.length/4);
+ const limit=Math.min(5,Math.ceil(run.guards.length/4));
  const nearest=run.guards.slice().sort((a,b)=>distance(a,run.player)-distance(b,run.player));
  run.pursuit=new Set(nearest.slice(0,limit));
  run.nextPursuit=run.time+1;
@@ -882,9 +902,9 @@ function update(dt){
   }
   if(!item.taken&&distance(p,item)<(cage?44:30)*LEVEL_SCALE){
    item.taken=true;run.count++;run.pup.cheer=run.time+.8;
-   if(run.count===Math.ceil(caches.length/2)){
+   if(run.count===Math.ceil(caches.length/2) || run.count===caches.length-Number(stable)){
     yardPost={save:run.pup.save,x:p.x,y:p.y,mail:run.mail.map(m=>m.taken),count:run.count};
-    window.Field?.checkpoint();
+    window.Field?.checkpoint(run.count===caches.length-Number(stable)?(stable?'Checkpoint • Free Rudolph, then cross the eastern lights':'Checkpoint • Cross the eastern searchlights'):'Supply checkpoint');
    }
    if(run.count===caches.length){
     if(cage)freeRudolph();
