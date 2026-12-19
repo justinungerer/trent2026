@@ -1952,8 +1952,8 @@ for(const level of [1,2,3])test('V-Shot fires two straight piercing paths in fli
     fell({kind:'wisp',x:player.x,y:player.y,hp:0});
     update(.01);
     const x=player.x+stackShift(1);
-    const targets=[-126,-72,0,72,126].map(offset=>({
-      kind:'wisp',x:x+offset,base:x+offset,y:player.y-24-Math.abs(offset)*.74,
+    const targets=[-50,-28,0,28,50].map(offset=>({
+      kind:'wisp',x:x+offset,base:x+offset,y:player.y-24-Math.abs(offset)*3.1,
       hp:10,side:0,age:0,fire:5
     }));
     targets[2].y-=94;
@@ -1963,7 +1963,7 @@ for(const level of [1,2,3])test('V-Shot fires two straight piercing paths in fli
     return {stack:player.stack,angles:shots.map(s=>Math.round(Math.atan2(s.vx,-s.vy)*180/Math.PI)),
       damage:targets.map(e=>10-e.hp)};
   });
-  expect(result).toEqual({stack:['laser','volley'],angles:[-60,60],damage:[2,2,0,2,2]});
+  expect(result).toEqual({stack:['laser','volley'],angles:[-20,20],damage:[2,2,0,2,2]});
   await expect(page.frameLocator('#game').locator('#weapon')).toContainText('V-SHOT');
 });
 

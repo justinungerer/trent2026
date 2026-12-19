@@ -54,8 +54,9 @@ const FLAGSHIP_PODS = ['flame', 'missile', 'laser', 'homing'];
 const PODS = ['volley', ...FLAGSHIP_PODS];
 // Angles are measured from forward (negative canvas Y).
 const V_SPEED = 1040;
-const V_X = V_SPEED * Math.sin(Math.PI / 3);
-const V_Y = -V_SPEED * Math.cos(Math.PI / 3);
+const V_ANGLE = 20 * Math.PI / 180;
+const V_X = V_SPEED * Math.sin(V_ANGLE);
+const V_Y = -V_SPEED * Math.cos(V_ANGLE);
 const FLAME_REACH = 0.6 * H;
 const FLAME_HALF = 46;
 // Freeze the entry loadout for this flight. Checkpoint snapshots override it only
