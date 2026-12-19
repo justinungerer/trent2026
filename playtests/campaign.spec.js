@@ -949,6 +949,48 @@ test('the attic collapse, ladder exit and return to the roof happen once',async(
 });
 
 for (const level of [1, 2, 3]) {
+  test('Mack routes through guard rooms to every objective and the exit '+level,async({page,hasTouch})=>{
+    const result=await playScenario(page,hasTouch,7,level,()=>{
+      beginRun();
+      const roomOf=p=>roomTiles.get(Math.floor(p.y)*MAP_W+Math.floor(p.x));
+      if(!pickups.some(p=>p.kind==='ammo'&&roomOf(p)?.d<=4))throw Error('Missing starting supplies');
+      if(!pickups.every(p=>roomOf(p)&&!roomOf(p).jail))throw Error('Unprotected pickup');
+      if(gatehouse&&(!roomOf(LEVEL.cell)?.jail||roomOf(LEVEL.cell)===roomOf(pickups.find(p=>p.kind==='key'))))throw Error('Missing jail');
+      for(const room of offices){
+        const guard=enemies.find(e=>e.office===room);
+        if(!guard)throw Error('Unstaffed guard room');
+        Object.assign(player,roomPoint(room,-1));
+        for(let i=0;i<80&&room.lift<1;i++)raiseHatch(room,guard,.025);
+        if(room.lift!==1)throw Error('Inaccessible guard room');
+      }
+      if(gatehouse){
+        player.x=LEVEL.cell.x;player.y=LEVEL.cell.y;
+        checkRudolphCell();
+        if(rudolphFreed)throw Error('Jail opened without the key');
+      }
+      beginRun();
+      let doors=0;
+      for(let i=0;i<MAP_W*MAP_H&&!finishedRoute();i++){
+        const step=scentRoute();
+        if(!step)throw Error('No route to objective');
+        const door=doorCells.get(Math.floor(step.y)*MAP_W+Math.floor(step.x));
+        if(door&&door.lift<1){
+          const guard=enemies.find(e=>e.office===door);
+          for(let n=0;n<80&&door.lift<1;n++)raiseHatch(door,guard,.025);
+          doors++;
+        }
+        if(solid(step.x,step.y,.16))throw Error('Compass sent player through wall');
+        player.x=step.x;player.y=step.y;
+        collectPickups();checkRudolphCell();
+      }
+      function finishedRoute(){return atExit()&&exitUnlocked();}
+      return {won:finishedRoute(),doors,rooms:offices.length};
+    });
+    expect(result.won).toBe(true);
+    expect(result.doors).toBe([1,3,2][level-1]);
+    expect(result.rooms).toBeGreaterThan([5,7,9][level-1]);
+  });
+
   test('guard door blocks shots until open and resets on retry ' + level, async ({page, hasTouch}) => {
     const result = await playScenario(page, hasTouch, 7, level, () => {
       const door = offices[0];

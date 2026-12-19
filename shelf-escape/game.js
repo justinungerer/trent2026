@@ -19,6 +19,8 @@ const startX=100;
 const dispatchDropX=4190;
 const exitX=cell?185:dispatch?startX:routeEnd;
 const secretPackageX=2450;
+const cellFuseX=4170,cellGeneratorX=2890;
+let fuseFound=false,powerRestored=false;
 const exitKeyX=dispatch?3990:cell?routeEnd-195:10200;
 const dispatchBellX=1880;
 const lowShotY=420,highShotY=334;
@@ -35,7 +37,7 @@ const dispatchBays=[
 const dispatchRadioX=7440;
 const dispatchAerials=[7700,6600];
 const depotAerials=[7530];
-let packageFound=false,packageHintRevealed=false,dispatchDelivered=false,exitKeyFound=false;
+let packageFound=false,dispatchDelivered=false,exitKeyFound=false;
 const maxAmmo=25;
 const startingAmmo=params.get('weapon')==='locked'?0:params.get('charges')==='2'?6:12;
 const damage=params.get('ribbon')==='plain'?1:2;
@@ -102,6 +104,7 @@ const supplies=(()=>{
   chosen.splice(dropAt,1);
  }
  chosen.sort((a,b)=>a-b);
+ if(cell)chosen[0]=710; // Ribbon kit on the bench past the starting door.
  return chosen;
 })();
 const guardDropAmmo=2;
@@ -263,7 +266,7 @@ function reset(){
  shelfPost=0;drops=[];passage=null;shortcutHeld=false;
  for(const box of hurdles){box.x=box.anchor??box.x;box.steamAt=box.bounceAt=-2;}
  exitKeyFound=false;
- packageHintRevealed=false;
+ fuseFound=powerRestored=false;
  dispatchDelivered=false;
  player={x:startX,y:0,vy:0,hp:3,shield:0,face:1,fire:0,dying:0,moving:false,duckPose:0};
  const baseline=cell?3:dispatch?4:16;
@@ -336,11 +339,11 @@ function dispatchTarget(){
 function missionTarget(){
  if(dispatch)return dispatchTarget();
  if(cell){
-  if(!packageFound)return packageHintRevealed
-   ?{x:secretPackageX,title:'Go back for the secret package',hint:'SECRET PACKAGE'}
-   :{x:secretPackageX,title:'The secret package is hidden in the workshop',hideMarker:true};
-  return exitKeyFound?exitTarget('Return to the exit at the start','EXIT')
-   :{x:exitKeyX,title:'Find the exit key at the far end',hint:'EXIT KEY'};
+  if(!collectedSupplies.has(0))return {x:supplies[0],title:'Recover the ribbon kit',hint:'RIBBON KIT'};
+  if(!fuseFound)return {x:cellFuseX,title:'Pick up the fuse',hint:'FUSE'};
+  if(!powerRestored)return {x:cellGeneratorX,title:'Start the generator',hint:'GENERATOR'};
+  if(!packageFound)return {title:'Find the secret package',hideMarker:true};
+  return exitTarget('Return to the exit','EXIT');
  }
  const count=relays.filter(r=>r.done).length,doc=documents[count];
  if(count===0&&!doc.found){const page=doc.pages.find(p=>!p.found);return {x:page.x,title:'Find order page '+(doc.pages.indexOf(page)+1),hint:`ORDER PAGES ${doc.pages.filter(p=>p.found).length}/${doc.pages.length}`}}
@@ -360,10 +363,10 @@ function updateHud(){
  const count=relays.filter(r=>r.done).length,target=missionTarget();
  const progress=dispatch?(dispatchDelivered?(exitKeyFound?'Messages delivered · Exit unlocked':'Messages delivered · Find the exit key')
   :`Sorting bays ${locks.filter(lock=>lock.done).length} / ${dispatchBays.length} · Papers ${documents.reduce((total,doc)=>total+doc.pages.filter(page=>page.found).length,0)} / 6`)
-  :cell?(exitKeyFound?'Exit unlocked':packageFound?'Secret package recovered':'Find the secret package')
+  :cell?(exitKeyFound?'Exit unlocked':packageFound?'Secret package recovered':powerRestored?'Power restored':'Package still hidden')
   :alarmNotice>0?'ALARM · REINFORCEMENT INBOUND':count<3?`${count} / 3 relays`:transmit<depotAerials.length?'Find the radio aerial' :transmit<4?'Return to the radio':locks.some(l=>!l.done)?`${locks.filter(l=>l.done).length} / ${locks.length} locks`:exitKeyFound?'Exit is open':'Find the exit key';
- const destination=roomNames[roomKinds[roomAt(target.x)]];
- setHudText('objective',cell?target.title:target.title+' · '+destination);
+ const destination=target.hideMarker?null:roomNames[roomKinds[roomAt(target.x)]];
+ setHudText('objective',destination?target.title+' · '+destination:target.title);
  setHudText('progress',roomNames[roomKinds[roomAt(player.x)]]+' · '+progress);
  setHudText('health','♥'.repeat(player.hp)+'♡'.repeat(3-player.hp));
  setHudText('ammo',ammo+' SHOTS');
@@ -598,11 +601,17 @@ function update(dt){
  if(dispatch){
   if(updateDispatch())return;
  }else if(cell){
-  if(!packageFound&&player.x>=exitKeyX-32)packageHintRevealed=true;
+  if(collectedSupplies.has(0)&&!fuseFound&&Math.abs(player.x-cellFuseX)<35){
+   fuseFound=true;interact(cellFuseX,340,'#ffd895',12);
+  }
+  if(fuseFound&&!powerRestored&&Math.abs(player.x-cellGeneratorX)<35){
+   powerRestored=true;interact(cellGeneratorX,372,'#8feafa',18);
+   window.TrentSfx?.play('lever');
+  }
   if(!packageFound&&Math.abs(player.x-secretPackageX)<36&&player.y>48){
    packageFound=true;transmit=4;burst(secretPackageX,350,'#f9d487',18);
   }
-  if(packageFound&&tryEscape('WORKSHOP ESCAPED','Buddy made it back to the exit with the secret package.'))return;
+  if(powerRestored&&packageFound&&tryEscape('WORKSHOP ESCAPED','Buddy made it back to the exit with the secret package.'))return;
  }else if(count<3){const doc=documents[count],r=relays[count];
   if(count===0){for(const p of doc.pages)if(!p.found&&Math.abs(player.x-p.x)<35){p.found=true;interact(p.x,360,'#f9d487',16)}if(!doc.found&&doc.pages.every(p=>p.found)){doc.found=true;raiseAlarm(0,1190)}}
   else if(!doc.found&&Math.abs(player.x-doc.x)<35){doc.found=true;interact(doc.x,360,'#f9d487',25);raiseAlarm(count,count===1?3800:6700)}
@@ -1283,8 +1292,8 @@ function render(){
  if(dispatch)drawDispatchObjectives();
  const marker=missionTarget();
  keyHook(exitKeyX,marker.hint==='EXIT KEY');
- if(!marker.hideMarker&&roomAt(marker.x)===i&&marker.x!==terminal.x&&marker.x!==14100&&!(dispatch&&marker.x===exitX)){const markerX=marker.action==='shoot'?locks.find(l=>!l.done).x:marker.x;const markerTop=marker.hint==='ALARM RELAY'?bellY-58:marker.hint==='SECRET PACKAGE'?258:marker.hint==='EXIT'?270:224;glow(markerX,markerTop,50,'#ffe29166');g.fillStyle='#ff3030';g.beginPath();g.moveTo(markerX,markerTop+29);g.lineTo(markerX-20,markerTop-7);g.lineTo(markerX+20,markerTop-7);g.closePath();g.fill()}
- for(const [supplyIndex,x] of supplies.entries()){if(collectedSupplies.has(supplyIndex))continue;pickupGlow(x,418,38,'#c7e9ae');if(!painted('ammo-box',x,418,62,46)){g.fillStyle='#6d5a32';g.fillRect(x-24,404,48,30);g.strokeStyle='#d7b15a';g.lineWidth=2;g.strokeRect(x-24,404,48,30);g.strokeStyle='#c4453a';g.beginPath();g.moveTo(x-14,412);g.quadraticCurveTo(x,424,x+14,412);g.stroke()}}
+ if(!marker.hideMarker&&roomAt(marker.x)===i&&marker.x!==terminal.x&&marker.x!==14100&&!(dispatch&&marker.x===exitX)){const markerX=marker.action==='shoot'?locks.find(l=>!l.done).x:marker.x;const markerTop=marker.hint==='ALARM RELAY'?bellY-58:marker.hint==='EXIT'?270:224;glow(markerX,markerTop,50,'#ffe29166');g.fillStyle='#ff3030';g.beginPath();g.moveTo(markerX,markerTop+29);g.lineTo(markerX-20,markerTop-7);g.lineTo(markerX+20,markerTop-7);g.closePath();g.fill()}
+ for(const [supplyIndex,x] of supplies.entries()){if((cell&&supplyIndex===0)||collectedSupplies.has(supplyIndex))continue;pickupGlow(x,418,38,'#c7e9ae');if(!painted('ammo-box',x,418,62,46)){g.fillStyle='#6d5a32';g.fillRect(x-24,404,48,30);g.strokeStyle='#d7b15a';g.lineWidth=2;g.strokeRect(x-24,404,48,30);g.strokeStyle='#c4453a';g.beginPath();g.moveTo(x-14,412);g.quadraticCurveTo(x,424,x+14,412);g.stroke()}}
  for(const life of lifePickups)if(!life.found){
   pickupGlow(life.x,418,39,'#ffc2bc');
   if(heart.complete&&heart.naturalWidth)g.drawImage(heart,life.x-19,399,38,38);
@@ -1314,6 +1323,10 @@ function render(){
  if(!cell)desk(terminal.x,'field-radio',94,66,transmit<4);
  if(!alternate&&relays.every(r=>r.done)&&transmit<depotAerials.length){for(let i=0;i<depotAerials.length;i++){const x=depotAerials[i],active=transmit===i;if(active)glow(x,330,48,'#ffe29188');if(!painted('radio-aerial',x,393,43,104)){g.strokeStyle=active?'#ffe291':'#8aa9a5';g.lineWidth=4;g.beginPath();g.moveTo(x,360);g.lineTo(x,286);g.moveTo(x-12,304);g.lineTo(x+12,304);g.moveTo(x-9,292);g.lineTo(x+9,292);g.stroke()}}}
  if(cell){
+  desk(supplies[0],collectedSupplies.has(0)?null:'ammo-box',70,52,!collectedSupplies.has(0));
+  desk(cellFuseX,fuseFound?null:'signal-fuse',62,25,marker.hint==='FUSE');
+  if(powerRestored)glow(cellGeneratorX,390,72,'#8feafa88');
+  painted('generator',cellGeneratorX,392,110,101);
   fixture(1,secretPackageX,434,175,114);
   if(!packageFound)painted('gift-parcel',secretPackageX,308,58,55);
  }
@@ -1418,8 +1431,9 @@ function resize(){
 window.addEventListener('resize',resize);
 resize();
 const missionSteps=cell?[
- 'Find the secret package hidden in the workshop. Jump to collect it.',
- 'Find the key at the far end, then return to the door marked EXIT.'
+ 'Recover your ribbon kit. Follow the room names to find the fuse and start the generator.',
+ 'Watch for an unmarked secret package. Jump to grab it whenever you find it.',
+ 'With power restored and the package safe, get the exit key and return to Intake.'
 ]:dispatch?[
  'Follow the room names. The first page of each pair opens the next room.',
  'Find the second page, set the diverter, then jump to the Mail room bell.',

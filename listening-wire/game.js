@@ -29,15 +29,12 @@
   var discovered = new Set();
   var mapSheet = document.getElementById('map-sheet');
   var mapCanvas = document.getElementById('maze-map');
-  var wallTiles = [];
   var paintedWallTiles = [];
   var paintedLandmarkFaces = new Map();
   var furnishedWallProps = new Image();
   var furnishedWallBase;
-  var JAIL_LEFT_TILE = 13;
-  var JAIL_RIGHT_TILE = 15;
-  var PAINTED_LANDMARK_ART_COUNT = 34;
-  var LANDMARKS_PER_WALKABLE_TILE = 34 / 163; // The Listening Post has 163 walkable tiles.
+  const JAIL_BARS = 13;
+  const wingWalls=[];
   var floorTiles = [];
   var sceneryFaces = new Map();
   var sceneryTextures = {};
@@ -57,6 +54,8 @@
   var maze = listening ? { width: 21, height: 17, seed: 2028, shortcuts: 4, baseGuards: 18 } :
     gatehouse ? { width: 33, height: 25, seed: 99, shortcuts: 16, baseGuards: 30 } :
       { width: 25, height: 19, seed: 1944, shortcuts: 6, baseGuards: 26 };
+  // Three tiles of room depth and one solid outer wall around the original maze.
+  const margin=4, spawn=margin+1.5;
   var MAP_W = maze.width;
   var MAP_H = maze.height;
   var sceneryFloors = new Uint8Array(MAP_W * MAP_H);
@@ -93,7 +92,7 @@
     loadTex('art/rudolph-cell-open.webp', function (tex) { openCellTex = tex; });
     document.getElementById('corridor-stage-title').textContent = 'Rudolph’s Cell';
     document.getElementById('corridor-stage-goal').textContent =
-      'Find the key, walk up to Rudolph’s cell to free him, then reach the green exit.';
+      'Find the key in a guard room. Enter the jail and approach Rudolph’s bars, then reach the green exit.';
     document.getElementById('map-objectives').textContent = 'K = cell key · R = Rudolph’s cell · E = exit · Green = complete or unlocked';
     document.getElementById('wire-win-title').textContent = 'Rudolph is free';
   } else {
@@ -127,7 +126,6 @@
 
   var wallTex = null;
   var landmarkTex = null;
-  var landmarkCells;
   var floorTex = null;
   var ceilTex = null;
   var doorImg = new Image();
@@ -179,34 +177,36 @@
   var textureTheme = listening ? 'listening' : gatehouse ? 'gatehouse' : 'bunker';
   for (var tile = 0; tile < 3; tile++) {
     (function (index) {
-      loadTex('art/' + textureTheme + '-wall-' + index + '.webp', function (tex, image) {
-        wallTiles[index] = tex;
-        if (index === 0) {
-          if (listening) radioWallSource = image;
-          furnishedWallBase = image;
-          buildSceneryWalls(image);
-          buildFurnishedWalls();
-        }
-      });
       loadTex('art/' + textureTheme + '-floor-' + index + '.webp', function (tex, image) {
         floorTiles[index] = tex;
         if (index === 0 && !listening) buildSceneryFloors(image);
       });
     })(tile);
   }
-  loadWallAtlas(textureTheme + '-wall-atlas', 3, 2, 0, 6);
-  loadWallAtlas('maze-landmark-wall-atlas', 3, 2, 6, 5);
+  // Plaster, steel, brick and the painted service corridor are contiguous districts.
+  ['listening','bunker','gatehouse'].forEach((theme,index)=>{
+    loadTex('art/'+theme+'-wall-0.webp',(tex,image)=>{
+      wingWalls[index]=tex;
+      if(theme!==textureTheme)return;
+      if(listening)radioWallSource=image;
+      furnishedWallBase=image;
+      buildSceneryWalls(image);
+      if(gatehouse)buildFurnishedWalls();
+    });
+  });
   loadWallAtlas(textureTheme + '-fixtures-atlas', 3, 3, 17, 9);
   loadWallAtlas(textureTheme + '-equipment-atlas', 4, 2, 26, 8);
-  furnishedWallProps.onload = buildFurnishedWalls;
-  furnishedWallProps.src = 'art/furnished-wall-props.webp';
+  if(gatehouse){
+    furnishedWallProps.onload=buildFurnishedWalls;
+    furnishedWallProps.src='art/furnished-wall-props.webp';
+  }
   loadTex('art/' + textureTheme + '-landmark.webp', function (tex) { landmarkTex = tex; });
-  loadTex('art/wall.webp', function (tex) { wallTex = tex; });
+  loadTex('art/wall.webp', function (tex) { wingWalls[3]=wallTex=tex; });
   loadTex('art/floor.webp', function (tex) { floorTex = tex; });
   loadTex('art/ceiling.webp', function (tex) { ceilTex = tex; });
   soldierImg.src = 'art/soldier.webp';
 
-  var player = { x: 1.5, y: 1.5, dirX: 1, dirY: 0, planeX: 0, planeY: FOV_PLANE };
+  var player = { x: spawn, y: spawn, dirX: 1, dirY: 0, planeX: 0, planeY: FOV_PLANE };
   var enemies = [];
   var pickups = [];
   var shots = [];
@@ -442,13 +442,7 @@
     var y;
     var x;
     var cells = [];
-    var placed = [];
-    var enemies = [];
-    var pickups = [];
-    var boxes;
-    var kits;
-    var cell = null;
-    var i;
+    var enemies;
     var faceX = 1;
     var faceY = 0;
     for (y = 0; y < MAP_H; y++) {
@@ -470,35 +464,7 @@
       }
     }
     cells.sort(function (a, b) { return a.d - b.d || a.x - b.x; });
-    if (gatehouse) {
-      cell = placeRudolphCell(map, cells, best, placed, pickups);
-    } else {
-      var dispatchCells = spreadTake(cells, function (cell) {
-        return cell.d > best * 0.3 && cell.d < best * 0.85;
-      }, dispatchesNeeded, 9, placed);
-      dispatchCells.forEach(function (cell) {
-        placed.push(cell);
-        pickups.push({ x: cell.x, y: cell.y, kind: 'dispatch', bob: 0 });
-      });
-    }
-    var startingAmmo = spreadTake(cells, function (c) { return c.d >= 4 && c.d <= 8; }, 2, 2, placed);
-    startingAmmo.forEach(function (cell) {
-      placed.push(cell);
-      pickups.push({ x: cell.x, y: cell.y, kind: 'ammo', n: 4, bob: 0.4 });
-    });
-    enemies = spreadTake(cells, function (c) { return c.d >= 9; }, maze.baseGuards, 1.4, placed);
-    enemies.sort(function (a, b) { return a.d - b.d; });
-    for (i = 0; i < enemies.length; i++) placed.push(enemies[i]);
-    boxes = spreadTake(cells, function (c) { return c.d >= 12; }, 12, 2.8, placed);
-    for (i = 0; i < boxes.length; i++) {
-      placed.push(boxes[i]);
-      pickups.push({ x: boxes[i].x, y: boxes[i].y, kind: 'ammo', n: 2, bob: i * 0.8 });
-    }
-    kits = spreadTake(cells, function (c) { return c.d >= 10; }, 12, 4.5, placed);
-    for (i = 0; i < kits.length; i++) {
-      pickups.push({ x: kits[i].x, y: kits[i].y, kind: 'health', n: 1, bob: i * 0.6 });
-    }
-    enemies = enemies.concat(spreadTake(cells, function (c) { return c.d >= 9; }, enemies.length, 1.4, []));
+    enemies = spreadTake(cells, c => c.d >= 9, maze.baseGuards * 2, 1.4, []);
     enemies.sort(function (a, b) { return a.d - b.d; });
     if (map[1][2] === 1 && map[2][1] !== 1) {
       faceX = 0;
@@ -506,38 +472,16 @@
     }
     return {
       map: map,
+      distances: dist,
       exitX: ex + 0.5,
       exitY: ey + 0.5,
       faceX: faceX,
       faceY: faceY,
-      cell: cell,
+      cell: null,
       enemies: enemies.map(function (c, index) {
         return { x: c.x, y: c.y, kind: index % 3, bob: index * 0.73 };
       }),
-      pickups: pickups
-    };
-  }
-
-  function placeRudolphCell(map, cells, farthest, placed, pickups) {
-    // Put the cell at a dead end and paint the wall opposite the approach.
-    var candidates = cells.filter(function (cell) {
-      return cell.d > farthest * 0.5 && openNeighbors(map, cell).length === 1;
-    });
-    var spot = candidates.reduce(function (closest, candidate) {
-      return Math.abs(candidate.d - farthest * 0.7) < Math.abs(closest.d - farthest * 0.7) ? candidate : closest;
-    });
-    spot.used = true;
-    placed.push(spot);
-    var approach = openNeighbors(map, spot)[0];
-    var key = spreadTake(cells, function (cell) {
-      return cell.d >= farthest * 0.23 && cell.d <= farthest * 0.47;
-    }, 1, 5, placed)[0];
-    placed.push(key);
-    pickups.push({ x: key.x, y: key.y, kind: 'key', bob: 0 });
-    return {
-      x: spot.x, y: spot.y,
-      wallX: Math.floor(spot.x) - approach[0],
-      wallY: Math.floor(spot.y) - approach[1]
+      pickups: []
     };
   }
 
@@ -547,15 +491,11 @@
     });
   }
 
-  function tileVariant(x, y) {
-    return ((x * 17 + y * 31) % 3 + 3) % 3;
-  }
-
   function discoverTile() {
     var x = Math.floor(player.x), y = Math.floor(player.y);
     if (discovered.size === 0) {
-      if (x === 1 && y === 1) return;
-      revealTile(1, 1);
+      if (x === Math.floor(spawn) && y === Math.floor(spawn)) return;
+      revealTile(Math.floor(spawn), Math.floor(spawn));
     }
     revealTile(x, y);
   }
@@ -579,6 +519,9 @@
       var xy = key.split(',').map(Number), x = xy[0], y = xy[1];
       g.fillStyle = MAP[y][x] === 1 ? '#a99c83' : '#e8d7b6';
       g.fillRect(x * size, y * size, size, size);
+      if (doorCells.has(y*MAP_W+x)&&MAP[y][x]===1){
+        g.fillStyle='#d49b52';g.fillRect(x*size+3,y*size+3,size-6,size-6);
+      }
       if (MAP[y][x] === 1) return;
       PATROL_STEPS.forEach(function (step) {
         var nx = x + step[0], ny = y + step[1];
@@ -674,19 +617,9 @@
     canvas.width = canvas.height = 512;
     var g = canvas.getContext('2d', { willReadFrequently: true });
     var propSize = furnishedWallProps.naturalWidth / 2;
-    var tiles = [
-      { first: 11, last: 11, x: 10, y: 111, size: 492 }, // Desk against the base of the wall.
-      { first: 12, last: 12, x: 74, y: 8, size: 364 },   // Framed portrait at eye level.
-      { first: JAIL_LEFT_TILE, last: JAIL_RIGHT_TILE, x: 0, y: 0, size: 512 },
-      { first: 16, last: 16, x: 65, y: 7, size: 382 }    // Enamel restroom plaque.
-    ];
-    tiles.forEach(function (tile, index) {
-      g.drawImage(furnishedWallBase, 0, 0, 512, 512);
-      g.drawImage(furnishedWallProps, index % 2 * propSize, Math.floor(index / 2) * propSize,
-        propSize, propSize, tile.x, tile.y, tile.size, tile.size);
-      var surface = { data: g.getImageData(0, 0, 512, 512).data, w: 512, h: 512 };
-      for (var i = tile.first; i <= tile.last; i++) paintedWallTiles[i] = surface;
-    });
+    g.drawImage(furnishedWallBase,0,0,512,512);
+    g.drawImage(furnishedWallProps,0,propSize,propSize,propSize,0,0,512,512);
+    paintedWallTiles[JAIL_BARS]={data:g.getImageData(0,0,512,512).data,w:512,h:512};
   }
 
   function sceneryTexture(base, decorate) {
@@ -843,8 +776,8 @@
     if (listening) {
       var desk = LEVEL.pickups.find(function (pickup) { return pickup.kind === 'dispatch'; });
       if (desk) mark(desk.x | 0, desk.y | 0, 'radio', 0);
-      var entrance = openNeighbors(MAP, { x: 1.5, y: 1.5 })[0];
-      steamPoints.push({ x: 1.5 + entrance[0] * 1.25, y: 1.5 + entrance[1] * 1.25 });
+      var entrance = openNeighbors(MAP, { x: spawn, y: spawn })[0];
+      steamPoints.push({ x: spawn + entrance[0] * 1.25, y: spawn + entrance[1] * 1.25 });
     } else if (gatehouse) {
       var key = LEVEL.pickups.find(function (pickup) { return pickup.kind === 'key'; });
       var cell = LEVEL.cell;
@@ -873,108 +806,34 @@
     }
   }
 
-  function placePaintedJail() {
-    var best = null;
-    var bestDistance = Infinity;
-    for (var y = 2; y < MAP_H - 2; y++) for (var x = 2; x < MAP_W - 2; x++) {
-      PATROL_STEPS.forEach(function (step, face) {
-        // Order by the player's left-to-right view when looking toward the wall.
-        var row = [-1, 0, 1].map(function (offset) {
-          return { x: x - step[1] * offset, y: y + step[0] * offset };
-        });
-        var fits = row.every(function (spot) {
-          var key = spot.y * MAP_W + spot.x;
-          var cell = LEVEL.cell;
-          return MAP[spot.y][spot.x] === 0 && MAP[spot.y + step[1]][spot.x + step[0]] === 1 &&
-            !landmarkCells.has(key) && !sceneryFaces.has(key * 4 + face) &&
-            (!cell || Math.abs(spot.x + .5 - cell.x) + Math.abs(spot.y + .5 - cell.y) >= 3);
-        });
-        var distance = Math.abs(x - MAP_W / 2) + Math.abs(y - MAP_H / 2);
-        if (fits && distance < bestDistance) {
-          best = { row: row, face: face };
-          bestDistance = distance;
-        }
-      });
+  function placePaintedLandmarks(){
+    // Keep long runs of corridor plain. Reserve equipment for turns into
+    // departments, and match each office to the wing outside its hatch.
+    for(let y=1;y<MAP_H-1;y++)for(let x=1;x<MAP_W-1;x++){
+      const key=y*MAP_W+x;
+      if(MAP[y][x]!==0||roomTiles.has(key)||doorCells.has(key))continue;
+      const exits=openNeighbors(MAP,{x,y});
+      if(exits.length!==1&&exits.length!==3)continue;
+      const face=exits.length===1?(PATROL_STEPS.indexOf(exits[0])+2)%4:
+        PATROL_STEPS.findIndex(step=>!exits.includes(step));
+      const sector=divisions[key];
+      paintedLandmarkFaces.set(key*4+face,exits.length===1?26+sector*2:17+sector*2);
     }
-    if (!best) return [];
-    best.row.forEach(function (spot, index) {
-      paintedLandmarkFaces.set((spot.y * MAP_W + spot.x) * 4 + best.face, JAIL_LEFT_TILE + index);
-    });
-    return best.row;
-  }
-
-  function chooseRepeatedLandmarkArt(landmark, positionsByArt) {
-    var best = 0;
-    var bestDistance = -1;
-    var fewestPlacements = Infinity;
-    positionsByArt.forEach(function (positions, art) {
-      if ((art >= JAIL_LEFT_TILE && art <= JAIL_RIGHT_TILE) || positions.length > fewestPlacements) return;
-      var distance = Math.min.apply(null, positions.map(function (position) {
-        return Math.abs(position.x - landmark.x) + Math.abs(position.y - landmark.y);
-      }));
-      if (positions.length < fewestPlacements || distance > bestDistance) {
-        best = art;
-        fewestPlacements = positions.length;
-        bestDistance = distance;
+    for(const room of offices){
+      const face=PATROL_STEPS.findIndex(([dx,dy])=>dx===room.dx&&dy===room.dy);
+      const panel=(depth,side,direction,art)=>{
+        const point=roomPoint(room,depth,side);
+        const key=Math.floor(point.y)*MAP_W+Math.floor(point.x);
+        paintedLandmarkFaces.set(key*4+direction,art);
+      };
+      if(room.jail){
+        for(const side of [-2,-1,1,2])panel(3,side,face,JAIL_BARS);
+        for(const side of [-1,1])panel(2,side*2,(face+side+4)%4,JAIL_BARS);
+      }else{
+        panel(3,0,face,'department');
+        panel(2,1,(face+1)%4,26+room.type*2+1);
+        panel(2,-1,(face+3)%4,17+room.type*2+1);
       }
-    });
-    return best;
-  }
-
-  function placePaintedLandmarks() {
-    var jail = placePaintedJail();
-    var candidates = [];
-    var walkable = 0;
-    var cell = LEVEL.cell;
-    for (var y = 1; y < MAP_H - 1; y++) for (var x = 1; x < MAP_W - 1; x++) {
-      if (MAP[y][x] === 1) continue;
-      walkable += 1;
-      var key = y * MAP_W + x;
-      if (landmarkCells.has(key) || x + y < 5) continue;
-      if (jail.some(function (spot) { return spot.x === x && spot.y === y; })) continue;
-      if (cell && Math.abs(x + .5 - cell.x) + Math.abs(y + .5 - cell.y) < 3) continue;
-      var walls = PATROL_STEPS.map(function (step, face) {
-        return MAP[y + step[1]][x + step[0]] === 1 ? face : -1;
-      }).filter(function (face) { return face >= 0; });
-      if (!walls.length || walls.length === 4) continue;
-      var face = walls[0];
-      if (walls.length === 3) {
-        // The wall opposite the approach is visible before entering a dead end.
-        var entrance = PATROL_STEPS.findIndex(function (_, index) { return !walls.includes(index); });
-        face = (entrance + 2) % 4;
-      }
-      var faceKey = key * 4 + face;
-      if (sceneryFaces.has(faceKey)) continue;
-      candidates.push({ x: x, y: y, faceKey: faceKey, junction: walls.length === 1 });
-    }
-    // Space the landmarks around the maze and favor decision points.
-    var anchors = [{ x: 1, y: 1 }].concat(jail);
-    candidates.forEach(function (candidate) {
-      candidate.distance = Math.min.apply(null, anchors.map(function (anchor) {
-        return Math.abs(anchor.x - candidate.x) + Math.abs(anchor.y - candidate.y);
-      }));
-    });
-    var target = Math.round(walkable * LANDMARKS_PER_WALKABLE_TILE);
-    var positionsByArt = Array.from({ length: PAINTED_LANDMARK_ART_COUNT }, function () { return []; });
-    for (var i = 0; paintedLandmarkFaces.size < target && candidates.length; i++) {
-      if (jail.length && i >= JAIL_LEFT_TILE && i <= JAIL_RIGHT_TILE) continue;
-      var best = 0;
-      var bestScore = -1;
-      candidates.forEach(function (candidate, index) {
-        var score = candidate.distance + (candidate.junction ? 5 : 0);
-        if (score > bestScore) {
-          best = index;
-          bestScore = score;
-        }
-      });
-      var landmark = candidates.splice(best, 1)[0];
-      var art = i < PAINTED_LANDMARK_ART_COUNT ? i : chooseRepeatedLandmarkArt(landmark, positionsByArt);
-      paintedLandmarkFaces.set(landmark.faceKey, art);
-      positionsByArt[art].push(landmark);
-      candidates.forEach(function (candidate) {
-        var distance = Math.abs(landmark.x - candidate.x) + Math.abs(landmark.y - candidate.y);
-        candidate.distance = Math.min(candidate.distance, distance);
-      });
     }
   }
 
@@ -1183,8 +1042,8 @@
   }
 
   function resetPlayer() {
-    player.x = 1.5;
-    player.y = 1.5;
+    player.x = spawn;
+    player.y = spawn;
     aim(LEVEL.faceX, LEVEL.faceY);
   }
 
@@ -1204,6 +1063,7 @@
     window.Field?.begin();
     for(const r of offices){r.warnedAt=null;r.lift=0;MAP[r.y][r.x]=1;}
     rallyPoint = null;
+    scentCache = null;
     dispatchesFound = 0;
     hasCellKey = false;
     rudolphFreed = false;
@@ -1582,7 +1442,8 @@
     if (!e.alive) return;
     e.alive = false;
     bursts.push({ x: e.x, y: e.y, life: 0.16 });
-    pickups.push({ x: e.x, y: e.y, kind: 'ammo', n: 1, bob: e.bob || 0 });
+    // Award the guard’s round directly so corridors stay clear of loose pickups.
+    ammo++;dryNoted=false;
   }
 
   function removeDead() {
@@ -1615,7 +1476,7 @@
         rallyPoint = {...player};
         window.Field?.checkpoint();
         if (window.TrentSfx) window.TrentSfx.play('foley-metal-a');
-        showToast('Cell key found. Follow the map marker to Rudolph.');
+        showToast('Cell key found. Follow Mack to the jail.');
         continue;
       }
       if (p.kind === 'health') {
@@ -1685,7 +1546,7 @@
     if (ammo <= 0) {
       if (!dryNoted) {
         dryNoted = true;
-        showToast('No bullets left.');
+        showToast('Out of bullets. Check guard rooms for ammo.');
       }
       return;
     }
@@ -1719,9 +1580,9 @@
   function checkRudolphCell() {
     var cell = LEVEL.cell;
     if (!cell || rudolphFreed) return;
-    if (Math.hypot(player.x - cell.x, player.y - cell.y) > 0.46) return;
+    if (cell.room.lift<1 || Math.hypot(player.x - cell.x, player.y - cell.y) > 0.75) return;
     if (!hasCellKey) {
-      if (toastT <= 0) showToast('Rudolph’s cell is locked. Find the key marked on the map.');
+      if (toastT <= 0) showToast('Rudolph’s cell is locked. Follow Mack to the key.');
       return;
     }
     rudolphFreed = true;
@@ -1877,7 +1738,7 @@
         if (cx < 0) cx += 1;
         if (cy < 0) cy += 1;
         var di = (y * BUF_W + x) * 4;
-        var surface = ceiling ? ceilTex : floorTiles[tileVariant(floorX, floorY)] || floorTex;
+        var surface = ceiling ? ceilTex : floorTiles[divisions[floorY*MAP_W+floorX]%3] || floorTex;
         if (!ceiling && !listening && floorX >= 0 && floorX < MAP_W) {
           var detail = sceneryFloors[floorY * MAP_W + floorX];
           if (detail) {
@@ -1962,24 +1823,20 @@
       texStep = 1 / lineH;
       texPos = (drawStart - horizon + lineH / 2) * texStep;
       var face = side === 0 ? (stepXi > 0 ? 0 : 2) : (stepYi > 0 ? 1 : 3);
-      var wall = wallTiles[tileVariant(mapX, mapY)] || wallTex;
-      var approachX = mapX - (side === 0 ? stepXi : 0);
-      var approachY = mapY - (side === 1 ? stepYi : 0);
-      if (landmarkTex && landmarkCells.has(approachY * MAP_W + approachX)) wall = landmarkTex;
-      var faceKey = (approachY * MAP_W + approachX) * 4 + face;
-      var paintedLandmark = paintedLandmarkFaces.get(faceKey);
-      wall = paintedWallTiles[paintedLandmark] || wall;
-      const sector=divisions[approachY*MAP_W+approachX];
-      const roomPanel=approachX>=maze.width||approachY>=maze.height;
-      if((roomPanel||paintedLandmark===undefined||paintedLandmark<6)&&!landmarkCells.has(approachY*MAP_W+approachX)){
-        wall=(roomPanel||(approachX+approachY+face)%3!==1?
-          departmentPanel(sector):paintedWallTiles[26+sector*2+face%2])||wall;
+      const approachX=mapX-(side===0?stepXi:0);
+      const approachY=mapY-(side===1?stepYi:0);
+      const key=approachY*MAP_W+approachX;
+      const sector=divisions[key],room=roomTiles.get(key);
+      const faceKey=key*4+face,art=paintedLandmarkFaces.get(faceKey);
+      let wall=wingWalls[room?.jail?2:sector]||wallTex;
+      if(landmarkTex&&MAP[approachY]?.[approachX]===2)wall=landmarkTex;
+      const decoration=sceneryFaces.get(faceKey);
+      if(decoration&&!room?.jail){
+        const variant=decoration.type==='vent'?fanFrame:decoration.type==='radio'?dialFrame:decoration.index;
+        wall=sceneryTextures[decoration.type]?.[variant]||wall;
       }
-      var decoration = sceneryFaces.get(faceKey);
-      if (decoration && !roomPanel) {
-        var variant = decoration.type === 'vent' ? fanFrame : decoration.type === 'radio' ? dialFrame : decoration.index;
-        wall = sceneryTextures[decoration.type]?.[variant] || wall;
-      }
+      if(art==='department')wall=departmentPanel(sector)||wall;
+      else if(art!==undefined)wall=paintedWallTiles[art]||wall;
       var cell = LEVEL.cell;
       if (cell && mapX === cell.wallX && mapY === cell.wallY &&
         approachX === Math.floor(cell.x) && approachY === Math.floor(cell.y)) {
@@ -2248,19 +2105,44 @@
     ctx.stroke();
   }
 
+  // Guard doors are traversable for scent routing, but remain solid to
+  // movement and bullets until the sentry raises the shutter.
+  let scentCache;
+  function scentRoute(){
+    const start=Math.floor(player.y)*MAP_W+Math.floor(player.x);
+    const targets=pickups.filter(p=>p.kind==='dispatch'||p.kind==='key');
+    if(!targets.length)targets.push(gatehouse&&!rudolphFreed?LEVEL.cell:LEVEL.exit);
+    if(scentCache?.start===start&&targets.includes(scentCache.target))return scentCache;
+    const goals=new Map(targets.map(p=>[Math.floor(p.y)*MAP_W+Math.floor(p.x),p]));
+    const previous=new Int32Array(MAP_W*MAP_H).fill(-1),queue=[start];
+    previous[start]=start;
+    for(let i=0;i<queue.length;i++){
+      const key=queue[i],x=key%MAP_W,y=Math.floor(key/MAP_W);
+      if(goals.has(key)){
+        let next=key,steps=0;
+        for(let k=key;k!==start;k=previous[k]){next=k;steps++;}
+        return scentCache={start,target:goals.get(key),steps,x:next%MAP_W+.5,y:Math.floor(next/MAP_W)+.5};
+      }
+      for(const [dx,dy] of PATROL_STEPS){
+        const neighbor=key+dy*MAP_W+dx;
+        if(previous[neighbor]!==-1||(MAP[y+dy][x+dx]===1&&!doorCells.has(neighbor)))continue;
+        previous[neighbor]=key;queue.push(neighbor);
+      }
+    }
+  }
   function drawBearing(){
-    const target=pickups.filter(p=>p.kind==='dispatch'||p.kind==='key')
-      .sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0]
-      ||(gatehouse&&!rudolphFreed?LEVEL.cell:{x:EXIT_X,y:EXIT_Y});
-    if(!target)return;
-    const dx=target.x-player.x,dy=target.y-player.y;
-    const angle=Math.atan2(dy,dx)-Math.atan2(player.dirY,player.dirX);
-    const label=target.kind==='dispatch'?'Papers':target.kind==='key'?'Key':target===LEVEL.cell?'Cell':'Exit';
-    ctx.save();ctx.translate(cssW*.5,cssH-26);
-    ctx.fillStyle='#0a202ee8';ctx.fillRect(-54,-18,108,36);
+    const route=scentRoute();
+    if(!route)return;
+    const {target,steps}=route;
+    const angle=Math.atan2(route.y-player.y,route.x-player.x)-Math.atan2(player.dirY,player.dirX);
+    const label=target.kind==='dispatch'?'Papers':target.kind==='key'?'Key':target===LEVEL.cell?'Jail':'Exit';
+    ctx.save();ctx.translate(cssW*.5,cssH-28);
+    ctx.fillStyle='#0a202eee';ctx.fillRect(-76,-20,152,40);
+    const sniff=reduceMotion()?0:Math.sin(played*12);
+    Winter.mac(ctx,1,-52,16+sniff*1.5,40);
     ctx.fillStyle='#ffe1a2';ctx.font='bold 13px system-ui';ctx.textAlign='center';
-    ctx.fillText(label+' '+Math.ceil(Math.hypot(dx,dy)),13,5);
-    ctx.translate(-34,0);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(8,9);ctx.lineTo(0,5);ctx.lineTo(-8,9);ctx.fill();ctx.restore();
+    ctx.fillText(label+' '+steps,31,5);
+    ctx.translate(-14,0);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(8,9);ctx.lineTo(0,5);ctx.lineTo(-8,9);ctx.fill();ctx.restore();
   }
   function corridorLight(){
     const t=reduceMotion()?0:played;
@@ -2443,46 +2325,80 @@
     });
   }
 
-  // Extend the east and south edges without cutting passages through the mission.
   var offices=[], doorCells=new Map(), divisions, hatchTexture;
+  const roomTiles=new Map();
+  function roomPoint(room,depth,across=0){
+    return {x:room.x+.5+room.dx*depth-room.dy*across,
+            y:room.y+.5+room.dy*depth+room.dx*across};
+  }
   function buildOffices(){
-    const oldW=MAP_W,oldH=MAP_H;
-    MAP_W+=3;MAP_H+=3;
-    for(const row of MAP)row.push(1,1,1);
-    while(MAP.length<MAP_H)MAP.push(Array(MAP_W).fill(1));
+    const w=maze.width,h=maze.height,dist=LEVEL.distances;
+    MAP_W=w+margin*2;MAP_H=h+margin*2;
+    const expanded=Array.from({length:MAP_H},()=>Array(MAP_W).fill(1));
+    MAP.forEach((row,y)=>expanded[y+margin].splice(margin,w,...row));
+    MAP=LEVEL.map=expanded;
+    LEVEL.exitX+=margin;LEVEL.exitY+=margin;
+    for(const e of LEVEL.enemies){e.x+=margin;e.y+=margin;}
     sceneryFloors=new Uint8Array(MAP_W*MAP_H);
     divisions=new Uint8Array(MAP_W*MAP_H);
     const offset=listening?0:gatehouse?2:1;
-    for(let y=1;y<oldH-1;y++)for(let x=1;x<oldW-1;x++){
-      divisions[y*MAP_W+x]=(offset+Math.floor(x/6)+Math.floor(y/5)*2)%4;
+    // Each wing keeps its masonry, floor and equipment theme across turns.
+    for(let y=0;y<MAP_H;y++)for(let x=0;x<MAP_W;x++){
+      divisions[y*MAP_W+x]=(offset+Number(x>=MAP_W/2)+2*Number(y>=MAP_H/2))%4;
     }
-    for(const south of [true,false]){
-      for(let k=3;k<(south?oldW:oldH)-2;k+=6){
-        const dx=south?0:1,dy=1-dx;
-        const x=south?k:oldW-1,y=south?oldH-1:k;
-        if(MAP[y-dy][x-dx]!==0||LEVEL.cell?.wallX===x&&LEVEL.cell.wallY===y)continue;
-        const type=(offices.length+offset)%4;
-        const room={x,y,dx,dy,type,lift:0};
-        const index=LEVEL.enemies.findIndex((e,i)=>i%4===2&&!e.office);
-        if(index<0)continue;
-        for(let deep=1;deep<=2;deep++)for(let across=-1;across<=1;across++){
-          const col=x+deep*dx+across*dy,row=y+deep*dy+across*dx;
-          MAP[row][col]=0;divisions[row*MAP_W+col]=type;
-        }
-        Object.assign(LEVEL.enemies[index],{office:room,x:x+.5+dx*1.65,y:y+.5+dy*1.65});
-        LEVEL.pickups.push({x:x+.5+dx*2+dy,y:y+.5+dy*2+dx,kind:'ammo',n:2,bob:0});
-        offices.push(room);doorCells.set(y*MAP_W+x,room);
+    for(const [dx,dy] of PATROL_STEPS){
+      for(let k=3;k<(dx?h:w)-2;k+=6){
+        const x=dx?(dx>0?w-1:0):k,y=dy?(dy>0?h-1:0):k;
+        const d=dist[y-dy][x-dx];
+        if(d<0||MAP[y-dy+margin][x-dx+margin]===2)continue;
+        offices.push({x:x+margin,y:y+margin,dx,dy,d,lift:0});
       }
+    }
+    offices.sort((a,b)=>a.d-b.d);
+    const jail=gatehouse?offices[Math.floor(offices.length*.78)]:null;
+    const stores=offices.filter(r=>r!==jail);
+    const goals=gatehouse?[.32]:listening?[.58]:[.25,.53,.82];
+    for(const [index,room] of offices.entries()){
+      const {x,y,dx,dy}=room;
+      room.type=divisions[(y-dy)*MAP_W+x-dx];
+      room.jail=room===jail;
+      const half=room.jail?2:1;
+      for(let depth=1;depth<=3;depth++)for(let side=-half;side<=half;side++){
+        const tile=roomPoint(room,depth,side);
+        const col=Math.floor(tile.x),row=Math.floor(tile.y);
+        MAP[row][col]=0;
+        roomTiles.set(row*MAP_W+col,room);
+        divisions[row*MAP_W+col]=room.type;
+      }
+      doorCells.set(y*MAP_W+x,room);
+      // Reassign existing sentries, keeping the original overall guard budget.
+      const guard=LEVEL.enemies[Math.floor((index+.5)*LEVEL.enemies.length/offices.length)];
+      Object.assign(guard,roomPoint(room,1.65),{office:room});
+      if(room.jail){
+        const wall=roomPoint(room,4);
+        LEVEL.cell={...roomPoint(room,3),wallX:Math.floor(wall.x),wallY:Math.floor(wall.y),room};
+      }
+    }
+    function stock(room,depth,side,kind,n){
+      LEVEL.pickups.push({...roomPoint(room,depth,side),kind,n,bob:0});
+    }
+    // The first two caches hold extra ammunition for low quiz loadouts.
+    stores.forEach((room,i)=>stock(room,i===0?1:2,i===0?0:-1,'ammo',i<2?4:2));
+    for(let i=0;i<12;i++)stock(stores[i%stores.length],i<stores.length?2:3,1,'health',1);
+    for(let i=stores.length;i<14;i++)stock(stores[i%stores.length],3,-1,'ammo',2);
+    for(const fraction of goals){
+      const room=stores[Math.floor(stores.length*fraction)];
+      stock(room,3,0,gatehouse?'key':'dispatch',1);
     }
   }
   function raiseHatch(room,e,dt){
     const hallX=room.x+.5-room.dx,hallY=room.y+.5-room.dy;
     if(!room.lift){
-      if(Math.hypot(player.x-hallX,player.y-hallY)>2.8||!sees(hallX,hallY))return;
       if(room.warnedAt==null){
+        if(Math.hypot(player.x-hallX,player.y-hallY)>1.8||!sees(hallX,hallY))return;
         room.warnedAt=played;
         window.TrentSfx?.play('mac-growl',.9,panTo(e));
-        window.Field?.note('Mac growls · '+(panTo(e)<-.22?'Door on the left':panTo(e)>.22?'Door on the right':'Door ahead'),940);
+        window.Field?.note('Mack growls · '+(panTo(e)<-.22?'Door on the left':panTo(e)>.22?'Door on the right':'Door ahead'),940);
         room.warning=.85;
       }
       room.warning-=dt;
@@ -2553,12 +2469,7 @@
   buildOffices();
   EXIT_X = LEVEL.exitX;
   EXIT_Y = LEVEL.exitY;
-  landmarkCells = new Set([Math.floor(EXIT_Y) * MAP_W + Math.floor(EXIT_X)]);
-  LEVEL.pickups.forEach(function (pickup) {
-    if (pickup.kind === 'dispatch' || pickup.kind === 'key') {
-      landmarkCells.add(Math.floor(pickup.y) * MAP_W + Math.floor(pickup.x));
-    }
-  });
+  LEVEL.exit={x:EXIT_X,y:EXIT_Y};
   var vaporImg = document.createElement('canvas');
   vaporImg.width = 96;
   vaporImg.height = 64;

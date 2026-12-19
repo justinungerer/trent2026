@@ -299,7 +299,7 @@ test('the exit key is the final pickup and is required in every level',()=>{
   const result=JSON.parse(run(`start();guards=[];
    player.x=exitKeyX;update(0);
    const earlyKeyIgnored=!exitKeyFound;
-   if(cell)packageFound=true;
+   if(cell){collectedSupplies.add(0);fuseFound=powerRestored=packageFound=true;}
    else{transmit=4;relays.forEach(relay=>relay.done=true);locks.forEach(lock=>lock.done=true);}
    const waitsForDrop=dispatch?missionTarget().hint==='DROP BOX':true;
    if(dispatch){
@@ -322,19 +322,30 @@ test('the exit key is the final pickup and is required in every level',()=>{
  }
 });
 
-test('Level 1 has no crate under the package and reveals a return arrow at the far end',()=>{
+test('Level 1 names ordinary destinations but never points to the secret package',()=>{
  const {run}=game('?stage=out-of-the-cell');
  const result=JSON.parse(run(`start();guards=[];
-  const startsHidden=missionTarget().hideMarker;
-  player.x=routeEnd;update(0);
-  const target=missionTarget();
+  const visit=x=>{player.x=x;update(0);};
+  const route=[];
+  for(const x of [supplies[0],cellFuseX,cellGeneratorX]){
+   route.push($('objective').textContent);
+   visit(x);
+  }
+  visit(routeEnd);
+  const hidden=missionTarget().hideMarker&&missionTarget().x===undefined&&$('hint').hidden
+    &&$('objective').textContent==='Find the secret package';
   const clear=!crates.some(x=>Math.abs(x-secretPackageX)<70);
-  const guided=target.x===secretPackageX&&target.hint==='SECRET PACKAGE'&&target.x<player.x;
-  player.x=secretPackageX;player.y=60;update(0);
-  const next=missionTarget().hint;
+  visit(secretPackageX);
+  const needsJump=!packageFound;
+  player.y=60;update(0);
+  route.push($('objective').textContent);
+  visit(exitKeyX);
+  route.push($('objective').textContent);
   reset();
-  JSON.stringify({startsHidden,clear,guided,next,resetHidden:missionTarget().hideMarker})`));
- assert.deepEqual(result,{startsHidden:true,clear:true,guided:true,next:'EXIT KEY',resetHidden:true});
+  JSON.stringify({route,hidden,clear,needsJump,reset:!packageFound&&!powerRestored&&!fuseFound&&!collectedSupplies.size})`));
+ assert.deepEqual(result,{route:['Recover the ribbon kit · Intake','Pick up the fuse · Boilers',
+  'Start the generator · Toy shop','Find the exit key · Records','Return to the exit · Intake'],
+  hidden:true,clear:true,needsJump:true,reset:true});
 });
 
 test('collecting the order pages triggers one alarm reinforcement',()=>{
@@ -545,7 +556,7 @@ test('Out of the Cell can be completed on foot using the intake shortcut',()=>{
  while(state==='playing' && steps++<8000){
   keys.clear();sticks.move.y=0;
   const d=serviceDoor();
-  const destination=d && roomAt(player.x)===3?d.x:missionTarget().x;
+  const destination=d && roomAt(player.x)===3?d.x:missionTarget().x??secretPackageX;
   const dir=Math.sign(destination-player.x);
   if(d && roomAt(player.x)===3 && Math.abs(player.x-d.x)<32){
    sticks.move.y=-1;usedPassage=true;
