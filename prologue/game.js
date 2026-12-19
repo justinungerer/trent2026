@@ -925,8 +925,7 @@
     ctx.beginPath();ctx.arc(x,y,r*Math.max(0,(shell.land-seaTime)/STRIKE_TIME),0,Math.PI*2);ctx.stroke();ctx.restore();
   }
   function beginRun() {
-    var restore = state==='lose' && beachPost;
-    window.Field?.begin(!!restore);
+    var restore = window.Field?.begin(state==='lose' && !!beachPost) && beachPost;
     resetWorld();
     if(restore){
       player.x=restore.x;player.y=restore.y;
@@ -987,8 +986,10 @@
     var line = window.TrentGameOver('prologue', rally ? 0 : breach ? 2 : 1);
     if (copy) copy.textContent = line;
     state = 'lose';
+    const title = window.Field?.failureTitle || 'Game over';
+    loseSheet.querySelector('h1').textContent = title;
     loseSheet.hidden = false;
-    say('Game over. ' + line);
+    say(title + '. ' + line);
   }
 
   function win() {

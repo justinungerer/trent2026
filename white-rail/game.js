@@ -509,8 +509,7 @@
     var keepPump = pumpHeld;
     var keepSpace = spaceHeld;
     resetWorld();
-    window.Field?.begin(state==='lose' && !!railPost);
-    if(state==='lose' && railPost){
+    if(window.Field?.begin(state==='lose' && !!railPost)){
       distance=railPost;railEvents=railEvents.filter(x=>x>distance+50);bridge=null;
       nextFlyover=Math.ceil((distance-12)*BOMBER_COUNT/(FINISH-114));
       hitProtection=3;
@@ -591,7 +590,6 @@
     }
   }
 
-  /* A failed run returns to the start. No victory event and no gore. */
   function showLose(title, copy, status) {
     if (state === 'win' || state === 'lose') return;
     speed = 0;
@@ -604,7 +602,8 @@
 
   function failLine() {
     var line = window.TrentGameOver('rail', siding ? 0 : loadingSpur ? 2 : 1);
-    showLose('Game over', line, 'Game over. ' + line);
+    const title = window.Field?.failureTitle || 'Game over';
+    showLose(title, line, title + '. ' + line);
   }
 
   function doPump() {

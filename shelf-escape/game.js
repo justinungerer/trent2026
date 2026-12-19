@@ -520,9 +520,9 @@ function update(dt){
  elapsed+=dt;alarmNotice=Math.max(0,alarmNotice-dt);player.shield=Math.max(0,player.shield-dt);player.fire=Math.max(0,player.fire-dt);
  if(player.dying){
   player.dying+=dt;
-  if(player.dying>.8&&shelfPost>0){
+  if(player.dying>.8&&shelfPost>0&&window.Field?.autoRetry()){
    Object.assign(player,{x:shelfPost,y:0,hp:3,dying:0,shield:3,vy:0});camera=cameraTarget();guardShots=[];
-   shelfPost=-1;window.Field?.note('Buddy is back • One more chance');return;
+   updateHud();return;
   }
   if(player.dying>.8){
    updateHud();

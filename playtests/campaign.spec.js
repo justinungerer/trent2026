@@ -1004,7 +1004,8 @@ test('flight checkpoint keeps weapons, spent pulse and attempt counters', async 
     update(.01);
     gameOver('hull');
   });
-  await press(game.getByRole('button',{name:'Retry checkpoint'}),hasTouch);
+  await expect(game.locator('.field-retries')).toHaveText('Retries 3');
+  await press(game.getByRole('button',{name:'Retry checkpoint · 3 left'}),hasTouch);
   expect(await game.locator('body').evaluate(()=>[time>=finaleAt*.45,pulse.disabled,score>=350,Field.report().hits]))
     .toEqual([true,true,true,1]);
   await press(game.locator('#pause'),hasTouch);
@@ -1317,8 +1318,8 @@ test('switching to stills mid-film preserves the current story position', async 
   await expect(movie).toHaveJSProperty('paused', true);
 });
 
-test('Scout Screen allows corner steering during bridge passes and keeps the shield reward', async ({page, hasTouch}) => {
-  const game = await playLevel(page, hasTouch, 2, 1);
+for (const level of [1,2,3]) test('Chapter 2 corner steering and bridge shield in level ' + level, async ({page, hasTouch}) => {
+  const game = await playLevel(page, hasTouch, 2, level);
   const result = await game.locator('canvas').evaluate(canvas => {
     const rect = canvas.getBoundingClientRect();
     const point = (x,y) => ({clientX:rect.left+x*rect.width/W, clientY:rect.top+y*rect.height/H});
@@ -1347,6 +1348,28 @@ test('Scout Screen allows corner steering during bridge passes and keeps the shi
   expect(result.reward).toBe(100);
 });
 
+test('siege bomber keeps at least half of every volley after losing both wings', async ({page,hasTouch})=>{
+  const game = await playLevel(page,hasTouch,2,2);
+  const volleys = await game.locator('canvas').evaluate(()=>{
+    spawnBoss('flagship');
+    const boss = enemies.at(-1);
+    boss.y = 150;
+    function cycle(){
+      return [0,1,2].map(()=>{
+        bolts.length = 0;
+        shoot(boss);
+        return bolts.length;
+      });
+    }
+    const intact = cycle();
+    harm(boss,100,boss.x-50,boss.y);
+    const oneWing = cycle();
+    harm(boss,100,boss.x+50,boss.y);
+    return [intact,oneWing,cycle()];
+  });
+  expect(volleys).toEqual([[7,7,6],[7,6,5],[7,5,4]]);
+});
+
 test('marked scouts have 96 HP and escape at 14.25 seconds', async ({page, hasTouch}) => {
   const game = await playLevel(page, hasTouch, 2, 1);
   const result = await game.locator('canvas').evaluate(() => {
@@ -1359,4 +1382,77 @@ test('marked scouts have 96 HP and escape at 14.25 seconds', async ({page, hasTo
     return [scout.hp, scout.maxHp, ...before, scout.escaped, initial-workshopHull];
   });
   expect(result).toEqual([96,96,false,3,true,1]);
+});
+
+
+test('flight exhausts three checkpoint retries then restarts fresh',async({page,hasTouch})=>{
+  const game=await playLevel(page,hasTouch,2,1);
+  const body=game.locator('body');
+  await body.evaluate(()=>{ time=finaleAt*.45; update(.01); });
+  for(let left=3;left>=0;left--){
+    await expect(game.locator('.field-retries')).toHaveText('Retries '+left);
+    await body.evaluate(()=>gameOver('hull'));
+    if(left){
+      await press(game.getByRole('button',{name:'Retry checkpoint · '+left+' left'}),hasTouch);
+      expect(await body.evaluate(()=>time>=finaleAt*.45)).toBe(true);
+    }
+  }
+  await expect(game.getByRole('heading',{name:'Game over'})).toBeVisible();
+  await expect(game.getByRole('button',{name:/Retry checkpoint/})).toHaveCount(0);
+  await press(game.getByRole('button',{name:'Retry Level',exact:true}),hasTouch);
+  expect(await body.evaluate(()=>[Field.saved,Field.retriesLeft,time<finaleAt*.45])).toEqual([false,3,true]);
+});
+
+test('radio checkpoints share three automatic retries across pickups',async({page,hasTouch})=>{
+  const attempts=await playScenario(page,hasTouch,7,1,()=>{
+    const results=[];
+    for(let i=0;i<4;i++){
+      if(i<2){rallyPoint={...player}; Field.checkpoint();}
+      health=1;armor=0;hurtT=0;hurt();
+      results.push([state,Field.retriesLeft]);
+    }
+    return results;
+  });
+  expect(attempts).toEqual([['play',2],['play',1],['play',0],['lose',0]]);
+});
+
+test('rooftop checkpoint gives three returns and then game over',async({page,hasTouch})=>{
+  const attempts=await playScenario(page,hasTouch,10,1,()=>{
+    const results=[];
+    for(let i=0;i<4;i++){
+      drop('snow');finishFall();
+      results.push([state,fallsEl.textContent]);
+    }
+    return results;
+  });
+  expect(attempts).toEqual([['play','2'],['play','1'],['play','0'],['lost','0']]);
+});
+
+
+test('rail checkpoint restores three times and then resets the route',async({page,hasTouch})=>{
+  const attempts=await playScenario(page,hasTouch,3,1,()=>{
+    distance=790;railAction(.01);
+    const results=[];
+    for(let i=0;i<4;i++){
+      failLine();beginRun();
+      results.push([distance===785,Field.retriesLeft]);
+    }
+    return results;
+  });
+  expect(attempts).toEqual([[true,2],[true,1],[true,0],[false,3]]);
+});
+
+test('yard checkpoint preserves pickups until retries run out',async({page,hasTouch})=>{
+  const attempts=await playScenario(page,hasTouch,4,1,()=>{
+    for(const item of run.mail.slice(0,Math.ceil(caches.length/2))){
+      run.player.x=item.x;run.player.y=item.y;update(.01);
+    }
+    const results=[];
+    for(let i=0;i<4;i++){
+      mode='lost';ui.start.click();
+      results.push([run.count>0,Field.retriesLeft]);
+    }
+    return results;
+  });
+  expect(attempts).toEqual([[true,2],[true,1],[true,0],[false,3]]);
 });

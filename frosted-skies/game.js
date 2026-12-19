@@ -12,9 +12,9 @@ const workshop = stage === 'workshop-approach';
 const intercept = scouts || workshop;
 const SCOUT_SECONDS = 14.25;
 const SCOUT_HP = 96;
-// Leave space only for the sleigh itself on the scout run.
-const FLIGHT_TOP = scouts ? 45 : 315;
-const FLIGHT_BOTTOM = H - (scouts ? 45 : 55);
+// Leave space only for the sleigh itself in every stage.
+const FLIGHT_TOP = 45;
+const FLIGHT_BOTTOM = H - 45;
 const WORKSHOP_HULL = 3;
 const OBJECTIVE_WAVES = scouts ? [1, 1, 1, 1, 1, 1] : [1, 2, 3, 4, 5, 5];
 const OBJECTIVE_START = 14;
@@ -195,10 +195,6 @@ let pulseAt, wreckage, passId, exposure, cloudCover, scanned, debris;
 function cloudPosition(t){return {x:W/2+130*Math.sin(t*.82),y:515+88*Math.sin(t*1.17)}}
 let bridgePassed=-1;
   function bend(y){return 64*Math.sin((y-time*225)*.008);}
-  function ridgeWidth(y,side){
-    const k=Math.min(1,(time%12)*.65,(12-time%12)*.65);
-    return k*(119-side*bend(y)+12*Math.sin((y-time*225)*.022));
-  }
   function bridge(){
     const span=Math.floor(time%12/6),y=(time%6-1)*225;
     return {y,x:W/2+bend(y),id:passId*2+span};
@@ -231,7 +227,6 @@ function flyPass(dt){
   const c=cloudPosition(time);
   cloudCover=Math.hypot((player.x-c.x)/98,(player.y-c.y)/65)<1;
  }else if(id%3===2){
-  if (!scouts) player.x=clamp(player.x,ridgeWidth(player.y,-1)+25,W-ridgeWidth(player.y,1)-25);
       const b=bridge();
       if(b.y>=player.y&&bridgePassed!==b.id){
         bridgePassed=b.id;
@@ -290,9 +285,8 @@ pulse.onclick=discharge;
 window.addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat)discharge()});
 let flightPost;
   function reset() {
-    const restore=state==='lost' && flightPost;
+    const restore=window.Field?.begin(state==='lost' && !!flightPost) && flightPost;
     if(!restore)flightPost=null;
-    window.Field?.begin(!!restore);
   wreckage=[];debris=[];bridgePassed=-1;passId=0;exposure=0;cloudCover=scanned=false;pulseAt=-10;pulse.disabled=false;pulse.style.opacity='1';pulse.textContent='Pulse ×1';
   nextWave = 1.35;
   objectiveWave = 0;
@@ -591,7 +585,7 @@ function spawnBoss(kind) {
 function shoot(enemy) {
   const aim = Math.atan2(player.y - enemy.y, player.x - enemy.x);
   const bolt = (ang, speed, ox = 0, oy = 10) => {
-    if(enemy.engines && ox && enemy.engines[ox<0?0:1]<=0)return;
+    if (!workshop && enemy.engines && ox && enemy.engines[ox < 0 ? 0 : 1] <= 0) return;
     bolts.push({ boss:largeCraft(enemy.kind), x: enemy.x + ox, y: enemy.y + oy, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed });
   };
   enemy.fire = CRAFT[enemy.kind].reload * (1+(enemy.engines?.filter(v=>v<=0).length||0)*.22);
@@ -609,7 +603,12 @@ function shoot(enemy) {
       return;
     }
     if (workshop && pattern === 1) {
-      for (const port of [-78, -52, -26, 0, 26, 52, 78]) bolt(Math.PI / 2, 260, port, 26);
+      // A broken wing loses its outer gun. The inner guns fire from the fuselage.
+      for (const side of [-1, 1]) {
+        const broken = enemy.engines[side < 0 ? 0 : 1] <= 0;
+        for (const port of (broken ? [18, 38] : [26, 52, 78])) bolt(Math.PI / 2, 260, side * port, 26);
+      }
+      bolt(Math.PI / 2, 260, 0, 26);
       return;
     }
     if (pattern === 0) {
@@ -617,9 +616,11 @@ function shoot(enemy) {
     } else if (pattern === 1) {
       for (const port of [-59, -31, 31, 59]) bolt(Math.PI / 2, 305, port, 26);
     } else {
-      for (const port of [-64, 64]) {
+      for (const side of [-1, 1]) {
+        const broken = workshop && enemy.engines[side < 0 ? 0 : 1] <= 0;
+        const port = side * (broken ? 32 : 64);
         const angle = Math.atan2(player.y - enemy.y, player.x - enemy.x - port);
-        for (const offset of [-.16, 0, .16]) bolt(angle + offset, 258, port, 14);
+        for (const offset of (broken ? [-.1, .1] : [-.16, 0, .16])) bolt(angle + offset, 258, port, 14);
       }
     }
   } else if (enemy.kind === 'skiff') {
@@ -743,7 +744,7 @@ function hit() {
   if (!player.hull) gameOver();
 }
 function gameOver(reason) {
-  overlay('lost', 'Game over', window.TrentGameOver('frost', scouts ? 0 : workshop ? 1 : 2, reason), 'Restart level');
+  overlay('lost', window.Field?.failureTitle || 'Game over', window.TrentGameOver('frost', scouts ? 0 : workshop ? 1 : 2, reason), 'Restart level');
 }
 function grant(pod) {
   if (pod.kind === 'health') {
@@ -1281,18 +1282,6 @@ function render() {
   }
   if(pass===2)for(const side of [-1,1]){
     const ridge=side<0?0:W;
-    if (!scouts) {
-      g.fillStyle='#172b48ae';g.beginPath();g.moveTo(ridge,0);
-      for(let i=0;i<42;i++)g.lineTo(ridge-side*ridgeWidth(i*19,side),i*19);
-      g.lineTo(ridge,H);g.fill();
-      g.save();g.clip();
-      const cliffs=Winter.image('white-rail/art/painted-rail-cliff.webp');
-      if(cliffs.naturalWidth){
-        g.globalAlpha=.77;
-        for(let y=time*225%400-400;y<H;y+=400)g.drawImage(cliffs,ridge-220,y,440,402);
-      }
-      g.restore();
-    }
     const beam=240+Math.cos(time*1.3)*190;
     polygon(scanned?'rgba(255,128,64,.31)':'rgba(255,231,161,.22)',[[ridge-16,H],[beam-76,0],[beam+76,0],[ridge+16,H]]);
   }

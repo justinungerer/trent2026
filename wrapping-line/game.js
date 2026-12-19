@@ -422,8 +422,7 @@
   }
   function beginRun() {
     scrapsUntil=0;checkedShipment=-1;
-    if(state!=='over')beltPost=null;
-    window.Field?.begin(!!beltPost);
+    if(!window.Field?.begin(state==='over' && !!beltPost))beltPost=null;
     clearMovement();
     resetBelt();
     if(beltPost){
@@ -504,8 +503,10 @@
     clearMovement();
     hintEl.hidden = true;
     outSheet.querySelector('p').textContent = line;
+    const title = window.Field?.failureTitle || 'Game over';
+    outSheet.querySelector('h1').textContent = title;
     outSheet.hidden = false;
-    say('Game over. ' + line);
+    say(title + '. ' + line);
   }
 
   function startFinalDispatch() {

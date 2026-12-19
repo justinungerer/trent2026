@@ -1389,14 +1389,12 @@
     hurtT = 0.7;
     if (window.TrentSfx) window.TrentSfx.play(Math.random() < 0.5 ? 'grunt' : 'grunt-b');
     if (!reduceMotion()) shake = 8;
-    if (health <= 0 && rallyPoint) {
+    if (health <= 0 && rallyPoint && window.Field?.autoRetry()) {
       Object.assign(player, rallyPoint);
-      rallyPoint = null;
       health = MAX_HEALTH;
       hurtT = 2;
       shots.length = 0;
       ammo = Math.max(ammo, 8);
-      window.Field?.note('Back at the checkpoint');
       return;
     }
     if (health <= 0) {

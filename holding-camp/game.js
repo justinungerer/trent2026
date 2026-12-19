@@ -574,8 +574,7 @@
   var truckArt=new Image();truckArt.src='../chapter-2/art/cover.webp';
   function beginRun() {
     flying=[];tracks=[];lorry=null;
-    if(state!=='lose')campPost=null;
-    window.Field?.begin(!!campPost);
+    if(!window.Field?.begin(state==='lose' && !!campPost))campPost=null;
     arrivalLamps = [null, null];
     resetMoveStick();
     keyTaken = false;
@@ -639,8 +638,10 @@
     var line = window.TrentGameOver('camp', cellPassage ? 0 : gateFight ? 1 : 2);
     var loseCopy = document.getElementById('lose-copy');
     if (loseCopy) loseCopy.textContent = line;
+    const title = window.Field?.failureTitle || 'Game over';
+    loseSheet.querySelector('h1').textContent = title;
     loseSheet.hidden = false;
-    say('Game over. ' + line);
+    say(title + '. ' + line);
   }
 
   function win() {

@@ -213,8 +213,7 @@ function placeKnob(x,y){knob.style.transform='translate(calc(-50% + '+x+'px), ca
 function releaseStick(){stick=null;placeKnob(0,0);}
 let yardPost;
 function reset(notice){
- if(mode!=='lost')yardPost=null;
- window.Field?.begin(!!yardPost);
+ if(!window.Field?.begin(mode==='lost' && !!yardPost))yardPost=null;
  keys.clear();releaseStick();
  run={player:{...spawn,dirX:1,dirY:0,hull:3,shield:0,stunnedUntil:0,moving:false,stride:0},
   mines:mines.map((mine,index)=>({...mine,spent:false,
@@ -765,7 +764,7 @@ function update(dt){
    window.Field?.hit('Caught · −1 heart');p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
    if(!p.hull){
     const farewell=window.TrentGameOver('yard',freight?0:stable?2:1);
-    show('lost','Game over',farewell,'Restart level');return;
+    show('lost',window.Field?.failureTitle || 'Game over',farewell,'Restart level');return;
    }
   }
  }

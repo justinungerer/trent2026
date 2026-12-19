@@ -477,9 +477,12 @@ window.testFallProtection=()=>{
  if(falls!==2||hurt!==3)throw Error('A hit after three seconds did not fall and renew protection');
  body.y=WORLD_BOTTOM;body.ground=false;update(0);
  finishImpact();
- if(state!=='lost')throw Error('Three falls did not open the game over screen');
+ if(state!=='play'||falls!==3||hurt!==3)throw Error('Missing third roof retry');
+ body.y=WORLD_BOTTOM;body.ground=false;update(0);
+ finishImpact();
+ if(state!=='lost')throw Error('Fourth fall did not open the game over screen');
  document.getElementById('retry-lose').click();
- if(state!=='play'||falls!==0||hurt!==3)throw Error('Three falls did not grant protection on restart');
+ if(state!=='play'||falls!==0||hurt!==3)throw Error('Game over did not grant protection on restart');
  return true;
 };
 window.testAutomaticGrab=()=>{

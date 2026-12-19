@@ -27,6 +27,10 @@ window.Field = (() => {
         max-height:100%;overflow-y:auto;overscroll-behavior:contain;
       }
     }
+    .field-retries{position:fixed;pointer-events:none;z-index:5;top:calc(var(--chapter-menu-bottom,62px) + 5px);
+      right:max(12px,env(safe-area-inset-right));background:#081923e8;border:1px solid #e5c18b99;
+      border-radius:7px;color:#ffe5ad;padding:3px 8px;font:800 12px/1.25 system-ui;font-variant-numeric:tabular-nums}
+    html[data-game="rescue-junction"] .field-retries{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:auto}
     .field-call,.field-ready{position:fixed;z-index:16;pointer-events:none;left:50%;transform:translate(-50%,-50%);text-align:center;
       background:linear-gradient(#173345f2,#081923f2);border:1px solid #e5c18b;border-radius:8px;box-shadow:0 4px 18px #07111d66;
       font:800 clamp(12px,2.1vmin,16px)/1.25 system-ui;color:#ffe5ad;padding:7px 14px;top:31%;max-width:55%;width:max-content}
@@ -62,17 +66,40 @@ window.Field = (() => {
     timer = setTimeout(() => call.hidden = true, ms);
   }
   let saved = false, frozen = false, points = null;
+  const retryLimit = 3;
+  let retriesLeft = retryLimit;
+  // The trail and rooftop games have their own counters in the HUD.
+  const counter = ['blackout-run','chimney-road'].includes(document.documentElement.dataset.game)
+    ? null : overlay('retries');
+  function updateCounter() {
+    if (counter) counter.textContent = 'Retries ' + retriesLeft;
+  }
+  function spendRetry() {
+    if (!retriesLeft) return false;
+    retriesLeft--;
+    updateCounter();
+    return true;
+  }
+  function autoRetry() {
+    if (!spendRetry()) return false;
+    note('Back at the checkpoint · ' + (retriesLeft ? retriesLeft + (retriesLeft === 1 ? ' retry left' : ' retries left') : 'Last chance'));
+    return true;
+  }
   function begin(restore = false) {
+    restore = !!restore && spendRetry();
     // A continuation keeps elapsed time and damage. Only a fresh level resets them.
     if (!restore) {
       seconds = hits = 0;
       points = null;
       saved = false;
+      retriesLeft = retryLimit;
+      updateCounter();
     }
     last = until = 0;
     frozen = resume = playing = false;
     damage.hidden = call.hidden = ready.hidden = true;
     window.dispatchEvent(new Event('field:checkpoint'));
+    return restore;
   }
   function hit(cue = 'Hit') {
     damage.dataset.cue = cue;
@@ -99,6 +126,7 @@ window.Field = (() => {
     last = now;
     frozen = false;
     const blocked = document.hidden || window.TrentOrientation.blocked(landscape);
+    if (counter && counter.hidden !== (!active || blocked)) counter.hidden = !active || blocked;
     if ((paused || blocked) && playing) resume = true;
     if (!active || blocked) {
       ready.hidden = call.hidden = true;
@@ -136,10 +164,13 @@ window.Field = (() => {
     return false;
   }
   function checkpoint(text = 'Checkpoint saved') {
+    if (!retriesLeft) return;
     saved = true;
     window.dispatchEvent(new Event('field:checkpoint'));
     note(text);
     window.TrentSfx?.play('bell', .7);
   }
-  return { begin, score(value){points=value;}, get saved(){return saved;}, get frozen(){return frozen;}, get density(){ return density; }, tick, note, hit, checkpoint, report: () => ({seconds:Math.max(1,Math.round(seconds)), hits, points}) };
+  return { begin, autoRetry, get retriesLeft(){return retriesLeft;},
+    get failureTitle(){return saved && retriesLeft ? "Retry available" : "Game over";},
+    score(value){points=value;}, get saved(){return saved;}, get frozen(){return frozen;}, get density(){ return density; }, tick, note, hit, checkpoint, report: () => ({seconds:Math.max(1,Math.round(seconds)), hits, points}) };
 })();

@@ -37,7 +37,7 @@ If the device asks for reduced motion, a fall does not shake the view. Running h
 
 ## Win and lose
 
-Missing a roof, or being knocked off by a hazard, is a fall. Trent returns to his last stable checkpoint. The switchback ledges are permanent so a slip does not cost the whole climb. The third fall opens Game Over with a button to restart the level.
+Missing a roof, or being knocked off by a hazard, is a fall. Trent returns to his last stable checkpoint. The switchback ledges are permanent so a slip does not cost the whole climb. Each level allows three checkpoint retries. The fourth fall opens Game Over with a button to restart the level.
 
 In Level 1, the lantern has landed three tiers below the coach house. Recover it and climb back to the sleigh. Level 2 follows three route flags to the junction. Level 3 ends with a clear double-length roof leading to the guard and sleigh. There is no time limit.
 

@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
+const fieldKit=fs.readFileSync(path.join(__dirname,'../field-kit.js'),'utf8');
 const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');
 const gameOver=fs.readFileSync(path.join(__dirname,'../game-over.js'),'utf8');
 
@@ -16,7 +17,9 @@ function game(query=''){
  const sandbox={document:{getElementById:id=>elements[id],addEventListener(){},hidden:false},location:{search:query},parent:host,
   addEventListener:(type,fn)=>{listeners[type]=fn},URL,URLSearchParams,Math,Set,Image:class {},matchMedia:()=>({matches:false}),requestAnimationFrame(){}};
  sandbox.window=sandbox;
- vm.createContext(sandbox);vm.runInContext(gameOver,sandbox);vm.runInContext(source,sandbox);
+ Object.assign(sandbox.document,{createElement:()=>({...element(),dataset:{},setAttribute(){}}),head:{append(){}},body:{append(){}},documentElement:{dataset:{game:'shelf-escape'}}});
+ Object.assign(sandbox,{Event,dispatchEvent(){},setTimeout(){},clearTimeout(){},TrentOrientation:{gameUsesLandscape:()=>true,blocked:()=>false}});
+ vm.createContext(sandbox);vm.runInContext(fieldKit,sandbox);vm.runInContext(gameOver,sandbox);vm.runInContext(source,sandbox);
  return {sandbox,host,listeners,elements,run:code=>vm.runInContext(code,sandbox)};
 }
 
@@ -510,4 +513,20 @@ test('Out of the Cell can be completed on foot using the intake shortcut',()=>{
  }
  JSON.stringify({state,packageFound,exitKeyFound,usedPassage})`));
  assert.deepEqual(journey,{state:'won',packageFound:true,exitKeyFound:true,usedPassage:true});
+});
+
+
+test('depot returns to the same checkpoint three times and resets on a fresh run',()=>{
+ const {run}=game();
+ run('start();shelfPost=player.x;Field.checkpoint()');
+ for(const left of [2,1,0]){
+  run('player.x+=100;player.dying=.81;update(.01)');
+  assert.equal(run('state==="playing" && player.x===shelfPost'),true);
+  assert.equal(run('Field.retriesLeft'),left);
+ }
+ run('player.dying=.81;update(.01)');
+ assert.equal(run('state'),'lost');
+ run('start()');
+ assert.equal(run('Field.retriesLeft'),3);
+ assert.equal(run('shelfPost'),0);
 });

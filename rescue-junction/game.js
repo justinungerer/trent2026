@@ -564,12 +564,13 @@
     render();
     if(!s.result || (won && departure<1)){frame=requestAnimationFrame(animate);return;}
     mode='result';held=null;
+    window.Field?.tick(now,false,false);
     if(won && campaign){
       window.Field?.score(s.score);
       window.parent.postMessage({type:'rescue-junction:complete',runId},location.origin);
       return;
     }
-    byId('result-title').textContent=won?(['Four routes clear','Seven trains away','Next stop, Buddy’s depot!'][s.level]):'Wagon full';
+    byId('result-title').textContent=won?(['Four routes clear','Seven trains away','Next stop, Buddy’s depot!'][s.level]):(window.Field?.retriesLeft===0?'Game over':'Wagon full');
     byId('result-copy').textContent=s.cleared+' crates · '+s.score+' points · '+clock(s.seconds)+
       (won && s.level<2?' — '+stages[s.level+1].tip:'');
     byId('next').hidden=!won || s.level===2;
@@ -582,8 +583,7 @@
     mode='play';last=performance.now();frame=requestAnimationFrame(animate);canvas.focus();
   }
   function begin(level,restore=false){
-    if(!restore)freightPost=null;
-    window.Field?.begin(!!freightPost);
+    if(!window.Field?.begin(restore && run.s.result!=='won' && !!freightPost))freightPost=null;
     cancelAnimationFrame(frame);
     flourish=gesture=null;
     revision++;visualY=spin=phaseTime=0;

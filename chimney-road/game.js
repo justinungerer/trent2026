@@ -428,6 +428,7 @@
   var lastFrame = 0;
   var shake = 0;
   var falls = 0;
+  var RETRY_LIMIT = 3;
   var cp = 0;
   var stood = 0;
   var body = { x: 96, y: 300, vx: 0, vy: 0, face: 1, ground: true, runT: 0, climbing: false, climbT: 0 };
@@ -802,8 +803,9 @@
       : PLATFORMS[stood].name;
     if(attic)road='Occupied attic';
     if (roadEl.textContent !== road) roadEl.textContent = road;
-    if (fallsEl.textContent !== falls + ' / 3') {
-      fallsEl.textContent = falls + ' / 3';
+    var remaining = String(Math.max(0, RETRY_LIMIT - falls));
+    if (fallsEl.textContent !== remaining) {
+      fallsEl.textContent = remaining;
       fallsEl.className = falls ? 'warn' : '';
     }
   }
@@ -944,7 +946,7 @@
       tutorialAttempt = false;
     }
     boardingHint.hidden = true;
-    window.Field?.hit('Fall '+(falls+1)+' / 3');
+    window.Field?.hit(falls < RETRY_LIMIT ? 'Back to the checkpoint' : 'No retries left');
     raid=swing=null;
     falls += 1;
     releaseClimb();
@@ -975,7 +977,7 @@
   }
 
   function finishFall() {
-    if (falls >= 3) {
+    if (falls > RETRY_LIMIT) {
       var line = window.TrentGameOver('chimney', eaves ? 0 : flags ? 1 : 2);
       var loseCopy = document.getElementById('lose-copy');
       if (loseCopy) loseCopy.textContent = line;

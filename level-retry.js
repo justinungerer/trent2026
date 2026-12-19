@@ -20,12 +20,12 @@
     fresh.onclick = () => window.parent.postMessage({type:'trent:restart-level',runId},location.origin);
     button.after(fresh);
     const sync = () => {
-      if(shared && !/^(restart level|retry level|retry checkpoint)$/i.test(button.textContent.trim())){
+      if(shared && !/^(restart level|retry level|retry checkpoint.*)$/i.test(button.textContent.trim())){
         fresh.hidden=true;
         return;
       }
-      const canResume = window.Field?.saved && !['listening-wire','shelf-escape'].includes(document.documentElement.dataset.game);
-      const label = canResume ? 'Retry checkpoint' : 'Retry Level';
+      const canResume = window.Field?.saved && window.Field.retriesLeft > 0 && !['listening-wire','shelf-escape'].includes(document.documentElement.dataset.game);
+      const label = canResume ? 'Retry checkpoint · ' + window.Field.retriesLeft + ' left' : 'Retry Level';
       if(button.textContent!==label)button.textContent=label;
       fresh.hidden=!canResume;
     };
