@@ -1113,24 +1113,30 @@
     roof.releasedAt=played;
     roof.releasePhase=swing.time%(2*Math.PI/3.05);
     roof.returnTime=2*Math.PI/3.05-roof.releasePhase;
-    const dir=held.left?-1:held.right?1:Math.abs(body.vx)>65?Math.sign(body.vx):body.face;
-    body.vx=dir*clamp(RUN+.38*dir*body.vx,170,415);
+    // A late tap on the return arc should still carry Trent across the gap.
+    const dir=held.left?-1:1;
+    body.vx=dir*clamp(RUN+.38*dir*body.vx,315,415);
     body.vy=JUMP+Math.min(0,body.vy)*.38;
     body.face=dir;body.ground=false;
-    swing=null;airJumps=1;grabDelay=.55;launchTime=.48;
+    swing=null;airJumps=1;grabDelay=.55;launchTime=.6;
     jumpQueued=airBuffer=coyote=0;
   }
   function catchLights(){
+    if(held.down)return false;
     for(const roof of PLATFORMS){
       if(!roof.swing||roof.destroyed||Math.abs(roof.x+roof.w-body.x)>275)continue;
+      // Auto-catch on the way up from the launch roof. Keep drops and
+      // approaches from other roofs optional with the original climb input.
+      if(!held.climb&&(body.vy>=0||roof!==PLATFORMS[stood]||launchTime))continue;
       const grip=gripPoint(roof);
-      if(Math.hypot(grip.x-body.x-15,grip.y-body.y+handHeight)>64)continue;
+      const dx=grip.x-body.x-15,dy=grip.y-body.y+handHeight;
+      if(Math.abs(dx)>90||Math.abs(dy)>48||Math.hypot(dx,dy)>96)continue;
       const age=played-roof.releasedAt;
       swing={roof,time:age<roof.returnTime?roof.releasePhase+age:0};
       onCrate=false;launchTime=jumpQueued=airBuffer=coyote=0;
       rideLights();
       window.TrentSfx?.play('bell');
-      window.Field?.note('Tap Jump to leap off the lights',1300);
+      window.Field?.note('Tap Jump again to launch',2100);
       return true;
     }
     return false;
@@ -1164,6 +1170,14 @@
       ctx.restore();
     }
     paintedProp('lantern',x-13,y-4,26,32);
+    if(!swing&&body.ground&&!held.down&&roof===PLATFORMS[stood]&&
+       Math.abs(grip.x-body.x-15)<=90&&grip.y<body.y-handHeight){
+      ctx.strokeStyle='#ffdf88';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(x,y+11,20,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='#071325eb';ctx.fillRect(x-60,y-56,120,26);
+      ctx.fillStyle='#ffe6a6';ctx.font='bold 14px Georgia';ctx.textAlign='center';
+      ctx.fillText('Jump to swing',x,y-38);
+    }
     ctx.restore();
   }
   function updateLooseTiles(){
@@ -1620,7 +1634,7 @@
     }
     grabDelay=Math.max(0,grabDelay-dt);
     launchTime=Math.max(0,launchTime-dt);
-    if(!body.ground&&!body.climbing&&held.climb&&!grabDelay&&catchLights())return;
+    if(!body.ground&&!body.climbing&&!grabDelay&&(held.climb||body.vy<0)&&catchLights())return;
     var dir = 0;
     var box;
     var n;

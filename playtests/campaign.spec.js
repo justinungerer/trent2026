@@ -1013,6 +1013,24 @@ for (const level of [1, 2, 3]) {
     expect(result).toEqual([true, true, 0, 1]);
   });
 
+  test('two Jump presses swing and launch without direction buttons ' + level, async ({page, hasTouch}) => {
+    await playScenario(page, hasTouch, 10, level, () => {
+      const index = PLATFORMS.findIndex(r => r.swing && r.role === 'main' && !r.fragile);
+      placeOn(index, 5);
+      const roof = PLATFORMS[index];
+      body.x = roof.x + roof.w - 150;
+      roof.shed = true;
+      camSnap = true;
+      window.lightState = () => swing ? 'swing' : launchTime && body.vx > 0 ? 'launch' : 'free';
+    });
+    const game = page.frameLocator('#game');
+    const read = () => game.locator('body').evaluate(() => window.lightState());
+    await press(game.locator('#jump'), hasTouch);
+    await expect.poll(read).toBe('swing');
+    await press(game.locator('#jump'), hasTouch);
+    expect(await read()).toBe('launch');
+  });
+
   test('Christmas lights hold until a directed jump ' + level, async ({page, hasTouch}) => {
     const result = await playScenario(page, hasTouch, 10, level, () => {
       const index = PLATFORMS.findIndex(r => r.swing && r.role === 'main' && !r.fragile);
