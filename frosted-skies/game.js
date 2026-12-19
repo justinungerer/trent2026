@@ -39,11 +39,10 @@ const WEAPONS = {
   laser: { label: 'LASER', mark: 'L', color: '#e7fdff', rate: 0.11 },
   homing: { label: 'HOMING', mark: 'H', color: '#ff868c', rate: 0.68 }
 };
-const ENEMY_FIRE_SCALE = 0.75;
+const ENEMY_FIRE_SCALE = 0.75 * 0.85 ** 2; // Two successive 15% reductions across all three flights.
 // Workshop Approach (level 2) still fills the sky. Half the shots on that level only.
 // Frosted Skies (level 3) keeps the same plane density as level 2, with 20% fewer shots.
-// Every Chapter 2 stage then fires another 15% less often.
-const STAGE_FIRE_SCALE = ENEMY_FIRE_SCALE * (workshop ? 0.5 : !intercept ? 0.8 : 1) * 0.85;
+const STAGE_FIRE_SCALE = ENEMY_FIRE_SCALE * (workshop ? 0.5 : !intercept ? 0.8 : 1);
 const SHIELD_TIME = 7;
 const KILLS_PER_DROP = 9;
 // Workshop Approach and Frosted Skies both drop hearts a quarter more often.

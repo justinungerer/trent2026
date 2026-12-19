@@ -1491,3 +1491,20 @@ test('Chapter 2 carries winning weapons through both films, retries and level re
     expect(await replay.locator('body').evaluate(()=>player.stack)).toEqual(loadouts[level-1]);
   }
 });
+
+
+for (const level of [1,2,3]) test('Chapter 2 enemy fire rate in level ' + level, async ({page,hasTouch})=>{
+  const game = await playLevel(page,hasTouch,2,level);
+  const rates = await game.locator('body').evaluate(()=>{
+    enemies.length = 0;
+    spawnBoss('flagship');
+    const boss = enemies.at(-1);
+    const drone = {kind:'drone',x:100,y:150,age:0,hp:4,fire:2};
+    enemies.push(drone);
+    const before = enemies.map(e=>e.fire);
+    update(.02);
+    return [boss,drone].map((e,i)=>(before[i]-e.fire)/.02);
+  });
+  const previousRate = [0.6375,0.31875,0.51][level-1];
+  for(const rate of rates) expect(rate).toBeCloseTo(previousRate * .85,6);
+});
