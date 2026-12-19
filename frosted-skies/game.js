@@ -34,6 +34,7 @@ const CRAFT = {
   flagship: { hp: 1400, speed: 60, size: 196, reload: 1.12, score: 5000, hx: 78, hy: 49, touch: 51 }
 };
 const WEAPONS = {
+  volley: { label: 'V-SHOT', mark: 'V', color: '#5fffc4', rate: .16 },
   flame: { label: 'FLAME', mark: 'F', color: '#ff7a3c', rate: 0.18 },
   missile: { label: 'MISSILE', mark: 'M', color: colors.gold, rate: 1.2 },
   laser: { label: 'LASER', mark: 'L', color: '#e7fdff', rate: 0.11 },
@@ -49,7 +50,12 @@ const KILLS_PER_DROP = 9;
 const HEALTH_DROP_RATIO = .25 * (workshop || !intercept ? 1.25 : 1);
 const MISSILE_BLAST_TIME = .42;
 const LASER_LENGTH = 22;
-const PODS = ['flame', 'missile', 'laser', 'homing'];
+const FLAGSHIP_PODS = ['flame', 'missile', 'laser', 'homing'];
+const PODS = ['volley', ...FLAGSHIP_PODS];
+// Angles are measured from forward (negative canvas Y).
+const V_SPEED = 1040;
+const V_X = V_SPEED * Math.sin(Math.PI / 3);
+const V_Y = -V_SPEED * Math.cos(Math.PI / 3);
 const FLAME_REACH = 0.6 * H;
 const FLAME_HALF = 46;
 // Freeze the entry loadout for this flight. Checkpoint snapshots override it only
@@ -870,7 +876,7 @@ function harm(enemy, dmg, x, y) {
       parcels.push({
         x: enemy.x + (enemy.weaponDrops % 2 ? 18 : -18),
         y: enemy.y + CRAFT.flagship.hy + 14,
-        kind: PODS[enemy.weaponDrops % PODS.length]
+        kind: FLAGSHIP_PODS[enemy.weaponDrops % FLAGSHIP_PODS.length]
       });
       rollHealthDrop(enemy.x, enemy.y + CRAFT.flagship.hy + 58, HEALTH_DROP_RATIO);
       enemy.weaponDrops++;
@@ -937,7 +943,13 @@ function scorch(index) {
 function fireSlot(index) {
   const kind = player.stack[index];
   const x = player.x + stackShift(index);
-  if (kind === 'missile') {
+  if (kind === 'volley') {
+    for (const side of [-1, 1]) {
+      shots.push({ kind, x, y: player.y - 24, muzzleX: x, vx: side * V_X, vy: V_Y,
+        dmg: 2, pierce: true, hit: [] });
+    }
+    window.TrentSfx?.play('laser', .75);
+  } else if (kind === 'missile') {
     shots.push({ kind, x, y: player.y - 18, vx: 0, vy: -440, dmg: 1, life: 2.4 });
     if (window.TrentSfx) window.TrentSfx.play('whistle');
   } else if (kind === 'laser') {
@@ -1457,6 +1469,21 @@ function render() {
       g.fillStyle = '#fff4c0';
       g.fillRect(-1.5, 3, 3, 6);
       g.restore();
+    } else if (s.kind === 'volley') {
+      // Use the bolt's own heading and muzzle so steering cannot bend the trails.
+      const span = Math.min(56 / V_SPEED, Math.abs(s.x - s.muzzleX) / V_X);
+      const tx = s.x - s.vx * span, ty = s.y - s.vy * span;
+      g.save();
+      const trail = g.createLinearGradient(tx, ty, s.x, s.y);
+      trail.addColorStop(0, '#10efa000');
+      trail.addColorStop(.7, WEAPONS.volley.color);
+      trail.addColorStop(1, '#f6ffec');
+      g.strokeStyle = trail;
+      g.lineCap = 'round';
+      g.beginPath(); g.moveTo(tx, ty); g.lineTo(s.x, s.y);
+      g.globalAlpha = .36; g.lineWidth = 10; g.stroke();
+      g.globalAlpha = 1; g.lineWidth = 4; g.stroke();
+      g.restore();
     } else if (s.kind === 'laser') {
       const tail = s.primary ? Math.min(s.muzzleY, s.y + s.length) : s.y + s.length;
       g.strokeStyle = s.primary ? '#ff304c' : colors.ice;
@@ -1555,7 +1582,7 @@ function render() {
       const dx = stackShift(index);
       const flare = g.createRadialGradient(x + dx, y - 23, 0, x + dx, y - 23, 15);
       flare.addColorStop(0, '#fff');
-      flare.addColorStop(.25, '#84ffff');
+      flare.addColorStop(.25, kind === 'volley' ? WEAPONS.volley.color : '#84ffff');
       flare.addColorStop(1, '#42e3ff00');
       g.fillStyle = flare;
       g.fillRect(x + dx - 15, y - 38, 30, 30);

@@ -1,6 +1,6 @@
-"""Render the portrait opening timeline against the 72-second score."""
+"""Render the portrait opening timeline against the 144-second score."""
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-import random, subprocess, sys
+import json, random, subprocess, sys
 from tempfile import TemporaryDirectory
 from cut_story_films import ROOT, read_films
 from pathlib import Path
@@ -13,11 +13,11 @@ opening = read_films()['opening']
 captions = [(frame / 24, line) for frame, line in zip(opening['captionFrames'], opening['lines'])]
 assets = ROOT / 'assets'
 plates={}
-for name in ('storm','bear','resolve'):
+for name in ('storm','bear','resolve','watch','letter'):
     a=Image.open(assets/'opening-film-art'/(name+'.webp')).convert('RGB')
     for i in range(2):
         plates[name+str(i)]=a.crop((i*a.width//2+3,0,(i+1)*a.width//2-3,a.height))
-for name in ('capture','gate','orders','radio','opening-1','opening-2','opening-3'):
+for name in ('capture','gate','orders','opening-2','opening-3'):
     plates[name]=Image.open(assets/('story-film-art' if '-' in name else 'opening-film-art')/(name+'.webp')).convert('RGB')
 def s(t):
     x=min(1,max(0,t))
@@ -72,13 +72,53 @@ def caption(text):
     for j,l in enumerate(lines):
         paste(layer,words(l,43,style,'#fff4df'),0,209+57*(j-(len(lines)-1)/2))
     return layer
-# Scene, start and end magnification, focal point, incoming dissolve
-cuts=[(0,'storm0',1,1.19,.48,.5,0),(5,'bear0',1.13,1,.58,.48,.6),(10,'orders',1,1.24,.43,.55,0),
- (14,'storm1',1.24,1,.38,.43,0),(17,'opening-2',1.03,1.28,.48,.37,0),
- (22,'bear1',1,1.25,.45,.7,.18),(27,'capture',1.23,1,.52,.33,.42),
- (31,'gate',1.34,1,.6,.61,0),(34,'opening-3',1.06,1.51,.49,.36,.67),
- (42,'radio',1,1.17,.46,.4,0),(48,'resolve0',1,1.14,.51,.37,.34),
- (53,'opening-1',1.2,1,.47,.48,.15),(58,'resolve1',1.26,1,.51,.22,.4),(66,'resolve1',1,1.06,.5,.24,0),(72,None)]
+# Start, plate, initial and final zoom, crop anchors and dissolve.
+cuts=[
+    (0, 145, 1.16, 1, 0.5, 0.55, 0),
+    (4, "letter0", 1.02, 1.18, 0.36, 0.5, 0.45),
+    (9, "letter0", 1.68, 1.95, 0.98, 0.43, 0),
+    (14, "bear0", 1.18, 1, 0.5, 0.61, 0.6),
+    (20, "orders", 1, 1.28, 0.56, 0.57, 0),
+    (25, "storm0", 1, 1.21, 0.44, 0.65, 0),
+    (29, "letter1", 1.04, 1.19, 0.55, 0.31, 0),
+    (32, "storm1", 1.32, 1, 0.38, 0.43, 0),
+    (35, "opening-2", 1.04, 1.22, 0.46, 0.3, 0),
+    (40, "bear1", 1, 1.32, 0.45, 0.84, 0.23),
+    (44, 75, 1.24, 1, 0.24, 0.5, 0.45),
+    (49, "watch0", 1, 1.13, 0.83, 0.51, 0),
+    (56, "watch0", 1.64, 1.91, 1, 0.65, 0),
+    (61, 119, 1.15, 1, 0.6, 0.46, 0.32),
+    (65, 175, 1.02, 1.19, 0.41, 0.37, 0),
+    (71, 78, 1, 1.2, 0.31, 0.37, 0),
+    (75, 145, 1, 1.23, 0.69, 0.5, 0.28),
+    (80, "watch1", 1.22, 1, 0.44, 0.37, 0),
+    (84, "capture", 1.03, 1.21, 0.52, 0.35, 0),
+    (88, "gate", 1.31, 1, 0.62, 0.62, 0),
+    (91, "opening-3", 1.05, 1.28, 0.49, 0.36, 0.52),
+    (95, 123, 1, 1.18, 0.52, 0.53, 0),
+    (101, "resolve0", 1, 1.16, 0.45, 0.3, 0.28),
+    (106, 120, 1.04, 1.25, 0.4, 0.32, 0),
+    (110, 67, 1.18, 1, 0.4, 0.47, 0),
+    (113, 16, 1.05, 1.26, 0.42, 0.3, 0.26),
+    (116, 82, 1.27, 1, 0.51, 0.58, 0),
+    (119, 89, 1, 1.16, 0.52, 0.33, 0.34),
+    (124, 84, 1.18, 1, 0.55, 0.43, 0),
+    (129, 5, 1.04, 1.16, 0.69, 0.32, 0),
+    (132, "resolve1", 1.3, 1, 0.54, 0.19, 0.38),
+    (138, "resolve1", 1, 1.08, 0.52, 0.24, 0),
+    (opening['filmSeconds'],None)
+]
+end_time=cuts[-1][0]
+title_time=cuts[-2][0]
+assert [c[0] for c in cuts[:-1]] == [at for at,_ in captions]
+manifest=(ROOT/'film-captions.js').read_text(encoding='utf-8-sig').split('window.TrentFilmCaptions = ',1)[1]
+published=json.loads(manifest.strip().rstrip(';'))['opening']
+assert published['frameCount']==end_time*24
+assert published['shots']==[[frame,text] for frame,text in zip(opening['captionFrames'],opening['lines'])]
+paths=(ROOT/'tools/winter/plates.txt').read_text(encoding='utf8').splitlines()
+for _,key,*_ in cuts[:-1]:
+    if isinstance(key,int) and key not in plates:
+        plates[key]=Image.open(ROOT/paths[key]).convert('RGB')
 black=Image.new('RGB',size,(2,5,11))
 def stage(i,t):
     start,key,z0,z1,cx,cy,transition=cuts[i]
@@ -90,7 +130,7 @@ def stage(i,t):
     h=w*H/W
     x=(a.width-w)*cx
     y=(a.height-h)*cy
-    if i in (3,4,7):
+    if key in ('storm1','opening-2','gate',67):
         x+=min(x,a.width-w-x,16)*sin(27*u)*exp(-u*2)
         y+=min(y,a.height-h-y,22)*cos(36*u)*exp(-u*2)
     im=a.transform(size,Image.Transform.EXTENT,(x,y,x+w,y+h),Image.Resampling.BILINEAR)
@@ -99,54 +139,63 @@ def stage(i,t):
         X,Y=point(rx,ry)
         paste(im,halo(r,c),X-r,Y-r,strength)
     fire=.49+.08*sin(9*t)+.07*sin(14*t)+.1*sin(4*t)
-    if i==0:light(.52,.72,170,fire)
-    if i==1:light(.971,.451,320,fire)
-    if i==2:light(.74,.12,270,fire*.7)
-    if i==3:
-        for pos in [.28,.38]:light(pos,.405,345,.48+.5*exp(-u*2),(255,252,243))
+    lamps={'bear0':(.97,.45),'letter0':(.91,.452),'orders':(.74,.12),
+           'watch0':(.84,.39),123:(.64,.64),'resolve0':(.12,.14),
+           82:(.82,.19),89:(.1,.2),'resolve1':(.399,.59)}
+    if key in lamps:light(*lamps[key],270,fire*.73)
+    if key=='letter1':
+        for rx in (.847,.915):light(rx,.27,380,.26+.68*p,(210,233,255))
+    if key=='storm1':
+        for rx in (.28,.38):light(rx,.405,345,.48+.5*exp(-u*2),(255,252,243))
         im=Image.blend(im,Image.new('RGB',size,'#c5d2e7'),.58*exp(-u*7))
-    if i in (4,6,7,8):
-        d=ImageDraw.Draw(im,'RGBA')
-        d.rectangle((0,0,W,H),fill=(4,14,34,48))
-        # Moving searchlight passing the gate, then the slats in Santa's cell
-        if i in (6,8):
-            band=Image.new('RGBA',(180,320))
-            bd=ImageDraw.Draw(band)
-            X=-150+460*p
-            bd.polygon([(X,0),(X+35,0),(X+8,320),(X-89,320)],fill=(199,218,255,56 if i==6 else 35))
-            paste(im,band.filter(ImageFilter.GaussianBlur(7)).resize(size),0,0)
-    if i==9:light(.89,.144,210,fire)
-    if i==10:light(.12,.14,245,fire)
-    if i>=12:light(.399,.59,285,fire)
-    if i in (0,3,4,5,6,12,13):flakes(im,t,{3:2.7,5:.25,6:.4,12:1.35,13:1.35}.get(i,1))
-    if i>=12:
-        im=Image.blend(im,black,.88*s((t-65.2)/1.65))
+    if key in ('opening-2','capture','gate','opening-3',67,145,75):
+        ImageDraw.Draw(im,'RGBA').rectangle((0,0,W,H),fill=(4,14,34,42))
+    if key in ('capture','opening-3','watch1',67):
+        band=Image.new('RGBA',(180,320))
+        bd=ImageDraw.Draw(band)
+        X=-150+460*p
+        bd.polygon([(X,0),(X+35,0),(X+8,320),(X-89,320)],fill=(199,218,255,52))
+        paste(im,band.filter(ImageFilter.GaussianBlur(7)).resize(size),0,0)
+    if key=='watch1':light(.15,.34,265,.3+.6*sin(p*3.14),(250,240,204))
+    if key in (82,123):
+        light(.34,.57,182,.38+.2*sin(t*33))
+    if key in ('watch0','letter0','bear0',145,'orders',89):
+        # Motes in the lamp beam.
+        dust=ImageDraw.Draw(im,'RGBA')
+        for dx,dy,k,phase in snow[:68]:
+            xx=(dx+t*8*k+sin(phase+t)*6)%W
+            yy=(dy+t*16*k)%H
+            dust.ellipse((xx,yy,xx+1+k,yy+1+k),(255,207,135,int(94*k)))
+    if key in ('storm0','storm1','opening-2','bear1','capture','resolve1',75,78,84,5,175):
+        flakes(im,t,{'storm1':2.7,'bear1':.25,'capture':.4,'resolve1':1.35,78:2.6}.get(key,1))
+    if key=='resolve1':
+        im=Image.blend(im,black,.88*s((t-title_time+.8)/1.65))
     return im
 def render(t):
     i=max(j for j,a in enumerate(cuts) if a[0]<=t)
     im=stage(i,t)
     left=cuts[i+1][0]-t
-    if i<13 and left<cuts[i+1][-1]:
+    if i<len(cuts)-2 and left<cuts[i+1][-1]:
         im=Image.blend(im,stage(i+1,t),s(1-left/cuts[i+1][-1]))
-    if t>=66:
+    if t>=title_time:
         flakes(im,t,.24)
         for delay,text,n,style,y,col in [(0,'TRENT',133,'b',492,'#ffe1a1'),(.61,'Saves',65,'i',622,'#ffefcf'),(1.1,'CHRISTMAS',79,'b',725,'#ffe1a1')]:
-            p=s((t-66-delay)*1.7)
+            p=s((t-title_time-delay)*1.7)
             paste(im,words(text,n,style,col),0,y-85+20*(1-p),p)
-    elif t<5:
-        paste(im,words('D E C E M B E R   1 9 4 4',39,'','#fff0c9'),0,991,s((t-.7)*2)*s((4.5-t)*2))
+    elif i==0:
+        paste(im,words('D E C E M B E R   1 9 4 4',39,'','#fff0c9'),0,991,s((t-.7)*2)*s((3.8-t)*2))
     else:
         for (begin,label),(end,_) in zip(captions,captions[1:]):
             if begin<=t<end and label:
                 paste(im,caption(label),0,H-465,s((t-begin)*3.1)*s((end-t)*3.6))
-    if t<1 or t>70.7:im=Image.blend(black,im,s(min(t,(72-t)/1.3)))
+    if t<1 or t>end_time-1.3:im=Image.blend(black,im,s(min(t,(end_time-t)/1.3)))
     return im
 if len(sys.argv) != 2:
     sys.exit('Usage: render_winter_opening.py OUTPUT.mp4 or --preview')
 if sys.argv[1] == '--preview':
-    sheet=Image.new('RGB',(900,1280))
+    sheet=Image.new('RGB',(1080,((len(captions)+5)//6)*320))
     for j,(t,_) in enumerate(captions):
-        sheet.paste(render(t+1.7).resize((180,320)),(j%5*180,j//5*320))
+        sheet.paste(render(t+1.7).resize((180,320)),(j%6*180,j//6*320))
     sheet.save('preview.jpg',quality=95)
 else:
     with TemporaryDirectory() as scratch:
@@ -154,7 +203,7 @@ else:
         subprocess.run([sys.executable, str(ROOT / 'tools/winter_score.py'), score], check=True)
         cmd=['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s','720x1280','-r','24','-i','-', '-i',score,'-c:v','libx264','-crf','19','-preset','veryfast','-threads','5','-pix_fmt','yuv420p','-maxrate','2900k','-bufsize','4800k','-c:a','aac','-b:a','160k','-ar','48000','-movflags','+faststart',sys.argv[1]]
         with subprocess.Popen(cmd,stdin=subprocess.PIPE) as proc:
-            for j in range(1728):
+            for j in range(end_time*24):
                 if j%240==0:print(j/24,flush=True)
                 proc.stdin.write(render(j/24).tobytes())
         sys.exit(proc.returncode)

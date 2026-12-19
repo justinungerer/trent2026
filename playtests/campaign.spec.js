@@ -422,7 +422,9 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   const opening = page.locator('.opening-film video');
   await expect.poll(() => opening.evaluate(video => video.currentTime)).toBeGreaterThan(.1);
   await expect(opening).toHaveJSProperty('playbackRate', 1);
-  await expect(opening).toHaveJSProperty('duration', 72);
+  await expect(opening).toHaveJSProperty('duration', 144);
+  await expect(opening).toHaveAttribute('aria-label', /Buddy the elf.*spying.*Nazis.*top shelf/);
+  await expect(opening).not.toHaveAttribute('aria-label', /Normandy|prologue|beach/i);
   await expect(opening).toHaveJSProperty('muted', false);
   await expect(track).toHaveJSProperty('paused', true);
   await press(page.locator('.opening-film button'), hasTouch);
@@ -1698,7 +1700,7 @@ test('Chapter 2 carries winning weapons through both films, retries and level re
   await press(skip,hasTouch);
   const game=page.frameLocator('#game');
   const body=game.locator('body');
-  const loadouts=[['laser'],['laser','missile','laser'],['laser','missile','laser','homing','flame']];
+  const loadouts=[['laser'],['laser','missile','volley'],['laser','missile','volley','homing','flame']];
   for(const level of [1,2,3]){
     await expect(page.locator('#intro-kicker')).toContainText('Level '+level);
     await press(skip,hasTouch);
@@ -1714,7 +1716,7 @@ test('Chapter 2 carries winning weapons through both films, retries and level re
     await body.evaluate((_,kinds)=>{
       for(const kind of kinds)grant({kind,x:player.x,y:player.y});
       clearFlight('Complete');
-    },level===1?['missile','laser']:['homing','flame']);
+    },level===1?['missile','volley']:['homing','flame']);
     await press(game.getByRole('button',{name:'Continue',exact:true}),hasTouch);
     await expect(page.locator('#intro-kicker')).toContainText('Level '+level+' complete');
     await press(skip,hasTouch);
@@ -1908,6 +1910,29 @@ test('bombers shatter a real roof stack without destroying a climbing route',asy
       PLATFORMS.filter(r=>r.permanent&&r.cap).every(r=>!breakableStack(r)&&!r.destroyed)];
   });
   expect(result).toEqual([true,true,true,true]);
+});
+
+for(const level of [1,2,3])test('V-Shot fires two straight piercing paths in flight '+level,async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,2,level,()=>{
+    enemies=[];shots=[];parcels=[];kills=8;nextWave=time+5;
+    player.x=240;player.y=540;
+    player.stack=['laser'];player.cool=[2]; // isolate the two new shots
+    fell({kind:'wisp',x:player.x,y:player.y,hp:0});
+    update(.01);
+    const x=player.x+stackShift(1);
+    const targets=[-126,-72,0,72,126].map(offset=>({
+      kind:'wisp',x:x+offset,base:x+offset,y:player.y-24-Math.abs(offset)*.74,
+      hp:10,side:0,age:0,fire:5
+    }));
+    targets[2].y-=94;
+    enemies=targets.slice();
+    for(let i=0;i<8;i++)update(.02);
+    render();
+    return {stack:player.stack,angles:shots.map(s=>Math.round(Math.atan2(s.vx,-s.vy)*180/Math.PI)),
+      damage:targets.map(e=>10-e.hp)};
+  });
+  expect(result).toEqual({stack:['laser','volley'],angles:[-60,60],damage:[2,2,0,2,2]});
+  await expect(page.frameLocator('#game').locator('#weapon')).toContainText('V-SHOT');
 });
 
 test('flagship armor sheds in stages and fires follow hull damage',async({page,hasTouch})=>{

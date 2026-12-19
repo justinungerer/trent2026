@@ -5,7 +5,7 @@ import json
 path=ROOT/'film-captions.js'
 intro=path.read_text(encoding='utf-8-sig').split('window.TrentFilmCaptions = ',1)[1]
 data={'opening':json.loads(intro.strip().rstrip(';'))['opening']}
-data['opening']['videoVersion']='blond-trent-2'
+# Keep the opening's independent version and cues from the opening edit.
 # Shared portrait plates revised for the blond Trent continuity pass.
 portraits={2,12,24,26,28,37,39,40,41,42,43,50,51,54,64,72,95,100,102,103,108,112,113,114,115,116,117,128,129,147,148,151,154,156,159,160,162,163,164,172,179,185,212,221,267}
 for name,chapter,act,shots in scripts():

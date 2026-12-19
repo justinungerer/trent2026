@@ -12,6 +12,8 @@ Act zero films carry their own score. Level films and closings contain only effe
 4. Optionally run `python tools/winter/delivery.py ../winter-web` with NVIDIA CUDA and NVENC. This writes a separate mobile set and retains the master wherever SSIM falls below 0.985 or savings are under 10%. Run `python tools/winter/verify.py ../winter-web` before copying its intro-video and level-video files into assets.
 5. Run `python tools/winter/verify.py` to check deployed film formats, timing and audio against the campaign.
 
+The opening is a separate 144-second edit. Its captions and 24 fps cue times live in OPENING_FILM in campaign.js and the opening entry in film-captions.js. Keep both in sync with the cuts in tools/render_winter_opening.py. The paired letter and watch paintings contain the child's letter and Buddy's surveillance shots. Run `python tools/render_winter_opening.py --preview` to inspect the full storyboard in preview.jpg, then `python tools/render_winter_opening.py assets/opening.mp4` to render with the score from tools/winter_score.py. Update the opening videoVersion and script versions in index.html when publishing.
+
 The finale is a separate edit. Run `python tools/winter/homecoming.py path/to/original.mp4 assets/ending.mp4` with the original two-minute assets/ending.mp4 from commit a63cee0 as input. Using an already edited film would layer the homecoming audio twice.
 
 ## Trent portrait continuity
