@@ -1877,6 +1877,38 @@ test('all 17 metal songs play before a repeat across level starts and a reload',
   expect(await player.evaluate(a=>a.src.split('/').pop())).toBe(played[17]);
 });
 
+test('camp guards wield their exact drops and each strike costs one heart',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,3,()=>{
+    const random=Math.random;
+    const wave=waves[0];
+    return [.25,.29,.33,.35,.125,.1].map((roll,i)=>{
+      try {
+        Math.random=()=>roll;
+        spawnFoe(wave,0);
+      } finally { Math.random=random; }
+      const foe=foes.at(-1);
+      const weapon=foe.loot?.weapon || null;
+      santa.hp=MAX_HP;
+      santa.down=santa.iframe=0;
+      foe.x=santa.x+40;foe.y=santa.y;
+      foe.state='swing';foe.anim=i%2?'upper':'punch';
+      foe.t=hitAt(foe.kind,foe.anim)-.01;
+      updateFoe(foe,.02);
+      render();
+      santa.iframe=0;
+      updateFoe(foe,.02);
+      const count=picks.length;
+      hurtFoe(foe,100);
+      const drop=picks[count];
+      return [weapon,MAX_HP-santa.hp,foe.loot,drop?.weapon || (drop?.stamina?'cookie':drop?'heart':null)];
+    });
+  });
+  expect(result).toEqual([
+    ['club',1,null,'club'],['knuckles',1,null,'knuckles'],['chain',1,null,'chain'],
+    [null,1,null,null],[null,1,null,'heart'],[null,1,null,'cookie']
+  ]);
+});
+
 test('the final camp wave opens the gate and a heavy hit stops at a crate',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,8,3,()=>{
     const last=waves[waves.length-1];

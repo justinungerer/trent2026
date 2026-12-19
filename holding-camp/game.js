@@ -725,9 +725,18 @@
     beginAttack(name);
   }
 
+  function guardLoot(roll) {
+    if (roll >= 0.35) return null;
+    return {
+      stamina: roll < 0.125,
+      weapon: roll >= 0.33 ? 'chain' : roll >= 0.29 ? 'knuckles' : roll >= 0.25 ? 'club' : null
+    };
+  }
+
   function dropGuardPickup(guard) {
-    var roll = Math.random();
-    if (roll >= 0.35) return;
+    if (!guard.loot) return;
+    var weapon = guard.loot.weapon, stamina = guard.loot.stamina;
+    guard.loot = null;
 
     var x = clamp(guard.x, 48, frontX());
     var y = guard.y;
@@ -738,8 +747,6 @@
       y = below > BAND_BOT - 8 || (above >= BAND_TOP + 12 && y <= crate.y) ? above : below;
     }
 
-    var weapon = roll >= 0.33 ? 'chain' : roll >= 0.29 ? 'knuckles' : roll >= 0.25 ? 'club' : null;
-    var stamina = roll < 0.125;
     picks.push({ x: x, y: y, got: false, stamina: stamina, weapon: weapon });
     say(weapon === 'chain' ? 'A guard dropped an iron chain.' :
       weapon === 'knuckles' ? 'A guard dropped brass knuckles.' :
@@ -989,8 +996,14 @@
   function foeStrike(e) {
     var dx = (santa.x - e.x) * e.face;
     var dy = Math.abs(santa.y - e.y);
-    if (dx > -8 && dx < KIND[e.kind].reach && dy < 46) hurtSanta(e);
-    else sfx('camp-glove-miss');
+    // Only Santa gets the weapon's bonus reach and damage.
+    var weapon = e.loot?.weapon;
+    if (weapon === 'chain') sfx('foley-metal-a');
+    if (dx > -8 && dx < KIND[e.kind].reach && dy < 46) {
+      if (weapon === 'club') sfx('foley-impact-b');
+      if (weapon === 'knuckles') sfx('foley-metal-b');
+      hurtSanta(e);
+    } else sfx('camp-glove-miss');
   }
 
   function spawnWave(wave) {
@@ -1035,6 +1048,7 @@
     }
     var e = {
       kind: spec.k,
+      loot: guardLoot(Math.random()),
       x: spec.side === 'right' ? cam + VIEW_W + 36 + i * 38 : cam - 36 - i * 38,
       y: BAND_TOP + BAND_H * slots[slot],
       face: spec.side === 'right' ? -1 : 1,
@@ -1767,14 +1781,60 @@
     }
     var row = guardBrawlRows[e.kind];
     if (row === undefined) return false;
-    var pose;
-    if (e.state === 'wind') pose = 0;
-    else if (e.state === 'hurt') pose = 2;
-    else if (e.state === 'swing') {
-      var contact = hitAt(e.kind, e.anim);
-      pose = e.t < contact ? 0 : e.t < contact + .09 ? 1 : 2;
-    } else return false;
+    var pose = guardPose(e);
+    if (pose < 0) return false;
     return drawBrawlPose(guardBrawlImg, 3, 3, row * 3 + pose, e.x - cam, e.y, e.face, height, e.alpha);
+  }
+
+  function guardPose(e) {
+    if (e.state === 'wind') return 0;
+    if (e.state === 'hurt') return 2;
+    if (e.state !== 'swing') return -1;
+    var contact = hitAt(e.kind, e.anim);
+    return e.t < contact ? 0 : e.t < contact + .09 ? 1 : 2;
+  }
+
+  // Leading glove positions in sprite heights, measured from the feet.
+  var walkGrips = [[.18,.66],[.18,.54],[.17,.56],[.19,.68],[.19,.55],[.16,.54]];
+  var brawlGrips = [[.22,.75],[.42,.76],[.1,.73]];
+  function drawGuardWeapon(e, h, anim, frame, brawl, lean) {
+    var weapon = e.loot?.weapon;
+    if (!weapon || !imageReady(weaponArt[weapon])) return;
+    var pose = guardPose(e);
+    var grip;
+    if (brawl) grip = e.state === 'block' ? [.15,.78] : brawlGrips[pose];
+    else if (anim === 'walk') grip = walkGrips[frame];
+    else if ((anim === 'punch' || anim === 'upper') && frame >= 2) grip = [.40,.79];
+    else if (anim === 'hit' && !KIND[e.kind].boss) grip = [.07,.68];
+    else grip = e.kind === 'warden' ? [.17,.74] : [.11,.74];
+
+    ctx.save();
+    ctx.translate(e.x - cam, e.y);
+    ctx.scale(e.face * h, h);
+    var lift = brawl && e.kind === 'heavy' && pose === 1 ? .04 : 0;
+    ctx.translate(grip[0] - (brawl ? 0 : lean / h), -grip[1] - lift);
+    ctx.globalAlpha = e.alpha;
+    var art = weaponArt[weapon];
+    if (weapon === 'knuckles') {
+      ctx.rotate(pose === 1 ? .18 : -.32);
+      ctx.drawImage(art, -.07, -.057, .16, .11);
+    } else if (weapon === 'club') {
+      var angle = pose === 1 ? 1.62 : pose === 0 ? .12 : .72;
+      if (e.state === 'swing' && !reduceMotion()) {
+        var age = e.t - hitAt(e.kind, e.anim);
+        angle = .12 + 1.5 * clamp(1 + age / .09, 0, 1) - .9 * clamp((age - .05) / .12, 0, 1);
+      }
+      ctx.rotate(angle);
+      ctx.drawImage(art, -.05, -.31, .10, .40);
+    } else if (e.state === 'swing' && imageReady(chainReachArt)) {
+      var delta = e.t - hitAt(e.kind, e.anim);
+      var extension = reduceMotion() ? (pose === 1 ? 1 : 0) : clamp(1 - Math.abs(delta) / .14, 0, 1);
+      ctx.rotate(1.45 - extension * 1.36);
+      ctx.drawImage(chainReachArt, -.03, -.043, .24 + .17 * extension, .086);
+    } else {
+      ctx.drawImage(art, -.08, -.04, .19, .21);
+    }
+    ctx.restore();
   }
 
   function drawSantaBrawl(height, alpha) {
@@ -2112,9 +2172,11 @@
         if (foeAnim === 'walk' && !imageReady(FR[e.kind].walk.img)) foeAnim = 'idle';
         var foeFrame = foeAnim === 'walk' && reduceMotion() ? 0 : clipFrame(e.kind, foeAnim, e.animT);
         var windLean = e.state === 'wind' && !reduceMotion() ? Math.min(8, e.t * 24) : 0;
-        if (!drawGuardBrawl(e, h)) {
+        var brawl = drawGuardBrawl(e, h);
+        if (!brawl) {
           drawSheet(e.kind, foeAnim, foeFrame, e.x - cam - e.face * windLean, e.y, e.face, h, e.alpha);
         }
+        drawGuardWeapon(e, h, foeAnim, foeFrame, brawl, windLean);
         if (KIND[e.kind].boss && e.state !== 'gone' && e.state !== 'out') {
           ctx.fillStyle = '#291a1a'; ctx.fillRect(e.x - cam - 60, e.y - h - 22, 120, 10);
           ctx.fillStyle = '#ef5247'; ctx.fillRect(e.x - cam - 60, e.y - h - 22, 120 * Math.max(0, e.hp) / KIND[e.kind].hp, 10);
