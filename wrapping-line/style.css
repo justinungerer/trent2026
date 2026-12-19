@@ -349,3 +349,27 @@ button:focus-visible {
   .cargo-bays button { padding:0 3px; min-width:46px; }
   .hint { top:40%; }
 }
+
+.belt-message.bay-full {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 85%;
+  padding: 12px 24px;
+  background: #711f17;
+  border: 3px solid #ffce66;
+  box-shadow: 0 4px 20px #120805aa;
+  color: #fff8e5;
+  font-size: clamp(18px, 5vh, 26px);
+  line-height: 1.35;
+  white-space: pre-line;
+  animation: bay-alert 460ms ease-out;
+}
+.belt-message.bay-full::first-line {
+  font-size: 1.4em;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+@keyframes bay-alert {
+  0%, 24% { background: #ffda71; color: #321505; border-color: white; }
+}

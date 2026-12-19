@@ -203,6 +203,10 @@
     statusEl.textContent = text;
   }
 
+  function selectedBayFull() {
+    return loading && !finalDispatch && cargo[selectedBay].length >= BAY_CAPACITY;
+  }
+
   function renderHud() {
     var shown = Math.ceil(timeLeft);
     if (shown < 0) shown = 0;
@@ -235,12 +239,13 @@
       message = 'Tap Clear jam rapidly · ' + jamTime.toFixed(1) + 's · ' + jamTaps + '/' + JAM_TAPS;
       urgent = true;
     }
-    else if (loading && cargo[selectedBay].length === BAY_CAPACITY) {
-      message = 'Bay ' + (selectedBay + 1) + ' is full. Choose another bay.';
+    else if (selectedBayFull()) {
+      message = 'BAY ' + (selectedBay + 1) + ' IS FULL\nChoose another bay';
       urgent = true;
     } else if (batch) message = loading ? 'Section ' + batch + ' / ' + LOAD_SECTIONS.length : 'Batch ' + batch + ' / 3';
     beltMessage.hidden = !message || state !== 'play' || (!damageWarning.hidden && !urgent);
     beltMessage.classList.toggle('urgent', urgent);
+    beltMessage.classList.toggle('bay-full', selectedBayFull());
     if (beltMessage.textContent !== message) beltMessage.textContent = message;
   }
 
@@ -608,14 +613,18 @@
   function tryWrap() {
     if (state !== 'play' || bowsLeft === 0 || jammed || departure) return;
     hintEl.hidden = true;
-    var box = selectedParcel();
-    if (loading && !finalDispatch && box && !box.type.damaged &&
-        cargo[selectedBay].length === BAY_CAPACITY) {
+    if (selectedBayFull()) {
       lastWord = 'Bay full';
       lastKind = 'bad';
-      say('That bay is full. Choose another bay and try again.');
+      renderHud();
+      // Restart even on consecutive taps while the same warning is visible.
+      beltMessage.classList.remove('bay-full');
+      void beltMessage.offsetWidth;
+      beltMessage.classList.toggle('bay-full', true);
+      say(beltMessage.textContent);
       return;
     }
+    var box = selectedParcel();
     if (!finalDispatch) bowsLeft--;
     if (box) {
       box.judged = true;

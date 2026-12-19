@@ -130,3 +130,25 @@ test('packing ends at its 275-point goal and loading still lets damaged packages
   assert.equal(loading.snapshot().score, 0);
   assert.equal(loading.node('damage-warning').hidden, true);
 });
+
+test('full bay blocks every Load attempt until another bay is selected', () => {
+  const belt = loadBelt('load-the-sleigh');
+  const load = belt.node('wrap-box');
+  for (let i = 0; i < 16; i++) {
+    belt.place(belt.types[0], 0);
+    load.click();
+  }
+  const bows = belt.snapshot().bowsLeft;
+  for (const [type, offset] of [[0, 200], [4, 0], [0, 0]]) {
+    const box = belt.place(belt.types[type], offset);
+    load.click();
+    assert.match(belt.node('belt-message').textContent, /BAY 1 IS FULL/);
+    assert.equal(box.judged, undefined);
+    assert.equal(belt.snapshot().bowsLeft, bows);
+  }
+  belt.node('bay-2').click();
+  load.click();
+  belt.step(0);
+  assert.doesNotMatch(belt.node('belt-message').textContent, /IS FULL/);
+  assert.equal(belt.snapshot().bowsLeft, bows - 1);
+});
