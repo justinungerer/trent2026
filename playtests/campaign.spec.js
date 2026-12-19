@@ -1641,3 +1641,37 @@ test('all 17 metal songs play before a repeat across level starts and a reload',
   await expect.poll(()=>player.evaluate(a=>a.currentTime)).toBeGreaterThan(11.9);
   expect(await player.evaluate(a=>a.src.split('/').pop())).toBe(played[17]);
 });
+
+test('stable cage triggers one alarm, capped pursuit and automatic Mac defense',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,4,3,()=>{
+    const sounds=[];
+    const play=window.TrentSfx.play;
+    window.TrentSfx.play=(kind,...args)=>{sounds.push(kind);play(kind,...args);};
+    const p=run.player,door=run.mail[0];
+    const visit=o=>{p.x=o.x;p.y=o.y;p.shield=100;update(.02);};
+    visit(door);
+    const locked=!door.taken&&!run.rescue;
+    run.mail.slice(1).forEach(visit);
+    const ready=run.count===6&&!run.rescue;
+    Object.assign(run.pup,{x:door.x+45,y:door.y});
+    const g=run.guards[0];
+    Object.assign(g,{x:door.x+85,y:door.y});
+    visit(door);
+    const released=door.taken&&run.rescue.x===door.x&&macButton.disabled;
+    let peak=0,defended=false;
+    for(let i=0;i<100;i++){
+      if(i===50){run.inSpotlight=false;Object.assign(run.lights[0],{x:p.x,y:p.y});}
+      update(.02);
+      peak=Math.max(peak,run.guards.filter(a=>a.chase).length);
+      if(g.distracted>run.time)defended=true;
+    }
+    keys.add('d');
+    for(let i=0;i<36;i++)update(.02);
+    keys.clear();
+    const followed=run.rescue.x>door.x;
+    visit(depot);
+    return {locked,ready,released,capped:run.pursuit.size===5&&peak>0&&peak<=5,defended,followed,escaped:!!run.delivered,
+      alarms:sounds.filter(s=>s==='stable-alarm').length};
+  });
+  expect(result).toEqual({locked:true,ready:true,released:true,capped:true,defended:true,followed:true,escaped:true,alarms:1});
+});

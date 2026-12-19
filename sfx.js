@@ -32,7 +32,7 @@
   var active = [];
   var audioSettings = window.TrentAudioSettings;
   var important = {
-    block: true, life: true, paper: true, zap: true, body: true,
+    'stable-alarm': true, block: true, life: true, paper: true, zap: true, body: true,
     'beach-wave-hit': true,
     'foley-impact-a': true, 'foley-impact-b': true,
     'camp-hit': true, 'camp-hit-b': true, whistle: true,
@@ -83,6 +83,7 @@
     if (active.length >= 3) {
       if (!important[kind]) return;
       var replace = active.find(function (entry) { return !important[entry.kind]; });
+      if (!replace && kind === 'stable-alarm') replace = active[0];
       if (!replace) return;
       replace.clip.pause();
       replace.done();

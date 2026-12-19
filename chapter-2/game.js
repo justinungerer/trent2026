@@ -94,6 +94,8 @@ const mines=inEachSection([
  {x:500,y:430},{x:590,y:120},{x:900,y:470},
  {x:210,y:210},{x:680,y:430},{x:150,y:360}
 ]);
+// Leave room to approach the cage door from the south.
+if(stable)mines.find(m=>m.x===210&&m.y===210).x=285;
 const smokingMineCount=Math.round(mines.length*.20);
 const localBeams=[
  {route:[[220,200],[480,200],[480,360],[220,360]],r:58,speed:64},
@@ -133,6 +135,7 @@ const extraCover=freight?[
  {x:990,y:450,w:70,h:80}
 ];
 shelves.push(...inEachSection(extraCover));
+if(stable)shelves.push({cage:true,x:caches[0].x-50,y:caches[0].y-108,w:100,h:90});
 const scalePoint=p=>{p.x*=LEVEL_SCALE;p.y*=LEVEL_SCALE;return p;};
 yardSize.w*=LEVEL_SCALE;yardSize.h*=LEVEL_SCALE;
 world.w*=LEVEL_SCALE;world.h*=LEVEL_SCALE;
@@ -166,6 +169,17 @@ const art=Object.fromEntries(['yard','elf','guard','shelf','mail','painted-mail-
  const file=name==='yard'?(stable?'stable-yard':freight?'inspection-yard':name):name;
  image.src='./art/'+file+'.webp';return [name,image];
 }));
+function prop(name,path){
+ art[name]=new Image();
+ art[name].src='../'+path+'.webp';
+}
+if(freight)prop('intel','listening-wire/art/painted-map');
+if(stable){
+ prop('key','shelf-escape/art/props/depot-key');
+ prop('parcel','wrapping-line/art/parcel');
+ prop('locked','listening-wire/art/rudolph-cell-closed');
+ prop('open','listening-wire/art/rudolph-cell-open');
+}
 art.snowDetail=new Image();art.snowDetail.src='art/painted-yard-snow.webp';
 art.cover=new Image();art.cover.src='art/cover.webp';
 art.duty=new Image();art.duty.src='art/mac-duty.webp';
@@ -203,7 +217,7 @@ let mode='intro',run,stick,last=0;
 let escapeTime=0;
 const exitNotice=document.getElementById('exit-notice');
 const goal=freight?'Collect all three pieces of Intel and reach the freight office.'
- :stable?'Find Rudolph’s stall, the gate key, and five supply parcels, then reach the service gate.'
+ :stable?'Collect the key and five parcels. Walk to Rudolph’s cage in the northwest to unlock it. When the alarm sounds, run east to the service gate. Mac will hold off guards.'
  :'Find Buddy’s five dispatches';
 if(freight||stable){
  ui.title.textContent=freight?'Freight Gate':'The Stable Escape';
@@ -241,10 +255,20 @@ function reset(notice){
  camera.x=run.player.x;camera.y=run.player.y;sync();
 }
 function sync(){
- ui.status.textContent='♥'.repeat(run.player.hull)+'♡'.repeat(3-run.player.hull)+' · '+run.count+'/'+caches.length;
+ updateStatus();
  const macAction=run.mac?.returning?'MAC RETURNING':run.mac?'MAC CHASING':'SEND MAC';
- macButton.textContent=macAction+' · '+run.macUses;
- macButton.disabled=!!run.delivered||mode!=='play'||run.macUses===0||Boolean(run.mac);
+ macButton.textContent=run.rescue?'MAC · GUARDING':macAction+' · '+run.macUses;
+ macButton.disabled=!!run.rescue||!!run.delivered||mode!=='play'||run.macUses===0||Boolean(run.mac);
+}
+function updateStatus(){
+ const status='♥'.repeat(run.player.hull)+'♡'.repeat(3-run.player.hull)+' · '+run.count+'/'+caches.length;
+ const target=run.rescue?depot:stable&&run.count===caches.length-1?run.mail[0]:null;
+ let cue='';
+ if(target&&!run.delivered){
+  const p=run.player,angle=Math.atan2(target.y-p.y,target.x-p.x);
+  cue=(run.rescue?' · GATE ':' · CAGE ')+'→↘↓↙←↖↑↗'[(Math.round(angle*4/Math.PI)+8)%8];
+ }
+ if(ui.status.textContent!==status+cue)ui.status.textContent=status+cue;
 }
 function announce(message){run.notice=message;run.noticeUntil=run.time+3.5;}
 function show(next,title,copy,label){
@@ -312,7 +336,7 @@ function steer(actor,heading,speed,dt,bodyRadius){
  }
 }
 function sendMac(){
- if(mode!=='play'||run.delivered||!run.macUses||run.mac)return;
+ if(mode!=='play'||run.rescue||run.delivered||!run.macUses||run.mac)return;
  const p=run.player;
  const target=nearestGuard(p);
  if(!target)return;
@@ -411,7 +435,10 @@ function companion(dt){
  p.snow=p.moving?0:Math.min(1,(p.snow||0)+dt*.14);
  m.marks=m.marks.filter(a=>a.until>t);
  if(run.mac){m.x=run.mac.x;m.y=run.mac.y;m.idle=0;return;}
- const threat=nearestGuard(p);
+ if(run.rescue){
+  escort(dt);
+  return;
+ }
  const unseen=run.guards.filter(g=>g.x<camera.x||g.x>camera.x+camera.w||g.y<camera.y||g.y>camera.y+camera.h)
    .sort((a,b)=>distance(a,p)-distance(b,p))[0];
  if(unseen && distance(unseen,p)<310*u && t>m.alert && distance(unseen,p)<(unseen.lastRange??Infinity)){
@@ -420,11 +447,7 @@ function companion(dt){
    window.Field?.note('Mac growls · Guard '+(threat.x<p.x?'left':'right'),1000);
  }
  if(unseen)unseen.lastRange=distance(unseen,p);
- if(run.rescue&&threat&&distance(threat,p)<159*u&&t>=m.nextRush&&!lineBlocked(threat,p)){
-   m.nextRush=t+4.5;m.rush=t+1.35;m.target=threat;
-   threat.distracted=t+2;threat.chase=false;window.TrentSfx?.play('bark');
- }
- const lead=run.mail.filter((o,i)=>!o.taken&&(!stable||i!==1||run.mail[0].taken)&&distance(o,p)<182*u&&!lineBlocked(p,o)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
+ const lead=run.mail.filter((o,i)=>!o.taken&&(!stable||i!==0||run.count===caches.length-1)&&distance(o,p)<182*u&&!lineBlocked(p,o)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
  const rush=m.rush>t;
  const truck=run.trucks?.find(v=>v.parked&&Math.abs(m.x-v.x)<117*u&&Math.abs(m.y-v.y)<45*u);
  if(truck&&!rush&&!m.dig&&t>(m.nextDuck||0)){
@@ -599,6 +622,54 @@ pad.addEventListener('pointermove',event=>{
 for(const name of ['pointerup','pointercancel','lostpointercapture']){
  pad.addEventListener(name,event=>{if(stick?.id===event.pointerId)releaseStick();});
 }
+function freeRudolph(){
+ const door=run.mail[0],m=run.pup;
+ run.rescue={x:door.x,y:door.y-4*LEVEL_SCALE,angle:0};
+ run.mac=null;
+ Object.assign(m,{rush:0,nextRush:0,dig:0,duck:0,cheer:0,waypoint:null});
+ for(const g of run.guards){
+  g.spotlightChase=g.chase=g.fleeing=false;
+  g.suspicion=0;
+ }
+ summonPursuit();
+ window.TrentSfx?.play('stable-alarm',1.45);
+ announce('Alarm! Run east to the service gate. Mac has your back!');
+}
+function summonPursuit(){
+ // The usual spotlight dispatches half the yard. The alarm sends half that many.
+ const limit=Math.ceil(run.guards.length/4);
+ const nearest=run.guards.slice().sort((a,b)=>distance(a,run.player)-distance(b,run.player));
+ run.pursuit=new Set(nearest.slice(0,limit));
+ run.nextPursuit=run.time+1;
+}
+function escort(dt){
+ const m=run.pup,p=run.player,r=run.rescue,u=LEVEL_SCALE,t=run.time;
+ if(t>=run.nextPursuit)summonPursuit();
+ const before={x:r.x,y:r.y};
+ moveAlongPath(r,p,trentSpeed*1.22,dt,macRadius,63);
+ r.moving=distance(before,r)>.1;
+ if(t>=m.nextRush&&!p.hidden&&distance(m,p)<95*u){
+  const threat=[...run.pursuit].find(g=>!(g.distracted>t)&&distance(g,p)<122*u&&clearPath(m,g,macRadius));
+  if(threat){
+   m.target=threat;m.rush=t+.85;m.nextRush=t+1.65;
+  }
+ }
+ const attack=m.rush>t&&distance(m.target,p)<132*u&&distance(m,p)<128*u;
+ const target=attack?m.target:p;
+ const start={x:m.x,y:m.y};
+ moveAlongPath(m,target,MAC_SPEED*1.65,dt,macRadius,attack?18:38);
+ const travel=distance(start,m);
+ m.stride+=travel;
+ m.pose=travel>.1?13+Math.floor(m.stride/(10*u))%4:9;
+ if(attack&&distance(m,target)<34*u&&!lineBlocked(m,target)){
+  if(!(target.distracted>t)){
+   target.distracted=t+2.6;
+   window.TrentSfx?.play('bark');
+  }
+  m.pose=17+Math.floor(t*6)%2;
+  steer(target,Math.atan2(target.y-p.y,target.x-p.x),90*u,dt,GUARD_RADIUS);
+ }
+}
 function alertHalf(){
  const activeMac=run.mac;
  const available=run.guards.filter(guard=>!(activeMac?.scared&&!activeMac.returning&&guard===activeMac.target));
@@ -667,12 +738,13 @@ function update(dt){
   }
  }
  run.prints=run.prints.filter(print=>print.until>run.time);
+ if(stable&&run.count>=caches.length-1)updateStatus();
  updateMac(p,dt);companion(dt);
  const u=LEVEL_SCALE;
  run.wagon={x:(run.time*112*u)%(world.w+220*u)-110*u,y:yardSize.h};
  const wagon=run.wagon;
  const near=Math.abs(wagon.x-p.x)<90*u && Math.abs(wagon.y-p.y)<46*u;
- const crate=shelves.find(s=>p.x>s.x-8*u && p.x<s.x+s.w+8*u && p.y>s.y+s.h && p.y<s.y+s.h+40*u);
+ const crate=shelves.find(s=>!s.cage&&p.x>s.x-8*u && p.x<s.x+s.w+8*u && p.y>s.y+s.h && p.y<s.y+s.h+40*u);
  // Each lorry waits in the loading bay before continuing along the same lane.
  const length=world.w+210*u,cycle=length/(94*u)+5;
  run.trucks=[0,1].map(k=>{
@@ -699,7 +771,7 @@ function update(dt){
  }
  const enteredSpotlight=inSpotlight&&!run.inSpotlight;
  run.inSpotlight=inSpotlight;
- if(enteredSpotlight&&!p.hidden)alertHalf();
+ if(enteredSpotlight&&!p.hidden&&!run.rescue)alertHalf();
  let spotted=false;
  for(const guard of run.guards){
   const beforeX=guard.x,beforeY=guard.y;
@@ -716,6 +788,9 @@ function update(dt){
   }else if(p.hidden||run.time<(guard.distracted||0)){
    guard.chase=guard.spotlightChase=false;guard.suspicion=0;
    if(mac)guard.angle=Math.atan2(mac.y-guard.y,mac.x-guard.x);
+  }else if(run.rescue&&run.pursuit.has(guard)){
+   guard.chase=true;
+   moveAlongPath(guard,p,trentSpeed*guardSpeedRatio,dt,GUARD_RADIUS);
   }else if(guard.spotlightChase){
    guard.chase=true;
    if(run.time<guard.chaseUntil){
@@ -726,8 +801,8 @@ function update(dt){
     guard.chase=false;
     guard.chaseCool=true;
    }
-  }else if(sees(guard,p)||(run.rescue && distance(guard,p)<420*LEVEL_SCALE)){
-   guard.suspicion=Math.min(1,(guard.suspicion||0)+dt*(run.rescue?3:1.35));
+  }else if(!run.rescue&&sees(guard,p)){
+   guard.suspicion=Math.min(1,(guard.suspicion||0)+dt*1.35);
    if(guard.suspicion<1 && !guard.chase){guard.moving=false;continue;}
    if(!guard.chase&&!guard.chaseCool){
     spotted=true;
@@ -768,7 +843,7 @@ function update(dt){
    }
   }
  }
- if(spotted||enteredSpotlight){
+ if(spotted||(enteredSpotlight&&!run.rescue)){
   if(window.TrentSfx)window.TrentSfx.play('whistle');
   if(!enteredSpotlight)announce('An inspector spotted you');
  }
@@ -784,22 +859,30 @@ function update(dt){
  }
  for(const item of run.mail){
   if(run.mac?.parcel===item)continue;
-  if(stable&&item===run.mail[1]&&!run.mail[0].taken)continue;
-  if(!item.taken&&distance(p,item)<30*LEVEL_SCALE){
+  const cage=stable&&item===run.mail[0];
+  if(cage&&run.count<caches.length-1){
+   if(distance(p,item)<45*LEVEL_SCALE&&run.time>run.noticeUntil)
+    announce(run.mail[1].taken?'Bring all five parcels to free Rudolph.':'Find the key in the southeast and collect five parcels.');
+   continue;
+  }
+  if(!item.taken&&distance(p,item)<(cage?44:30)*LEVEL_SCALE){
    item.taken=true;run.count++;run.pup.cheer=run.time+.8;
    if(run.count===Math.ceil(caches.length/2)){
     yardPost={save:run.pup.save,x:p.x,y:p.y,mail:run.mail.map(m=>m.taken),count:run.count};
     window.Field?.checkpoint();
    }
    if(run.count===caches.length){
-    if(stable){run.rescue=true;window.Field?.note('Rudolph is free • Run for the service gate',2600);alertHalf();}
-    run.exitNoticeUntil=performance.now()+1500;
-    run.noticeUntil=0;
-   }else{
-    announce(stable?(item===run.mail[0]?'Rudolph is here. Find the gate key and supply parcels.':item===run.mail[1]?'Gate key found. Collect the remaining supplies.':'Supply parcel found · '+run.count+'/'+caches.length)
-     :freight?'Intel collected · '+run.count+'/'+caches.length:'Dispatch found · '+run.count+'/'+caches.length);
-   }
-   if(window.TrentSfx)window.TrentSfx.play('paper');
+    if(cage)freeRudolph();
+    else{
+     run.exitNoticeUntil=performance.now()+1500;
+     run.noticeUntil=0;
+    }
+   }else if(stable){
+    const left=run.mail.slice(2).filter(o=>!o.taken).length;
+    announce(run.count===caches.length-1?'Unlock Rudolph’s cage in the northwest!':
+     !left?'Find the key in the southeast.':(item===run.mail[1]?'Key found · ':'')+left+' parcel'+(left===1?'':'s')+' left');
+   }else announce((freight?'Intel collected':'Dispatch found')+' · '+run.count+'/'+caches.length);
+   if(!cage)window.TrentSfx?.play(stable&&item===run.mail[1]?'foley-metal-b':'paper');
    sync();
   }
  }
@@ -1126,6 +1209,7 @@ function render(){
  snowDetail();
  drawYardAtmosphere();
  for(const [index,s] of shelves.entries()){
+  if(s.cage)continue;
   if(s.x+s.w<camera.x||s.y+s.h<camera.y||s.x>camera.x+vw||s.y>camera.y+vh)continue;
   ctx.save();
   ctx.translate(s.x+s.w*.51,s.y+s.h*.92);
@@ -1172,12 +1256,26 @@ function render(){
   if(!sprite('painted-mac-bone',bone.x,bone.y,45,23))label('BONE',bone.x,bone.y);
  }
  for(const item of run.mail){
+  if(stable&&item===run.mail[0]){
+   const u=LEVEL_SCALE,x=item.x,y=item.y;
+   const ready=run.count===caches.length-1;
+   glow(x,y,64,ready?'#ffdb71cc':'#142437cc');
+   ctx.save();
+   ctx.beginPath();
+   ctx.arc(x,y-56*u,53*u,Math.PI,2*Math.PI);
+   ctx.lineTo(x+53*u,y);ctx.lineTo(x-53*u,y);ctx.clip();
+   sprite(item.taken?'open':'locked',x,y-55*u,146,110);
+   ctx.restore();
+   if(!item.taken)label(ready?'UNLOCK CAGE':'RUDOLPH · LOCKED',x,y-6*u);
+   continue;
+  }
   if(item.taken||run.mac?.parcel===item&&run.mac.returning)continue;
-  if(stable&&item===run.mail[1]&&!run.mail[0].taken)continue;
-  const lift=Math.sin(run.time*5+item.x)*4*LEVEL_SCALE;
-  glow(item.x,item.y,41,'#69fbd18a');
-  if(!sprite('mail',item.x,item.y+lift,36,29)){ctx.fillStyle='#96feda';ctx.fillRect(item.x-15*LEVEL_SCALE,item.y-10*LEVEL_SCALE,30*LEVEL_SCALE,20*LEVEL_SCALE);}
-  if(stable||freight)label(freight?'INTEL':item===run.mail[0]?'RUDOLPH’S STALL':item===run.mail[1]?'GATE KEY':'SUPPLY PARCEL',item.x,item.y-24*LEVEL_SCALE);
+  const key=stable&&item===run.mail[1];
+  const lift=reducedMotion.matches?0:Math.sin(run.time*5+item.x)*2*LEVEL_SCALE;
+  glow(item.x,item.y,41,key?'#ffcf60cc':'#69fbd18a');
+  const kind=freight?'intel':key?'key':stable?'parcel':'mail';
+  sprite(kind,item.x,item.y+lift,key?35:44,key?43:stable?39:32);
+  label(freight?'INTEL':key?'GATE KEY':stable?'SUPPLY PARCEL':'DISPATCH',item.x,item.y-34*LEVEL_SCALE);
  }
  if(run.mac){
   const mac=run.mac;
@@ -1219,7 +1317,11 @@ function render(){
  if(!run.delivered)drawCompanion();
  if(run.wagon)sprite('wagon',run.wagon.x,run.wagon.y,186,91);
  if(p.hidden&&!p.chest)label('COVER',p.x,p.y-95*LEVEL_SCALE);
- if(run.rescue&&mode!=='escape')sprite('rudolph',p.x-p.dirX*68*LEVEL_SCALE,p.y-p.dirY*68*LEVEL_SCALE+Math.sin(run.time*11)*4,86,58,p.dirX<0);
+ if(run.rescue&&mode!=='escape'){
+  const r=run.rescue;
+  const hop=r.moving&&!reducedMotion.matches?Math.abs(Math.sin(run.time*11))*5:0;
+  sprite('rudolph',r.x,r.y-hop*LEVEL_SCALE,86,68,Math.cos(r.angle)<0);
+ }
  if(run.trucks)run.trucks.forEach((v,k)=>{if(p.y>=v.y&&!(run.pup.duck>run.time))drawTransport(v.x,v.y,k===1);});
     for(const c of trunks)drawTrunk(c,false);
  if(p.chest){
