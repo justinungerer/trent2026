@@ -8,6 +8,7 @@ The pictures were generated as paintings on a flat color field, then keyed to tr
 
 | File | Pixels | Depicts |
 |------|--------|---------|
+| `props/ribbon-shot.webp` | 2172 × 200 | Painted scarlet satin streamer with gold piping and a star tip, generated on transparency |
 | `props/jump-spring.webp` | 1610 × 977 | Red enamel jump pad with a brass coil and iron base, generated with transparent background |
 | `props/alarm-bell.webp` | 227 × 384 | Brass alarm bell with a red dome, hung from an iron bracket |
 | `props/depot-key.webp` | 344 × 384 | Brass skeleton key |

@@ -50,11 +50,10 @@ test('all reachable quiz loadouts complete through the actual mission update loo
  }
 });
 
-test('Level 3 delivers the dispatch before collecting the key and returning to the exit to the left',()=>{
+test('Level 3 names each destination and returns to the spawn door after delivery',()=>{
  const {run}=game('?stage=the-last-dispatch&charges=2&reload=slow&ribbon=plain');
- const result=JSON.parse(run(`start();player.x=exitX;update(0);
-  const exitLocked=state==='playing';
-  player.x=100;
+ const result=JSON.parse(run(`start();update(0);
+  const exitLocked=player.x===exitX&&state==='playing';
   const firstLock=locks[0];
   shots=[{x:firstLock.x,y:394,vx:0,vy:0}];update(0);
   const earlyShotIgnored=!firstLock.done;
@@ -64,6 +63,11 @@ test('Level 3 delivers the dispatch before collecting the key and returning to t
   while(state==='playing'&&steps++<20000){
    keys.clear();
    const target=missionTarget(),dir=target.x>=player.x?1:-1;
+   if(!passage){
+    const room=roomAt(target.x);
+    if(!$('objective').textContent.endsWith(roomNames[roomKinds[room]]))throw Error('Missing room for '+target.title);
+    for(let j=roomAt(player.x);j<room;j++)if(!doorReady(j))throw Error('Blocked route to '+target.title);
+   }
    if(target.hint==='ROUTE LEDGER'||target.hint.startsWith('AERIAL')) {
     if(!route.has(target.x))route.set(target.x,dir);
    }
@@ -105,8 +109,8 @@ test('Level 3 delivers the dispatch before collecting the key and returning to t
  const {x,exitX,bellVisits,route,...completed}=result;
  assert.ok(Math.abs(x-exitX)<32,JSON.stringify(result));
  assert.deepEqual(completed,{exitLocked:true,earlyShotIgnored:true,state:'won',papers:6,diverters:3,alarms:3,ledgers:3,latches:3,transmit:4,dispatchDelivered:true});
- assert.deepEqual(bellVisits,[[1880,1],[1880,-1],[1880,-1]]);
- assert.deepEqual(route,[[1040,-1],[2990,1],[5330,1],[7700,1],[6600,-1]]);
+ assert.deepEqual(bellVisits,[[1880,-1],[1880,-1],[1880,-1]]);
+ assert.deepEqual(route,[[3050,1],[5380,1],[4710,1],[7700,1],[6600,-1]]);
 });
 
 test('local handshake checks parent origin and source, then reports completion once',()=>{
@@ -175,6 +179,22 @@ test('shots and guard hits drive real animation state timers',()=>{
  player.x=100;guards[0].x=240;player.shield=0;guards[0].stun=0;guards[0].cooldown=0;keys.clear();update(.02);for(let n=0;n<25;n++)update(.02);
  JSON.stringify({firing,guardHurt,guardAttack:guards[0].attack>0,guardProjectile:guardShots.length>0})`));
  assert.deepEqual(result,{firing:true,guardHurt:true,guardAttack:true,guardProjectile:true});
+});
+
+test('dispatch shortcut follows the bell and ledger without skipping the delivery',()=>{
+ const {run}=game('?stage=the-last-dispatch');
+ const result=JSON.parse(run(`start();guards=[];locks[0].done=true;
+  const doc=documents[1];
+  doc.pages.forEach(page=>page.found=true);doc.diverted=true;
+  player.x=6310;
+  takeShortcut();for(let i=0;i<64;i++)update(.02);
+  const atBell=roomAt(player.x)===0&&missionTarget().hint==='ALARM RELAY';
+  player.x=dispatchBellX;player.y=115;update(.01);
+  player.x=2070;takeShortcut();for(let i=0;i<64;i++)update(.02);
+  const atLedger=roomAt(player.x)===2&&missionTarget().hint==='ROUTE LEDGER';
+  locks.forEach(lock=>lock.done=true);transmit=4;
+  JSON.stringify({atBell,atLedger,noBypass:!serviceDoor()&&missionTarget().hint==='DROP BOX'})`));
+ assert.deepEqual(result,{atBell:true,atLedger:true,noBypass:true});
 });
 
 test('Level 2 names the destination and opens each required crossing before sending Buddy there',()=>{
@@ -286,8 +306,8 @@ test('the exit key is the final pickup and is required in every level',()=>{
     player.x=exitKeyX;update(0);
     if(exitKeyFound)throw Error('The key unlocked before the dispatch was delivered.');
     player.x=dispatchDropX;update(0);
-    if(!dispatchDelivered||state!=='playing'||!(exitX<exitKeyX&&exitKeyX<dispatchDropX&&dispatchDropX-exitX===3*DESIGN_VIEW_WIDTH)){
-     throw Error('The drop box must unlock the key before the return to the exit three screens to the left.');
+    if(!dispatchDelivered||state!=='playing'||!(exitX<exitKeyX&&exitKeyX<dispatchDropX&&exitX===startX)){
+     throw Error('The drop box must unlock the key before the return to the starting door.');
     }
    }
    player.x=exitX;update(0);

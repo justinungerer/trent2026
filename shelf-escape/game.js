@@ -15,19 +15,22 @@ const dispatch=params.get('stage')==='the-last-dispatch';
 const alternate=cell||dispatch;
 const routeEnd=cell?6340:dispatch?8030:14100;
 const worldEnd=alternate?routeEnd+250:14300;
-const dispatchDropX=7590;
-const exitX=cell?185:dispatch?dispatchDropX-3*DESIGN_VIEW_WIDTH:routeEnd;
+const startX=100;
+const dispatchDropX=4190;
+const exitX=cell?185:dispatch?startX:routeEnd;
 const secretPackageX=2450;
-const exitKeyX=dispatch?7290:cell?routeEnd-195:10200;
+const exitKeyX=dispatch?3990:cell?routeEnd-195:10200;
 const dispatchBellX=1880;
 const lowShotY=420,highShotY=334;
 const playerSpeed=285;
 const hitInvincibility=3,hitPoseTime=.35;
 const chargerSpeed=140,chargerSight=480,chargerReach=32;
+// Each first page opens the next room. Stamping and shooting the lock
+// releases the next pair of papers, then the aerials after the last pair.
 const dispatchBays=[
- {pages:[600,1430],diverterX:1650,ledgerX:1040,latchX:2250},
- {pages:[2800,3290],diverterX:3720,ledgerX:2990,latchX:4550},
- {pages:[5100,5630],diverterX:5980,ledgerX:5330,latchX:6880}
+ {pages:[600,2730],diverterX:3270,ledgerX:3050,latchX:2250},
+ {pages:[3700,5140],diverterX:5600,ledgerX:5380,latchX:4550},
+ {pages:[6080,7880],diverterX:6510,ledgerX:4710,latchX:6880}
 ];
 const dispatchRadioX=7440;
 const dispatchAerials=[7700,6600];
@@ -39,7 +42,7 @@ const damage=params.get('ribbon')==='plain'?1:2;
 const reload=params.get('reload')==='slow'?.57:.27;
 const flashArt=new Image();flashArt.src='../listening-wire/art/painted-rifle-flash.webp';
 const art=Object.fromEntries(['elf-idle','elf-walk','elf-fire','elf-hurt','elf-die','guard-idle','guard-walk','guard-attack','guard-hurt'].map(name=>{const img=new Image();img.fetchPriority='low';img.src='./art/animated/'+name+'.png';return [name,img]}));
-const props=Object.fromEntries(['jump-spring','alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','depot-wall','guard-types','painted-runner-atlas','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters','painted-shelf-reactions','depot-window','depot-winch','depot-pipes','sorting-rack','sorting-conveyor','allied-drop-box','dispatch-exit-door','dispatch-exit-sign','captured-sentry'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
+const props=Object.fromEntries(['ribbon-shot','jump-spring','alarm-bell','depot-key','ammo-box','wood-crate','order-page','rail-switch','cipher-book','generator','signal-fuse','gift-parcel','radio-aerial','field-radio','padlock','mail-hatch','depot-wall','guard-types','painted-runner-atlas','buddy-painted-atlas','alternate-objectives','buddy-duck-atlas','sorting-shutters','painted-shelf-reactions','depot-window','depot-winch','depot-pipes','sorting-rack','sorting-conveyor','allied-drop-box','dispatch-exit-door','dispatch-exit-sign','captured-sentry'].map(name=>{const img=new Image();img.src='./art/props/'+name+'.webp';return [name,img]}));
 const heart=new Image();
 heart.src='../chapter-2/art/painted-heart.webp';
 const steam=new Image();
@@ -127,7 +130,8 @@ function doorReady(i){
  // The first page and the installed fuse open the doors to the next objectives.
  if(!alternate&&i===0&&documents[0].pages[0].found)return true;
  if(!alternate&&i===2&&documents[2].step===2)return true;
- return cell || (dispatch?locks[i]:i<3?relays[i]:locks[i-3]).done;
+ if(dispatch)return documents[i].pages[0].found||locks[i].done;
+ return cell || (i<3?relays[i]:locks[i-3]).done;
 }
 function serviceDoor(){
  // Return routes bypass cleared rooms, but never skip a locked objective.
@@ -143,9 +147,10 @@ function serviceDoor(){
   if(link&&doorReady(i)&&targetRoom>i)return {x:link[0],to:link[1],label:roomNames[roomKinds[i+1]]};
   if(i&&links[i-1]&&doorReady(i-1)&&targetRoom<i)return {x:links[i-1][1],to:links[i-1][0],label:roomNames[roomKinds[i-1]]};
  }
- if(dispatch && locks[1].done){
-  if(i===2)return {x:6310,to:2070,label:'First bell'};
-  if(i===0)return {x:2070,to:6310,label:'Boilers'};
+ if(dispatch&&doorReady(1)){
+  const targetRoom=roomAt(dispatchTarget().x);
+  if(i===2&&targetRoom===0)return {x:6310,to:2070,label:'Mail room'};
+  if(i===0&&targetRoom===2)return {x:2070,to:6310,label:'Boilers'};
  }
  return null;
 }
@@ -260,7 +265,7 @@ function reset(){
  exitKeyFound=false;
  packageHintRevealed=false;
  dispatchDelivered=false;
- player={x:100,y:0,vy:0,hp:3,shield:0,face:1,fire:0,dying:0,moving:false,duckPose:0};
+ player={x:startX,y:0,vy:0,hp:3,shield:0,face:1,fire:0,dying:0,moving:false,duckPose:0};
  const baseline=cell?3:dispatch?4:16;
  guards=Array.from({length:Math.ceil(baseline*1.5)},(_,index)=>{
   const laneX=450+index*(routeEnd-1050)/(Math.ceil(baseline*1.5)-1);
@@ -314,19 +319,19 @@ function dispatchTarget(){
  const bay=locks.findIndex(lock=>!lock.done);
  if(bay<0){
   if(transmit<dispatchAerials.length)return {
-   x:dispatchAerials[transmit],title:'Connect the radio aerial',hint:`AERIAL ${transmit+1}/${dispatchAerials.length}`
+   x:dispatchAerials[transmit],title:'Connect aerial '+(transmit+1),hint:`AERIAL ${transmit+1}/${dispatchAerials.length}`
   };
-  if(transmit<4)return {x:terminal.x,title:'Radio the recovered camp route',hint:'FIELD RADIO'};
-  if(!dispatchDelivered)return {x:dispatchDropX,title:'Leave the messages in the Allied drop box',hint:'DROP BOX'};
-  return exitTarget('Return left to the lit exit','EXIT');
+  if(transmit<4)return {x:terminal.x,title:'Radio the camp route',hint:'FIELD RADIO'};
+  if(!dispatchDelivered)return {x:dispatchDropX,title:'Use the Allied drop box',hint:'DROP BOX'};
+  return exitTarget('Return to the starting door','EXIT');
  }
  const doc=documents[bay];
  const page=doc.pages.find(item=>!item.found);
- if(page)return {x:page.x,title:'Collect the route papers',hint:'ROUTE PAPERS'};
+ if(page)return {x:page.x,title:'Find route page '+(2*bay+doc.pages.indexOf(page)+1),hint:'ROUTE PAPERS'};
  if(!doc.diverted)return {x:doc.diverterX,title:'Set the mail diverter',hint:'MAIL DIVERTER'};
- if(!doc.alarmCleared)return {x:dispatchBellX,title:'Return to the first alarm bell and jump to silence it',hint:'ALARM RELAY'};
- if(!doc.stamped)return {x:doc.ledgerX,title:'Return to the ledger to stamp the route papers',hint:'ROUTE LEDGER'};
- return {x:locks[bay].x-120,title:'Shoot the door lock',hint:'DOOR LOCK',action:'shoot'};
+ if(!doc.alarmCleared)return {x:dispatchBellX,title:'Jump to the alarm bell',hint:'ALARM RELAY'};
+ if(!doc.stamped)return {x:doc.ledgerX,title:'Stamp the ledger',hint:'ROUTE LEDGER'};
+ return {x:locks[bay].x-120,title:'Shoot route lock '+(bay+1),hint:'DOOR LOCK',action:'shoot'};
 }
 function missionTarget(){
  if(dispatch)return dispatchTarget();
@@ -358,7 +363,7 @@ function updateHud(){
   :cell?(exitKeyFound?'Exit unlocked':packageFound?'Secret package recovered':'Find the secret package')
   :alarmNotice>0?'ALARM · REINFORCEMENT INBOUND':count<3?`${count} / 3 relays`:transmit<depotAerials.length?'Find the radio aerial' :transmit<4?'Return to the radio':locks.some(l=>!l.done)?`${locks.filter(l=>l.done).length} / ${locks.length} locks`:exitKeyFound?'Exit is open':'Find the exit key';
  const destination=roomNames[roomKinds[roomAt(target.x)]];
- setHudText('objective',alternate?target.title:target.title+' · '+destination);
+ setHudText('objective',cell?target.title:target.title+' · '+destination);
  setHudText('progress',roomNames[roomKinds[roomAt(player.x)]]+' · '+progress);
  setHudText('health','♥'.repeat(player.hp)+'♡'.repeat(3-player.hp));
  setHudText('ammo',ammo+' SHOTS');
@@ -390,8 +395,8 @@ function updateDispatch(){
  const bay=locks.findIndex(lock=>!lock.done);
  if(bay>=0){
   const doc=documents[bay];
-  for(const page of doc.pages){
-   if(page.found||Math.abs(player.x-page.x)>=35)continue;
+  const page=doc.pages.find(item=>!item.found);
+  if(page&&Math.abs(player.x-page.x)<35){
    page.found=true;
    if(window.TrentSfx)window.TrentSfx.play('paper');
    interact(page.x,360,'#f9d487',16);
@@ -483,6 +488,25 @@ function toyAction(dt){
  if(player.x>routeEnd*.51&&!shelfPost&&player.y===0){
   shelfPost=player.x;window.Field?.checkpoint('Depot checkpoint');
  }
+}
+function drawRibbonShot(shot){
+ const ribbon=props['ribbon-shot'];
+ const distance=Math.abs(shot.x-shot.muzzle);
+ const direction=Math.sign(shot.vx);
+ glow(shot.x,shot.y,damage===2?25:17,damage===2?'#ffdc75bb':'#fff4bb88');
+ if(!ribbon.naturalWidth)return;
+ // Anchor the painted star on the hit point. Reveal the silk from the muzzle
+ // at a constant scale, so even a very short shot has a full-size tip.
+ const starX=2090,starY=88,scale=.112;
+ const left=Math.max(0,starX-Math.max(9,distance)/scale);
+ const width=ribbon.naturalWidth-left;
+ g.save();
+ g.translate(shot.x,shot.y);
+ g.scale(direction,1);
+ if(!reduceMotion.matches)g.rotate(.035*Math.sin(distance/46));
+ g.drawImage(ribbon,left,0,width,ribbon.naturalHeight,
+  (left-starX)*scale,-starY*scale,width*scale,ribbon.naturalHeight*scale);
+ g.restore();
 }
 function drawSpring(x,bounceAt){
  const img=props['jump-spring'];
@@ -607,7 +631,8 @@ function update(dt){
  const spaceDown=keys.has(' '),wantsShot=fireQueued||(spaceDown&&!spaceWasDown);spaceWasDown=spaceDown;fireQueued=false;
  if(wantsShot&&elapsed>=nextShot&&ammo>0){
   const y=394-player.y;
-  shots.push({x:player.x+player.face*24,y,vx:player.face*560});
+  const muzzle=player.x+player.face*24;
+  shots.push({x:muzzle,y,vx:player.face*560,muzzle});
   if(window.TrentSfx)window.TrentSfx.play('whiz');
   if(roomKinds[roomAt(player.x)]==='yard'&&(!player.flock||elapsed-player.flock.t>5))player.flock={x:player.x+player.face*203,t:elapsed};
  ammo--;shotsUsed++;nextShot=elapsed+reload;player.fire=.35;
@@ -991,7 +1016,6 @@ function drawDepotDepth(){
    depotLight(shutter.x,274,130,119,opening>0?`rgba(236,200,143,${opening*.36})`:'rgba(83,54,43,.20)');
   }
   depotLight(dispatchDropX,277,112,108,'rgba(213,165,101,.25)');
-  if(exitX>=camera-110&&exitX<=camera+W+110)drawDispatchExit(motion);
  }
  g.restore();
 }
@@ -999,20 +1023,24 @@ function drawDispatchExit(motion){
  const lit=exitKeyFound?.72:.36;
  const flicker=reduceMotion.matches?0:.12*Math.sin(motion*5.4)+.05*Math.sin(motion*14);
  depotLight(exitX,316,77,114,'rgba(18,15,13,.64)');
- painted('dispatch-exit-door',exitX,301,103,191);
- depotLight(exitX,207,53,31,`rgba(161,205,137,${lit+flicker})`);
+ painted('dispatch-exit-door',exitX,339,114,212);
+ if(!exitKeyFound)painted('padlock',exitX+31,358,26,33);
+ else pickupGlow(exitX,417,62);
+ depotLight(exitX,226,53,31,`rgba(161,205,137,${lit+flicker})`);
  const sign=props['dispatch-exit-sign'];
  if(sign.complete&&sign.naturalWidth){
   g.save();
   g.globalAlpha=.88+flicker*.6;
-  painted('dispatch-exit-sign',exitX,202,68,25);
+  painted('dispatch-exit-sign',exitX,223,76,28);
   g.restore();
  }
 }
 function drawDispatchObjectives(){
- for(const doc of documents){
-  for(const page of doc.pages)fileDrawer(page);
-  if(!doc.diverted)pickupGlow(doc.diverterX,409,44);
+ const active=locks.findIndex(lock=>!lock.done);
+ for(const [index,doc] of documents.entries()){
+  const next=index===active?doc.pages.find(page=>!page.found):null;
+  for(const page of doc.pages)fileDrawer(page,page===next);
+  if(index===active&&!next&&!doc.diverted)pickupGlow(doc.diverterX,409,44);
   painted('rail-switch',doc.diverterX,411,40,70);
   const ledgerReady=doc.alarmCleared&&!doc.stamped;
   desk(doc.ledgerX,'cipher-book',54,47,ledgerReady);
@@ -1096,11 +1124,11 @@ function desk(x,name,w,h,lit=true){
  if(lit)pickupGlow(x,347-h/2,48);
  if(name)painted(name,x,356-h/2,w,h);
 }
-function fileDrawer(page){
+function fileDrawer(page,visible=!page.found){
  const x=page.x;
  depotLight(x,432,69,12,'#060d16da');
  fixture(2,x,433,92,166);
- if(page.found)return;
+ if(!visible)return;
  pickupGlow(x,305,53);
  g.save();g.translate(x+6,302);g.rotate(-.12);
  painted('order-page',0,0,44,51);g.restore();
@@ -1240,7 +1268,7 @@ function render(){
  for(let x=190;x<worldEnd;x+=760){if(x<camera-150||x>camera+W)continue;g.fillStyle='#694b3c';g.fillRect(x,330,125,55);g.fillStyle='#916548';g.fillRect(x+5,335,115,46);g.strokeStyle='#49392f';g.strokeRect(x,330,125,55);g.fillStyle='#d7bd86';g.fillRect(x+38,335,10,46);g.fillRect(x+85,335,10,46);g.fillStyle='#f1d8a2';g.font='bold 11px system-ui';g.fillText('NORTH DEPOT',x+20,362)}
  }
  drawDoors(i);
- if(dispatch&&i===1)drawDispatchExit(motion);
+ if(dispatch&&i===roomAt(exitX))drawDispatchExit(motion);
  const dispatchBell=dispatch?documents.find(doc=>doc.bellTouchedAt!==undefined&&elapsed-doc.bellTouchedAt<.8):null;
  const visibleRelays=dispatch?[{x:dispatchBellX,done:missionTarget().hint!=='ALARM RELAY',openedAt:dispatchBell?.bellTouchedAt}]:relays;
  for(const relay of visibleRelays)drawBell(relay);
@@ -1292,7 +1320,7 @@ function render(){
  if(dispatch){
   if(!dispatchDelivered&&transmit===4)pickupGlow(dispatchDropX,385,65);
   painted('allied-drop-box',dispatchDropX,397,78,94);
-  drawLocationSign(dispatchDropX,351,'ALLIED DROP');
+  drawLocationSign(dispatchDropX,282,'ALLIED DROP');
  }
  if(cell){
   if(exitKeyFound)pickupGlow(exitX,393,74);
@@ -1363,7 +1391,7 @@ function render(){
   const size=20+230*(player.fire-.23);
   g.drawImage(flashArt,player.x+player.face*50-size/2,394-player.y-size/2,size,size);
  }
- for(const s of shots){glow(s.x,s.y,18,'#8cf8ff88');g.fillStyle='#d8ffff';g.beginPath();g.arc(s.x,s.y,4,0,7);g.fill()}
+ for(const shot of shots)drawRibbonShot(shot);
  for(const s of guardShots){g.fillStyle='#ffd38a';g.beginPath();g.ellipse(s.x,s.y,s.y===highShotY?8:6,3,0,0,7);g.fill()}
  for(const p of particles){g.globalAlpha=clamp(p.life*2,0,1);g.fillStyle=p.color;g.fillRect(p.x,p.y,4,4)}g.globalAlpha=1;
  g.restore();
@@ -1393,10 +1421,11 @@ const missionSteps=cell?[
  'Find the secret package hidden in the workshop. Jump to collect it.',
  'Find the key at the far end, then return to the door marked EXIT.'
 ]:dispatch?[
- 'In each bay, collect two papers and set the diverter. Return to the first bell and jump to silence it.',
- 'Stamp the papers at the ledger and shoot the door lock.',
+ 'Follow the room names. The first page of each pair opens the next room.',
+ 'Find the second page, set the diverter, then jump to the Mail room bell.',
+ 'Stamp the ledger and shoot the route lock.',
  'Connect both aerials and use the radio. Leave the messages in the Allied drop box.',
- 'Pick up the key just left of the drop box, then return through the doors to the lit exit.'
+ 'Take the key left of the drop box and return to the starting door in the Mail room.'
 ]:[
  'The first order page opens the Rail yard. Find the second there and return to Records for the bell.',
  'Follow the room names to find the key and cipher. Jump into each marked bell.',
