@@ -827,8 +827,8 @@ async function playScenario(page, touch, chapter, level, scenario) {
     const response = await route.fetch();
     const script = await response.text();
     const hook = '\nwindow.checkScenario = ' + scenario.toString() + ';\n';
-    // The yard is a plain script. Other chapters close over their state.
-    const body = chapter === 4 ? script + hook :
+    // Flight, yard and depot are plain scripts. Other chapters close over their state.
+    const body = [2,4,6].includes(chapter) ? script + hook :
       script.replace(/\}\)\(\);\s*$/, () => hook + '})();');
     await route.fulfill({ response, body });
   });
@@ -1875,6 +1875,80 @@ test('all 17 metal songs play before a repeat across level starts and a reload',
   expect(await player.evaluate(a=>a.src.split('/').pop())).toBe(played[17]);
 });
 
+test('the final camp wave opens the gate and a heavy hit stops at a crate',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,3,()=>{
+    const last=waves[waves.length-1];
+    spawnFoe(last,0);
+    const foe=foes[foes.length-1];
+    santa.face=1;
+    foe.x=santa.x+38;foe.y=santa.y;
+    const crate={type:'crate',x:foe.x+71,y:foe.y,broken:false};
+    obstacles.push(crate);
+    hurtFoe(foe,3);
+    played+=.18;render();
+    return [!!gateBreach,foe.knock.impact,foe.x<crate.x,crate.dents];
+  });
+  expect(result).toEqual([true,true,true,1]);
+});
+
+test('bombers shatter a real roof stack without destroying a climbing route',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,10,3,()=>{
+    const index=PLATFORMS.findIndex(r=>!r.permanent&&!r.destroyed&&!r.cap);
+    placeOn(index);
+    const target=PLATFORMS[index];
+    bombNext=played;
+    updateBombing(.01);
+    const chosen=fallingBomb?.roof===target;
+    played=fallingBomb.due+.01;
+    updateBombing(.01);
+    updateBombing(.25);
+    render(0);
+    const stack=roofBlasts.find(b=>b.bomb)?.chimney;
+    return [chosen,target.destroyed,stack?.x>target.x&&stack.x<target.x+target.w,
+      PLATFORMS.filter(r=>r.permanent&&r.cap).every(r=>!breakableStack(r)&&!r.destroyed)];
+  });
+  expect(result).toEqual([true,true,true,true]);
+});
+
+test('flagship armor sheds in stages and fires follow hull damage',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,2,3,()=>{
+    spawnBoss('flagship');
+    const e=enemies.at(-1);
+    e.x=240;e.y=260;e.age=3;
+    return [.2,.2,.34].map(fraction=>{
+      harm(e,e.maxHp*fraction,e.x,e.y);
+      time+=.16;render();
+      return [e.panelsLost,e.panelTime<time,e.hp<e.maxHp*.5];
+    });
+  });
+  expect(result).toEqual([[1,true,false],[2,true,false],[4,true,true]]);
+});
+
+test('switch station raid and final collapse use separate one-shot sounds',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,5,3,()=>{
+    const sounds=[];
+    const original=Front.sound;
+    try{
+      Front.sound=name=>sounds.push(name);
+      run.s.seconds=10.03;render();render();
+      run.s.seconds=12;departure=.79;render();render();
+      return [sounds.filter(x=>x==='blast').length,sounds.filter(x=>x==='steel-grind').length];
+    }finally{Front.sound=original;}
+  });
+  expect(result).toEqual([1,1]);
+});
+
+test('Trent looks back before leaving the beach',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,0,1,()=>{
+    player.x=GOAL_X;
+    dispatches.forEach(d=>d.taken=true);
+    win();
+    lookBack=1;render();
+    return [state,player.facing,victorySent,worldToX(player.x)>cssW*.6];
+  });
+  expect(result).toEqual(['lookback',-1,false,true]);
+});
+
 test('stable cage triggers one alarm, capped pursuit and automatic Mac defense',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,4,3,()=>{
     const sounds=[];
@@ -1891,12 +1965,18 @@ test('stable cage triggers one alarm, capped pursuit and automatic Mac defense',
     Object.assign(g,{x:door.x+85,y:door.y});
     visit(door);
     const released=door.taken&&run.rescue.x===door.x&&macButton.disabled;
+    const before=run.time;
+    if(run.cutTime){
+      for(let i=0;i<40;i++)update(.02);
+      if(run.time!==before||sounds.includes('stable-alarm'))throw Error('The pursuit started before the chain broke');
+      for(let i=0;i<53;i++)update(.02);
+    }
     let peak=0,defended=false;
     for(let i=0;i<100;i++){
       if(i===50){run.inSpotlight=false;Object.assign(run.lights[0],{x:p.x,y:p.y});}
       update(.02);
       peak=Math.max(peak,run.guards.filter(a=>a.chase).length);
-      if(g.distracted>run.time)defended=true;
+      if(g.distracted>run.time && g.maul!=null && run.fightMarks.length)defended=true;
     }
     keys.add('d');
     for(let i=0;i<36;i++)update(.02);

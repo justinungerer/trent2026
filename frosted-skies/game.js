@@ -734,6 +734,7 @@ function hit() {
   shake = .28;
   window.Field?.hit('Hull −1');
   player.hull--;
+  Front.sound('glass-crack',.64);
   player.shield = 2;
   const wasArmed = workshopArmed();
   if (player.stack.length > 1) {
@@ -856,6 +857,13 @@ function harm(enemy, dmg, x, y) {
     }
   }
   enemy.hp -= dmg;
+  if(largeCraft(enemy.kind)&&enemy.maxHp){
+    const lost=Math.floor(6*(1-enemy.hp/enemy.maxHp));
+    if(lost>(enemy.panelsLost||0)){
+      enemy.panelsLost=lost;
+      enemy.panelTime=time;
+    }
+  }
   if (enemy.kind === 'flagship') {
     const quartersLost = Math.min(4, Math.floor((enemy.maxHp - Math.max(0, enemy.hp)) / (enemy.maxHp / 4)));
     while (enemy.weaponDrops < quartersLost) {
@@ -1278,6 +1286,34 @@ function render() {
   const scroll = time * 115;
   drawTerrain(art.valley, scroll);
   drawFlightScenery(scroll);
+  if(state==='playing')Front.radio(2,time);
+  // Anchor the wrecks to the painted valley, including across a tile wrap.
+  const terrainStride=ready(art.valley)?backgroundTile(art.valley).logicalHeight-100:H;
+  for(let i=0;i<5;i++){
+    const start=(scroll+(i+.18)*terrainStride/5)%terrainStride,x=i%2?W*.86:W*.14;
+    for(let y=start;y<H+148;y+=terrainStride){
+      g.save();g.globalAlpha=.78;
+      haze(x,y-6,96,23,'rgba(20,36,56,.68)');
+      if(i===2){
+        const convoy=Winter.image('chapter-2/art/cover.webp');
+        const road=g.createLinearGradient(0,0,184,0);
+        road.addColorStop(0,'#716a61bc');road.addColorStop(.61,'#635549a6');road.addColorStop(1,'#66544b00');
+        g.strokeStyle=road;g.lineWidth=16;g.beginPath();
+        g.moveTo(-5,y+10);g.lineTo(184,y-24);g.stroke();
+        if(convoy.naturalWidth)for(let j=0;j<3;j++){
+          g.drawImage(convoy,0,0,1254,577,x-46+j*36,y-16-j*6,32,15);
+        }
+      }else if(i%3===0){
+        Front.prop(g,3,x,y,89);
+        Front.fire(g,x,y-32,44,time);
+      }else{
+        haze(x,y-2,66,36,'rgba(26,70,89,.78)');
+        Front.prop(g,14,x,y,82);
+        haze(x,y+1,63,13,'rgba(187,211,226,.6)');
+      }
+      g.restore();
+    }
+  }
   const pass=Math.floor(time/12)%3;
   if(pass===1)for(let i=0;i<9;i++)haze((i*113)%W,(scroll*1.7+i*73)%960-100,126,66,'rgba(244,249,255,.45)');
   if(pass===1){
@@ -1300,10 +1336,11 @@ function render() {
   for(const w of wreckage){
     const age=time-w.at;
     if(age>.7||reduceMotion.matches)continue;
-    const x=w.x+w.dir*age*60,y=w.y+155*age*age;
+    const x=w.x+w.dir*(age*60+Math.sin(age*10)*22),y=w.y+155*age*age;
+    Front.fire(g,x,y,28+age*16,time);
     g.save();g.globalAlpha=1-age/1.1;
     const size=CRAFT[w.kind].size*(1-age*.66);
-      g.save();g.translate(x,y);g.rotate(age*w.dir*3);
+      g.save();g.translate(x,y);g.rotate(age*w.dir*8);
       g.beginPath();g.rect(-size*.2,-size*.6,size*.4,size*1.2);g.clip();
       craftSprite(w.kind,0,0,size,0);g.restore();
     for(let k=1;k<5;k++)haze(x+k*w.dir*age*25,y-k*5,10+k,7,'rgba(36,31,34,.6)');
@@ -1358,6 +1395,24 @@ function render() {
     });
     if(enemy.hp<(enemy.maxHp||spec.hp)*.42)for(let k=1;k<=4;k++)
       haze(enemy.x+Math.sin(time*6-k)*6,enemy.y-k*10,6+k*2,10,'rgba(34,29,31,.65)');
+    if(largeCraft(enemy.kind)&&enemy.hp<(enemy.maxHp||spec.hp)*.834){
+      const loss=1-enemy.hp/(enemy.maxHp||spec.hp);
+      for(let j=0;j<Math.floor(loss*6);j++){
+        const x=enemy.x+Math.sin(j*4)*spec.size*.17,y=enemy.y+(j-2)*spec.size*.064;
+        g.fillStyle='#231d19';g.fillRect(x-7,y-6,14,12);
+        g.fillStyle='#8e8371';for(let k=-1;k<=1;k++)g.fillRect(x-5,y+k*3,10,1);
+        const age=time-enemy.panelTime;
+        if(j===enemy.panelsLost-1 && age<.78 && !reduceMotion.matches){
+          const side=j%2?1:-1;
+          g.save();g.translate(x+side*age*137,y+212*age*age);
+          g.rotate(side*age*11);g.globalAlpha*=1-age/.78;
+          g.fillStyle='#393d3e';g.fillRect(-9,-8,18,16);
+          g.strokeStyle='#cbc2a3';g.strokeRect(-8,-7,16,14);
+          g.restore();
+        }
+        if(loss>.5)Front.fire(g,x,y,16+loss*14,time);
+      }
+    }
     if (enemy.objective) {
       g.save();
       g.fillStyle = '#ff626d';
@@ -1570,6 +1625,15 @@ function render() {
   }
   g.globalAlpha = 1;
   g.restore();
+  for(let i=0;i<MAX_HULL-player.hull;i++){
+    const x=i%2?W-17:16,y=H*(.26+i*.21);
+    g.save();g.translate(x,y);g.fillStyle='#101522cd';g.strokeStyle='#dcf7ffab';
+    g.beginPath();g.arc(0,0,6,0,7);g.fill();g.stroke();
+    for(let j=0;j<9;j++){
+      g.rotate(.698);g.beginPath();g.moveTo(6,0);g.lineTo(14,3);g.lineTo(19+j%3*10,-3);g.stroke();
+    }
+    g.restore();
+  }
 }
 reset();
 let last = 0;

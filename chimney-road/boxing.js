@@ -884,6 +884,17 @@
         Aftermath.portrait(ctx,65*scale,106*scale,44*scale,Math.min(1,bout.received/bout.max));
         if(bout.playerHitTime>0)Aftermath.spray(ctx,heroX,heroFeet-245*scale,bout.hitSide,.55-bout.playerHitTime,scale);
       }
+      if(bout?.mode==='fight'&&!reduceMotion.matches){
+        const phase=bout.time%11.8,flash=Math.max(0,1-Math.abs(phase-6)*4);
+        if(flash){
+          ctx.save();ctx.strokeStyle='rgba(226,246,255,'+flash+')';ctx.lineWidth=2*scale;
+          ctx.beginPath();ctx.moveTo(width*.69,0);ctx.lineTo(width*.65,height*.095);
+          ctx.lineTo(width*.665,height*.09);ctx.lineTo(width*.63,height*.22);ctx.stroke();ctx.restore();
+          Front.light(ctx,width*.63,height*.15,width*.63,.59*flash,'169,206,255');
+        }
+        Front.light(ctx,width*.18,height*.44,width*.47,.45*Math.max(0,1-Math.abs(phase-2.1)*2));
+        Front.ash(ctx,width,height,bout.time,.5);
+      }
       drawHitSplash(ctx, width, height);
       if (bout && bout.mode!=='victory') {
         ctx.fillStyle = '#371d20';

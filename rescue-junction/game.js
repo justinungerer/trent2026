@@ -50,7 +50,7 @@
       dog.chase=run.s.seconds+1.6;dog.side=event;dog.used=true;
       sound('bark');say('Mac saved it!');return;
     }
-    if(key==='lever'){dog.tug=0.72;sound('lever');return;}
+    if(key==='lever'){Front.sound('ratchet',.55);dog.tug=0.72;sound('lever');return;}
     if(key==='split'){say('Split load!');sound('knock');return;}
     if(key==='dispatch' || key==='phase'){
       lever=keys.indexOf('steam');pull=0;phaseTime=key==='phase'?1.25:0;
@@ -282,6 +282,8 @@
     c.translate(trent,780);
     if(walking && trent>46+lever*66-26)c.scale(-1,1);
     if(art[3].naturalWidth)c.drawImage(art[3],pose%4*384,Math.floor(pose/4)*480,384,480,-38,-104,85,106);
+    Front.coat(c,0,0,98,run.s.seconds,5,1,walking);
+    if(!reduced)Front.fragments(c,0,-86,66,run.s.seconds%13-10);
     c.restore();
   }
   // Reuse painted surfaces while the train, snow, lever and falling load animate.
@@ -448,6 +450,13 @@
       paint('bridge',-10,636,445,101);
     });
     glow(26,54,27,'rgba(255,194,79,'+(.34+.11*Math.sin(t*4))+')');
+    if(mode==='play')Front.radio(5,s.seconds);
+    const raid=t%13;
+    if(raid>10 && !reduced){
+      if(raid<10.1 && !s.raidSound){Front.sound('blast',.7);s.raidSound=true;}
+      c.translate(Math.sin(raid*60)*Math.max(0,11-raid)*3,0);
+      Front.fire(c,364,603,87,t);
+    }else s.raidSound=false;
     const count=s.stage.ends.length;
     label('0'+(s.level+1)+'   /   '+(s.level===2?'PHASE':'TRAIN')+' '+(s.route+1)+' OF '+count,49,22,13,'#ffd88c','left');
     label(s.stage.routes[s.route],48,46,innerWidth<=350?17:20,'#fff5da','left');
@@ -455,6 +464,21 @@
     lamps(s);
     const progress=1-s.transit/2.2;
     const shift=reduced?0:s.transit?(progress<.5?470*(progress*2)**2:-470*((1-progress)*2)**2):departure*departure*470;
+    if(departure && s.level===2){
+      const collapse=Math.max(0,(departure-.45)/.55);
+      Front.prop(c,3,129,594+collapse*54,314,-collapse*.16);
+      Front.fire(c,105,481+collapse*58,132,t);
+      c.save();c.globalAlpha=.62;
+      for(let n=0;n<5;n++){
+        const wind=collapse*(n-2);
+        Winter.effect(c,0,3,24+n*57+wind*9,624+Math.cos(n*3)*17,68+collapse*(29+n*7));
+      }
+      c.restore();
+      Front.fragments(c,135,402,136,collapse,true);
+      if(departure>.52&&!s.collapseSound){
+        Front.sound('steel-grind',.92);s.collapseSound=true;
+      }
+    }
     // The infirmary siding stays in the station when the train departs.
     paint('bridge',252,604,182,46);
     Aftermath.stain(c,346,612,31);
@@ -508,13 +532,17 @@
       label('★',339,646,18,'#ffdf8a');
     }
     c.restore();
-    instruments(s,t);
+    if(!departure)instruments(s,t);
 
     if(!reduced)for(let i=0;i<62;i++){
       const x=(i*113+t*14)%420,y=(i*73+t*(22+i%16))%696;
       if(y<100 || (x>305 && y<569))continue;
       c.beginPath();c.arc(x,y,.5+i%3*.42,0,Math.PI*2);c.fillStyle='#fff9';c.fill();
     }
+    if(raid>10&&!reduced){
+      Front.fragments(c,325,569,96,raid-10);Front.light(c,345,602,320,Math.max(0,11-raid));
+    }
+    Front.ash(c,420,780,t,.4);
     switches();threats(s,t);stationDog(s,t);announcement(s);
     const steam=byId('steam');
     const caption=s.signal?'PULL':s.pressure===100?'Steam':s.pressure+'%';
@@ -531,6 +559,7 @@
     if(run.s.transit || phaseTime || key==='mac')return;
     // Trent stays at his switch while Mac works the lever.
     if(key.startsWith('guard')){lever=key==='guard0'?0:5;pull=0;return;}
+    Front.sound('ratchet',.48);
     lever=keys.indexOf(key);pull=0;
     spin=key==='rotate' && !reduced ? 1 : 0;
     byId('swap').textContent='Swap '+run.s.swaps;

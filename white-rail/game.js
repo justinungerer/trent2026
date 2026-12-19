@@ -353,6 +353,7 @@
     brakeBtn.setAttribute('aria-pressed', String(brakeHeld && playing()));
   }
 
+  let scrapeAt=-10,scrapeSide=1,railTime=0;
   var engine = new Image(), railPost=0, train, pursuit, bridges=[], railEvents;
   engine.src='./art/painted-express-front.webp';
   function railAction(dt) {
@@ -368,6 +369,9 @@
       if(train.remaining<=0){
         if(train.lane===occupiedLane() && adjacentLaneClear(train.lane,distance,2))
           beginSlip({kind:'engine',lane:train.lane,x:distance+1,w:2});
+        if(Math.abs(train.lane-occupiedLane())===1){
+          scrapeSide=Math.sign(train.lane-occupiedLane());scrapeAt=visualTime;Front.sound('steel-grind',.8,scrapeSide*.6);
+        }
         train=null;
       }
     }
@@ -479,7 +483,7 @@
 
   }
   function resetWorld() {
-    distance = 0;lastBark=0;
+    distance = 0;lastBark=0;railTime=0;scrapeAt=-10;
     flyovers = [];
     nextFlyover = 0;
     speed = 0;
@@ -1049,6 +1053,7 @@
   }
 
   function updatePlay(dt) {
+    railTime+=dt;
     integrate(dt);
     railAction(dt);
     if(state!=='play')return;
@@ -1790,6 +1795,7 @@
       drawPumpHandle(6 - handH, footY);
     }
     drawTrent(0, footY);
+    Front.coat(ctx,0,footY,155,visualTime,3,1,speed>9);
     ctx.restore();
   }
 
@@ -1837,12 +1843,24 @@
       if (siding) bridges.forEach(drawBridgeBed);
       drawPaintedTrackside();
       drawRailScenery();
+      for(let i=Math.ceil((distance-7)/132);i*132-distance<VIEW_DEPTH;i++){
+        if(onBridgeBank(i*132))continue;
+        const side=i%2?1:-1,p=project(i*132,CENTER_LANE+side,side*167),w=215*p.scale;
+        Front.prop(ctx,i%2?2:3,p.x,p.y,w);
+        if(i%2===0){
+          // Abandoned luggage and a stretcher along the station apron.
+          Aftermath.prop(ctx,3,p.x-side*w*.32,p.y+w*.08,w*.39,-.16);
+          Aftermath.prop(ctx,7,p.x-side*w*.54,p.y+w*.12,w*.23);
+        }
+        if(i%2===0)Front.fire(ctx,p.x,p.y-w*.46,w*.39,visualTime);
+      }
       flyovers.forEach(drawPlaneAt);
     }
     drawTracks();
     if(!inTunnel()){
       for(let i=Math.ceil((distance-8)/57);i*57<distance+VIEW_DEPTH;i++){
         const side=i%2?1:-1;
+        if(onBridgeBank(i*57))continue;
         const p=project(i*57,CENTER_LANE+side,side*97);
         Aftermath.stain(ctx,p.x,p.y,66*p.scale);
         Aftermath.prop(ctx,[8,3,7,1][i%4],p.x,p.y,98*p.scale);
@@ -1872,6 +1890,17 @@
     sidingTracks();
     drawPatrol();
     drawHandcar();
+    if(state==='play')Front.radio(3,railTime);
+    Front.fragments(ctx,project(distance,visualLane()).x+scrapeSide*40,CART_Y,90,visualTime-scrapeAt);
+    for(const b of bridges){
+      const behind=distance-b.x;
+      if(behind<0||behind>11)continue;
+      for(let j=0;j<4;j++){
+        const p=project(b.x+j*2,b.lane),age=Math.max(0,behind-j*2);
+        Front.prop(ctx,14,p.x,p.y+age*age*4,88*p.scale,age*.14);
+        Front.fragments(ctx,p.x,p.y,62,age*.24,true);
+      }
+    }
     visible.forEach(function (ob) { if (ob.x < distance) drawTrackObstacle(ob); });
     if(!reduceMotion()&&!inTunnel()&&imageReady(sidingPine)){
       // Sweep the low branches across the bottom of the handcar on clear stretches.

@@ -659,6 +659,9 @@
   function drawObject(object, view, edgePadding = 0) {
     if (object.type === 'heart' && object.taken) return;
     const distance = object.z - run.z;
+    // Distant outer trees overlap at phone resolution. Keep every lane edge,
+    // divider and close tree, including every tree in the collision range.
+    if(distance>150 && object.outerBand!=null && object.outerBand%2===1)return;
     const hangar = object.type === 'hangar';
     const relayHut = run.index === 0 && object.type === 'cabin';
     const marker = object.type === 'satchel' || object.type === 'post';
@@ -686,6 +689,13 @@
     if(!keyMessage && (point.x+w/2<0 || point.x-w/2>width || point.y-h>height))return;
     const heading = keyMessage;
     const bob = marker && !reducedMotion.matches ? Math.sin(paintTime * 4) * scale * 0.22 : 0;
+    if(object.type==='pine'&&!object.flip){
+      const alpha=ctx.globalAlpha;
+      if(distance>80)ctx.globalAlpha=clamp(1-(distance-80)/380,.32,1);
+      ctx.drawImage(courseSprite(image,w,h),point.x-w/2,point.y-h,w,h);
+      ctx.globalAlpha=alpha;
+      return;
+    }
     ctx.save();
     if(object.type==='pine'&&distance>80){
       ctx.globalAlpha=clamp(1-(distance-80)/380,.32,1);
@@ -892,6 +902,15 @@
     const blast = run.lastBlast;
     if (!blast || blast.expires <= run.elapsed || !art.blast) return;
     const point = project(blast.x, Math.max(-25, blast.z - run.z), view);
+    const age=Math.max(0,.65-(blast.expires-run.elapsed));
+    const h=Math.min(height*.27,point.scale*7);
+    if(art.pine && !reducedMotion.matches){
+      ctx.save();ctx.translate(point.x+(blast.x<run.x?-1:1)*h*.54,point.y);
+      ctx.rotate((blast.x<run.x?-1:1)*Math.min(1.5,age*3.2));ctx.globalAlpha=Math.min(1,(.65-age)*5);
+      ctx.drawImage(art.pine,-h*.34,-h,h*.68,h);ctx.restore();
+      Front.fragments(ctx,point.x,point.y-h*.34,h,age,true);
+    }
+    Front.light(ctx,point.x,point.y,h*3,.65-age);
     const fraction = clamp((blast.expires - run.elapsed) / 0.65, 0, 1);
     const size = point.scale * (4.4 + (1 - fraction) * 2);
     ctx.save();
@@ -967,6 +986,7 @@
     }
     ctx.drawImage(skierLayer, point.x - skierLayer.width / 2, point.y + bob - skierLayer.height / 2);
     if(fall)ctx.restore();
+    else Front.coat(ctx,point.x,point.y+bob,size,run.elapsed,2,1,true);
     if(run.damage>=run.fallLimit-1){
       for(let i=0;i<8;i++){
         const p=(i+(lowMotion?0:run.elapsed*5)%1)/8;
@@ -1100,6 +1120,7 @@
     const view = viewPosition();
     drawBackdrop(view);
     drawGround(view);
+    Front.radio(1,run.elapsed);
     if (run.index === 0) drawTimberline(view);
     else if (run.index === 1) {
       drawRelayStations(view);
@@ -1115,6 +1136,21 @@
       const object=objects[foreground++];
       if(object.z-run.z<=Math.max(580,GUNNER_SIGHT)||object.type==='hangar'||object.type==='cabin')drawObject(object,view);
     }
+    for(let i=Math.ceil(run.z/135);i*135-run.z<380;i++){
+      const side=i%2?1:-1,z=i*135,edge=treeLine(run.index,z);
+      const pt=project((side<0?edge.left:edge.right)-side*1.4,z-run.z,view);
+      const w=Math.min(width*.49,pt.scale*14);
+      if(pt.x < -w || pt.x > width+w)continue;
+      if(i%3===1){
+        Front.prop(ctx,1,pt.x,pt.y,w);Front.fire(ctx,pt.x,pt.y-w*.28,w*.52,run.elapsed);
+      }else{
+        Aftermath.stain(ctx,pt.x,pt.y,w*.44);
+        Aftermath.prop(ctx,1,pt.x,pt.y,w*.62);
+        Aftermath.prop(ctx,6,pt.x+w*.34,pt.y,w*.34,.34);
+        Aftermath.prop(ctx,3,pt.x-side*w*.36,pt.y+w*.04,w*.47,side*1.19);
+        Aftermath.prop(ctx,2,pt.x+side*w*.21,pt.y+w*.11,w*.15,.31);
+      }
+    }
     drawCrossings(view);
     drawAttack(view);
     drawRush();
@@ -1127,6 +1163,7 @@
         if (flyoverVisible(bomb)) drawAirRaid(bomb, view, true);
       }
     }
+    Front.ash(ctx,width,height,run.elapsed,.5);
     drawSnowfall();
   }
 

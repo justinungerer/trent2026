@@ -623,7 +623,11 @@ pad.addEventListener('pointermove',event=>{
 for(const name of ['pointerup','pointercancel','lostpointercapture']){
  pad.addEventListener(name,event=>{if(stick?.id===event.pointerId)releaseStick();});
 }
+const rescueShot=stable?Winter.image('assets/cut-chain.webp'):null;
 function freeRudolph(){
+ run.cutTime=reducedMotion.matches?0:1.85;
+ run.fightMarks=[];
+ if(run.cutTime)Front.sound('steel-grind',.65);
  const door=run.mail[0],m=run.pup;
  run.rescue={x:door.x,y:door.y-4*LEVEL_SCALE,angle:0};
  run.mac=null;
@@ -633,7 +637,7 @@ function freeRudolph(){
   g.suspicion=0;
  }
  summonPursuit();
- window.TrentSfx?.play('stable-alarm',1.45);
+ if(!run.cutTime)window.TrentSfx?.play('stable-alarm',1.45);
  announce('Alarm! Run east to the service gate. Mac has your back!');
 }
 function summonPursuit(){
@@ -665,6 +669,10 @@ function escort(dt){
  if(attack&&distance(m,target)<34*u&&!lineBlocked(m,target)){
   if(!(target.distracted>t)){
    target.distracted=t+2.6;
+   target.maul=t;target.side=target.x>m.x?1:-1;
+   run.fightMarks.push({x:target.x,y:target.y,t});
+   if(run.fightMarks.length>40)run.fightMarks.shift();
+   Front.sound('camp-hit',1.5);
    window.TrentSfx?.play('bark');
   }
   m.pose=17+Math.floor(t*6)%2;
@@ -688,6 +696,12 @@ function alertHalf(){
  announce('Spotlight! Half the guards are chasing you.');
 }
 function update(dt){
+   if(run.cutTime>0){
+     const before=run.cutTime;run.cutTime=Math.max(0,before-dt);
+     if(before>.97 && run.cutTime<=.97)Front.sound('foley-metal-b',1);
+     if(!run.cutTime)window.TrentSfx?.play('stable-alarm',1.45);
+     return;
+   }
  run.time+=dt;
  if(run.delivered){
   const p=run.player,m=run.pup,t=run.time-run.delivered;
@@ -1209,6 +1223,17 @@ function render(){
  drawYard(clearance);
  snowDetail();
  drawYardAtmosphere();
+ if(!run.rescue){
+   // Patrols cross behind the shelves and stay in the yard as the camera pans.
+   const u=LEVEL_SCALE, march=reducedMotion.matches?124:run.time*29;
+   ctx.save();ctx.globalAlpha=.76;
+   for(let y=130*u;y<world.h;y+=510*u){
+     if(y<camera.y||y>camera.y+vh+70*u)continue;
+     const x=(march*u+y*.47)%(world.w+140*u)-70*u;
+     Front.prop(ctx,5,x,y,66*u,reducedMotion.matches?0:Math.sin(run.time*6)*.022);
+   }
+   ctx.restore();
+ }
  for(const [index,s] of shelves.entries()){
   if(s.cage)continue;
   if(s.x+s.w<camera.x||s.y+s.h<camera.y||s.x>camera.x+vw||s.y>camera.y+vh)continue;
@@ -1266,6 +1291,16 @@ function render(){
    ctx.arc(x,y-56*u,53*u,Math.PI,2*Math.PI);
    ctx.lineTo(x+53*u,y);ctx.lineTo(x-53*u,y);ctx.clip();
    sprite(item.taken?'open':'locked',x,y-55*u,146,110);
+   if(!item.taken){
+     Front.prop(ctx,9,x,y-9*u,95*u);
+     Front.prop(ctx,15,x+24*u,y-5*u,34*u);
+     ctx.strokeStyle='#452012';ctx.lineWidth=1.6*u;
+     for(let j=0;j<4;j++){
+       ctx.beginPath();ctx.moveTo(x+(-38+j*4)*u,y-14*u);
+       ctx.lineTo(x+(-44+j*4)*u,y-4*u);ctx.stroke();
+     }
+     for(let i=-2;i<=2;i++){ctx.fillStyle='#19161bc9';ctx.fillRect(x+(i*20-1)*u,y-94*u,3*u,83*u);}
+   }
    ctx.restore();
    if(!item.taken)label(ready?'UNLOCK CAGE':'RUDOLPH · LOCKED',x,y-6*u);
    continue;
@@ -1297,17 +1332,25 @@ function render(){
  }
  const visibleGuards=run.guards.filter(g=>g.x>=camera.x-sightRange&&g.x<=camera.x+vw+sightRange
   &&g.y>=camera.y-sightRange&&g.y<=camera.y+vh+sightRange);
- for(const g of visibleGuards)if(!g.fleeing)drawVision(g);
+ for(const mark of run.fightMarks||[])Aftermath.stain(ctx,mark.x,mark.y+6*LEVEL_SCALE,49*LEVEL_SCALE,run.time-mark.t);
+ for(const g of visibleGuards)if(!g.fleeing&&!(g.distracted>run.time))drawVision(g);
  for(const g of visibleGuards){
   if(g.suspicion>0 && g.suspicion<1)label('?',g.x,g.y-58*LEVEL_SCALE);
   const lamp=lampPoint(g);
   const beam=g.chase?'#ff8a3d99':'#ffc16b80';
   const flip=Math.cos(g.angle)<0;
-  glow(lamp.x,lamp.y,16,beam);
+  const age=run.time-g.maul;
+  ctx.save();
+  if(age<2.6&&!reducedMotion.matches){
+    const down=Math.max(0,Math.min(1,(age-.12)*3.7,(2.55-age)*2.3));
+    ctx.translate(g.x,g.y);ctx.rotate(g.side*down*1.48);ctx.translate(-g.x,-g.y);
+  }else glow(lamp.x,lamp.y,16,beam);
   if(!paintedReaction('painted-guard-reactions',guardReaction(g),g,g.y+10*LEVEL_SCALE,59,flip)
    &&!paintedGait('painted-guard-stride',g,g.y+10*LEVEL_SCALE,59,flip,g.chase||g.fleeing,g.chase||g.fleeing?56:37)){
    sprite('guard',g.x,g.y-11*LEVEL_SCALE,49,55,flip);
   }
+  if(age>=0)Aftermath.wound(ctx,g.x,g.y-22*LEVEL_SCALE,15*LEVEL_SCALE);
+  ctx.restore();
  }
  const p=run.player;
  if(mode==='escape'){
@@ -1315,7 +1358,17 @@ function render(){
   Winter.mac(ctx,13+Math.floor(escapeTime*11)%4,depot.x+(-146+phase*153)*LEVEL_SCALE,depot.y+34*LEVEL_SCALE,62*LEVEL_SCALE);
   sprite('rudolph',depot.x-98*LEVEL_SCALE+phase*150*LEVEL_SCALE,depot.y-4*LEVEL_SCALE-Math.abs(Math.sin(escapeTime*12))*8*LEVEL_SCALE,100,67);
  }
- if(!run.delivered)drawCompanion();
+ for(const g of visibleGuards)if(g.maul!=null){
+   const age=run.time-g.maul,u=LEVEL_SCALE;
+
+   Aftermath.spray(ctx,g.x,g.y-24*u,g.side,age,1.15*u);
+   Aftermath.spray(ctx,g.x,g.y-19*u,-g.side,age-.16,.74*u);
+   if(age<.72){
+     const p=reducedMotion.matches?0:Math.sin(age*4.36);
+     Winter.mac(ctx,p>.4?17+Math.floor(age*10)%2:8,g.x+g.side*(p*32-21)*u,g.y-(4+p*10)*u,49*u,g.side<0);
+   }
+ }
+ if(!run.delivered&&!(run.pup.target?.maul!=null&&run.time-run.pup.target.maul<.72))drawCompanion();
  if(run.wagon)sprite('wagon',run.wagon.x,run.wagon.y,186,91);
  if(p.hidden&&!p.chest)label('COVER',p.x,p.y-95*LEVEL_SCALE);
  if(run.rescue&&mode!=='escape'){
@@ -1356,13 +1409,20 @@ function render(){
  if(!p.chest&&p.snow>.2){
   ctx.fillStyle='#ecf7ff';ctx.beginPath();ctx.ellipse(p.x,p.y-66,11*p.snow,3*p.snow,0,0,7);ctx.fill();
  }
- if(!p.chest)Winter.vapor(ctx,p.x+12*p.dirX,p.y-58,run.time,1.2,p.dirX<0?-1:1);
+ if(!p.chest)Front.coat(ctx,p.x,p.y+10*LEVEL_SCALE,57*LEVEL_SCALE,run.time,4,p.dirX<0?-1:1,p.moving);
+ if(mode==='play')Front.radio(4,run.time);
+ if(run.rescue){
+   ctx.save();ctx.translate(camera.x,camera.y);
+   ctx.fillStyle='#120d2475';ctx.fillRect(0,0,camera.w,camera.h);
+   Front.light(ctx,camera.w*(reducedMotion.matches?.5:.5+.48*Math.sin(run.time*4)),camera.h*.25,camera.w*.74,.66,'255,28,12');
+   ctx.restore();
+ }
  if(run.flash>0){
   ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle='rgba(255,244,214,'+(run.flash*0.5)+')';
   ctx.fillRect(0,0,width,height);
  }
- if(run.noticeUntil>run.time){
+ if(!run.cutTime&&run.noticeUntil>run.time){
   const css=canvas.getBoundingClientRect();
   const headerBottom=document.querySelector('header').getBoundingClientRect().bottom-css.top;
   const dpr=width/Math.max(css.width,1);
@@ -1384,7 +1444,7 @@ function render(){
    else line=next;
   }
   if(line)lines.push(line);
-  let textY=headerBottom*dpr+8*dpr;
+  let textY=stable&&distance(p,run.mail[0])<180*LEVEL_SCALE?height*.565:headerBottom*dpr+8*dpr;
   for(const text of lines){
    ctx.strokeText(text,center,textY);
    ctx.fillText(text,center,textY);
@@ -1418,7 +1478,9 @@ window.addEventListener('resize',resize);
 function frame(now){
  const dt=window.Field?.tick(now, mode==='play'||mode==='escape', mode==='paused',render) ? 0 : last?Math.min((now-last)/1000,.04):0;last=now;
  if(window.Field?.frozen){requestAnimationFrame(frame);return;}
- if(mode==='play'&&!window.TrentGameOrientation?.blocked())update(dt);
+ if(mode==='play'&&!window.TrentGameOrientation?.blocked()){
+   update(dt);
+ }
  if(mode==='escape'&&!window.TrentGameOrientation?.blocked()){
   const hoofBefore=Math.floor(escapeTime*6);
   const previousEscapeTime=escapeTime;
@@ -1428,6 +1490,22 @@ function frame(now){
   if(escapeTime>=2)finishDelivery();
  }
  exitNotice.hidden=mode!=='play'||now>=run.exitNoticeUntil;
- render();requestAnimationFrame(frame);
+ render();
+ document.body.classList.toggle('cutscene',mode==='play'&&run.cutTime>0&&!!rescueShot?.naturalWidth);
+ if(mode==='play'&&run.cutTime>0 && rescueShot?.naturalWidth){
+   const {width,height}=canvas;
+   const age=1.85-run.cutTime,k=Math.min(width/rescueShot.naturalWidth,height/rescueShot.naturalHeight)*(1+age*.024);
+   const w=rescueShot.naturalWidth*k,h=rescueShot.naturalHeight*k;
+   ctx.save();ctx.setTransform(1,0,0,1,0,0);
+   ctx.globalAlpha=Math.min(1,age*8,run.cutTime*5);
+   ctx.fillStyle='#06090c';ctx.fillRect(0,0,width,height);
+   ctx.drawImage(rescueShot,(width-w)/2,0,w,h);
+   Front.fragments(ctx,width*.5+w*.13,h*.68,width*.12,age-.88);
+   ctx.fillStyle='#05070ac9';ctx.fillRect(0,height*.86,width,height*.14);
+   ctx.fillStyle='#ffe9be';ctx.textAlign='center';ctx.font='bold '+height*.05+'px Georgia';
+   ctx.textBaseline='middle';ctx.fillText('Hold still, boy.',width*.5,height*.93);
+   ctx.restore();
+ }
+ requestAnimationFrame(frame);
 }
 reset();resize();requestAnimationFrame(frame);

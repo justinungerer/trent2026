@@ -11,6 +11,7 @@ out=Path(sys.argv[2])
 assert source.resolve()!=out.resolve()
 size=1280,720
 survivor=Image.open(root/'assets/last-light.webp').convert('RGB')
+home=Image.open(root/'assets/home-fire.webp').convert('RGB').resize(size,Image.Resampling.LANCZOS)
 bear=Image.open(root/'assets/opening-film-art/bear.webp').convert('RGB')
 bear=bear.crop((bear.width//2+3,0,bear.width,bear.height))
 letter=Image.open(root/'assets/story-film-art/opening-3.webp').convert('RGB')
@@ -92,6 +93,9 @@ with TemporaryDirectory() as tmp:
                 raw=im.tobytes()
             if 23*24<=frame<55*24:
                 raw=insert(frame/24,Image.frombytes('RGB',size,raw)).tobytes()
+            if frame>=114*24:
+                still=Image.blend(Image.frombytes('RGB',size,raw),home,smooth((frame-114*24)/24))
+                raw=Image.blend(still,Image.new('RGB',size),smooth((frame-119*24)/24)).tobytes()
             writer.stdin.write(raw)
     assert reader.wait()==writer.wait()==0
     shutil.copyfile(target,out)

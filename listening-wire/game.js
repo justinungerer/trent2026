@@ -124,6 +124,23 @@
   var pix = frame.data;
   var zbuf = new Float32Array(BUF_W);
 
+  let cellPanels=[],growlAt=-10;
+  const bars=Winter.image('assets/war-scenes.webp');
+  function prepareCells(){
+    if(!bars.naturalWidth||!cellBase)return;
+    cellPanels=[17,18,19,20].map(number=>sceneryTexture(cellBase,c=>{
+      Front.prop(c,8,128,260,266);
+      // Ray columns sample wall art from right to left. Replace the entire
+      // original 17 plate and reverse the lettering once when baking the tile.
+      c.save();c.translate(128,155);c.scale(-1,1);
+      c.fillStyle='#463528';c.fillRect(-34,-16,68,33);
+      c.fillStyle='#c7af8c';c.fillRect(-32,-14,64,29);
+      c.fillStyle='#251912';c.font='bold 23px Georgia';c.textAlign='center';c.fillText(number,0,9);
+      c.fillRect(-29,-1,3,3);c.fillRect(26,-1,3,3);c.restore();
+    }));
+  }
+  let cellBase;
+  bars.addEventListener('load',prepareCells);
   var wallTex = null;
   var landmarkTex = null;
   var floorTex = null;
@@ -201,7 +218,7 @@
     furnishedWallProps.src='art/furnished-wall-props.webp';
   }
   loadTex('art/' + textureTheme + '-landmark.webp', function (tex) { landmarkTex = tex; });
-  loadTex('art/wall.webp', function (tex) { wingWalls[3]=wallTex=tex; });
+  loadTex('art/wall.webp', function (tex,image) { cellBase=image;prepareCells(); wingWalls[3]=wallTex=tex; });
   loadTex('art/floor.webp', function (tex) { floorTex = tex; });
   loadTex('art/ceiling.webp', function (tex) { ceilTex = tex; });
   soldierImg.src = 'art/soldier.webp';
@@ -1557,6 +1574,7 @@
     dryNoted = false;
     ammo -= 1;
     if (window.TrentSfx) window.TrentSfx.play('corridor-shot');
+    Front.sound('ratchet',.38);
     cool = 0.4;
     flash = 0.08;
     kick = 1;
@@ -1841,6 +1859,9 @@
       }
       if(art==='department')wall=departmentPanel(sector)||wall;
       else if(art!==undefined)wall=paintedWallTiles[art]||wall;
+      if(cellPanels.length && !room && !decoration && MAP[approachY]?.[approachX]!==2 &&
+        (sector===2 || (mapY%7<=1 && face%2===0)) && (mapX+mapY)%2===0)
+        wall=cellPanels[(mapX+Math.floor(mapY/2))%4];
       var cell = LEVEL.cell;
       if (cell && mapX === cell.wallX && mapY === cell.wallY &&
         approachX === Math.floor(cell.x) && approachY === Math.floor(cell.y)) {
@@ -2156,6 +2177,15 @@
     ctx.fillText(label+' '+steps,31,5);
     ctx.translate(-14,0);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(8,9);ctx.lineTo(0,5);ctx.lineTo(-8,9);ctx.fill();ctx.restore();
   }
+  function outage(){
+    if(reduceMotion()||state!=='play')return 0;
+    const phase=played%18;
+    if(phase<=14)return 0;
+    // Failed circuits alternate between wings, leaving the next corridor lit.
+    const sector=divisions[Math.floor(player.y)*MAP_W+Math.floor(player.x)]||0;
+    if((sector+Math.floor(played/18))%3===2)return 0;
+    return Math.min(1,phase-14,18-phase)*(.83+.11*Math.sin(played*9));
+  }
   function corridorLight(){
     const t=reduceMotion()?0:played;
     const flicker=.13+.02*Math.sin(t*13)+.03*Math.sin(t*4);
@@ -2182,6 +2212,16 @@
     ctx.scale(cssW/BUF_W,cssH/BUF_H);
     drawSprites();
     ctx.restore();
+    if(state==='play'){
+      Front.radio(7,played);
+      const power=outage();
+      if(power){
+        ctx.fillStyle='rgba(5,6,16,'+power*.86+')';ctx.fillRect(0,0,cssW,cssH);
+        const x=cssW*(.5+.24*player.dirY);
+        Front.light(ctx,x,cssH*.14,cssH*.86,power*.8,'238,36,14');
+        Front.light(ctx,x,cssH*.14,cssH*.08,power,'255,69,32');
+      }
+    }
     var vg = ctx.createRadialGradient(cssW * 0.5, cssH * 0.46, cssH * 0.2, cssW * 0.5, cssH * 0.46, cssH * 0.72);
     vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
     vg.addColorStop(1, 'rgba(12, 14, 10, 0.22)');
@@ -2191,7 +2231,7 @@
       ctx.fillStyle = 'rgba(255, 244, 214, ' + Math.min(0.42, hurtT * 0.7) + ')';
       ctx.fillRect(0, 0, cssW, cssH);
     }
-    corridorLight();
+    if(!outage())corridorLight();
     drawCrosshair();
     drawGun();
     if(state==='play')drawBearing();
@@ -2232,6 +2272,14 @@
     if (dt > 0.05) dt = 0.05;
     if (state === 'play') {
       played += dt;
+      if(played<growlAt)growlAt=-10;
+      if(played-growlAt>7){
+        const threat=enemies.find(e=>e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<4.2&&
+          ((e.x-player.x)*player.dirX+(e.y-player.y)*player.dirY<=0||
+           Math.abs((e.x-player.x)*player.dirY-(e.y-player.y)*player.dirX)>
+             FOV_PLANE*((e.x-player.x)*player.dirX+(e.y-player.y)*player.dirY)||!sees(e.x,e.y)));
+        if(threat){growlAt=played;Front.sound('mac-growl',.71,panTo(threat));}
+      }
       update(dt);
     }
     renderHud();

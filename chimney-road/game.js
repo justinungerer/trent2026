@@ -386,7 +386,7 @@
   var timberHouse = new Image();
   var streetBand = null;
   streetImg.src = '../holding-camp/art/brawl-yard.webp';
-  if (eaves) timberHouse.src = '../white-rail/art/painted-hut.webp';
+  timberHouse.src = '../white-rail/art/painted-hut.webp';
   var roofImg = new Image();
   var trentImg = new Image();
   var fallImg = new Image();
@@ -1485,6 +1485,15 @@
       { x: tip + distance * .075, y: light.top }, { x: light.x + 5, y: light.y }];
   }
 
+  // Low stacks belong to the background of fragile roof sections. Only
+  // ladder chimneys participate in climbing, collision and checkpoints.
+  function breakableStack(roof) {
+    if (roof.permanent) return null;
+    if (roof.cap) return {x:capX(roof)+21,h:roof.chimneyHeight};
+    if (!escapeMode) return null;
+    return {x:roof.x+roof.w*.36,h:72};
+  }
+
   function updateBombing(dt) {
     roofBlasts.forEach(function (blast) {
       var previousAge = blast.age;
@@ -1514,7 +1523,7 @@
     if (fallingBomb && played >= fallingBomb.due) {
       var target = fallingBomb;
       if (!target.roof.permanent) target.roof.destroyed = true;
-      roofBlasts.push({ bomb:true, x: target.x, y: target.y, width: target.roof.w, depth: target.roof.drawDepth, age: 0 });
+      roofBlasts.push({ bomb:true, chimney:breakableStack(target.roof), x: target.x, y: target.y, width: target.roof.w, depth: target.roof.drawDepth, age: 0 });
       if (window.TrentSfx) {
         window.TrentSfx.play('blast');
         window.TrentSfx.play('foley-impact-b');
@@ -2708,6 +2717,25 @@
     else if (flags) drawLanternValley();
     else if (escapeMode) drawBlackoutStreet();
     drawSearchlights();
+    for(let i=0;i<3;i++){
+      const x=((i*571-camX*.27)%1713+1713)%1713-150;
+      if(imageReady(timberHouse)){
+        ctx.save();ctx.globalAlpha=.81;
+        ctx.drawImage(timberHouse,x-118,VIEW_H-174,256,190);
+        Front.prop(ctx,12,x,VIEW_H-34,70);
+        Front.light(ctx,x,VIEW_H-66,82,.34+.09*Math.sin(visualTime*6));
+        ctx.restore();
+      }
+      const pass=visualTime*37%571;
+      Front.prop(ctx,4,x+318-pass,VIEW_H-12,66,Math.sin(visualTime*9)*.04);
+    }
+    if(escapeMode)for(const roof of PLATFORMS){
+      if(roof.cap||roof.destroyed||roof.permanent||roof.x>camX+VIEW_W||roof.x+roof.w<camX)continue;
+      const stack=breakableStack(roof);
+      ctx.save();ctx.globalAlpha=.8;
+      paintedProp('chimney',stack.x-camX-17,roof.y-camY-stack.h,34,stack.h+4);
+      ctx.restore();
+    }
     drawRoofs();
     drawCaps();
     drawRooftopAction();
@@ -2755,8 +2783,34 @@
     }
     drawTrent();
     if(state==='play'&&!body.climbing){
-      Winter.vapor(ctx,body.x-camX+body.face*13,body.y-camY-107,played,.83,body.face);
+      Front.coat(ctx,body.x-camX,body.y-camY,129,played,10,body.face,Math.abs(body.vx)>45);
+      Front.radio(10,played);
       if(snowCap>.28){ctx.fillStyle='#e9faff';ctx.beginPath();ctx.ellipse(body.x-camX,body.y-camY-121,11*snowCap,3*snowCap,0,0,7);ctx.fill();}
+    }
+    Front.ash(ctx,VIEW_W,VIEW_H,visualTime);
+    for(const blast of roofBlasts){
+      Front.light(ctx,blast.x-camX,blast.y-camY,461,.96-blast.age);
+      if(blast.chimney){
+        const a=blast.age,stack=blast.chimney;
+        for(let j=0;j<4;j++){
+          const delay=j*.047;
+          const t=a-delay,art=rooftopArt.chimney;
+          if(t<0||reduceMotion()||!imageReady(art))continue;
+          // Sample the actual painted masonry, excluding the snow cap and clear edges.
+          const bw=art.naturalWidth*.39,bh=art.naturalHeight*.071;
+          for(let k=0;k<8;k++){
+            const i=j*8+k,side=k%2?1:-1;
+            ctx.save();ctx.globalAlpha*=Math.min(1,(1-a)*4);
+            ctx.translate(stack.x-camX+side*(10+t*(40+i*6)),
+              blast.y-camY-stack.h*(j*4+Math.floor(k/2)+.5)/16+t*(460*t-90-i%5*48));
+            ctx.rotate(side*t*(4+i%11));
+            ctx.drawImage(art,art.naturalWidth*.11+k%2*bw,art.naturalHeight*(.21+i%9*.072),bw,bh,-11,-6,22,12);
+            ctx.restore();
+          }
+        }
+        Winter.effect(ctx,0,3,stack.x-camX,blast.y-camY-a*80,148);
+      }
+      if(blast.bomb&&!blast.chimney)Front.fragments(ctx,blast.x-camX,blast.y-camY-42,169,blast.age,true);
     }
     Winter.weather(ctx,VIEW_W,VIEW_H,visualTime);
     drawSearchlightCues();

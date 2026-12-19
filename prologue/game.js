@@ -910,6 +910,7 @@
       if (age < .52) {
         var phase = age / .52;
         var width = (112 + Math.sqrt(phase)*108)*unit();
+        Front.light(ctx,x,y,width*2.5,(1-phase)*.85);
         if (!Winter.effect(ctx,0,phase*4,x,y+22*unit(),width)) {
           drawWeatherEffect(2,x,y,width,1-phase);
         }
@@ -1013,10 +1014,16 @@
     say(title + '. ' + line);
   }
 
+  let lookBack=0;
   function win() {
+    if(rally && !reduceMotion() && state==='play'){
+      state='lookback';lookBack=0;player.facing=-1;moving=false;
+      document.body.classList.add('look-back');return;
+    }
     var seconds;
     if (state === 'win') return;
     seconds = Math.max(0, Math.round(elapsedMs() / 1000));
+    document.body.classList.remove('look-back');
     state = 'win';
     player.x = GOAL_X;
     winTimeEl.textContent = 'Time on the sand: ' + formatClock(seconds);
@@ -1496,6 +1503,7 @@
     renderHud();
     fireLeft = FIRE_GAP;
     flash = 0.08;
+    Front.sound('ratchet',.38);
     dir = aimUnit();
     shots.push({
       x: player.x + dir.x * 18,
@@ -1659,7 +1667,9 @@
       }
       if (window.TrentSfx && (stick.x || stick.y) && Math.floor(player.step / 6.75) > priorStep) {
         var wetSand = surfHold >= 0 || (rally && player.x < START_X + 950);
-        window.TrentSfx.play(wetSand ? 'beach-sand-step' : 'beach-shingle-step', .56);
+        const muddy=obstacles.some(o=>o.kind==='crater'&&Math.hypot(o.x-player.x,o.y-player.y)<o.r+43);
+        const foot=muddy?'mud-step':rally&&player.x<740?'beach-wave-hit':wetSand?'beach-sand-step':'beach-shingle-step';
+        window.TrentSfx.play(foot,foot==='beach-wave-hit'?.25:.56);
       }
     }
     if (lean > 0) lean = Math.max(0, lean - dt);
@@ -1752,6 +1762,7 @@
   function frameCamera() {
     var view = cssW / Math.max(scale, 0.001);
     cameraX = player.x - view / 2;
+    if(state==='lookback')cameraX-=view*.24*Math.sin(lookBack*Math.PI/2);
     // Look ahead from the ramp so the first bomb lands clear of the chapter menu.
     if (rally && player.x < 740) {
       var lookAhead = clamp(bombSites[0].x - START_X - view * .21, 0, view * .18);
@@ -2859,12 +2870,39 @@
     for (const scar of shellScars) drawPainted(craterImg, scar.x, scar.y, 81);
     ctx.restore();
     drawObstacles();
+    if(rally && player.x<1450){
+      const clock=reduceMotion()?0:seaTime,age=clock%14;
+      const x=worldToX(301),y=worldToY(180),w=150*unit();
+      ctx.save();ctx.beginPath();ctx.rect(x-w,y-w*1.4,w*2,w*1.42);ctx.clip();
+      ctx.globalAlpha=.84*clamp((14-age)*2,0,1);
+      Front.prop(ctx,0,x,y+Math.max(0,age-3)*w*.115,w,Math.max(0,age-3)*.096);
+      ctx.restore();
+      if(age>3&&age<10){Front.fire(ctx,x,y-w*.25,w*.59,age);Front.fragments(ctx,x,y-35,w,age-3);}
+    }
     drawCraft();
     drawWall();
     drawSmoke();
     drawSurf();
     drawFlyovers();
     drawBlockingGround();
+    if(rally){
+      const a=reduceMotion()?0:seaTime;
+      for(let i=0;i<7;i++){
+        const x=worldToX(880+i*760),y=worldToY(i%2?91:BEACH_W-94),u=unit();
+        if(x<-120||x>cssW+120)continue;
+        const age=(a+i*2)%10;
+        if(age>=4.85&&age<5.03&&!reduceMotion()){
+          ctx.save();ctx.strokeStyle='#ffdc8e';ctx.lineWidth=2*u;
+          ctx.beginPath();ctx.moveTo(x+234*u,y-54*u);ctx.lineTo(x+60*u,y-32*u);ctx.stroke();ctx.restore();
+        }
+        if(age<5)Winter.soldier(ctx,Math.floor(age*4)%2,x+age*12*u,y,58*u);
+        else{
+          Aftermath.stain(ctx,x+60*u,y,35*u,age-5);
+          Aftermath.prop(ctx,1,x+60*u,y,68*u,Math.max(0,1-(age-5)*3)*1.4);
+          Aftermath.spray(ctx,x+60*u,y-36*u,-1,age-5,.5*u);
+        }
+      }
+    }
     drawAftermath();
     drawMinesAndPacks();
     beachDebris();
@@ -2889,6 +2927,24 @@
       }
     }
     drawBlood();
+    if(state==='play'||state==='lookback'){
+      Front.coat(ctx,worldToX(player.x),worldToY(player.y),104*unit(),seaTime,1,player.facing,moving);
+      Front.radio(0,seaTime);
+    }
+    for(const strike of strikes){
+      const age=seaTime-strike.land;
+      if(age>=0&&age<.52)Front.light(ctx,worldToX(strike.x),worldToY(strike.y),370*unit(),.58*(1-age/.52));
+    }
+    Front.ash(ctx,cssW,cssH,seaTime,.6);
+    if(state==='lookback'){
+      const x=worldToX(GOAL_X-379),y=worldToY(player.y);
+      Front.fire(ctx,x-92,y-26,96,seaTime);
+      Aftermath.prop(ctx,1,x+74,y+16,94);
+      Aftermath.stain(ctx,x+64,y+19,42);
+      Front.prop(ctx,10,x+lookBack*26,y+24,113,Math.sin(lookBack*7)*.04);
+      Front.cut(ctx,cssW,cssH,lookBack/2,'The men still on the beach needed him to keep going.');
+      return;
+    }
     if (!nearbyCasualty(100)) drawAim();
     if((!rally||player.x>=740)&&!nearbyCasualty(90))drawDispatchArrow();
   }
@@ -2980,6 +3036,10 @@
     if (state === 'play') {
       seaTime += dt;
       updatePlay(dt);
+    } else if(state==='lookback'){
+      lookBack+=dt;seaTime+=dt;
+      player.facing=-1;
+      if(lookBack>=2)win();
     } else if (state === 'stumble') {
       seaTime += dt;
       updateStumble(dt);

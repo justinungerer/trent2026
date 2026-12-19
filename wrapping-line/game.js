@@ -147,7 +147,7 @@
   var played = 0;
   var victorySent = false;
   var rotateHold = false;
-  var visualTime = 0;
+  var visualTime = 0, lastRaid = -1;
   var lastFrame = 0;
   var shake = 0;
   var score = 0;
@@ -396,7 +396,7 @@
     deadline = planRound();
     timeLeft = deadline;
     bowsLeft = roundDeck.filter(function (entry) { return !entry.jam; }).length;
-    played = 0;
+    played = 0;lastRaid = -1;
     spawned = 0;
     parcels = [];
     bowT = 0;
@@ -590,6 +590,7 @@
       lastKind = 'bad';
     }
     parcel.explodedAt = visualTime;
+    window.Front?.sound('glass-crack',.6);
     parcel.explodedX = parcel.x;
     if (!reduceMotion()) shake = 6;
     if (window.TrentSfx) window.TrentSfx.play(parcel.type.id === 'torn' ? 'paper' : 'foley-impact-a');
@@ -958,6 +959,7 @@
 
   function drawBoxBurst(parcel) {
     var phase = (visualTime - parcel.explodedAt) / .46;
+    Front.light(ctx,parcel.x,parcel.y,307,1-phase);
     if (phase >= 1) return;
     var count = reduceMotion() ? 5 : 15;
     ctx.save();
@@ -1221,6 +1223,7 @@
       ctx.drawImage(trentWorkImg, workFrame % 2 * cellW, Math.floor(workFrame / 2) * cellH,
         cellW, cellH, footX + 21 - anchor[0] * workWidth, footY - anchor[1] * workHeight,
         workWidth, workHeight);
+      Aftermath.wound(ctx,235,227,15);
       return;
     }
     var frameW = trentImg.naturalWidth / 3;
@@ -1233,6 +1236,7 @@
     ctx.drawImage(trentImg,
       frame % 3 * frameW, Math.floor(frame / 3) * frameH, frameW, frameH,
       -width / 2, -destH * 0.982, width, destH);
+    Front.coat(ctx,17,0,232,played,9,1,false,false);
     ctx.restore();
   }
 
@@ -1264,8 +1268,39 @@
     if (sorting) drawIntakeDock();
     else if (loading) drawLoadingThreshold();
     else drawWrappingShop();
+    if(state==='play')Front.radio(9,played);
+    const raid=played%14;
+    if(!departure){
+      Front.fire(ctx,405,249,42,visualTime);
+      Front.prop(ctx,11,356,259,101);
+      if(raid>10&&!reduceMotion()){
+        const age=raid-10;
+        if(age<.1&&state==='play'&&lastRaid!==Math.floor(played/14)){
+          Front.sound('blast',.57);lastRaid=Math.floor(played/14);
+        }
+        Front.light(ctx,363,58,500,.84-age);
+        for(let j=0;j<23;j++){
+          const t=Math.max(0,age-j*.055),x=24+(j*317)%786;
+          ctx.fillStyle='#755337ac';ctx.fillRect(x+t*13,t*t*120,3+j%9,3+j%4);
+          if(t>0&&t<1.48&&j%4===1){
+            ctx.save();ctx.translate(x+t*21,t*t*165);ctx.rotate(j+t*7);
+            const glass=ctx.createRadialGradient(-2,-3,1,0,0,8);
+            glass.addColorStop(0,'#fff0ca');glass.addColorStop(.36,j%3?'#c02c1a':'#ecaf39');
+            glass.addColorStop(1,'#390d0a');ctx.fillStyle=glass;
+            ctx.beginPath();ctx.arc(0,0,8,.25,5.68);ctx.lineTo(1,0);ctx.fill();
+            ctx.fillStyle='#deb96d';ctx.fillRect(-3,-11,6,4);ctx.restore();
+          }
+          if(t>1&&t<2&&j%3===0){
+            const dust=t-1;
+            ctx.save();ctx.globalAlpha=.38*Math.sin(dust*Math.PI);
+            Winter.effect(ctx,0,3,x+21*dust,246+(j*31)%53-dust*28,54+61*dust);
+            ctx.restore();
+          }
+        }
+      }
+    }else Front.prop(ctx,13,546,336,184,Math.sin(visualTime*5)*.025);
     const work=reduceMotion()||jammed?0:Math.sin(visualTime*3.6);
-    Aftermath.prop(ctx,sorting?5:4,719,321+work*1.5,86,work*.043);
+    if(!departure)Aftermath.prop(ctx,sorting?5:4,719,321+work*1.5,86,work*.043);
     if(!loading)Aftermath.prop(ctx,sorting?4:5,584+work*5,320-Math.abs(work)*2,69,-work*.036);
     if (imageReady(beltImg)) {
       var beltShake = jammed && !reduceMotion() ? Math.sin(visualTime * 32) * 2 : 0;

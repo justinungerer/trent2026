@@ -244,6 +244,7 @@
           trees.push({
             type: 'pine',
             z: z + (side > 0 ? 5 : 0),
+            outerBand: bands.indexOf(band),
             x: (side < 0 ? edge.left : edge.right) + side * band + jitter * 0.08,
             scale: 0.92 + ((z + band * 10) % 23) / 70
           });

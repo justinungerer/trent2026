@@ -404,6 +404,7 @@ function updateDispatch(){
   const page=doc.pages.find(item=>!item.found);
   if(page&&Math.abs(player.x-page.x)<35){
    page.found=true;
+   window.Field?.note(['Transfer order • Move Santa before dawn.','Medical report • Santa can barely stand.','Final order • Seal the camp. No witnesses.'][bay],2800);
    if(window.TrentSfx)window.TrentSfx.play('paper');
    interact(page.x,360,'#f9d487',16);
   }
@@ -588,7 +589,7 @@ function update(dt){
  const airborne=player.y>0;
  const up=jumpQueued||keys.has('w')||keys.has('arrowup');jumpQueued=false;if(player.y<=0){if(up)player.vy=760}else player.vy-=2300*dt;player.y+=player.vy*dt;if(player.y<=0){
   if(airborne&&player.vy<-140){
-   if(window.TrentSfx)window.TrentSfx.play('corridor-step');
+   if(window.TrentSfx)window.TrentSfx.play(roomKinds[roomAt(player.x)]==='boiler'?'foley-metal-a':'wood-step',.56);
    player.landedAt=elapsed;
    burst(player.x,443,'#b8a797',5);
   }
@@ -616,7 +617,9 @@ function update(dt){
   }
   if(powerRestored&&packageFound&&tryEscape('WORKSHOP ESCAPED','Buddy made it back to the exit with the secret package.'))return;
  }else if(count<3){const doc=documents[count],r=relays[count];
-  if(count===0){for(const p of doc.pages)if(!p.found&&Math.abs(player.x-p.x)<35){p.found=true;interact(p.x,360,'#f9d487',16)}if(!doc.found&&doc.pages.every(p=>p.found)){doc.found=true;raiseAlarm(0,1190)}}
+  if(count===0){for(const p of doc.pages)if(!p.found&&Math.abs(player.x-p.x)<35){p.found=true;
+   window.Field?.note(p===doc.pages[0]?'Prisoner file • Santa is wounded.':'Transfer at dawn • Get the route to the Allies.',2800);
+   interact(p.x,360,'#f9d487',16)}if(!doc.found&&doc.pages.every(p=>p.found)){doc.found=true;raiseAlarm(0,1190)}}
   else if(!doc.found&&Math.abs(player.x-doc.x)<35){doc.found=true;interact(doc.x,360,'#f9d487',25);raiseAlarm(count,count===1?3800:6700)}
   else if(count===1&&doc.found&&doc.route<doc.routes.length&&Math.abs(player.x-doc.routes[doc.route])<30){interact(player.x,350,'#8feafa',12);doc.route++}
   else if(count===2&&doc.found&&doc.step<doc.power.length&&Math.abs(player.x-doc.power[doc.step])<30){interact(player.x,350,'#8feafa',12);doc.step++}
@@ -1143,7 +1146,7 @@ function fileDrawer(page,visible=!page.found){
  if(!visible)return;
  pickupGlow(x,305,53);
  g.save();g.translate(x+6,302);g.rotate(-.12);
- painted('order-page',0,0,44,51);g.restore();
+ painted('order-page',0,0,44,51);Aftermath.wound(g,9,-8,15);Aftermath.wound(g,-6,14,8);g.restore();
  // Redraw the front lip over the bottom of the paper.
  g.save();g.beginPath();g.rect(x-14,319,61,34);g.clip();
  fixture(2,x,433,92,166);g.restore();
@@ -1190,6 +1193,32 @@ function door(x,label,open,shortcut=false,destination){
  g.strokeStyle='#372214';g.lineWidth=5;
  for(const offset of [-34,34]){
   g.beginPath();g.moveTo(x+offset,149);g.lineTo(x+offset,181);g.stroke();
+ }
+ const near=guards.find(q=>q.hp>0&&Math.abs(q.x-x)<350&&roomAt(q.x)!==roomAt(player.x));
+ if(near&&open&&!shortcut){
+   // Stage the existing sentry on the far side of the door before Buddy enters.
+   const advance=reduceMotion.matches?1:Math.max(0,Math.min(1,(t%6-1.25)*.85,(6-t%6)*.75));
+   if(advance>0){
+     g.save();g.beginPath();g.rect(x-53,211,106,185);g.clip();
+     g.translate(x,397);g.scale(.45+.39*advance,.45+.39*advance);g.translate(-near.x,-445);
+     g.globalAlpha=.25+.66*advance;
+     drawPaintedGuard(near,t,near.dir);g.restore();
+   }
+ }
+ if(near){
+   const step=near.x-x;
+   g.save();g.translate(x+Math.max(-33,Math.min(33,step*.16)),405);
+   g.transform(1,0,Math.sign(step)*.38,1,0,0);
+   const shadow=g.createLinearGradient(0,0,0,64);
+   shadow.addColorStop(0,'#110d10ca');shadow.addColorStop(1,'#100a0b00');
+   g.fillStyle=shadow;
+   for(const side of [-1,1]){
+     const foot=side*13+side*Math.sin(t*5)*5;
+     g.beginPath();g.moveTo(foot-6,-2);g.lineTo(foot+6,-2);
+     g.lineTo(8,36);g.lineTo(-8,36);g.closePath();g.fill();
+   }
+   g.beginPath();g.ellipse(0,40,20,15,0,0,7);g.fill();
+   g.beginPath();g.ellipse(0,56,9,7,0,0,7);g.fill();g.restore();
  }
  drawLocationSign(x,147,shortcut?'↑ '+label:label);
 }
@@ -1279,6 +1308,32 @@ function render(){
  }
  for(let x=190;x<worldEnd;x+=760){if(x<camera-150||x>camera+W)continue;g.fillStyle='#694b3c';g.fillRect(x,330,125,55);g.fillStyle='#916548';g.fillRect(x+5,335,115,46);g.strokeStyle='#49392f';g.strokeRect(x,330,125,55);g.fillStyle='#d7bd86';g.fillRect(x+38,335,10,46);g.fillRect(x+85,335,10,46);g.fillStyle='#f1d8a2';g.font='bold 11px system-ui';g.fillText('NORTH DEPOT',x+20,362)}
  }
+ if(state==='playing')Front.radio(6,elapsed);
+ if(kind==='archive'||kind==='boiler'||kind==='sorting'){
+   for(let k=bounds.left+266;k<bounds.right-110;k+=690){
+     if(k<camera-120||k>camera+W+120)continue;
+     if(kind==='archive'){
+       g.save();
+       const beam=g.createLinearGradient(0,93,0,410);
+       beam.addColorStop(0,'#ffde9647');beam.addColorStop(1,'#ffe4a009');
+       g.fillStyle=beam;g.beginPath();g.moveTo(k-10,109);g.lineTo(k-115,416);
+       g.lineTo(k+115,416);g.lineTo(k+10,109);g.fill();
+       g.strokeStyle='#181311';g.lineWidth=3;g.beginPath();g.moveTo(k,0);g.lineTo(k,104);g.stroke();
+       g.fillStyle='#271e16';g.beginPath();g.ellipse(k,109,23,13,0,Math.PI,2*Math.PI);g.fill();
+       Front.light(g,k,112,64,.52);g.restore();
+       Front.prop(g,8,k-82,399,157);
+     }
+     Front.prop(g,6,k,416,107);
+     Aftermath.stain(g,k+20,415,43);
+     Front.prop(g,15,k-45,418,46);
+   }
+ }
+ Front.prop(g,7,bounds.right-174,395,83);
+ g.save();g.translate(bounds.right-218,218);g.rotate(-.09);
+ g.fillStyle='#f5dac5';g.shadowColor='#160f0d';g.shadowBlur=4;
+ g.font='bold italic 15px Georgia';g.textAlign='center';
+ g.fillText(['KEEP FAITH','WE RESIST','HOLD FAST','STILL HERE'][i%4],0,0);
+ g.restore();
  drawDoors(i);
  if(dispatch&&i===roomAt(exitX))drawDispatchExit(motion);
  const dispatchBell=dispatch?documents.find(doc=>doc.bellTouchedAt!==undefined&&elapsed-doc.bellTouchedAt<.8):null;
