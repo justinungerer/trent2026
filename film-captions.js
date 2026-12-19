@@ -3,16 +3,25 @@
 // Shipped shot starts at 24 fps. Rows with clean artwork are caption replacements.
 window.TrentFilmCaptions = {
   "opening": {
-    "frameCount": 816,
+    "frameCount": 1728,
+    "videoVersion": "winter-promise-1",
     "shots": [
-      [0, ""],
-      [83, "Hitler orders Santa’s capture, hoping to demoralize the American troops."],
-      [184, "The Nazis capture Santa and lock him in a concentration camp, where he waits his turn in the gas chamber."],
-      [280, "The gates closed behind Santa. Beyond the wire, the watchlights burned through the night.", "assets/opening-film-art/capture.webp"],
-      [376, "Behind locked gates, the guards beat and torture Santa each day."],
-      [486, "In early December, the Allies pick up the first report. A rescue is still possible."],
-      [633, "The Allies pin their hopes on decorated war hero Trent Ungerer and a little-known spy named Buddy."],
-      [724, "For Trent, the war was far from over. This time, Christmas itself was on the line.", "assets/story-film-art/prologue-4.webp"]
+      [0,"December 1944"],
+      [120,"Santa had one last ribbon to tie."],
+      [240,"Hitler gave the order."],
+      [336,"“Take Santa alive.”"],
+      [408,"German soldiers seized Santa."],
+      [528,"His last gift lay in the snow."],
+      [648,"Behind the wire, Christmas felt a lifetime away."],
+      [744,""],
+      [816,"Santa remembered one letter."],
+      [912,"“Please bring Dad home for Christmas.”"],
+      [1008,"An Allied spy broke radio silence."],
+      [1152,"“It’s Buddy. I’ve seen Santa. He’s alive.”"],
+      [1272,"Then Buddy’s signal went dead."],
+      [1392,"Trent Ungerer made a promise."],
+      [1488,"“I’ll bring them both home.”"],
+      [1584,"Trent Saves Christmas"]
     ]
   },
   "camp": {

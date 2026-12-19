@@ -7,7 +7,7 @@
 
 var PIN_KEY = 'trent-campaign-pin';
 var FILM_PLAYBACK_RATE = 1.15;
-var OPENING_PLAYBACK_RATE = FILM_PLAYBACK_RATE * .75;
+var OPENING_PLAYBACK_RATE = 1; // Keep the embedded score at its recorded tempo.
 var FILM_VERSION = 'trent-blonde-intro-1';
 var CHAPTER_CLOSING_ART_VERSION = 'blonde-trent-1';
 var CONTINUITY_FILM_VERSION = 'continuity-portrait-1';
@@ -85,22 +85,42 @@ var CREDITS = [
 
 var OPENING_FILM = {
   "id": "opening",
-  "filmSeconds": 34,
+  "filmSeconds": 72,
   "captionFrames": [
     0,
-    83,
-    184,
-    376,
-    486,
-    633
+    120,
+    240,
+    336,
+    408,
+    528,
+    648,
+    744,
+    816,
+    912,
+    1008,
+    1152,
+    1272,
+    1392,
+    1488,
+    1584
   ],
   "lines": [
+    "December 1944",
+    "Santa had one last ribbon to tie.",
+    "Hitler gave the order.",
+    "“Take Santa alive.”",
+    "German soldiers seized Santa.",
+    "His last gift lay in the snow.",
+    "Behind the wire, Christmas felt a lifetime away.",
     "",
-    "Hitler orders Santa’s capture, hoping to demoralize the American troops.",
-    "The Nazis capture Santa and lock him in a concentration camp, where he waits his turn in the gas chamber.",
-    "Behind locked gates, the guards beat and torture Santa each day.",
-    "In early December, the Allies pick up the first report. A rescue is still possible.",
-    "The Allies pin their hopes on decorated war hero Trent Ungerer and a little-known spy named Buddy."
+    "Santa remembered one letter.",
+    "“Please bring Dad home for Christmas.”",
+    "An Allied spy broke radio silence.",
+    "“It’s Buddy. I’ve seen Santa. He’s alive.”",
+    "Then Buddy’s signal went dead.",
+    "Trent Ungerer made a promise.",
+    "“I’ll bring them both home.”",
+    "Trent Saves Christmas"
   ]
 };
 
@@ -1022,11 +1042,11 @@ function showOpeningFilm(done, film) {
   openingVideo = section.querySelector('video');
   openingVideo.defaultPlaybackRate = rate;
   openingVideo.setAttribute('aria-label', (revision || film).lines.join(' ').trim());
-  openingVideo.src = './assets/' + film.id + '.mp4?v=' + (revision ? REVISED_FILM_VERSION : FILM_VERSION);
+  openingVideo.src = './assets/' + film.id + '.mp4?v=' + (revision ? revision.videoVersion || REVISED_FILM_VERSION : FILM_VERSION);
   openingVideo.addEventListener('ended', finishOpening);
   section.querySelector('button').onclick = finishOpening;
   campaignRoot.appendChild(section);
-  if (window.TrentMusic) window.TrentMusic.startIntro(film.id);
+  if (window.TrentMusic) window.TrentMusic.startIntro(film.id, openingVideo);
   syncTurn();
   // Let the video complete naturally, with a fallback for stalled playback.
   openingTimer = schedulePortraitStep(finishOpening, (film.filmSeconds / rate + 12) * 1000);
@@ -1094,7 +1114,14 @@ function syncTurn() {
   var pauseFilm = needed || document.hidden;
   if (openingVideo) {
     if (pauseFilm) openingVideo.pause();
-    else if (openingVideo.paused && !openingVideo.ended) playFilm(openingVideo, openingVideo.defaultPlaybackRate).catch(function () {});
+    else if (openingVideo.paused && !openingVideo.ended) {
+      var movie = openingVideo;
+      playFilm(movie, movie.defaultPlaybackRate).catch(function (error) {
+        if (error.name !== 'NotAllowedError' || movie !== openingVideo || document.hidden || turnNeeded()) return;
+        movie.muted = true;
+        playFilm(movie, movie.defaultPlaybackRate).catch(function () {});
+      });
+    }
   }
   if (pauseFilm && !endingVideo.hidden && !endingVideo.paused) {
     resumeEndingAfterTurn = true;

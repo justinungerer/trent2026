@@ -1,6 +1,6 @@
 # Campaign films
 
-The game serves a 34-second opening and eleven portrait chapter films. The expanded continuity cuts are the MP4s currently served by the chapter menu. The 28–43 second timings in the base chapter data describe the earlier cuts. Story captions are built into the MP4s. The portrait films play at 1.15× speed, and the campaign plays each chapter’s music separately. The 60-second widescreen closing film has its own story captions and plays with Jingle Bells.
+The 72-second portrait opening plays at normal speed with a synchronized score. The eleven portrait chapter films play at 1.15× with separate campaign music. The 28–43 second timings in the base chapter data describe earlier cuts. Story captions are built into the MP4s. The 120-second widescreen closing film plays at 1.15× with Jingle Bells.
 
 The start screen displays the approved portrait of Trent at 18. The 15-second portrait cast film introduces Trent, Mac, and Buddy. Justin Ungerer's production credits then scroll over the Chimney Road game backdrop in an 84-second repeating cycle; Begin can be tapped at any time to start the opening story film. With reduced motion, the credits are available in a scrollable list. Players can replay the opening story and chapter films from the chapter menu.
 
@@ -8,7 +8,15 @@ The start screen displays the approved portrait of Trent at 18. The 15-second po
 
 Edit the caption text, caption start frames at 24 fps, and runtimes in `campaign.js`. Shot selections are in `tools/cut_story_films.py`. The cut uses new stills in `assets/story-film-art/` and earlier Blender plates in `assets/chapter-film-art/` and `assets/opening-film-art/`.
 
-Install Blender 4.5, FFmpeg, Node.js, and Python with Pillow. The Blender video sequencer uses the portrait artwork and the caption timings to assemble the cut. The opening shot of Trent with the sealed letter has an empty caption. Run this from the repository root.
+Install Blender 4.5, FFmpeg, Node.js, and Python with Pillow. The Blender video sequencer uses the portrait artwork and the caption timings to assemble the cut. For the opening, also install NumPy and use the Georgia fonts in C:/Windows/Fonts. Run the following command from the repository root to build a separate review copy.
+
+```powershell
+python -B tools/render_winter_opening.py .\opening-review.mp4
+```
+
+The renderer uses paired portrait paintings in `assets/opening-film-art/` alongside the existing camp, orders, and radio artwork. It calls `tools/winter_score.py` to mix synthesized instruments and the game’s sound effects. Keep the opening transcript and frame starts in `film-captions.js` aligned with `campaign.js` for accessibility. The full export also routes the opening through this renderer.
+
+Run the full export from the repository root.
 
 ```powershell
 python -B tools/cut_story_films.py --blender "C:/path/to/blender.exe" --output .\story-films --font C:/Windows/Fonts/segoeui.ttf

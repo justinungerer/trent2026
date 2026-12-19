@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 from burn_chapter_captions import make_continuity_caption
@@ -94,6 +95,12 @@ def main():
     def render(film):
         directory = "level-video" if film in levels else "intro-video"
         cut = Path(f"{film}.mp4") if film == "opening" else Path(directory) / f"{film}.mp4"
+        if film == "opening":
+            args.output.mkdir(parents=True, exist_ok=True)
+            # The legacy caption pass strips audio. Render picture and score together.
+            subprocess.run([sys.executable, str(ROOT / "tools/render_winter_opening.py"),
+                            str(args.output / cut)], check=True)
+            return
         if args.caption_pass:
             revision = revisions[film]
             rows = revision["shots"]
@@ -103,16 +110,13 @@ def main():
         else:
             data = (levels | films)[film]["continuity"]
             edits = [(caption, shot, plate(film, key)) for caption, shot, key in EDITS[film]]
-        boxed = film == "opening"
-        font = args.opening_font if boxed else args.font
-        revise(args.source / cut, args.output / cut, film, font, data, edits, args.blender if boxed else None)
+        revise(args.source / cut, args.output / cut, film, args.font, data, edits, None)
 
     selected = args.films or list(revisions)
     for film in selected:
         if film not in revisions:
             parser.error(f"No continuity edits defined for {film}.")
-        if film == "opening" and not (args.opening_font and args.blender):
-            parser.error("--opening-font and --blender are required to render the opening.")
+
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         list(pool.map(render, selected))
 

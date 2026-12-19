@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 from burn_chapter_captions import make_caption
@@ -13,28 +14,6 @@ SECOND_SHOT_WORDS = 16
 # Numbers refer to new art. Letters refer to earlier production plates.
 PLATES = {
     "cast": [["1"], ["2"], ["3"]],
-    "opening": [
-        [
-            "1"
-        ],
-        [
-            "a"
-        ],
-        [
-            "2",
-            "b"
-        ],
-        [
-            "3"
-        ],
-        [
-            "4"
-        ],
-        [
-            "d",
-            "prologue:4"
-        ]
-    ],
     "prologue": [
         [
             "1"
@@ -331,6 +310,10 @@ def render_shot(image, caption, frames, output, index):
 
 
 def render_film(film, data, output, font, blender=None):
+    if film == "opening":
+        subprocess.run([sys.executable, str(ROOT / "tools/render_winter_opening.py"),
+                        str(output / "opening.mp4")], check=True)
+        return
     shots = list(build_shots(film, data))
     assert all(image.is_file() for _, image, _ in shots), (film, [str(image) for _, image, _ in shots])
     with TemporaryDirectory(dir=output) as folder:

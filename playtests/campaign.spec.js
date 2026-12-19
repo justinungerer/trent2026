@@ -394,7 +394,12 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await press(page.locator('#music'), hasTouch);
   await expect.poll(() => track.evaluate(audio => audio.currentTime)).toBeGreaterThan(position);
   await press(page.locator('#logo-begin'), hasTouch);
-  await expect.poll(() => page.locator('.opening-film video').evaluate(video => video.playbackRate)).toBeCloseTo(1.15 * .75);
+  const opening = page.locator('.opening-film video');
+  await expect.poll(() => opening.evaluate(video => video.currentTime)).toBeGreaterThan(.1);
+  await expect(opening).toHaveJSProperty('playbackRate', 1);
+  await expect(opening).toHaveJSProperty('duration', 72);
+  await expect(opening).toHaveJSProperty('muted', false);
+  await expect(track).toHaveJSProperty('paused', true);
   await press(page.locator('.opening-film button'), hasTouch);
   await expect(page.locator('#intro-kicker')).toHaveText('Prologue');
   await press(page.locator('#intro-skip'), hasTouch);
@@ -419,6 +424,21 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await expect(page.locator('#ending-copy')).toContainText('HOME2026');
   await press(page.locator('#ending-home'), hasTouch);
   await expect(page.locator('#campaign-start')).toBeVisible();
+});
+
+test('opening respects music off and restores the chapter menu on completion', async ({ page, hasTouch }) => {
+  await enterCode(page, hasTouch, '19820424');
+  await press(page.locator('#music'), hasTouch);
+  await press(page.getByText('Opening film', { exact: true }), hasTouch);
+  const film = page.locator('.opening-film video');
+  await expect.poll(() => film.evaluate(video => video.currentTime)).toBeGreaterThan(.1);
+  await expect(film).toHaveJSProperty('muted', true);
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
+  await film.evaluate(video => { video.currentTime = video.duration - 1; });
+  await expect(page.getByText('Opening film', { exact: true })).toBeVisible();
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
+  await press(page.locator('#music'), hasTouch);
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', false);
 });
 
 test('the two-minute victory film finishes on Trent’s completion screen', async ({ page, hasTouch }) => {
