@@ -318,7 +318,7 @@ body {
   inset: 0;
   background:
     radial-gradient(ellipse at 65% 48%, transparent 29%, #06101981 95%),
-    linear-gradient(180deg, #061019df 0%, transparent 40%, transparent 62%, #061019b3 100%);
+    linear-gradient(180deg, #061019df 0%, transparent 40%, transparent 62%, #06101922 100%);
   pointer-events: none;
 }
 
@@ -350,7 +350,7 @@ body {
   max-width: 17ch;
   margin: 0 auto;
   color: #fff4df;
-  text-shadow: 0 2px 18px #03101b;
+  text-shadow: 0 2px 4px #03101b, 0 2px 18px #03101b;
   font-size: clamp(1.8rem, 6.5vmin, 5rem);
   line-height: 0.95;
   letter-spacing: -0.018em;
@@ -800,9 +800,20 @@ body {
 
 /* Let the picture take over after the establishing title. */
 #cinema.has-video::after { background:linear-gradient(#030913b8, transparent 35%); }
-#cinema .intro-heading { transition:opacity .8s; }
+#cinema .intro-heading { transition:opacity .55s; text-shadow:0 1px 4px #030913; }
 #cinema .intro-heading h1 { font-family:Georgia,serif; }
 #cinema.story-running .intro-heading { opacity:0; }
 #cinema.story-running::after { background:none; }
+.opening-film .opening-sound {
+  left: calc(var(--film-visible-left, 0px) + max(12px, env(safe-area-inset-left)));
+  right: auto;
+}
 #intro-sound { top:auto; bottom:max(18px,env(safe-area-inset-bottom)); }
+#cinema:has(#intro-menu:not([hidden])) .intro-heading {
+  top: calc(max(12px, env(safe-area-inset-top)) + 76px);
+}
+@media (max-width: 380px) {
+  #intro-menu, #intro-skip { padding: 8px 10px; font-size: 14px; }
+  .intro-heading h1 { font-size: 1.8rem; }
+}
 @media(prefers-reduced-motion:reduce){#cinema .intro-heading{transition:none}}

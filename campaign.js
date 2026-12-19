@@ -181,7 +181,7 @@ var CHAPTERS = [
       "Trent folded the warning and grabbed his skis.",
       "He had one chance to get there first."
     ],
-    story: 'A radio transmission names the workshop, a freight yard, and the scouts Trent needs to find.',
+    story: 'Buddy’s radio has gone silent. Trent must warn the valley stations before the bombers reach the workshop.',
     event: 'blackout-run:complete',
     path: './blackout-run/',
     pin: 'NIGHT',
@@ -379,7 +379,7 @@ var CHAPTERS = [
       "Guards patrol the labyrinth of the concentration camp.",
       "Trent is Santa’s only hope."
     ],
-    story: "A green door at the end of the outpost corridor stands between Trent and the road to Santa.",
+    story: "Rudolph is missing. A broken transmission points Trent toward the gatehouse, but he needs the written report.",
     event: 'listening-wire:complete',
     path: './listening-wire/',
     pin: 'WIRE',
@@ -472,7 +472,7 @@ var CHAPTERS = [
       "Nazi patrols move through the streets below.",
       "The last chimney sends up a plume of smoke. Beyond it lies the way home."
     ],
-    story: "The sleigh waits beyond the snowy roofs, and the last clouds are beginning to clear.",
+    story: "Patrols have closed the streets. Trent must lead the others across the roofs to the sleigh before dawn.",
     event: 'chimney-road:complete',
     path: './chimney-road/',
     pin: 'HOME',
@@ -507,7 +507,6 @@ var COMPLETION_PIN = 'HOME2026';
 var TEST_PIN = '19820424';
 var testMode = false;
 var unlockedThrough = -1;
-var pinTimer = 0;
 
 function byId(id) {
   var i;
@@ -610,7 +609,7 @@ function closeMission() {
 function stopEndingVideo() {
   resumeEndingAfterTurn = false;
   endingVideo.pause();
-  if (endingVideo.getAttribute('src') && window.TrentMusic) window.TrentMusic.stopIntro();
+  if (endingVideo.getAttribute('src') && window.TrentMusic) window.TrentMusic.stopIntro(endingVideo);
   endingVideo.removeAttribute('src');
   endingVideo.load();
 }
@@ -665,7 +664,6 @@ function showChapterMenu(lastChapter, complete, testPassword, quizAssist) {
   unlockedThrough = lastChapter;
   active = null;
   if (window.TrentTrivia) window.TrentTrivia.abort();
-  clearInterval(pinTimer);
   clearOpeningFilm();
   stopIntro();
   closeMission();
@@ -850,7 +848,6 @@ function showStart() {
   var help;
   var status;
   clearOpeningFilm();
-  clearInterval(pinTimer);
   stopIntro();
   active = null;
   closeMission();
@@ -963,7 +960,6 @@ function showLogo() {
   var begin = document.createElement('button');
   if (window.TrentTrivia) window.TrentTrivia.abort();
   clearOpeningFilm();
-  clearInterval(pinTimer);
   stopIntro();
   active = null;
   closeMission();
@@ -1044,10 +1040,12 @@ function showOpeningFilm(done, film) {
   openingVideo.setAttribute('aria-label', (revision || film).lines.join(' ').trim());
   openingVideo.src = './assets/' + film.id + '.mp4?v=' + (revision ? revision.videoVersion || REVISED_FILM_VERSION : FILM_VERSION);
   openingVideo.addEventListener('ended', finishOpening);
-  openingVideo.addEventListener('error', function () {
-    if (generation !== introToken || this !== openingVideo) return;
+  function recoverOpening() {
+    if (generation !== introToken || !openingVideo || section.querySelector('video') !== openingVideo) return;
     clearInterval(openingTimer);
     openingTimer = 0;
+    clearOpeningFilm();
+    section.querySelector('.opening-sound')?.remove();
     var recovery = document.createElement('div');
     recovery.className = 'film-recovery';
     recovery.innerHTML = '<p role="alert">The film couldn’t play. Try again or choose Skip to continue.</p>';
@@ -1057,13 +1055,22 @@ function showOpeningFilm(done, film) {
     retry.onclick = function () { showOpeningFilm(done, film); };
     recovery.appendChild(retry);
     section.appendChild(recovery);
-  }, { once: true });
+  }
+  openingVideo.addEventListener('error', recoverOpening, { once: true });
   section.querySelector('button').onclick = finishOpening;
   campaignRoot.appendChild(section);
   if (window.TrentMusic) window.TrentMusic.startIntro(film.id, openingVideo);
   syncTurn();
-  // Let the video complete naturally, with a fallback for stalled playback.
-  openingTimer = schedulePortraitStep(finishOpening, (film.filmSeconds / rate + 12) * 1000);
+  // Only count continuous stalls. Slow downloads must not cut off the ending.
+  var lastTime = 0;
+  var stalled = 0;
+  openingTimer = setInterval(function () {
+    if (generation !== introToken || !openingVideo) return;
+    if (document.hidden || turnNeeded() || openingVideo.currentTime !== lastTime) stalled = 0;
+    else stalled++;
+    lastTime = openingVideo.currentTime;
+    if (stalled >= 24) recoverOpening();
+  }, 500);
 }
 
 function wantsLandscape() {
@@ -1085,21 +1092,6 @@ function fitFilmControls() {
   root.style.setProperty('--film-visible-left', Math.max(0, viewport.offsetLeft) + 'px');
   root.style.setProperty('--film-visible-right', Math.max(0, right) + 'px');
   root.style.setProperty('--film-visible-width', viewport.width + 'px');
-}
-
-function schedulePortraitStep(done, duration) {
-  var elapsed = 0;
-  var last = performance.now();
-  var timer = setInterval(function () {
-    var now = performance.now();
-    if (!turnNeeded() && !document.hidden) elapsed += now - last;
-    last = now;
-    if (elapsed >= duration) {
-      clearInterval(timer);
-      done();
-    }
-  }, 100);
-  return timer;
 }
 
 function syncTurn() {
@@ -1132,7 +1124,24 @@ function syncTurn() {
       var movie = openingVideo;
       playFilm(movie, movie.defaultPlaybackRate).catch(function (error) {
         if (error.name !== 'NotAllowedError' || movie !== openingVideo || document.hidden || turnNeeded()) return;
+        if (movie.muted) return;
         movie.muted = true;
+        var sound = document.createElement('button');
+        sound.type = 'button';
+        sound.className = 'overlay-skip opening-sound';
+        sound.textContent = 'Play sound';
+        sound.onclick = function () {
+          if (movie !== openingVideo || !window.TrentMusic?.enabled()) return;
+          movie.muted = false;
+          playFilm(movie, movie.defaultPlaybackRate).then(function () {
+            sound.remove();
+          }).catch(function () {
+            movie.muted = true;
+            if (movie === openingVideo && !turnNeeded() && !document.hidden)
+              playFilm(movie, movie.defaultPlaybackRate).catch(function () {});
+          });
+        };
+        movie.parentNode.appendChild(sound);
         playFilm(movie, movie.defaultPlaybackRate).catch(function () {});
       });
     }
@@ -1512,11 +1521,14 @@ function prepareIntroVideo(chapter, resetClock) {
     stalled = current === lastMediaTime ? stalled + delta : 0;
     lastMediaTime = current;
     if (stalled >= 12000) failedPlayback();
-    return current * 1000 / FILM_PLAYBACK_RATE;
+    return current * 1000;
   }
 
   function updateVideo() {
-    var allowed = !failed && !document.hidden && !reduceMotion.matches && !turnNeeded();
+    // Stay on the illustrated version through this scene once selected.
+    // Switching back mid-scene would replay the last video timestamp.
+    if (reduceMotion.matches) failed = true;
+    var allowed = !failed && !document.hidden && !turnNeeded();
     if (requested === allowed) return showing;
     requested = allowed;
     if (!allowed) {
@@ -1629,23 +1641,34 @@ function playIntro(chapter, done, back) {
     painted = preparePaintedIntro(chapter);
     var cue = new Audio(chapter.interludeScore);
     window.TrentMusic?.startIntro('interlude', cue);
+    var cueButton = document.getElementById('intro-sound');
     var cueBlocked = false;
+    var waitingForArt = false;
+    cueButton.onclick = function () {
+      if (!window.TrentMusic?.enabled()) return;
+      cueBlocked = false;
+      cueButton.hidden = true;
+      resetPaintedClock();
+    };
     var cueSuspended = false;
     var resetPaintedClock = function () {
       last = performance.now();
       cueSuspended = document.hidden || turnNeeded();
-      if (cueSuspended || cueBlocked) cue.pause();
-      else cue.play().catch(function () {
-        if (token === introToken && !cueSuspended) {
-          cueBlocked = true;
-          window.TrentMusic?.stopIntro();
-        }
+      if (cueSuspended || cueBlocked || waitingForArt) return cue.pause();
+      if (cue.readyState >= 1) cue.currentTime = elapsed / 1000;
+      cue.play().catch(function (error) {
+        if (token !== introToken || cueSuspended || waitingForArt || error.name === 'AbortError') return;
+        cueBlocked = true;
+        if (error.name === 'NotAllowedError' && window.TrentMusic?.enabled()) cueButton.hidden = false;
+        else window.TrentMusic?.stopIntro();
       });
     };
     resetPaintedClock();
     document.addEventListener('visibilitychange', resetPaintedClock);
     cleanupIntroVideo = function () {
       document.removeEventListener('visibilitychange', resetPaintedClock);
+      cueButton.hidden = true;
+      cueButton.onclick = null;
       cue.pause();
       cue.removeAttribute('src');
       cue.load();
@@ -1674,14 +1697,19 @@ function playIntro(chapter, done, back) {
     }
     var delta = Math.max(0, now - last);
     var nextElapsed = elapsed + (painted ? Math.min(delta, 100) : delta);
-    if (!painted || painted.ready(nextElapsed, now)) elapsed = nextElapsed;
+    var waiting = painted && !painted.ready(nextElapsed, now);
+    if (painted && waiting !== waitingForArt) {
+      waitingForArt = waiting;
+      resetPaintedClock();
+    }
+    if (!waiting) elapsed = nextElapsed;
     last = now;
     if (updateVideo) updateVideo();
     if (updateVideo && !updateVideo.useFallback()) elapsed = updateVideo.clock(delta);
     var fallback = painted || updateVideo.useFallback();
-    var playbackDuration = fallback ? duration : duration / FILM_PLAYBACK_RATE;
+    // Video and stills use the same source timeline, even after a playback error.
     if (painted) {
-      if (cue.readyState >= 2 && !cue.seeking && Math.abs(cue.currentTime - elapsed / 1000) > .42) cue.currentTime = elapsed / 1000;
+      if (!cueBlocked && !waitingForArt && cue.readyState >= 2 && !cue.seeking && Math.abs(cue.currentTime - elapsed / 1000) > .42) cue.currentTime = elapsed / 1000;
       fitCanvas(canvas);
       painted.draw(ctx, elapsed);
     } else if (fallback) {
@@ -1696,9 +1724,9 @@ function playIntro(chapter, done, back) {
         drawFallbackIntroCaption(ctx, chapter, elapsed * chapter.filmSeconds * 1000 / duration);
       }
     }
-    cinema.classList.toggle('story-running', elapsed > 3200);
-    progress.style.transform = 'scaleX(' + Math.min(1, elapsed / playbackDuration) + ')';
-    if (elapsed >= playbackDuration + (fallback ? 0 : 12000)) {
+    cinema.classList.toggle('story-running', elapsed > 3200 * (fallback ? 1 : FILM_PLAYBACK_RATE));
+    progress.style.transform = 'scaleX(' + Math.min(1, elapsed / duration) + ')';
+    if (fallback && elapsed >= duration) {
       introDone();
       return;
     }
@@ -1811,6 +1839,7 @@ function afterIntro(chapter, options) {
     launchGame(chapter, 0, options);
     return;
   }
+  window.TrentMusic?.startChapter(chapter.id);
   window.TrentTrivia.start(chapter, {
     story: chapter.story,
     testMode: testMode,
@@ -1828,7 +1857,6 @@ function openChapter(id, options) {
     showStart();
     return;
   }
-  clearInterval(pinTimer);
   clearOpeningFilm();
   active = null;
   closeMission();
@@ -1893,10 +1921,7 @@ function showPin(chapter) {
   home.type = 'button';
   home.className = 'secondary';
   home.textContent = 'Start screen';
-  home.onclick = function () {
-    clearInterval(pinTimer);
-    showStart();
-  };
+  home.onclick = showStart;
   section.appendChild(kicker);
   section.appendChild(title);
   section.appendChild(code);
@@ -1909,46 +1934,14 @@ function showPin(chapter) {
   next.className = 'primary';
   next.textContent = nextId ? 'Continue' : 'Replay Trent’s victory';
   next.onclick = function () {
-    if (chapter.id === 'prologue' && nextId) showCaptureCard(nextId);
-    else if (nextId) openChapter(nextId);
+    if (nextId) openChapter(nextId);
     else showEnding();
   };
   section.insertBefore(next, home);
 }
 
-function showCaptureCard(nextId) {
-  if (window.TrentMusic) window.TrentMusic.startScene();
-  var section = document.createElement('section');
-  var kicker = document.createElement('p');
-  var title = document.createElement('h1');
-  var copy = document.createElement('p');
-  clearInterval(pinTimer);
-  closeMission();
-  ending.hidden = true;
-  cinema.hidden = true;
-  campaignRoot.hidden = false;
-  campaignRoot.innerHTML = '';
-  section.className = 'campaign-start story-card';
-  kicker.className = 'eyebrow';
-  kicker.textContent = 'Months later';
-  title.tabIndex = -1;
-  title.textContent = 'A report comes in';
-  copy.className = 'lead';
-  copy.textContent = 'A few months have passed. Allied intel says Hitler has captured Santa and is holding him. Buddy, the elf on the shelf, was sent by the Allies to spy on the Nazis. He has been caught, and he has to be rescued.';
-  section.appendChild(kicker);
-  section.appendChild(title);
-  section.appendChild(copy);
-  campaignRoot.appendChild(section);
-  title.focus({ preventScroll: true });
-  pinTimer = schedulePortraitStep(function () {
-    openChapter(nextId);
-  }, 6500);
-}
-
 function showRestored() {
-  if (window.TrentMusic) window.TrentMusic.startScene();
-  resumeEndingAfterTurn = false;
-  endingVideo.pause();
+  stopEndingVideo();
   endingVideo.hidden = true;
   document.getElementById('ending-skip').hidden = true;
   document.getElementById('ending-gate').hidden = false;

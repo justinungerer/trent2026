@@ -280,6 +280,10 @@ test('regular campaign displays both level closings before the chapter ending an
     else await expect(page.locator('#intro-kicker')).toHaveText('Prologue · Level 3', { timeout: 21000 });
   }
   await expect(page.locator('.pin-code')).toHaveText('NIGHT');
+  await press(page.getByRole('button', { name: 'Continue', exact: true }), hasTouch);
+  await expect(page.locator('#intro-video')).toHaveAttribute('src', /night\.mp4/);
+  await expect.poll(() => page.locator('#intro-video').evaluate(v => v.currentTime)).toBeGreaterThan(.1);
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
 });
 
 test('Midnight Freight occupies Chapter 5 with portrait controls and no prototype entry', async ({ page, hasTouch }) => {
@@ -451,6 +455,8 @@ test('the two-minute victory film finishes on Trent’s completion screen', asyn
   await expect(page.locator('#ending-gate h1')).toHaveText('Trent saved Christmas!');
   await expect(page.locator('#ending-copy')).toContainText('HOME2026');
   await expect(page.locator('#ending-home')).toBeVisible();
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', false);
+  await expect(movie).not.toHaveAttribute('src', /mp4/);
 });
 
 test('a failed ending stays recoverable', async ({ page, hasTouch }) => {
@@ -1148,4 +1154,104 @@ test('painted fallback keeps the story visible with reduced motion', async ({ pa
     ctx.drawImage(canvas, 0, 0, 24, 24);
     return new Set(ctx.getImageData(0, 0, 24, 24).data).size;
   })).toBeGreaterThan(60);
+});
+
+test('blocked opening audio can be restored without restarting the film', async ({ page, hasTouch }) => {
+  await page.addInitScript(() => {
+    const play = HTMLVideoElement.prototype.play;
+    let block = true;
+    HTMLVideoElement.prototype.play = function () {
+      if (!this.muted && block) {
+        block = false;
+        return Promise.reject(new DOMException('Tap required', 'NotAllowedError'));
+      }
+      return play.call(this);
+    };
+  });
+  await enterCode(page, hasTouch, '19820424');
+  await press(page.getByText('Opening film', { exact: true }), hasTouch);
+  const movie = page.locator('.opening-film video');
+  await expect.poll(() => movie.evaluate(v => v.currentTime)).toBeGreaterThan(.2);
+  await expect(movie).toHaveJSProperty('muted', true);
+  const sound = page.getByRole('button', { name: 'Play sound' });
+  await press(sound, hasTouch);
+  await expect(sound).toBeHidden();
+  await expect(movie).toHaveJSProperty('muted', false);
+  await expect(movie).toHaveJSProperty('paused', false);
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
+});
+
+test('closing score follows the scene after an autoplay denial and a rotation', async ({page, hasTouch}) => {
+  await page.setViewportSize(smallPhone);
+  await page.addInitScript(() => {
+    const play = HTMLAudioElement.prototype.play;
+    HTMLAudioElement.prototype.play = function () {
+      if (this.src.includes('bridge-audio') && !window.closingCue) {
+        window.closingCue = this;
+        return Promise.reject(new DOMException('Tap required', 'NotAllowedError'));
+      }
+      return play.call(this);
+    };
+  });
+  await enterCode(page, hasTouch, '19820424');
+  await press(page.locator('#test-mode'), hasTouch);
+  await press(page.locator('.chapter-menu-row').nth(10).getByRole('button', {name: /^Level closing/}), hasTouch);
+  const sound = page.locator('#intro-sound');
+  await expect(sound).toBeVisible();
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
+  const menu = await page.locator('#intro-menu').boundingBox();
+  const heading = await page.locator('.intro-heading').boundingBox();
+  expect(heading.y).toBeGreaterThan(menu.y + menu.height);
+  await press(sound, hasTouch);
+  await expect.poll(() => page.evaluate(() => window.closingCue.currentTime)).toBeGreaterThan(.1);
+  await expect(sound).toBeHidden();
+  await page.setViewportSize(sideways);
+  await expect.poll(() => page.evaluate(() => window.closingCue.paused)).toBe(true);
+  await page.setViewportSize(smallPhone);
+  await expect.poll(() => page.evaluate(() => window.closingCue.paused)).toBe(false);
+  await press(page.locator('#intro-menu'), hasTouch);
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', false);
+  expect(await page.evaluate(() => window.closingCue.paused)).toBe(true);
+});
+
+test('opening flows into the prologue and level one without a burst of menu music', async ({page, hasTouch}) => {
+  await page.goto('/');
+  await press(page.locator('#campaign-start'), hasTouch);
+  await press(page.locator('.opening-film button'), hasTouch);
+  await press(page.locator('#logo-begin'), hasTouch);
+  await page.evaluate(() => {
+    window.playlistStarts = 0;
+    document.querySelector('#soundtrack').addEventListener('playing', () => window.playlistStarts++);
+  });
+  async function finishFilm(movie) {
+    await expect.poll(() => movie.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
+    await movie.evaluate(v => { v.currentTime = v.duration - .6; });
+  }
+  await finishFilm(page.locator('.opening-film video'));
+  const movie = page.locator('#intro-video');
+  await expect(movie).toHaveAttribute('src', /prologue\.mp4/);
+  await finishFilm(movie);
+  await expect(movie).toHaveAttribute('src', /ramp-and-rally\.mp4/);
+  await expect.poll(() => movie.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
+  expect(await page.evaluate(() => window.playlistStarts)).toBe(0);
+  await finishFilm(movie);
+  await expect(page.frameLocator('#game').locator('#start, #action')).toBeVisible();
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', false);
+});
+
+test('switching to stills mid-film preserves the current story position', async ({page, hasTouch}) => {
+  await enterCode(page, hasTouch, '19820424');
+  await press(page.locator('.chapter-menu-row').nth(6).getByRole('button', {name: /^Cutscene only/}), hasTouch);
+  const movie = page.locator('#intro-video');
+  await expect.poll(() => movie.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
+  await movie.evaluate(v => { v.currentTime = v.duration * .7; });
+  const progress = () => page.locator('#intro-progress').evaluate(el => parseFloat(el.style.transform.slice(7)));
+  await expect.poll(progress).toBeGreaterThan(.69);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(movie).toHaveJSProperty('paused', true);
+  await expect(page.locator('#cinema')).not.toHaveClass(/has-video/);
+  expect(await progress()).toBeGreaterThan(.69);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(progress).toBeGreaterThan(.71);
+  await expect(movie).toHaveJSProperty('paused', true);
 });

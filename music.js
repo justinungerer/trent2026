@@ -3,11 +3,12 @@ const soundtrack = document.getElementById('soundtrack');
 const musicButton = document.getElementById('music');
 let scoredFilm = null;
 let filmVolume = 1;
+let filmGain = 0.65;
 let wantsMusic = true;
 
 function updateFilmVolume() {
   if (!scoredFilm) return;
-  window.TrentAudioSettings.applyVolume(scoredFilm, 0.65 * filmVolume);
+  window.TrentAudioSettings.applyVolume(scoredFilm, filmGain * filmVolume);
   scoredFilm.muted = !wantsMusic || !filmVolume;
 }
 
@@ -68,13 +69,16 @@ function endBossMusic() {
 window.TrentMusic = {
   startBoss: startBossMusic,
   endBoss: endBossMusic,
-  enabled: function () { return wantsMusic; },
+  enabled: function () { return wantsMusic && filmVolume > 0; },
   sync: syncMusic,
   startScene: syncMusic,
   startChapter: function (id) { startMusicSegment('chapter:' + id); },
   startLevel: function (chapterId, levelId) { startMusicSegment('level:' + chapterId + ':' + levelId); },
   startIntro: function (filmId, video) {
     if (video) {
+      // Match the quieter homecoming mix and the louder short interludes
+      // to the chapter films while preserving the player's volume setting.
+      filmGain = filmId === 'ending' ? 0.8 : filmId === 'interlude' ? 0.57 : 0.65;
       scoredFilm = video;
       syncMusic();
       updateFilmVolume();
@@ -86,12 +90,14 @@ window.TrentMusic = {
     }
     else startMusicSegment('chapter:' + filmId);
   },
-  stopIntro: function () {
+  stopIntro: function (reusable) {
     if (scoredFilm) {
-      window.TrentAudioSettings.release(scoredFilm);
+      // iOS can attach a MediaElementSource only once to a reused video.
+      if (scoredFilm !== reusable) window.TrentAudioSettings.release(scoredFilm);
       scoredFilm = null;
     }
-    syncMusic();
+    // Let a following film claim the audio before restarting the playlist.
+    queueMicrotask(syncMusic);
   }
 };
 
