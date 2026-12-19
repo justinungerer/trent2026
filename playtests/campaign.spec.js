@@ -1456,3 +1456,38 @@ test('yard checkpoint preserves pickups until retries run out',async({page,hasTo
   });
   expect(attempts).toEqual([[true,2],[true,1],[true,0],[false,3]]);
 });
+
+
+test('Chapter 2 carries winning weapons through both films, retries and level replays',async({page,hasTouch})=>{
+  await page.goto('/?play=chapter-2');
+  await press(page.getByRole('button',{name:'Play Chapter 2'}),hasTouch);
+  const skip=page.locator('#intro-skip');
+  await press(skip,hasTouch);
+  const game=page.frameLocator('#game');
+  const body=game.locator('body');
+  const loadouts=[['laser'],['laser','missile','laser'],['laser','missile','laser','homing','flame']];
+  for(const level of [1,2,3]){
+    await expect(page.locator('#intro-kicker')).toContainText('Level '+level);
+    await press(skip,hasTouch);
+    await press(game.locator('#action'),hasTouch);
+    expect(await body.evaluate(()=>player.stack)).toEqual(loadouts[level-1]);
+    if(level===3){
+      await body.evaluate(()=>{player.shield=player.guard=0;hit();});
+      await press(game.locator('#pause'),hasTouch);
+      await press(game.locator('#retry-current'),hasTouch);
+      expect(await body.evaluate(()=>player.stack)).toEqual(loadouts[2]);
+      break;
+    }
+    await body.evaluate((_,kinds)=>{
+      for(const kind of kinds)grant({kind,x:player.x,y:player.y});
+      clearFlight('Complete');
+    },level===1?['missile','laser']:['homing','flame']);
+    await press(game.getByRole('button',{name:'Continue',exact:true}),hasTouch);
+    await expect(page.locator('#intro-kicker')).toContainText('Level '+level+' complete');
+    await press(skip,hasTouch);
+  }
+  for(const level of [1,3,2]){
+    const replay=await playLevel(page,hasTouch,2,level);
+    expect(await replay.locator('body').evaluate(()=>player.stack)).toEqual(loadouts[level-1]);
+  }
+});

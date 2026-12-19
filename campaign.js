@@ -1803,6 +1803,9 @@ function openMissionLevel(run, stage) {
   url.searchParams.set('runId', run.runId);
   if (stage) url.searchParams.set('stage', stage);
   if (run.levels.length > 1) url.searchParams.set('sequence', String(run.levelIndex + 1));
+  if (chapter.id === 'frost' && run.levelIndex > 0 && run.flightLoadout) {
+    url.searchParams.set('loadout', JSON.stringify(run.flightLoadout));
+  }
   if (bonus) url.searchParams.set('bonus', String(bonus));
   if (chapter.path === './wrapping-line/') url.searchParams.set('lives', String(7 + bonus));
   openMissionFrame(url.href, chapter.title + (run.finalFight ? ' · Final fight' : ''));
@@ -2100,6 +2103,7 @@ window.addEventListener('message', function (event) {
     return;
   }
   if (data.type !== active.chapter.event) return;
+  if (active.chapter.id === 'frost') active.flightLoadout = data.detail?.loadout;
   finishMission();
 });
 

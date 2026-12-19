@@ -6,7 +6,7 @@ const MAX_HULL = 3 + (window.TrentMissionBonus || 0);
 const params = new URLSearchParams(location.search);
 const stage = params.get('stage');
 const sequence = Number(params.get('sequence') || '0');
-const LOADOUT_KEY = 'trent-frost-loadout';
+const LOADOUT_KEY = 'trent-frost-loadout-';
 const scouts = stage === 'the-scout-screen';
 const workshop = stage === 'workshop-approach';
 const intercept = scouts || workshop;
@@ -53,25 +53,19 @@ const LASER_LENGTH = 22;
 const PODS = ['flame', 'missile', 'laser', 'homing'];
 const FLAME_REACH = 0.6 * H;
 const FLAME_HALF = 46;
-function clearCarriedLoadout() {
-  try { sessionStorage.removeItem(LOADOUT_KEY); } catch (error) {}
-}
+// Freeze the entry loadout for this flight. Checkpoint snapshots override it only
+// when continuing, and a fresh retry never inherits pickups from a failed run.
 function readCarriedLoadout() {
-  if (!(sequence > 1)) return null;
+  if (sequence !== 2 && sequence !== 3) return ['laser'];
   try {
-    const list = JSON.parse(sessionStorage.getItem(LOADOUT_KEY) || 'null');
-    if (!Array.isArray(list) || !list.length) return null;
-    const upgrades = list.slice(1).filter(name => Object.hasOwn(WEAPONS, name)).slice(0, 4);
-    return ['laser', ...upgrades];
-  } catch (error) {
-    return null;
-  }
+    const list = JSON.parse(params.get('loadout') || localStorage.getItem(LOADOUT_KEY + (sequence - 1)));
+    if (Array.isArray(list) && list[0] === 'laser') {
+      return ['laser', ...list.slice(1, 5).filter(name => Object.hasOwn(WEAPONS, name))];
+    }
+  } catch {}
+  return ['laser'];
 }
-function saveCarriedLoadout(stack) {
-  try {
-    sessionStorage.setItem(LOADOUT_KEY, JSON.stringify(stack.slice(0, 5)));
-  } catch (error) {}
-}
+const startingStack = readCarriedLoadout();
 function loadArt(name) {
   const image = new Image();
   image.src = './art/' + name + '.webp';
@@ -301,8 +295,6 @@ let flightPost;
   finaleAt = intercept ? workshopFinale : valleyFinale;
   miniQueue = scouts ? [] : workshop ? [finaleAt * .75] : [finaleAt * .5, finaleAt * .75];
   aimReleased = false;
-  if (!(sequence > 1)) clearCarriedLoadout();
-  const startingStack = readCarriedLoadout() || ['laser'];
   player = {
     x: W / 2, y: 625, hull: MAX_HULL, bank: 0, shield: 0, guard: 0,
     stack: startingStack.slice(), cool: startingStack.map(() => 0)
@@ -810,6 +802,9 @@ function fell(enemy) {
 }
 function clearFlight(result) {
   const campaign = params.has('runId') && window.parent !== window;
+  if (campaign && (sequence === 1 || sequence === 2)) {
+    try { localStorage.setItem(LOADOUT_KEY + sequence, JSON.stringify(player.stack)); } catch {}
+  }
   overlay('cleared', 'LEVEL CLEARED', result + ' Final score: ' + score + '.', campaign ? 'Continue' : 'Fly again');
 }
 function finishFlight() {
@@ -817,8 +812,7 @@ function finishFlight() {
   state = 'won';
     window.Field?.score(score);
   ui.action.disabled = true;
-  if (sequence > 0) saveCarriedLoadout(player.stack);
-  const skyDetail = { score, hull: player.hull };
+  const skyDetail = { score, hull: player.hull, loadout: player.stack.slice() };
   window.dispatchEvent(new CustomEvent('frosted-skies:complete', { detail: skyDetail }));
   if (window.parent !== window) {
     const skyRelay = { type: 'frosted-skies:complete', detail: skyDetail };
