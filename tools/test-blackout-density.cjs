@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { createRun, BOMB_FLIGHT, bombFlight, treeLine } = require('../blackout-run/course.js');
+const { createRun, BOMB_FLIGHT, bombFlight, treeLine, POST_APPROACH, POST_RADIUS } = require('../blackout-run/course.js');
 
 function counts(index) {
   const tally = {};
@@ -16,9 +16,16 @@ assert.equal(level1.rock, 297, 'level 1 rocks should be 10% lower');
 assert.equal(level1.stump, 200, 'level 1 stumps should stay');
 
 const level2 = counts(1);
-assert.equal(level2.log, 193, 'level 2 logs should only be trimmed inside the dense quarter');
-assert.equal(level2.rock, 158, 'level 2 rocks should only be trimmed inside the dense quarter');
+assert.equal(level2.log, 197, 'level 2 logs should only be trimmed inside the dense quarter');
+assert.equal(level2.rock, 157, 'level 2 rocks should only be trimmed inside the dense quarter');
 assert.equal(level2.stump, 182, 'level 2 stumps should only be trimmed inside the dense quarter');
+// Rifle lanes now avoid relay stops, changing where logs and rocks can spawn.
+const relay = createRun(1).course;
+for (const post of relay.markers) {
+  assert.ok(!relay.attacks.some(a => Math.abs(a.z - post.z) <= POST_APPROACH), 'attack inside relay stop');
+  assert.ok(!relay.obstacles.some(o => Math.abs(o.z - post.z) <= POST_APPROACH &&
+    Math.abs(o.x - post.x) < POST_RADIUS + o.radius), 'obstacle inside relay stop');
+}
 const level3 = counts(2);
 assert.deepEqual(level3, { log: 42, stump: 36, rock: 579 });
 

@@ -1088,3 +1088,40 @@ test('turning the phone back repaints the corridor during the countdown',async({
   expect(painted).toBeGreaterThan(8);
   await expect(game.locator('.field-ready')).toBeHidden();
 });
+
+test('opening can retry a failed video and skip back to the menu', async ({page, hasTouch}) => {
+  await enterCode(page, hasTouch, '19820424');
+  await press(page.getByText('Opening film', {exact:true}), hasTouch);
+  const film = page.locator('.opening-film video');
+  await film.evaluate(video => {
+    video.src = URL.createObjectURL(new Blob(['invalid video'], {type:'video/mp4'}));
+  });
+  await expect(page.locator('.film-recovery')).toContainText('couldn’t play');
+  await press(page.getByRole('button', {name:'Try again', exact:true}), hasTouch);
+  await expect.poll(() => film.evaluate(video => video.currentTime)).toBeGreaterThan(.1);
+  await expect(page.locator('.film-recovery')).toHaveCount(0);
+  await press(page.locator('.opening-film .overlay-skip'), hasTouch);
+  await expect(page.getByText('Opening film', {exact:true})).toBeVisible();
+});
+
+for (const chapter of [0, 1, 2, 5, 6]) {
+  test('compact pause opens at the top in chapter ' + chapter, async ({page, hasTouch}) => {
+    test.skip(!hasTouch);
+    const game = await playLevel(page, true, chapter, 3);
+    const portrait = [1,2,5].includes(chapter);
+    await page.setViewportSize(portrait ? smallPhone : {width:568, height:300});
+    await game.locator('#pause').tap();
+    const picker = game.locator('#mission-level');
+    await expect(picker).toBeVisible();
+    const menu = await page.locator('#mission-menu').boundingBox();
+    const card = picker.locator('..');
+    const heading = await card.locator('h1,h2').first().boundingBox();
+    expect(heading.y).toBeGreaterThanOrEqual((await card.boundingBox()).y);
+    if (portrait) expect(heading.y).toBeGreaterThanOrEqual(menu.y + menu.height);
+    if (chapter === 5) await expect(card.locator('.touch-guide')).toBeVisible();
+    await picker.scrollIntoViewIfNeeded();
+    await expectInsideViewport(picker);
+    await card.getByRole('button', {name:/^Resume/}).tap();
+    await expect(picker).toBeHidden();
+  });
+}

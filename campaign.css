@@ -772,3 +772,28 @@ body {
 #final-stats dt { font-size:12px; color:#f7dfac; }
 #final-stats dd { color:#b7f3e4; margin:0; font-size:19px; font-weight:800; }
 #final-stats small { display:block; font-size:12px; line-height:1.35; color:#d5e4eb; }
+
+.opening-film .film-recovery {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(88%, 340px);
+  padding: 18px;
+  text-align: center;
+  color: #ffedcd;
+  background: #122831;
+  border: 1px solid #eac88d;
+  border-radius: 8px;
+}
+.film-recovery p { margin: 0 0 14px; }
+
+.film-recovery button {
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 1px solid #eac88d;
+  border-radius: 6px;
+  background: #ffce79;
+  color: #122831;
+  font-weight: bold;
+}

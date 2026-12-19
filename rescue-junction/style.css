@@ -93,3 +93,9 @@ select{font:inherit;padding:6px}
 .controls #steam.ready{--top:#f3bf53;--bottom:#ad4e20;box-shadow:0 0 14px #ffb632b0,inset 0 0 0 2px #ffe39b;color:white}
 #pause-sheet p+p{margin-top:10px}
 @media(max-width:355px){.controls{gap:2px}.controls button{font-size:11px}}
+
+.touch-guide { display: none; }
+@media (pointer: coarse) {
+  .touch-guide { display: block; }
+  .key-guide { display: none; }
+}

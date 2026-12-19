@@ -173,8 +173,10 @@ art.wagon=new Image();
 art.wagon.src='../white-rail/art/painted-rail-freight-wagon.webp';
 art.mine=new Image();
 art.mine.src='../prologue/art/mine.webp';
-if(freight){
+if(!stable){
  art.tarp=new Image();art.tarp.src='../switch-tower/art/painted-inspection-tarp.webp';
+}
+if(freight){
 art.weighedCrate=new Image();
  art.weighedCrate.src='../white-rail/art/painted-crate.webp';
 }
@@ -1096,19 +1098,9 @@ function drawInspectionCover(s,index){
   ctx.fillText(String(10+index%8),-s.w*.31,0);
   ctx.restore();
   if(index%2===0) sprite('weighedCrate',x+s.w*.25,y-s.h*.06,Math.min(39,s.w/LEVEL_SCALE*.26),s.h/LEVEL_SCALE*.60);
- }else if(!stable&&index%3===1){
-  const bend=reducedMotion.matches?0:Math.sin(run.time*3.7+index)*s.h*.075;
-  ctx.fillStyle='#6b7974';
-  ctx.beginPath();
-  ctx.moveTo(x-s.w*.37,y-s.h*.27);
-  ctx.lineTo(x+s.w*.37,y-s.h*.25);
-  ctx.quadraticCurveTo(x+s.w*.42,y+s.h*.20+bend,x+s.w*.23,y+s.h*.23);
-  ctx.lineTo(x-s.w*.40,y+s.h*.17);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle='#b5b6a2';
-  ctx.lineWidth=1.4*LEVEL_SCALE;
-  ctx.stroke();
+ }else if(!stable && index%3===1 && art.tarp.naturalWidth){
+  const flutter=reducedMotion.matches?0:Math.sin(run.time*3.7+index)*s.h*.035;
+  ctx.drawImage(art.tarp,x-s.w*.47,y-s.h*.4,s.w*.94,s.h*.73+flutter);
  }
 }
 

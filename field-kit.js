@@ -13,7 +13,19 @@ window.Field = (() => {
     @media(orientation:portrait) {
       #sheet .card:has(#retry-current:not([hidden])) .game-steps {display:none!important}
       #sheet .card:has(#retry-current:not([hidden])) button{margin-block:3px}
-      #paused.panel {margin-top:56px}
+      @media (max-height: 620px) {
+        html[data-game="frosted-skies"] #sheet:has(#retry-current:not([hidden])) {
+          padding-bottom:max(12px, env(safe-area-inset-bottom));
+        }
+        html[data-game="frosted-skies"] #sheet .card:has(#retry-current:not([hidden])) {padding:14px}
+      }
+      html[data-menu-geometry] :is(#paused, #pause-sheet, #sheet:has(#retry-current:not([hidden]))) {
+        padding-top:max(env(safe-area-inset-top), calc(var(--chapter-menu-bottom, 0px) + 8px));
+        grid-template-rows:minmax(0, 1fr);
+      }
+      html[data-menu-geometry] :is(#pause-sheet, #sheet:has(#retry-current:not([hidden]))) > .card {
+        max-height:100%;overflow-y:auto;overscroll-behavior:contain;
+      }
     }
     .field-call,.field-ready{position:fixed;z-index:16;pointer-events:none;left:50%;transform:translate(-50%,-50%);text-align:center;
       background:linear-gradient(#173345f2,#081923f2);border:1px solid #e5c18b;border-radius:8px;box-shadow:0 4px 18px #07111d66;

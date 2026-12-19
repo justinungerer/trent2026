@@ -27,7 +27,7 @@ const hooks = fs.readFileSync(path.join(__dirname, 'test-chimney-expansion.cjs')
         contentType: 'application/javascript',
         body: fs.readFileSync(file, 'utf8').replace(/\}\)\(\);\s*$/,
           "window.clearSkiLevel=()=>{if(state!=='run')throw Error('Ski run has not started');" +
-          "run.course.markers.forEach(marker=>run.collected.add(marker.id));run.z=DISTANCE-.01;" +
+          "run.course.markers.forEach(marker=>run.collected.add(marker.id));run.z=run.course.length-.01;" +
           "step(run,1/60,{brake:false,steer:0});if(!run.finished)throw Error('Ski run did not clear');finish();};" +
           "window.skiStatus=()=>({level:run.index,falls:run.fallLimit});\n})();")
       });
@@ -39,6 +39,11 @@ const hooks = fs.readFileSync(path.join(__dirname, 'test-chimney-expansion.cjs')
       await page.evaluate(() => showStart());
       await page.locator('#pin').fill(pin);
       await page.locator('#campaign-start').click();
+    }
+    async function skipClosing() {
+      await page.waitForFunction(() => document.getElementById('mission').hidden &&
+        /complete$/i.test(document.getElementById('intro-kicker').textContent), null, { polling: 50 });
+      await page.locator('#intro-skip').click();
     }
     await usePassword('SKY');
     const locked = page.getByRole('button', { name: /Chapter 10.*The Chimney Road.*Locked/ });
@@ -80,6 +85,7 @@ const hooks = fs.readFileSync(path.join(__dirname, 'test-chimney-expansion.cjs')
         // The completion message can remove the iframe before evaluation returns.
         if (await page.evaluate(index => active?.levelIndex === index, i)) throw error;
       });
+      await skipClosing();
     }
     await page.getByRole('heading', { name: 'Chapter menu' }).waitFor();
     assert.equal(await page.getByRole('heading', { name: 'Chapter menu' }).isVisible(), true);
@@ -187,7 +193,7 @@ const hooks = fs.readFileSync(path.join(__dirname, 'test-chimney-expansion.cjs')
     ));
     assert.equal(levelsToStart.length, 33);
     for (const { game, url } of levelsToStart) {
-      const landscape = game !== 'frosted-skies' && game !== 'blackout-run';
+      const landscape = !['frosted-skies', 'blackout-run', 'rescue-junction'].includes(game);
       const sheet = { 'frosted-skies': '#sheet', 'shelf-escape': '#sheet', 'chapter-2': '#panel' }[game] || '#start-sheet';
       const accept = sheet === '#sheet' ? '#action' : '#start';
       await page.evaluate(({ game, url }) => {
@@ -297,6 +303,7 @@ const hooks = fs.readFileSync(path.join(__dirname, 'test-chimney-expansion.cjs')
       assert.equal(await page.locator('#turn-gate').isHidden(), true);
       await frost.evaluate(() => clearFlight('Level cleared.'));
       await frostFrame.getByRole('button', { name: 'Continue', exact: true }).tap();
+      await skipClosing();
     }
     await playChapter.waitFor();
     assert.equal(await page.evaluate(() => active), null);

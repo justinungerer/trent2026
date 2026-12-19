@@ -1044,6 +1044,20 @@ function showOpeningFilm(done, film) {
   openingVideo.setAttribute('aria-label', (revision || film).lines.join(' ').trim());
   openingVideo.src = './assets/' + film.id + '.mp4?v=' + (revision ? revision.videoVersion || REVISED_FILM_VERSION : FILM_VERSION);
   openingVideo.addEventListener('ended', finishOpening);
+  openingVideo.addEventListener('error', function () {
+    if (generation !== introToken || this !== openingVideo) return;
+    clearInterval(openingTimer);
+    openingTimer = 0;
+    var recovery = document.createElement('div');
+    recovery.className = 'film-recovery';
+    recovery.innerHTML = '<p role="alert">The film couldn’t play. Try again or choose Skip to continue.</p>';
+    var retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Try again';
+    retry.onclick = function () { showOpeningFilm(done, film); };
+    recovery.appendChild(retry);
+    section.appendChild(recovery);
+  }, { once: true });
   section.querySelector('button').onclick = finishOpening;
   campaignRoot.appendChild(section);
   if (window.TrentMusic) window.TrentMusic.startIntro(film.id, openingVideo);
@@ -1192,6 +1206,7 @@ function placeMissionMenu() {
       var geometry = [frameRect.width, frameRect.height, bounds.left, bounds.top, bounds.width, bounds.height].join(',');
       if (doc.documentElement.dataset.menuGeometry !== geometry) {
         doc.documentElement.dataset.menuGeometry = geometry;
+        doc.documentElement.style.setProperty('--chapter-menu-bottom', (bounds.bottom - frameRect.top) + 'px');
         try { frame.contentWindow.dispatchEvent(new Event('resize')); } catch (error) {}
       }
     }
@@ -1216,7 +1231,8 @@ function placeMissionMenu() {
   levelPicker.style.left = 'auto';
   levelPicker.style.right = 'auto';
   levelPicker.style.transform = 'none';
-  if (!attached && levelPicker.scrollIntoView) levelPicker.scrollIntoView({ block: 'nearest' });
+  // Start at the pause instructions and Resume, even when the selector needs scrolling.
+  if (!attached) card.scrollTop = 0;
 }
 
 function syncMissionLevel() {
