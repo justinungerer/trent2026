@@ -177,6 +177,31 @@ test('shots and guard hits drive real animation state timers',()=>{
  assert.deepEqual(result,{firing:true,guardHurt:true,guardAttack:true,guardProjectile:true});
 });
 
+test('Level 2 names the destination and opens each required crossing before sending Buddy there',()=>{
+ const {run}=game();
+ const route=JSON.parse(run(`start();guards=[];
+ const route=[];
+ for(let i=0;i<17;i++){
+  const target=missionTarget(),room=roomAt(target.x);
+  updateHud();
+  const name=roomNames[roomKinds[room]];
+  if(!$('objective').textContent.endsWith(name))throw Error('Missing room for '+target.title);
+  for(let j=roomAt(player.x);j<room;j++)if(!doorReady(j))throw Error('Locked out of '+name);
+  route.push(name);
+  player.x=target.x;player.y=target.hint==='ALARM RELAY'?120:0;player.vy=0;
+  guards=[];
+  if(target.action==='shoot')shots.push({x:target.x+120,y:394,vx:0});
+  update(.02);
+  if(state==='won')break;
+ }
+ JSON.stringify({route,state})`));
+ assert.deepEqual(route,{state:'won',route:[
+  'Records','Rail yard','Records','Rail yard','Records','Rail yard','Rail yard',
+  'Boilers','Rail yard','Boilers','Wireless','Boilers','Wireless','Wireless',
+  'Mail room','Wireless','Toy shop'
+ ]});
+});
+
 test('depot doors require their objectives and ammo boxes add two rounds once',()=>{
  const {run}=game('?charges=2');
  const result=JSON.parse(run(`start();guards=[];player.x=2579;keys.add('d');update(.02);

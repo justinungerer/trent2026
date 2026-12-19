@@ -18,7 +18,7 @@ const worldEnd=alternate?routeEnd+250:14300;
 const dispatchDropX=7590;
 const exitX=cell?185:dispatch?dispatchDropX-3*DESIGN_VIEW_WIDTH:routeEnd;
 const secretPackageX=2450;
-const exitKeyX=dispatch?7290:routeEnd-195;
+const exitKeyX=dispatch?7290:cell?routeEnd-195:10200;
 const dispatchBellX=1880;
 const lowShotY=420,highShotY=334;
 const playerSpeed=285;
@@ -31,7 +31,7 @@ const dispatchBays=[
 ];
 const dispatchRadioX=7440;
 const dispatchAerials=[7700,6600];
-const depotAerials=[9700];
+const depotAerials=[7530];
 let packageFound=false,packageHintRevealed=false,dispatchDelivered=false,exitKeyFound=false;
 const maxAmmo=25;
 const startingAmmo=params.get('weapon')==='locked'?0:params.get('charges')==='2'?6:12;
@@ -124,6 +124,9 @@ function roomBounds(i){
  return {left:roomEdges[i-1]??0,right:roomEdges[i]??worldEnd};
 }
 function doorReady(i){
+ // The first page and the installed fuse open the doors to the next objectives.
+ if(!alternate&&i===0&&documents[0].pages[0].found)return true;
+ if(!alternate&&i===2&&documents[2].step===2)return true;
  return cell || (dispatch?locks[i]:i<3?relays[i]:locks[i-3]).done;
 }
 function serviceDoor(){
@@ -135,10 +138,10 @@ function serviceDoor(){
  }
  if(!alternate){
   const links=[[700,2930],[3660,5600],[6400,8670]];
-  const count=relays.filter(r=>r.done).length;
+  const targetRoom=roomAt(missionTarget().x);
   const link=links[i];
-  if(link&&count>i)return {x:link[0],to:link[1],label:roomNames[roomKinds[i+1]]};
-  if(i&&count>=i)return {x:links[i-1][1],to:links[i-1][0],label:roomNames[roomKinds[i-1]]};
+  if(link&&doorReady(i)&&targetRoom>i)return {x:link[0],to:link[1],label:roomNames[roomKinds[i+1]]};
+  if(i&&links[i-1]&&doorReady(i-1)&&targetRoom<i)return {x:links[i-1][1],to:links[i-1][0],label:roomNames[roomKinds[i-1]]};
  }
  if(dispatch && locks[1].done){
   if(i===2)return {x:6310,to:2070,label:'First bell'};
@@ -265,8 +268,12 @@ function reset(){
   return {x,home:x,hp:index%2?1:2,kind:index%2?'charger':'rifleman',dir:index%2?1:-1,stun:0,attack:0,cooldown:(1.8+index%3*.4)*(index%2?1:rifleFirstAimScale/firingRate)};
  });
  shots=[];guardShots=[];particles=[];wraps=[];ammoDrops=[];
- documents=[{x:1600,name:'transport orders',found:false,pages:[{x:1350,found:false},{x:2250,found:false}]},{x:4300,name:'switchyard key',found:false,routes:[3150,4850],route:0},{x:7000,name:'radio cipher',found:false,power:[7700,6600],step:0}];
- relays=[950,3500,6200].map(x=>({x,progress:0,done:false}));locks=[10650,12650].map(x=>({x,done:false}));terminal={x:9000};elapsed=0;camera=cameraTarget();ammo=startingAmmo;shotsUsed=0;nextShot=0;transmit=0;finished=false;collectedSupplies=new Set();alarmNotice=0;for(const life of lifePickups)life.found=false;clearInput();
+ documents=[
+  {name:'transport orders',found:false,pages:[{x:1350,found:false},{x:3220,found:false}]},
+  {x:4300,name:'switchyard key',found:false,routes:[1660,4850],route:0},
+  {x:6290,name:'radio cipher',found:false,power:[5120,5730],step:0}
+ ];
+ relays=[2130,3500,9270].map(x=>({x,progress:0,done:false}));locks=[10650,12650].map(x=>({x,done:false}));terminal={x:9720};elapsed=0;camera=cameraTarget();ammo=startingAmmo;shotsUsed=0;nextShot=0;transmit=0;finished=false;collectedSupplies=new Set();alarmNotice=0;for(const life of lifePickups)life.found=false;clearInput();
  if(alternate){
   packageFound=false;
   documents=[{found:true,pages:[]},{found:true,routes:[]},{found:true,power:[]}];
@@ -331,13 +338,13 @@ function missionTarget(){
    :{x:exitKeyX,title:'Find the exit key at the far end',hint:'EXIT KEY'};
  }
  const count=relays.filter(r=>r.done).length,doc=documents[count];
- if(count===0&&!doc.found){const page=doc.pages.find(p=>!p.found);return {x:page.x,title:'Collect the transport orders',hint:`ORDER PAGES ${doc.pages.filter(p=>p.found).length}/${doc.pages.length}`}}
- if(count===1&&doc.found&&doc.route<doc.routes.length)return {x:doc.routes[doc.route],title:'Set the rail switches',hint:`SWITCH ${doc.route+1}/${doc.routes.length}`};
+ if(count===0&&!doc.found){const page=doc.pages.find(p=>!p.found);return {x:page.x,title:'Find order page '+(doc.pages.indexOf(page)+1),hint:`ORDER PAGES ${doc.pages.filter(p=>p.found).length}/${doc.pages.length}`}}
+ if(count===1&&doc.found&&doc.route<doc.routes.length)return {x:doc.routes[doc.route],title:'Set rail switch '+(doc.route+1),hint:`SWITCH ${doc.route+1}/${doc.routes.length}`};
  if(count===2&&doc.found&&doc.step<doc.power.length)return {x:doc.power[doc.step],title:doc.step?'Install the signal fuse':'Start the generator',hint:doc.step?'SIGNAL FUSE':'GENERATOR'};
- if(count<3)return doc.found?{x:relays[count].x,title:'Jump to the alarm relay',hint:'ALARM RELAY'}:{x:doc.x,title:`Find the ${doc.name}`,hint:doc.name.toUpperCase()};
+ if(count<3)return doc.found?{x:relays[count].x,title:'Jump to bell '+(count+1),hint:'ALARM RELAY'}:{x:doc.x,title:`Find the ${doc.name}`,hint:doc.name.toUpperCase()};
  if(transmit<depotAerials.length)return {x:depotAerials[transmit],title:'Connect the radio aerial',hint:'AERIAL'};
  if(transmit<4)return {x:terminal.x,title:'Send the transport orders',hint:'RADIO'};
- const lock=locks.find(l=>!l.done);if(lock)return {x:lock.x-120,title:'Free the mail train',hint:`SHOOT LOCK ${locks.filter(l=>l.done).length+1}/${locks.length}`,action:'shoot'};
+ const lock=locks.find(l=>!l.done);if(lock)return {x:lock.x-120,title:'Shoot the train lock',hint:`SHOOT LOCK ${locks.filter(l=>l.done).length+1}/${locks.length}`,action:'shoot'};
  return exitTarget('Reach the mail hatch','MAIL HATCH');
 }
 function setHudText(id,text){
@@ -350,7 +357,8 @@ function updateHud(){
   :`Sorting bays ${locks.filter(lock=>lock.done).length} / ${dispatchBays.length} · Papers ${documents.reduce((total,doc)=>total+doc.pages.filter(page=>page.found).length,0)} / 6`)
   :cell?(exitKeyFound?'Exit unlocked':packageFound?'Secret package recovered':'Find the secret package')
   :alarmNotice>0?'ALARM · REINFORCEMENT INBOUND':count<3?`${count} / 3 relays`:transmit<depotAerials.length?'Find the radio aerial' :transmit<4?'Return to the radio':locks.some(l=>!l.done)?`${locks.filter(l=>l.done).length} / ${locks.length} locks`:exitKeyFound?'Exit is open':'Find the exit key';
- setHudText('objective',target.title);
+ const destination=roomNames[roomKinds[roomAt(target.x)]];
+ setHudText('objective',alternate?target.title:target.title+' · '+destination);
  setHudText('progress',roomNames[roomKinds[roomAt(player.x)]]+' · '+progress);
  setHudText('health','♥'.repeat(player.hp)+'♡'.repeat(3-player.hp));
  setHudText('ammo',ammo+' SHOTS');
@@ -1238,7 +1246,7 @@ function render(){
  for(const relay of visibleRelays)drawBell(relay);
  if(!alternate){
  for(const page of documents[0].pages)fileDrawer(page);
-  keyHook(documents[1].x,!documents[1].found);
+  keyHook(documents[1].x,relays[0].done&&!documents[1].found);
   desk(documents[2].x,documents[2].found?null:'cipher-book',52,46,!documents[2].found);
   for(let i=0;i<documents[1].routes.length;i++){const x=documents[1].routes[i];if(!painted('rail-switch',x,411,40,70)){g.fillStyle='#5c534c';g.fillRect(x-12,368,24,8);g.fillRect(x-2,332,5,38);g.fillStyle=i<documents[1].route?'#5eac80':'#d23b32';g.beginPath();g.arc(x,328,6,0,7);g.fill()}}
  desk(documents[2].power[1],documents[2].step<2?'signal-fuse':null,56,22,documents[2].step===1);
@@ -1390,7 +1398,8 @@ const missionSteps=cell?[
  'Connect both aerials and use the radio. Leave the messages in the Allied drop box.',
  'Pick up the key just left of the drop box, then return through the doors to the lit exit.'
 ]:[
- 'Collect the orders, key, and cipher. Jump into the alarm bells to unlock the doors.',
+ 'The first order page opens the Rail yard. Find the second there and return to Records for the bell.',
+ 'Follow the room names to find the key and cipher. Jump into each marked bell.',
  'Connect the aerial, use the radio, and shoot both train locks.',
  'Find the exit key and reach the hatch.'
 ];
