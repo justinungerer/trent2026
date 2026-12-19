@@ -1,347 +1,728 @@
 'use strict';
 
-// Shipped shot starts at 24 fps. Rows with clean artwork are caption replacements.
+// Film cues at 24 fps. Rebuild with tools/winter/publish.py.
 window.TrentFilmCaptions = {
   "opening": {
     "frameCount": 1728,
     "videoVersion": "winter-promise-1",
     "shots": [
-      [0,"December 1944"],
-      [120,"Santa had one last ribbon to tie."],
-      [240,"Hitler gave the order."],
-      [336,"“Take Santa alive.”"],
-      [408,"German soldiers seized Santa."],
-      [528,"His last gift lay in the snow."],
-      [648,"Behind the wire, Christmas felt a lifetime away."],
-      [744,""],
-      [816,"Santa remembered one letter."],
-      [912,"“Please bring Dad home for Christmas.”"],
-      [1008,"An Allied spy broke radio silence."],
-      [1152,"“It’s Buddy. I’ve seen Santa. He’s alive.”"],
-      [1272,"Then Buddy’s signal went dead."],
-      [1392,"Trent Ungerer made a promise."],
-      [1488,"“I’ll bring them both home.”"],
-      [1584,"Trent Saves Christmas"]
+      [0, "December 1944"],
+      [120, "Santa had one last ribbon to tie."],
+      [240, "Hitler gave the order."],
+      [336, "“Take Santa alive.”"],
+      [408, "German soldiers seized Santa."],
+      [528, "His last gift lay in the snow."],
+      [648, "Behind the wire, Christmas felt a lifetime away."],
+      [744, ""],
+      [816, "Santa remembered one letter."],
+      [912, "“Please bring Dad home for Christmas.”"],
+      [1008, "An Allied spy broke radio silence."],
+      [1152, "“It’s Buddy. I’ve seen Santa. He’s alive.”"],
+      [1272, "Then Buddy’s signal went dead."],
+      [1392, "Trent Ungerer made a promise."],
+      [1488, "“I’ll bring them both home.”"],
+      [1584, "Trent Saves Christmas"]
     ]
   },
-  "camp": {
-    "frameCount": 1860,
-    "videoVersion": "camp-story-2",
+  "cast": {
+    "frameCount": 360,
+    "videoVersion": "winter-cut-1",
     "shots": [
-      [0, "Rudolph is free again. Buddy is with him outside the fence. And through the frost, Trent can see that Santa is alive."],
-      [294, "Beyond the wire, Trent finds Santa alive in the frozen holding camp."],
-      [468, "The yard falls quiet. A guard’s footsteps crunch across the snow by the gate."],
-      [666, "Under the cover of the passage, Trent gets close enough to reach Santa’s cell."],
-      [864, "Buddy and Rudolph wait outside the fence. The workshop is still standing."],
-      [1038, "Trent traced the route from the passage to the outer yard. This was as close as he could get.", "assets/story-film-art/camp-3.webp"],
-      [1158, "Trent would slip Santa the key to his cell. The building’s outer door was still locked.", "assets/chapter-film-art/camp-cell-key.webp"],
-      [1296, "Santa would have to find his way through the building before the guards returned. Beyond it lay the yard.", "assets/story-film-art/camp-2.webp"],
-      [1449, "Buddy and Rudolph waited in the dark. The open gate was their last chance.", "assets/story-film-art/camp-4.webp"],
-      [1602, "Trent can get this close and keep the way out clear. The next part of the escape is Santa’s."]
-    ]
-  },
-  "chimney": {
-    "frameCount": 1549,
-    "shots": [
-      [0, "Santa and the gifts are ready. Their way out is the sleigh across the rooftops."],
-      [210, "At last, it’s time to escape Nazi Germany."],
-      [360, "High above the village, a sleigh waits among the chimney stacks."],
-      [523, "Trent, Buddy, Santa, and Rudolph can see its lantern through the snowfall."],
-      [697, "Below them, a few warm windows light the winding streets. Above, the clouds are beginning to clear."],
-      [814, "Chimney smoke veiled the roofs. A single lantern could give them away.", "assets/chapter-film-art/chimney-a.webp"],
-      [931, "Nazi patrols move through the streets below."],
-      [1081, "The last chimney sends up a plume of smoke. Beyond it lies the way home."],
-      [1291, "The streets have closed behind them. Trent takes the roofs to reach the sleigh before the patrol finds it."]
-    ]
-  },
-  "frost": {
-    "frameCount": 1692,
-    "shots": [
-      [0, "Trent reached the hangar through the bombing. Now the workshop is below him and the raiders are ahead."],
-      [246, "The radio warned of a raid on Santa’s hidden workshop. Now the bombers are crossing the mountains. Trent climbs into his prototype sleigh, modified for aerial combat against the Luftwaffe."],
-      [441, "Trent took the sleigh into the storm to meet the raiders above the workshop.", "assets/chapter-film-art/frost-a.webp"],
-      [636, "Trent’s sleigh climbs into the snow, its magic engine echoing off the frozen cliffs."],
-      [834, "Below the cloud line, the workshop’s lights shine through the fir trees."],
-      [1008, "Just over the horizon, Trent spots the first squadron of German fighters."],
-      [1182, "Trent reaches down and arms the sleigh’s weapons."],
-      [1332, "Then he pushes the throttle to full power."],
-      [1482, "The people inside can only wait. Trent takes the sleigh straight toward the first squadron."]
-    ]
-  },
-  "night": {
-    "frameCount": 1597,
-    "shots": [
-      [0, "Six months after Normandy, a radio warning reaches Trent. Hitler has taken Santa. Buddy is missing. Rudolph is being held in a freight yard."],
-      [318, "A field radio crackled through the December blizzard."],
-      [468, "The voice reported that Hitler had taken Santa. Buddy had vanished while undercover inside the mansion."],
-      [579, "Trent listened as the voice faded. Every mile to the workshop would count.", "assets/chapter-film-art/night-b.webp"],
-      [690, "The dispatch named a freight yard. Rudolph was being held there."],
-      [853, "The Luftwaffe would reach Santa’s workshop before dawn."],
-      [1003, "Trent folded the warning and grabbed his skis."],
-      [1153, "one chance"],
-      [1303, "The bombers will reach the workshop before dawn. Trent takes the skis because the warning has to get down the mountain first."]
+      [0, "Trent Ungerer, the Allied soldier who made a promise.", "assets/story-film-art/cast-1.webp", "w"],
+      [134, "Mac, the bulldog who kept him alive.", "assets/story-film-art/cast-2.webp", "w"],
+      [247, "Buddy, the elf who broke radio silence.", "assets/story-film-art/cast-3.webp", "d"]
     ]
   },
   "prologue": {
     "frameCount": 1506,
+    "videoVersion": "winter-cut-1",
     "shots": [
-      [0, "Normandy, June 1944. Trent is six months away from the mission that will take him to Santa."],
-      [234, "Prologue. Six months earlier…"],
-      [384, "It’s June 1944. At dawn, Trent’s landing craft noses into the Normandy surf."],
-      [570, "The ramp drops. Cold water pours in, and a sea of wire rises beyond the breakers."],
-      [681, "Steel rose from the breakers. The beach was still a long way off.", "assets/story-film-art/prologue-3.webp"],
-      [792, "Through the smoke, Trent glimpses the seawall. For a moment, it’s the only solid thing in the world."],
-      [915, "Beyond the last stretch of surf, the seawall stood between Trent and shelter.", "assets/chapter-film-art/prologue-b.webp"],
-      [1038, "As Trent rushes forward, bullets fly past him and bombs explode all around."],
-      [1224, "His first job is to get the landing dispatches across that beach. Someone on the other side is counting on them."]
+      [0, "Normandy, June 1944. Six months earlier.", "assets/story-film-art/prologue-3.webp", "r"],
+      [104, "The engines cut out a hundred yards from shore.", "assets/chapter-film-art/prologue-a.webp", "r"],
+      [241, "A boy at Trent’s shoulder was trying to say a prayer.", "assets/story-film-art/prologue-2.webp", "d"],
+      [398, "Then the first round hit the water.", "assets/story-film-art/prologue-1.webp", "b"],
+      [513, "Trent could taste the oil on his lips.", "assets/story-film-art/prologue-4.webp", "r"],
+      [638, "Every man on that beach needed the next wave to land.", "assets/chapter-film-art/prologue-b.webp", "r"],
+      [796, "But the tide had swallowed the markers.", "assets/level-film-art/ramp-and-rally.webp", "r"],
+      [910, "One runner still had the landing reports.", "assets/chapter-scenes/prologue-01.webp", "r"],
+      [1025, "Beyond the wire, a shelter waited for them.", "assets/level-film-art/through-the-seawall.webp", "r"],
+      [1150, "Without those pages the next boats would come in blind.", "assets/chapter-scenes/prologue-05.webp", "d"],
+      [1297, "“Who can get through?”", "assets/story-film-art/prologue-2.webp", "d"],
+      [1402, "Trent put out his hand.", "assets/story-film-art/prologue-4.webp", "r"]
     ]
   },
-  "rail": {
-    "frameCount": 1968,
+  "ramp-and-rally": {
+    "frameCount": 1129,
+    "videoVersion": "winter-cut-1",
     "shots": [
-      [0, "The workshop survived. With the raid broken, Trent can follow the old warning to the freight yard where Rudolph was taken."],
-      [282, "Trent left the sleigh beneath the pines. Ahead, every mile belonged to the enemy."],
-      [432, "New intelligence reveals Rudolph’s whereabouts, sending Trent on a side mission. He’ll need all the help he can get to rescue Santa."],
-      [579, "The yard lights burned through the snow. Rudolph was somewhere beyond them.", "assets/story-film-art/yard-1.webp"],
-      [726, "Through the trees, Trent spots the railway that leads to Rudolph’s freight yard."],
-      [912, "He can’t land the sleigh too close without being spotted. Luckily, a handcar waits beside the signal shed, its iron wheels rimmed with frost."],
-      [1071, "Frost held the handcar still. It was Trent’s only quiet way in.", "assets/story-film-art/rail-3.webp"],
-      [1230, "The valley fills with the drone of bombers as snow swallows the tracks ahead."],
-      [1428, "At the yard entrance, a lantern swings in the wind. Someone is still working in there, and Trent has to get inside."],
-      [1575, "Trent gripped the pump handle. The rails would carry him straight into the enemy’s yard.", "assets/chapter-film-art/rail-b.webp"],
-      [1722, "Flying into the yard would give him away. The handcar gives him a way in beneath the trees."]
+      [0, "The bow chains pulled tight.", "assets/chapter-film-art/prologue-a.webp", "r"],
+      [107, "“Keep it high. Don’t let the seal get wet.”", "assets/story-film-art/prologue-2.webp", "d"],
+      [247, "The runner shoved the packet into Trent’s hands.", "assets/level-film-art/ramp-and-rally.webp", "r"],
+      [376, "The ramp hit the sea.", "assets/story-film-art/prologue-3.webp", "b"],
+      [484, "The water took his feet out from under him.", "assets/level-film-art/normandy-crossing.webp", "r"],
+      [623, "He came up with the dispatch over his head.", "assets/story-film-art/prologue-4.webp", "r"],
+      [763, "Men were calling from the shingle.", "assets/chapter-film-art/prologue-b.webp", "r"],
+      [871, "Between Trent and those voices, the surf was turning black.", "assets/chapter-scenes/prologue-03.webp", "r"],
+      [1022, "He started for the ridge.", "assets/level-film-art/normandy-crossing.webp", "r"]
     ]
   },
-  "shelf": {
-    "frameCount": 2293,
-    "videoVersion": "shelf-story-3",
-    "shots": [
-      [0, "Behind iron bars, the depot kept its secrets. Trent had brought the rescue this far. The rest was Buddy’s.", "assets/story-film-art/shelf-1.webp"],
-      [258, "The whistle reaches Buddy inside the depot. The rescue train is close, and he still has to get past the guards."],
-      [540, "A winter sky hung over the depot. Before dawn, Buddy had to find the road to Santa.", "assets/story-film-art/shelf-2.webp"],
-      [750, "Hidden among the crates are the orders the guards took from him when he was caught."],
-      [861, "Buddy heard the yard stirring. He had to move before the guards looked his way.", "assets/chapter-film-art/shelf-a.webp"],
-      [972, "A mail hatch opens onto the alley. A dispatch points to the camp where Santa is being held."],
-      [1095, "Buddy held the dispatch close. Outside, the alley was his only road to the Allies.", "assets/chapter-film-art/shelf-b.webp"],
-      [1218, "Buddy knows he must get a message to the Allied forces."],
-      [1381, "At the mail hatch, Buddy listened for a break in the patrol.", "assets/chapter-film-art/shelf-b.webp"],
-      [1615, "He reached for the latch. Beyond it was the alley and the only chance to get his warning out.", "assets/chapter-film-art/shelf-b.webp"],
-      [1957, "The sentries cut him off at the hatch. His warning never reached the Allies.", "assets/chapter-film-art/shelf-intercepted.webp"],
-      [2125, "They took the dispatch and locked Buddy in a depot cell. His ribbon kit lay on the bench outside.", "assets/chapter-film-art/shelf-locked-in.webp"]
-    ]
-  },
-  "out-of-the-cell": {
-    "frameCount": 1296,
-    "videoVersion": "shelf-story-4",
-    "shots": [
-      [0, "The guards had put Buddy’s things on a bench outside his cell.", "assets/level-film-art/out-of-the-cell-1.webp"],
-      [216, "He waited for the sentry’s shadow to pass. Through the bars he could hear the depot working through the night.", "assets/level-film-art/out-of-the-cell-between-1.webp"],
-      [432, "Through the bars, he could just see the familiar coil of ribbon.", "assets/level-film-art/out-of-the-cell-2.webp"],
-      [648, "Cold light from the waiting train found the workshop window. The doors inside were still locked.", "assets/level-film-art/out-of-the-cell-between-2.webp"],
-      [864, "The depot floor lay beyond the next two rooms.", "assets/level-film-art/out-of-the-cell-3.webp"],
-      [1080, "The outer key was at the far end. Buddy would have to come back through the dark to open the workshop door.", "assets/level-film-art/out-of-the-cell-between-3.webp"]
-    ]
-  },
-  "depot-orders": {
-    "frameCount": 1236,
-    "videoVersion": "shelf-story-4",
-    "shots": [
-      [0, "Buddy retrieved his ribbon gun and slipped deeper into the depot.", "assets/level-film-art/depot-orders-1.webp"],
-      [206, "The wagons hid him from the floodlights. He followed their shadows toward the signal yard.", "assets/level-film-art/depot-orders-between-1.webp"],
-      [412, "The guards had scattered his orders among the freight and signal yards.", "assets/level-film-art/depot-orders-2.webp"],
-      [618, "The torn scraps met along the same fold. Together they pointed to a road the enemy had tried to take off the map.", "assets/level-film-art/depot-orders-between-2.webp"],
-      [824, "He would need those papers and a working radio to get word to the Allies.", "assets/level-film-art/depot-orders-3.webp"],
-      [1030, "A single dial still glowed. Buddy listened for someone on the other side of the static.", "assets/level-film-art/depot-orders-between-3.webp"]
-    ]
-  },
-  "the-last-dispatch": {
-    "frameCount": 1272,
-    "videoVersion": "shelf-story-4",
-    "shots": [
-      [0, "The camp route was folded small enough to fit inside Buddy’s coat.", "assets/level-film-art/the-last-dispatch-1.webp"],
-      [212, "The sorting belts kept moving as the shutters dropped. In the din, his footsteps went unheard.", "assets/level-film-art/the-last-dispatch-between-1.webp"],
-      [424, "Under the lamp, the Allied drop box was waiting. Buddy had to get his messages into it before he could leave.", "assets/level-film-art/the-last-dispatch-2.webp"],
-      [636, "The dispatch slipped through the slot. Whatever happened to Buddy in that yard, the Allies had a chance to find Santa.", "assets/level-film-art/the-last-dispatch-between-2.webp"],
-      [848, "One brass key would open the last passage. It lay just left of the drop box.", "assets/level-film-art/the-last-dispatch-3.webp"],
-      [1060, "He turned back through the sorting bays. Far to the left, a green light marked the way out.", "assets/level-film-art/the-last-dispatch-between-3.webp"]
-    ]
-  },
-  "tower": {
-    "frameCount": 1628,
-    "shots": [
-      [0, "Rudolph is out of the yard. He told Trent where the guards took Buddy, but he is still too hurt to fly."],
-      [294, "Rudolph is injured and can’t fly. This is going to be a difficult jailbreak."],
-      [492, "At the switch tower, the station lights are the only color in the snow."],
-      [690, "A rescue train waits on the approach. The yard guards are watching the switches."],
-      [888, "Inside the tower, Trent spots the route to the depot on the board above the levers."],
-      [999, "Trent took hold of the lever. One wrong switch would send the train away from Buddy.", "assets/chapter-film-art/tower-b.webp"],
-      [1110, "Steam rolls across the glass as the train starts toward Buddy."],
-      [1273, "Buddy is waiting at the depot. Trent has one train that can reach him and a yard full of people who can send it the wrong way."]
-    ]
-  },
-  "the-listening-post": {
-    "frameCount": 1351,
-    "videoVersion": "wire-story-2",
-    "shots": [
-      [0, "Buddy’s route brought Trent to the listening post. The operator had left a dispatch under the radio desk.", "assets/story-film-art/wire-1.webp"],
-      [234, "A lamp burned at the end of a branch off the main corridor. Trent followed the light.", "assets/story-film-art/wire-3.webp"],
-      [432, "The operator had hidden the coded sheet before abandoning his post. Trent drew it out from under the desk.", "assets/level-film-art/the-listening-post.webp"],
-      [622, "The guards had recaptured Rudolph after the freight-yard escape. Trent would have to free him again.", "assets/level-film-art/rudolph-recapture.webp"],
-      [816, "Below the report, a pencilled line led towards the inner gatehouse. The last set of patrol marks was still wet.", "assets/chapter-film-art/wire-b.webp"],
-      [1080, "Trent tucked the dispatch away and listened as the next patrol passed. At the green door, the trail led deeper underground.", "assets/story-film-art/wire-4.webp"]
-    ]
-  },
-  "the-cell-passage": {
-    "frameCount": 1236,
-    "videoVersion": "camp-story-2",
-    "shots": [
-      [0, "The cell lock gave. Santa waited at the threshold until the last footsteps faded.", "assets/level-film-art/camp-cell-threshold.webp"],
-      [412, "At the far end of the passage, the warden carried the key to the building’s outer door.", "assets/level-film-art/camp-warden-key.webp"],
-      [824, "The outer door was halfway back. If Santa could take the key from the warden, he would have to carry it back through the guards.", "assets/level-film-art/camp-outer-door.webp"]
-    ]
-  },
-  "wire": {
-    "frameCount": 1704,
-    "shots": [
-      [0, "Buddy got the route out. It leads Trent to a guarded outpost on the road to Santa’s camp."],
-      [246, "Buddy is free, and the papers have led Trent to a lonely outpost beyond the depot."],
-      [357, "The antenna turned above the outpost. Inside, someone was still listening.", "assets/chapter-film-art/wire-a.webp"],
-      [468, "A searchlight washes over the yard. Inside, footsteps echo down branching corridors."],
-      [642, "From the radio room comes a burst of static and a mention of Santa’s name."],
-      [852, "At the far end of the corridor, a green door opens onto the road to the camp."],
-      [969, "Trent stopped at the green door. The road beyond led deeper into enemy ground.", "assets/story-film-art/wire-4.webp"],
-      [1086, "This is the outpost on Buddy’s map. Santa’s camp lies farther down the road."],
-      [1284, "Trent is Santa’s only hope."],
-      [1434, "There is news inside the radio room. Beyond the green door is the only road Trent has to the camp."]
-    ]
-  },
-  "sort-the-first-crates": {
-    "frameCount": 1236,
-    "videoVersion": "wrap-story-2",
-    "shots": [
-      [0, "The first freight rolled into the workshop with the night still on it. The boxes had taken the worst of the journey.", "assets/level-film-art/sort-the-first-crates-1.webp"],
-      [247, "Trent opened the worst of the freight. A wooden horse lay whole under a crushed lid. The rest of the shipment deserved a closer look.", "assets/level-film-art/sort-the-first-crates-check.webp"],
-      [494, "He checked the seams and the colored tags. The intact cartons were the first ones he could send forward.", "assets/level-film-art/sort-the-first-crates-2.webp"],
-      [741, "Ruined boxes went down the scrap chute. Each good one that stayed on the belt bought the workshop a little more time.", "assets/level-film-art/sort-the-first-crates-scrap.webp"],
-      [988, "Three stacks rose beneath the lamps. What Trent saved tonight would be enough to start the wrapping line.", "assets/level-film-art/sort-the-first-crates-3.webp"]
-    ]
-  },
-  "packing-line": {
-    "frameCount": 1236,
-    "videoVersion": "wrap-story-2",
-    "shots": [
-      [0, "The usable cartons are through. Now the gifts have to be wrapped while the belt is still running.", "assets/level-film-art/packing-line-start.webp"],
-      [247, "The sorted crates fed the workshop's packing line once more.", "assets/level-film-art/packing-line-1.webp"],
-      [494, "Parcels rolled past as the rescued team prepared for the journey.", "assets/level-film-art/packing-line-2.webp"],
-      [741, "Trent set to work, helping get the presents ready for the sleigh.", "assets/level-film-art/packing-line-3.webp"],
-      [988, "They can hear the loading crew calling for the next stack. If the line stops, the sleigh has to wait.", "assets/level-film-art/packing-line-handoff.webp"]
-    ]
-  },
-  "load-the-sleigh": {
-    "frameCount": 1260,
-    "videoVersion": "wrap-story-2",
-    "shots": [
-      [0, "The gifts are wrapped. Trent still has to get them onto the sleigh for the children back home.", "assets/level-film-art/load-the-sleigh-start.webp"],
-      [252, "The sleigh stood in the loading bay with fresh runners and warm blankets.", "assets/level-film-art/load-the-sleigh-1.webp"],
-      [504, "Trent sorted the wrapped gifts into two loads for the flight home.", "assets/level-film-art/load-the-sleigh-2.webp"],
-      [756, "The kids would wake to find their presents where they belonged.", "assets/level-film-art/load-the-sleigh-3.webp"],
-      [1008, "The last parcels are moving now. Once they are aboard, the rooftop route is the only thing between the crew and home.", "assets/level-film-art/load-the-sleigh-roofs.webp"]
-    ]
-  },
-  "the-eaves": {
-    "frameCount": 1284,
-    "videoVersion": "chimney-story-2",
-    "shots": [
-      [0, "The sleigh’s lantern was the only light Trent could follow across the rooftops.", "assets/level-film-art/chimney-eaves-first-sight.webp"],
-      [256, "The lantern slipped from the sleigh and bounced off the gutter.", "assets/level-film-art/chimney-eaves-lantern-fall.webp"],
-      [513, "It came to rest three roofs below the old coach house, almost lost in the storm.", "assets/level-film-art/chimney-eaves-lower-roof.webp"],
-      [770, "Trent could still see its glow through the drifting snow.", "assets/level-film-art/chimney-eaves-lantern-glow.webp"],
-      [1027, "They couldn’t take off without it. Trent would have to bring the light back up himself.", "assets/level-film-art/chimney-eaves-return-route.webp"]
-    ]
-  },
-  "above-the-lanterns": {
-    "frameCount": 1272,
-    "videoVersion": "chimney-story-2",
-    "shots": [
-      [0, "The lantern burned again. Beyond its light, the roofs dropped away into darkness.", "assets/level-film-art/chimney-lanterns-returned.webp"],
-      [254, "Flags marked a passage across the roofs. Follow them and there was still a way through.", "assets/level-film-art/chimney-lanterns-passage.webp"],
-      [508, "One flew above the bell tower. Another hung far below the ridge.", "assets/level-film-art/chimney-lanterns-bell-tower.webp"],
-      [763, "The high walk and the eaves met again near the junction roof.", "assets/level-film-art/chimney-lanterns-junction.webp"],
-      [1017, "The last flag waited beyond the junction. Trent needed all three before he could go on.", "assets/level-film-art/chimney-lanterns-far-signal.webp"]
-    ]
-  },
-  "road-to-the-sleigh": {
-    "frameCount": 1260,
-    "videoVersion": "chimney-story-2",
-    "shots": [
-      [0, "The flags showed Trent the way. Now the bombing was taking the rooftops out from under him.", "assets/level-film-art/chimney-sleigh-raid.webp"],
-      [252, "The lantern was recovered and the roof flags marked the way onward.", "assets/level-film-art/chimney-sleigh-route-markers.webp"],
-      [504, "Trent climbed toward the waiting sleigh, with snowy gaps between the roofs.", "assets/level-film-art/chimney-sleigh-roof-climb.webp"],
-      [756, "Across the village, the sleigh’s light promised a way home for the whole team.", "assets/level-film-art/chimney-sleigh-light-home.webp"],
-      [1008, "Hitler reached the sleigh first. Santa and the gifts were ready. Trent had one last fight before they could leave.", "assets/level-film-art/chimney-sleigh-last-guard.webp"]
-    ]
-  },
-  "wrap": {
-    "frameCount": 1716,
-    "shots": [
-      [0, "Santa made it through the yard. Trent, Buddy, Rudolph, and Santa are together again, and the gifts are still here."],
-      [270, "Santa is free, and the team is back together."],
-      [420, "The packing floor has survived the raid. With Santa back, the crew can finally put it to work."],
-      [666, "Buddy, Rudolph, Santa, and Trent gather in the warm light for the first time since the rescue."],
-      [783, "The packing tables stood empty. The sleigh could only wait so long.", "assets/story-film-art/wrap-2.webp"],
-      [900, "Santa hears the belt start up. The sound of wrapping paper fills the room again."],
-      [1005, "Each ribbon held a promise the war had almost taken away.", "assets/chapter-film-art/wrap-b.webp"],
-      [1110, "The team packs the presents into the sleigh for the children back home."],
-      [1296, "Outside, snow settles on the rooftops that lead to the waiting sleigh."],
-      [1470, "Getting everyone out was only half the promise. The gifts have to be ready when the sleigh leaves."]
-    ]
-  },
-  "yard": {
-    "frameCount": 1861,
-    "shots": [
-      [0, "The railway brought Trent to Rudolph’s yard. With Mac beside him, he can search it without giving away the rescue."],
-      [270, "Trent keeps his bulldog Mac close as they slip past the freight wagons."],
-      [456, "Trent finds a dispatch pouch beneath a pile of freight ledgers."],
-      [619, "Inside is the order that put Rudolph in danger, along with the address of a guarded depot."],
-      [736, "The freight ledger gave Trent a trail to follow before the guards moved Rudolph.", "assets/story-film-art/yard-2.webp"],
-      [853, "Rudolph is still in the stall. The dispatch tells Trent where to look. Getting him out will take a way past the service gate."],
-      [1171, "Rudolph knows where the guards are taking Buddy."],
-      [1321, "The papers name a depot. Trent needs Rudolph to tell him whether that is where Buddy was taken."],
-      [1567, "The records can lead him to Rudolph and tell him where the guards took Buddy. He needs both leads to reach Santa."]
-    ]
-  },
-  "beat-the-blackout": {
+  "normandy-crossing": {
     "frameCount": 1212,
+    "videoVersion": "winter-cut-1",
     "shots": [
-      [0, "The warning got through. The first bombers have reached the runway anyway."],
-      [174, "On the far ridge, the first bombers broke through the clouds."],
-      [264, "The bombers dropped below the clouds. The runway lay directly ahead.", "assets/chapter-one-film-art/blackout-b.webp"],
-      [354, "One by one, the valley lights went out. Only the trail lanterns remained."],
-      [540, "Bombs tore into the runway. Across the ice, the workshop hangar was still standing."],
-      [738, "The hangar doors opened. Trent’s war sleigh was waiting."],
-      [918, "If Trent can cross the runway, he can meet the raid in the air."]
+      [0, "The shingle gave way under every step.", "assets/chapter-scenes/prologue-03.webp", "r"],
+      [123, "A shadow ran across the stones ahead of him.", "assets/level-film-art/normandy-crossing.webp", "r"],
+      [269, "The sand lifted. A crater opened where the shadow had been.", "assets/story-film-art/prologue-3.webp", "b"],
+      [438, "Wire ran almost the length of the beach.", "assets/chapter-film-art/prologue-b.webp", "r"],
+      [573, "Through the smoke Trent saw a gap.", "assets/story-film-art/prologue-4.webp", "r"],
+      [696, "A man at the seawall waved him down.", "assets/chapter-scenes/prologue-04.webp", "r"],
+      [830, "The seal was still whole.", "assets/chapter-scenes/prologue-01.webp", "r"],
+      [942, "The wall was close enough to see the bullet holes.", "assets/level-film-art/through-the-seawall.webp", "r"],
+      [1100, "He ran for the breach.", "assets/level-film-art/normandy-crossing.webp", "r"]
     ]
   },
-  "lights-across-the-valley": {
-    "frameCount": 1200,
+  "through-the-seawall": {
+    "frameCount": 1153,
+    "videoVersion": "winter-cut-1",
     "shots": [
-      [0, "The dispatch is whole now. It confirms that the bombers are coming for Santa’s workshop."],
-      [210, "A blizzard rolled over the mountain. One by one, the ridges disappeared into the snow."],
-      [450, "Through the storm, two Allied operators held their lanterns high."],
-      [570, "One lantern held against the wind. Trent skied toward it through the whiteout.", "assets/chapter-one-film-art/valley-c.webp"],
-      [690, "The warning had to reach both of them before the valley went dark."],
-      [930, "Two Allied operators are still on watch. Trent has to carry the warning to both before the valley goes dark."]
+      [0, "Trent hit the stone shoulder first.", "assets/level-film-art/through-the-seawall.webp", "r"],
+      [119, "A shell struck the far side.", "assets/chapter-scenes/prologue-04.webp", "r"],
+      [238, "The concussion tore the packet open.", "assets/story-film-art/prologue-3.webp", "b"],
+      [357, "Two pages spun away into the smoke.", "assets/chapter-scenes/prologue-01.webp", "r"],
+      [487, "The men in the shelter had a map and no bearings.", "assets/chapter-scenes/prologue-05.webp", "d"],
+      [666, "Another wave of boats was already coming.", "assets/chapter-film-art/prologue-b.webp", "r"],
+      [796, "Trent looked back through the breach.", "assets/story-film-art/prologue-4.webp", "r"],
+      [915, "One lamp still burned inside.", "assets/level-film-art/confirm-the-dispatch.webp", "d"],
+      [1034, "He went back for the pages.", "assets/level-film-art/through-the-seawall.webp", "r"]
+    ]
+  },
+  "night": {
+    "frameCount": 1597,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "December 1944. Six months since the beach.", "assets/story-film-art/night-1.webp", "w"],
+      [125, "The sound that woke Trent was a voice he knew.", "assets/chapter-one-film-art/broadcast-a.webp", "d"],
+      [285, "“It’s Buddy. I’ve seen Santa. He’s alive.”", "assets/opening-film-art/radio.webp", "d"],
+      [411, "A door slammed at the other end.", "assets/chapter-film-art/shelf-locked-in.webp", "d"],
+      [536, "“Buddy?”", "assets/story-film-art/night-2.webp", "d"],
+      [650, "All he got back was static.", "assets/chapter-one-film-art/broadcast-a.webp", "d"],
+      [764, "Hitler’s men had taken Santa through the camp gates.", "assets/opening-film-art/capture.webp", "s"],
+      [912, "They had Rudolph in a freight yard.", "assets/level-film-art/the-stable-escape.webp", "w"],
+      [1037, "And a flight of bombers was heading for the workshop.", "assets/chapter-one-film-art/blackout-b.webp", "w"],
+      [1198, "The valley stations were still asleep.", "assets/chapter-one-film-art/broken-orders.webp", "d"],
+      [1312, "Trent took his skis down from the wall.", "assets/chapter-one-film-art/broadcast-d.webp", "w"],
+      [1448, "He had to get there ahead of the planes.", "assets/chapter-one-film-art/blackout-a.webp", "w"]
     ]
   },
   "the-broken-dispatch": {
     "frameCount": 1189,
+    "videoVersion": "winter-cut-1",
     "shots": [
-      [0, "Santa had been taken. The bombers were closing in. Saving Christmas had fallen to Trent."],
-      [246, "The radio died before the full warning came through. The rest is in dispatch pouches on the mountain."],
-      [486, "Two dispatch pouches were still out on the mountain, with a storm closing in."],
-      [606, "Trent drove his skis into the dark before the last tracks vanished.", "assets/chapter-one-film-art/broken-c.webp"],
-      [726, "Far below, one window still burned at the relay hut."],
-      [966, "Trent will recover what the storm has scattered and carry it down to the relay hut."]
+      [0, "The last order was still warm from the printer.", "assets/story-film-art/opening-1.webp", "d"],
+      [163, "Somebody had underlined one word. Workshop.", "assets/chapter-one-film-art/valley-a.webp", "d"],
+      [288, "The wind tore the dispatch bag open at the ridge.", "assets/chapter-one-film-art/broadcast-d.webp", "w"],
+      [463, "Three pouches went over the edge.", "assets/chapter-one-film-art/broken-b.webp", "w"],
+      [588, "Trent saw the first one snag in the pines.", "assets/chapter-one-film-art/valley-b.webp", "w"],
+      [751, "Downhill, the relay hut was a pinprick of light.", "assets/chapter-one-film-art/broken-d.webp", "w"],
+      [914, "A patrol was already looking for the papers.", "assets/chapter-one-film-art/broken-c.webp", "w"],
+      [1064, "He pushed off into the trees.", "assets/chapter-one-film-art/blackout-c.webp", "s"]
+    ]
+  },
+  "lights-across-the-valley": {
+    "frameCount": 1200,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The torn edges met over a picture of the workshop.", "assets/chapter-one-film-art/valley-a.webp", "d"],
+      [168, "The raid was coming straight down the valley.", "assets/chapter-one-film-art/broken-orders.webp", "d"],
+      [312, "The relay line was dead beyond the hut.", "assets/chapter-one-film-art/broadcast-c.webp", "s"],
+      [456, "Three posts still had lamps burning.", "assets/chapter-one-film-art/valley-c.webp", "w"],
+      [576, "Trent would have to carry the warning to each one.", "assets/chapter-one-film-art/valley-blizzard.webp", "w"],
+      [744, "The operators needed one full second to confirm it.", "assets/chapter-one-film-art/broken-d.webp", "w"],
+      [900, "A missed stop would cost the valley its warning.", "assets/chapter-one-film-art/broken-c.webp", "w"],
+      [1056, "He turned his skis toward the first light.", "assets/chapter-one-film-art/broken-a.webp", "w"]
+    ]
+  },
+  "beat-the-blackout": {
+    "frameCount": 1212,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "Three clicks came back through the set.", "assets/chapter-one-film-art/broadcast-a.webp", "d"],
+      [127, "“We heard you, Trent. Get to the hangar.”", "assets/chapter-one-film-art/broken-orders.webp", "d"],
+      [265, "The bombers were already over the runway.", "assets/chapter-one-film-art/blackout-b.webp", "w"],
+      [392, "The first blast knocked the hut door off its hinges.", "assets/chapter-one-film-art/blackout-runway-raid.webp", "b"],
+      [554, "Trent ducked into the tree line.", "assets/chapter-one-film-art/broken-c.webp", "w"],
+      [669, "At the end of the strip the doors were opening.", "assets/chapter-one-film-art/broadcast-c.webp", "s"],
+      [831, "Something inside was glowing under canvas.", "assets/chapter-one-film-art/blackout-d.webp", "w"],
+      [946, "The next stick of bombs walked up the runway.", "assets/chapter-one-film-art/blackout-runway-raid.webp", "b"],
+      [1097, "He had one run at it.", "assets/chapter-one-film-art/blackout-c.webp", "w"]
+    ]
+  },
+  "frost": {
+    "frameCount": 1692,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "They had built it to carry presents.", "assets/chapter-one-film-art/blackout-d.webp", "w"],
+      [127, "Now the crew were bolting guns to the runners.", "assets/chapter-scenes/night-08.webp", "d"],
+      [278, "Trent fastened the harness with numb fingers.", "assets/story-film-art/frost-2.webp", "d"],
+      [405, "The workshop stood at the far end of the valley.", "assets/story-film-art/frost-3.webp", "w"],
+      [568, "Behind those windows the night shift was still inside.", "assets/story-film-art/wrap-4.webp", "d"],
+      [719, "The first engines came through the pass.", "assets/chapter-one-film-art/blackout-b.webp", "s"],
+      [846, "The prototype sleigh shuddered as it took the air.", "assets/chapter-film-art/frost-a.webp", "w"],
+      [997, "Trent counted six black crosses. Then he lost count.", "assets/level-film-art/the-scout-screen.webp", "w"],
+      [1147, "Somewhere below, a child had left a light on.", "assets/level-film-art/defend-the-workshop.webp", "w"],
+      [1298, "The bombers were using it to find their way.", "assets/story-film-art/frost-4.webp", "w"],
+      [1449, "“Tell them to get under the benches.”", "assets/story-film-art/frost-2.webp", "d"],
+      [1576, "Trent climbed to meet the raid.", "assets/chapter-film-art/frost-b.webp", "w"]
+    ]
+  },
+  "the-scout-screen": {
+    "frameCount": 1188,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The ridges closed in around him.", "assets/story-film-art/frost-3.webp", "w"],
+      [124, "A wing flashed across his sights.", "assets/level-film-art/the-scout-screen.webp", "s"],
+      [248, "He waited for the guns to open up.", "assets/story-film-art/frost-2.webp", "d"],
+      [396, "The first pair flew straight past.", "assets/story-film-art/frost-4.webp", "w"],
+      [520, "They were marking a lane for the bombers.", "assets/level-film-art/workshop-approach.webp", "s"],
+      [668, "Trent rolled in behind them.", "assets/chapter-film-art/frost-a.webp", "w"],
+      [792, "The tail gunner saw him first.", "assets/chapter-one-film-art/blackout-b.webp", "w"],
+      [916, "High above the scouts, their commander turned back.", "assets/level-film-art/the-scout-screen.webp", "w"],
+      [1064, "Trent drove straight into the formation.", "assets/level-film-art/defend-the-workshop.webp", "w"]
+    ]
+  },
+  "workshop-approach": {
+    "frameCount": 1201,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "Someone in the workshop had taped the windows.", "assets/story-film-art/wrap-4.webp", "d"],
+      [136, "The first blast blew the frames clean out.", "assets/level-film-art/workshop-approach.webp", "b"],
+      [272, "Three heavy aircraft broke through the cloud.", "assets/story-film-art/frost-3.webp", "w"],
+      [396, "The escorts were drawing him away from the roofs.", "assets/level-film-art/the-scout-screen.webp", "w"],
+      [544, "Trent saw what they were doing.", "assets/story-film-art/frost-2.webp", "d"],
+      [657, "He let the fighters go.", "assets/chapter-film-art/frost-b.webp", "w"],
+      [770, "Behind the last wave, a siege bomber opened its doors.", "assets/level-film-art/workshop-approach.webp", "s"],
+      [929, "There was only one place to put the sleigh.", "assets/level-film-art/defend-the-workshop.webp", "w"],
+      [1077, "Right between the bombs and the workshop.", "assets/chapter-film-art/frost-a.webp", "w"]
+    ]
+  },
+  "defend-the-workshop": {
+    "frameCount": 1225,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "For a moment the sky was empty.", "assets/story-film-art/frost-4.webp", "w"],
+      [126, "Then the needle on the compass swung hard.", "assets/story-film-art/frost-2.webp", "d"],
+      [263, "The commander came out of the sunless pass.", "assets/chapter-one-film-art/blackout-b.webp", "s"],
+      [400, "A burst tore through the canopy.", "assets/level-film-art/the-scout-screen.webp", "b"],
+      [515, "Below him, people ran from one doorway to the next.", "assets/level-film-art/defend-the-workshop.webp", "w"],
+      [675, "The flagship was lining up on the workshop.", "assets/level-film-art/workshop-approach.webp", "w"],
+      [813, "The last lamp in the window went out.", "assets/story-film-art/wrap-4.webp", "d"],
+      [950, "Trent aimed for the engines.", "assets/story-film-art/frost-2.webp", "d"],
+      [1064, "If it reached the roofs, the whole night was lost.", "assets/chapter-film-art/frost-b.webp", "w"]
+    ]
+  },
+  "rail": {
+    "frameCount": 1968,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The sound of the raid died in the mountains.", "assets/story-film-art/frost-3.webp", "w"],
+      [152, "The ground crew counted the men who came out.", "assets/chapter-scenes/night-07.webp", "w"],
+      [303, "Trent unfolded the paper he had carried through the storm.", "assets/chapter-scenes/frost-08.webp", "d"],
+      [467, "One line gave him Rudolph’s freight number.", "assets/level-film-art/the-stable-escape.webp", "w"],
+      [594, "The train had left hours ago.", "assets/story-film-art/tower-2.webp", "w"],
+      [711, "Trent dragged pine branches over the sleigh.", "assets/story-film-art/rail-1.webp", "w"],
+      [838, "There were guns on every approach to the yard.", "assets/story-film-art/rail-2.webp", "s"],
+      [990, "The old logging line ran beneath their sights.", "assets/chapter-film-art/rail-a.webp", "w"],
+      [1130, "At the switch hut he found a handcar.", "assets/story-film-art/rail-3.webp", "w"],
+      [1269, "Someone had freed the points with a hammer.", "assets/level-film-art/siding-signals.webp", "w"],
+      [1409, "A strip of red ribbon held a note to the handle.", "assets/level-film-art/freight-gate.webp", "d"],
+      [1584, "“Follow the pennants. Keep off the main line.”", "assets/level-film-art/ride-to-the-yard.webp", "w"],
+      [1724, "Trent knew Buddy’s handwriting.", "assets/story-film-art/rail-2.webp", "w"],
+      [1840, "He put his weight on the bar.", "assets/chapter-film-art/rail-b.webp", "w"]
+    ]
+  },
+  "siding-signals": {
+    "frameCount": 1188,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "Snow came up to the windows of the switch hut.", "assets/story-film-art/rail-3.webp", "w"],
+      [157, "Buddy had drawn two pennants in the margin.", "assets/level-film-art/freight-gate.webp", "d"],
+      [291, "Trent found the first trace of red in the trees.", "assets/level-film-art/siding-signals.webp", "w"],
+      [448, "From the main line it looked like a scrap of cloth.", "assets/chapter-film-art/rail-a.webp", "w"],
+      [617, "Only the track beside it would give him a clear view.", "assets/level-film-art/ride-to-the-yard.webp", "w"],
+      [785, "A freight engine was coming up behind him.", "assets/story-film-art/tower-2.webp", "s"],
+      [919, "He had to read both markers before the siding ended.", "assets/story-film-art/rail-2.webp", "w"],
+      [1076, "The wheels began to turn.", "assets/chapter-film-art/rail-b.webp", "w"]
+    ]
+  },
+  "ride-to-the-yard": {
+    "frameCount": 1320,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The second pennant pointed into the cutting.", "assets/chapter-scenes/rail-01.webp", "w"],
+      [142, "The handcar picked up speed on the grade.", "assets/level-film-art/ride-to-the-yard.webp", "w"],
+      [297, "Trent heard an engine somewhere above the trees.", "assets/story-film-art/rail-2.webp", "s"],
+      [453, "The pilot was following the rails.", "assets/chapter-one-film-art/blackout-b.webp", "w"],
+      [582, "A section of track went up behind him.", "assets/chapter-scenes/rail-03.webp", "b"],
+      [737, "The next signal was half buried.", "assets/level-film-art/siding-signals.webp", "w"],
+      [867, "He could feel the joints through his wrists.", "assets/chapter-film-art/rail-b.webp", "w"],
+      [1022, "One broken rail would pitch him into the ravine.", "assets/chapter-film-art/rail-a.webp", "w"],
+      [1191, "He kept pumping toward the yard.", "assets/level-film-art/ride-to-the-yard.webp", "w"]
+    ]
+  },
+  "the-loading-spur": {
+    "frameCount": 1176,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The yard opened like a fan of black knives.", "assets/story-film-art/tower-2.webp", "w"],
+      [140, "Snow had buried the numbers on the points.", "assets/chapter-scenes/rail-04.webp", "w"],
+      [270, "One lantern burned beside the freight platform.", "assets/level-film-art/send-the-rescue-train.webp", "s"],
+      [388, "The manifest named the spur where Buddy’s cargo came off.", "assets/level-film-art/freight-gate.webp", "d"],
+      [540, "The sentry there had his back to Trent.", "assets/story-film-art/rail-3.webp", "w"],
+      [669, "At this speed the car would roll straight past him.", "assets/level-film-art/ride-to-the-yard.webp", "w"],
+      [820, "Trent took his weight off the handle.", "assets/story-film-art/rail-2.webp", "w"],
+      [939, "He would have to brake before the platform.", "assets/level-film-art/siding-signals.webp", "w"],
+      [1068, "Quietly.", "assets/chapter-film-art/rail-b.webp", "w"]
+    ]
+  },
+  "yard": {
+    "frameCount": 1861,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The freight yard had a smell Trent knew from Normandy.", "assets/story-film-art/yard-1.webp", "s"],
+      [165, "Coal smoke. Wet wool. Hot metal.", "assets/story-film-art/tower-4.webp", "w"],
+      [283, "A chain dragged under a wagon.", "assets/chapter-scenes/rail-08.webp", "w"],
+      [401, "Trent put his finger on the trigger.", "assets/story-film-art/rail-2.webp", "w"],
+      [530, "Then a familiar nose pushed into his palm.", "assets/chapter-scenes/rail-07.webp", "w"],
+      [671, "“Mac. How did you find me?”", "assets/story-film-art/yard-5.webp", "w"],
+      [788, "Across the tracks, the inspection detail changed shifts.", "assets/story-film-art/rail-4.webp", "s"],
+      [930, "A ledger in the gatehouse listed every prisoner as freight.", "assets/story-film-art/yard-2.webp", "d"],
+      [1095, "One of them had a light the guards couldn’t put out.", "assets/level-film-art/the-stable-escape.webp", "w"],
+      [1272, "Trent had to find Rudolph before the next train left.", "assets/story-film-art/rail-2.webp", "w"],
+      [1437, "Buddy’s name was missing from the list.", "assets/story-film-art/opening-1.webp", "d"],
+      [1567, "Someone in the yard knew where they’d taken him.", "assets/story-film-art/yard-1.webp", "s"],
+      [1720, "Trent touched Mac’s collar. They went in together.", "assets/story-film-art/yard-5.webp", "w"]
+    ]
+  },
+  "freight-gate": {
+    "frameCount": 1212,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The sentry checked the seal on every wagon.", "assets/story-film-art/rail-4.webp", "s"],
+      [158, "His copy of the manifest had three corners torn away.", "assets/story-film-art/yard-2.webp", "d"],
+      [343, "Trent saw where the pieces went.", "assets/level-film-art/freight-gate.webp", "w"],
+      [475, "One patrol doubled back through the freight.", "assets/story-film-art/yard-1.webp", "s"],
+      [619, "Mac pressed low against the snow.", "assets/level-film-art/yard-dispatches.webp", "w"],
+      [751, "A crate shifted. The sentry stopped.", "assets/chapter-film-art/yard-a.webp", "w"],
+      [883, "Trent could send Mac to draw him off.", "assets/story-film-art/yard-5.webp", "w"],
+      [1041, "Three scraps of paper would get them through inspection.", "assets/story-film-art/rail-4.webp", "s"]
+    ]
+  },
+  "yard-dispatches": {
+    "frameCount": 1260,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "Beyond the gate, the lamps swung in the wind.", "assets/story-film-art/yard-1.webp", "s"],
+      [162, "Mac caught the scent under the first wagon.", "assets/level-film-art/yard-dispatches.webp", "w"],
+      [312, "Five dispatches had come in with the freight.", "assets/story-film-art/yard-2.webp", "d"],
+      [461, "Together they could tell Trent where to find Buddy.", "assets/story-film-art/opening-1.webp", "d"],
+      [624, "The mail hatch stood across the loading lanes.", "assets/chapter-film-art/yard-a.webp", "w"],
+      [773, "A guard tested its latch with the butt of his rifle.", "assets/story-film-art/rail-4.webp", "s"],
+      [961, "Trent waited until the beam slid past Mac.", "assets/story-film-art/yard-5.webp", "w"],
+      [1110, "Five dispatches. One chance to get them out.", "assets/story-film-art/yard-2.webp", "d"]
+    ]
+  },
+  "the-stable-escape": {
+    "frameCount": 1188,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "A strip of red fell across the stable floor.", "assets/level-film-art/the-stable-escape.webp", "w"],
+      [149, "Rudolph tried to stand and went down hard.", "assets/story-film-art/yard-3.webp", "w"],
+      [286, "“Easy. I’ll walk with you.”", "assets/story-film-art/yard-4.webp", "w"],
+      [400, "The guards had tied the harness to a roof beam.", "assets/story-film-art/tower-1.webp", "w"],
+      [560, "A patrol was coming up the service lane.", "assets/story-film-art/yard-1.webp", "s"],
+      [697, "The gate key was still somewhere among the supplies.", "assets/story-film-art/yard-2.webp", "d"],
+      [846, "Mac listened at the door.", "assets/level-film-art/yard-dispatches.webp", "w"],
+      [960, "Rudolph got one hoof underneath him.", "assets/story-film-art/yard-3.webp", "w"],
+      [1074, "Trent reached for the buckle.", "assets/story-film-art/yard-4.webp", "w"]
+    ]
+  },
+  "tower": {
+    "frameCount": 1628,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "Rudolph’s leg was swelling through the bandages.", "assets/chapter-scenes/yard-08.webp", "w"],
+      [133, "He could walk. He couldn’t fly.", "assets/story-film-art/yard-4.webp", "w"],
+      [255, "But he knew the address on the dispatch.", "assets/chapter-scenes/yard-07.webp", "d"],
+      [400, "“That’s where they took Buddy.”", "assets/story-film-art/yard-3.webp", "w"],
+      [522, "A rescue engine stood cold on the service spur.", "assets/story-film-art/tower-2.webp", "w"],
+      [680, "Every track between here and the depot was blocked.", "assets/level-film-art/send-the-rescue-train.webp", "s"],
+      [838, "The men who moved the trains had gone.", "assets/story-film-art/tower-3.webp", "d"],
+      [983, "Frost locked the levers to the board.", "assets/chapter-film-art/tower-b.webp", "d"],
+      [1117, "In the last carriage, the crew had laid out blankets.", "assets/story-film-art/tower-4.webp", "w"],
+      [1287, "Buddy was still waiting on the other side of the line.", "assets/chapter-film-art/shelf-locked-in.webp", "d"],
+      [1470, "Trent climbed the tower and took off his gloves.", "assets/level-film-art/tower-routes.webp", "d"]
+    ]
+  },
+  "clear-the-points": {
+    "frameCount": 1188,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The inspection trains stood nose to tail.", "assets/level-film-art/send-the-rescue-train.webp", "w"],
+      [124, "A route card lay under the ice on the sill.", "assets/level-film-art/clear-the-points.webp", "d"],
+      [283, "Four trains had to clear the points.", "assets/story-film-art/tower-3.webp", "d"],
+      [407, "Each lever turned a load hanging over the wagon.", "assets/chapter-film-art/tower-b.webp", "d"],
+      [555, "Leave a gap and the freight would pile up.", "assets/story-film-art/tower-2.webp", "w"],
+      [702, "A full row would clear the bed.", "assets/level-film-art/clear-the-points.webp", "d"],
+      [826, "Pressure was building in the lines.", "assets/story-film-art/tower-4.webp", "w"],
+      [940, "The first wagon rattled under the chute.", "assets/level-film-art/tower-routes.webp", "d"],
+      [1064, "Trent closed his hand around the switch.", "assets/story-film-art/tower-3.webp", "d"]
+    ]
+  },
+  "tower-routes": {
+    "frameCount": 1176,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The last inspection wagon rolled clear.", "assets/story-film-art/tower-4.webp", "w"],
+      [126, "Seven routes lit up on the board.", "assets/level-film-art/tower-routes.webp", "d"],
+      [265, "Somebody was climbing the tower stairs.", "assets/chapter-scenes/tower-02.webp", "s"],
+      [391, "Trent heard a boot against the door.", "assets/chapter-film-art/tower-b.webp", "d"],
+      [530, "One wrong switch could send the rescue crew into a patrol.", "assets/story-film-art/tower-3.webp", "d"],
+      [721, "He could dump the steam to drive the guards back.", "assets/level-film-art/clear-the-points.webp", "d"],
+      [898, "The next train sounded its whistle.", "assets/story-film-art/tower-2.webp", "w"],
+      [1024, "Seven loads. Then the line belonged to Trent.", "assets/level-film-art/tower-routes.webp", "d"]
+    ]
+  },
+  "send-the-rescue-train": {
+    "frameCount": 1213,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The rescue engine eased out of cover.", "assets/level-film-art/send-the-rescue-train.webp", "w"],
+      [128, "There were empty seats behind the tender.", "assets/story-film-art/tower-4.webp", "w"],
+      [256, "The crew had saved one for Santa.", "assets/chapter-scenes/tower-04.webp", "w"],
+      [384, "Three signals stood between them and Buddy.", "assets/level-film-art/clear-the-points.webp", "d"],
+      [512, "Service spur. Departure track. Rescue line.", "assets/chapter-film-art/tower-b.webp", "d"],
+      [629, "The guards would see the first lamp change.", "assets/chapter-scenes/tower-02.webp", "s"],
+      [769, "Trent could hear the driver counting down over the wire.", "assets/level-film-art/tower-routes.webp", "d"],
+      [933, "“Give me time to board. Then run her flat out.”", "assets/story-film-art/tower-3.webp", "d"],
+      [1096, "The whistle shook the tower glass.", "assets/story-film-art/tower-2.webp", "w"]
+    ]
+  },
+  "shelf": {
+    "frameCount": 2293,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The whistle carried through the walls of the depot.", "assets/level-film-art/sort-the-first-crates-1.webp", "w"],
+      [139, "Buddy knew that signal. Trent had made it.", "assets/story-film-art/shelf-1.webp", "l"],
+      [266, "He had been counting the hours by the changing guard.", "assets/level-film-art/out-of-the-cell-3.webp", "d"],
+      [416, "He closed his eyes. He could still hear the boots.", "assets/level-film-art/out-of-the-cell-1.webp", "d"],
+      [566, "Earlier that night, the records room had been empty.", "assets/level-film-art/packing-line-1.webp", "d"],
+      [704, "Buddy had found the orders under a freight ledger.", "assets/level-film-art/depot-orders-2.webp", "d"],
+      [843, "A prisoner in a red coat had passed through at midnight.", "assets/opening-film-art/capture.webp", "s"],
+      [1003, "The next sheet named the camp.", "assets/level-film-art/depot-orders-between-2.webp", "d"],
+      [1110, "“It’s Buddy. I’ve seen Santa. He’s alive.”", "assets/level-film-art/depot-orders-between-3.webp", "d"],
+      [1227, "A guard turned at the sound of his voice.", "assets/level-film-art/depot-orders-3.webp", "l"],
+      [1365, "Buddy cut the set and ran with the dispatch.", "assets/level-film-art/the-last-dispatch-between-1.webp", "d"],
+      [1504, "At the mail hatch he could see the alley.", "assets/chapter-film-art/shelf-b.webp", "d"],
+      [1643, "Three men stepped out of the dark.", "assets/chapter-film-art/shelf-intercepted.webp", "l"],
+      [1760, "They took the papers and threw him into a cell.", "assets/chapter-film-art/shelf-locked-in.webp", "d"],
+      [1909, "His ribbon kit was still on the bench outside.", "assets/level-film-art/out-of-the-cell-2.webp", "d"],
+      [2048, "The second whistle brought him back.", "assets/level-film-art/sort-the-first-crates-1.webp", "w"],
+      [2154, "He had minutes before the guards came for him.", "assets/story-film-art/shelf-1.webp", "d"]
+    ]
+  },
+  "out-of-the-cell": {
+    "frameCount": 1296,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The sentry passed the bars for the third time.", "assets/level-film-art/out-of-the-cell-1.webp", "d"],
+      [174, "Buddy waited for the squeak of the loose board.", "assets/level-film-art/out-of-the-cell-between-1.webp", "l"],
+      [348, "There. The guard had turned the corner.", "assets/level-film-art/out-of-the-cell-between-2.webp", "d"],
+      [494, "His ribbon gun lay just out of reach.", "assets/level-film-art/out-of-the-cell-2.webp", "d"],
+      [655, "The workshop door needed a key.", "assets/level-film-art/out-of-the-cell.webp", "d"],
+      [788, "And the key was at the far end of the depot.", "assets/level-film-art/out-of-the-cell-3.webp", "d"],
+      [989, "He would have to cross those rooms twice.", "assets/story-film-art/shelf-1.webp", "d"],
+      [1149, "The sentry was on his way back.", "assets/level-film-art/out-of-the-cell-between-3.webp", "l"]
+    ]
+  },
+  "depot-orders": {
+    "frameCount": 1236,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "Buddy wound fresh ribbon into the gun.", "assets/level-film-art/depot-orders-1.webp", "d"],
+      [123, "The guards had split the orders between two yards.", "assets/level-film-art/packing-line-1.webp", "d"],
+      [269, "He slipped into the shadow of a freight car.", "assets/level-film-art/depot-orders-between-1.webp", "l"],
+      [416, "A torn page was still caught in a drawer.", "assets/level-film-art/depot-orders-2.webp", "d"],
+      [562, "One crease ran through both halves of the map.", "assets/level-film-art/depot-orders-between-2.webp", "d"],
+      [708, "The rest of the route lay beyond the signal yard.", "assets/level-film-art/depot-orders.webp", "l"],
+      [866, "A wireless set hummed in the next room.", "assets/level-film-art/depot-orders-between-3.webp", "d"],
+      [1001, "This time he needed an answer.", "assets/level-film-art/depot-orders-3.webp", "d"],
+      [1113, "He went looking for the missing pages.", "assets/level-film-art/depot-orders-2.webp", "d"]
+    ]
+  },
+  "the-last-dispatch": {
+    "frameCount": 1272,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The Allies had heard him. They still needed the map.", "assets/level-film-art/the-last-dispatch-1.webp", "d"],
+      [152, "The sorting bays shook as the shutters came down.", "assets/level-film-art/the-last-dispatch-between-1.webp", "d"],
+      [294, "Six pages. Lose one and the route ended in the dark.", "assets/level-film-art/packing-line-2.webp", "d"],
+      [457, "Buddy ran along the belt, keeping below the windows.", "assets/level-film-art/the-last-dispatch-3.webp", "l"],
+      [599, "An Allied drop box waited beneath the lamp.", "assets/level-film-art/the-last-dispatch-2.webp", "d"],
+      [729, "He had to get every page through that slot.", "assets/level-film-art/the-last-dispatch-between-2.webp", "d"],
+      [870, "A brass key hung just to the left.", "assets/level-film-art/depot-orders.webp", "d"],
+      [1000, "Then he would have to double back past the patrol.", "assets/level-film-art/the-last-dispatch-between-3.webp", "l"],
+      [1153, "Trent was waiting at the far exit.", "assets/level-film-art/the-last-dispatch.webp", "w"]
+    ]
+  },
+  "wire": {
+    "frameCount": 1704,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "Buddy had drawn the road in pencil on packing paper.", "assets/chapter-scenes/shelf-08.webp", "w"],
+      [168, "It ended beneath a radio mast.", "assets/story-film-art/wire-2.webp", "w"],
+      [288, "The outpost controlled every approach to the camp.", "assets/chapter-film-art/wire-a.webp", "s"],
+      [432, "Trent looked back for Rudolph’s red light.", "assets/story-film-art/wire-1.webp", "w"],
+      [564, "The siding behind them was dark.", "assets/story-film-art/tower-1.webp", "w"],
+      [684, "Buddy took the blankets and went to find him.", "assets/story-film-art/shelf-1.webp", "w"],
+      [840, "Trent slipped in through the service entrance.", "assets/story-film-art/wire-3.webp", "d"],
+      [972, "A patrol passed close enough to brush his sleeve.", "assets/level-film-art/corridor-route.webp", "l"],
+      [1128, "Somewhere behind those doors a radio was talking.", "assets/chapter-film-art/wire-b.webp", "d"],
+      [1272, "“Prisoner transfer. Gatehouse.”", "assets/level-film-art/depot-orders-between-3.webp", "d"],
+      [1392, "Trent stopped breathing long enough to hear the name.", "assets/story-film-art/wire-3.webp", "d"],
+      [1548, "The signal broke up. He needed the written report.", "assets/story-film-art/wire-4.webp", "l"]
+    ]
+  },
+  "the-listening-post": {
+    "frameCount": 1351,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The aerial was still turning over the outpost.", "assets/chapter-film-art/wire-a.webp", "s"],
+      [153, "Trent followed the wire along the skirting board.", "assets/level-film-art/corridor-route.webp", "l"],
+      [306, "The operator had left the set warm.", "assets/level-film-art/field-report.webp", "d"],
+      [446, "Under the desk, a coded sheet was folded in half.", "assets/level-film-art/the-listening-post.webp", "d"],
+      [625, "Trent read the first line twice.", "assets/story-film-art/opening-1.webp", "d"],
+      [752, "A patrol had seized Rudolph when the rescue train stopped.", "assets/level-film-art/rudolph-recapture.webp", "w"],
+      [931, "They had taken him again.", "assets/story-film-art/wire-1.webp", "w"],
+      [1058, "A green door led into the inner passage.", "assets/story-film-art/wire-4.webp", "l"],
+      [1211, "Trent needed to find out which cell.", "assets/story-film-art/wire-3.webp", "d"]
+    ]
+  },
+  "corridor-route": {
+    "frameCount": 1260,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The steps behind him stopped when he stopped.", "assets/level-film-art/corridor-route.webp", "l"],
+      [163, "Then a bolt slid back somewhere ahead.", "assets/level-film-art/camp-outer-door.webp", "d"],
+      [311, "Trent put his shoulder against the stone.", "assets/story-film-art/wire-3.webp", "d"],
+      [460, "The patrol reports were scattered down both branches.", "assets/story-film-art/wire-4.webp", "d"],
+      [623, "Each one carried the same gatehouse stamp.", "assets/story-film-art/opening-1.webp", "d"],
+      [771, "The boots started again.", "assets/level-film-art/camp-warden-key.webp", "l"],
+      [907, "A strip of green showed under the far door.", "assets/level-film-art/corridor-route.webp", "d"],
+      [1084, "He would need every report before he went through.", "assets/story-film-art/wire-3.webp", "d"]
+    ]
+  },
+  "gatehouse-code": {
+    "frameCount": 1296,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "A man in the gatehouse slipped him a note.", "assets/level-film-art/gatehouse-code.webp", "d"],
+      [170, "“The key is still here.”", "assets/story-film-art/opening-1.webp", "d"],
+      [301, "A sentry turned into the passage.", "assets/level-film-art/camp-outer-door.webp", "l"],
+      [432, "Trent folded the paper into his glove.", "assets/story-film-art/wire-3.webp", "d"],
+      [576, "There was a faint red glow behind the bars.", "assets/chapter-scenes/wire-05.webp", "d"],
+      [746, "Then he heard the scrape of a hoof.", "assets/story-film-art/yard-3.webp", "d"],
+      [903, "Find the key. Open the cell.", "assets/story-film-art/wire-4.webp", "l"],
+      [1034, "Get Rudolph through the green door.", "assets/story-film-art/wire-2.webp", "w"],
+      [1165, "This time they would leave together.", "assets/story-film-art/wire-3.webp", "d"]
+    ]
+  },
+  "camp": {
+    "frameCount": 1860,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "Beyond the outpost, the road ended at a fence.", "assets/story-film-art/camp-1.webp", "w"],
+      [138, "High on the wall, a patch of frost melted.", "assets/chapter-scenes/wire-09.webp", "w"],
+      [277, "Santa was breathing against the glass.", "assets/story-film-art/camp-2.webp", "d"],
+      [383, "Trent folded the map and gave it back to Buddy.", "assets/chapter-scenes/wire-08.webp", "w"],
+      [532, "“Keep Rudolph in the trees. Wait for my light.”", "assets/story-film-art/camp-4.webp", "w"],
+      [670, "The searchlight dragged its way across the yard.", "assets/chapter-film-art/camp-a.webp", "s"],
+      [798, "Trent crawled the last twenty yards on his elbows.", "assets/chapter-film-art/camp-cell-key.webp", "w"],
+      [936, "A passage ran under the guardroom.", "assets/level-film-art/camp-outer-door.webp", "d"],
+      [1042, "From the other side of the wall he heard a voice.", "assets/story-film-art/camp-2.webp", "d"],
+      [1202, "“Did the workshop hold?”", "assets/story-film-art/camp-3.webp", "d"],
+      [1308, "“It held. They’re waiting for you.”", "assets/chapter-film-art/camp-cell-key.webp", "w"],
+      [1415, "The cell key passed between the bars.", "assets/level-film-art/the-cell-passage.webp", "d"],
+      [1531, "The outer door was still locked.", "assets/level-film-art/camp-warden-key.webp", "l"],
+      [1637, "Trent could get no farther.", "assets/level-film-art/camp-cell-threshold.webp", "d"],
+      [1743, "Santa closed his fist around the key.", "assets/story-film-art/camp-2.webp", "d"]
+    ]
+  },
+  "the-cell-passage": {
+    "frameCount": 1236,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The lock turned so loudly Santa froze.", "assets/level-film-art/camp-cell-threshold.webp", "d"],
+      [127, "Footsteps. A pause. Then silence.", "assets/level-film-art/camp-outer-door.webp", "l"],
+      [242, "He stepped out of the cell for the first time in days.", "assets/chapter-scenes/camp-03.webp", "d"],
+      [428, "The outer door took a different key.", "assets/level-film-art/camp-warden-key.webp", "d"],
+      [554, "At the far end of the passage the warden stirred.", "assets/level-film-art/camp-outer-door.webp", "d"],
+      [716, "The key was on his belt.", "assets/level-film-art/camp-cell-threshold.webp", "d"],
+      [832, "Santa flexed his hands until the feeling came back.", "assets/chapter-scenes/camp-03.webp", "d"],
+      [982, "Take the key. Fight back to the door.", "assets/level-film-art/camp-warden-key.webp", "l"],
+      [1121, "The first guard rounded the corner.", "assets/level-film-art/camp-outer-door.webp", "d"]
+    ]
+  },
+  "hold-the-gate": {
+    "frameCount": 1260,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The outer door opened into the gatehouse.", "assets/level-film-art/camp-warden-key.webp", "d"],
+      [165, "A lamp came on over the arch.", "assets/level-film-art/hold-the-gate.webp", "s"],
+      [330, "Then every lamp in the yard.", "assets/chapter-scenes/camp-02.webp", "w"],
+      [480, "Santa heard them coming from both sides.", "assets/chapter-scenes/camp-03.webp", "d"],
+      [645, "There was nowhere left to hide.", "assets/level-film-art/camp-cell-threshold.webp", "d"],
+      [795, "A guard lifted his club.", "assets/level-film-art/hold-the-gate.webp", "w"],
+      [945, "“You’ve taken enough.”", "assets/chapter-scenes/camp-03.webp", "d"],
+      [1095, "Santa planted his feet in the snow.", "assets/chapter-scenes/camp-02.webp", "s"]
+    ]
+  },
+  "escape-the-camp": {
+    "frameCount": 1176,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The gatehouse fell silent.", "assets/chapter-scenes/camp-02.webp", "w"],
+      [124, "Ahead lay the full width of the prison yard.", "assets/level-film-art/escape-the-camp.webp", "s"],
+      [285, "The wind had filled in Trent’s tracks.", "assets/story-film-art/camp-1.webp", "w"],
+      [421, "Beyond the fence, a tiny red light blinked twice.", "assets/story-film-art/camp-4.webp", "w"],
+      [582, "Rudolph was still waiting.", "assets/level-film-art/escape-the-camp.webp", "w"],
+      [705, "The tower beam caught Santa in the open.", "assets/chapter-scenes/camp-04.webp", "s"],
+      [854, "Men poured out of the barracks behind him.", "assets/story-film-art/camp-1.webp", "w"],
+      [1002, "Santa put his head down and ran for the gate.", "assets/level-film-art/hold-the-gate.webp", "w"]
+    ]
+  },
+  "wrap": {
+    "frameCount": 1716,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The first window lit up before they reached the workshop.", "assets/story-film-art/wrap-4.webp", "d"],
+      [164, "Nobody inside had expected to see Santa again.", "assets/story-film-art/wrap-1.webp", "d"],
+      [304, "Then Trent saw what the raid had done.", "assets/story-film-art/wrap-2.webp", "d"],
+      [444, "A broken roller. A belt buried under freight.", "assets/level-film-art/sort-the-first-crates-scrap.webp", "d"],
+      [584, "A wooden horse lay beneath a splintered lid.", "assets/level-film-art/sort-the-first-crates-check.webp", "d"],
+      [723, "Trent turned it over. All four wheels were there.", "assets/story-film-art/wrap-3.webp", "d"],
+      [875, "Santa remembered the bear with a star on its tag.", "assets/opening-film-art/bear.webp", "d"],
+      [1039, "“She wrote to me about her father.”", "assets/opening-film-art/bear.webp", "w"],
+      [1167, "For a moment nobody spoke.", "assets/story-film-art/wrap-1.webp", "d"],
+      [1284, "Trent made a place for the bear beside him.", "assets/level-film-art/packing-line-3.webp", "d"],
+      [1436, "The power came back in a single strand of lights.", "assets/level-film-art/packing-line-start.webp", "d"],
+      [1599, "“Bring me the next box.”", "assets/level-film-art/packing-line.webp", "d"]
+    ]
+  },
+  "sort-the-first-crates": {
+    "frameCount": 1236,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The last freight came in with snow on its wheels.", "assets/level-film-art/sort-the-first-crates-1.webp", "w"],
+      [173, "Crates hit the floor faster than the crew could stack them.", "assets/level-film-art/sort-the-first-crates-3.webp", "d"],
+      [359, "A crushed lid could still hide a whole toy.", "assets/level-film-art/sort-the-first-crates-check.webp", "d"],
+      [520, "Trent checked the seams and the tags.", "assets/level-film-art/sort-the-first-crates-2.webp", "d"],
+      [656, "Broken cargo went down the scrap chute.", "assets/level-film-art/sort-the-first-crates-scrap.webp", "d"],
+      [791, "The sound ones had to reach the rollers.", "assets/level-film-art/sort-the-first-crates.webp", "d"],
+      [939, "Three stacks waited beneath the lamps.", "assets/level-film-art/packing-line-start.webp", "d"],
+      [1063, "Every good box was a child he could still reach.", "assets/level-film-art/packing-line-3.webp", "d"]
+    ]
+  },
+  "packing-line": {
+    "frameCount": 1236,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The belt coughed once.", "assets/level-film-art/packing-line-start.webp", "d"],
+      [137, "Buddy struck the housing with his palm.", "assets/level-film-art/packing-line-handoff.webp", "d"],
+      [288, "The rollers began to turn.", "assets/level-film-art/sort-the-first-crates.webp", "d"],
+      [425, "Paper. Ribbon. Pull the knot tight.", "assets/story-film-art/wrap-3.webp", "d"],
+      [562, "A box came through with a little star on the tag.", "assets/level-film-art/packing-line-3.webp", "d"],
+      [769, "“That one goes where I can reach it,” Trent said.", "assets/level-film-art/packing-line.webp", "d"],
+      [962, "The loading bell rang twice.", "assets/level-film-art/packing-line-handoff.webp", "d"],
+      [1099, "Now the whole line was moving.", "assets/level-film-art/packing-line-start.webp", "d"]
+    ]
+  },
+  "load-the-sleigh": {
+    "frameCount": 1260,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The sleigh waited just outside the loading doors.", "assets/level-film-art/load-the-sleigh-1.webp", "d"],
+      [148, "Four bays. Blankets along the runners.", "assets/level-film-art/load-the-sleigh-start.webp", "d"],
+      [272, "Santa checked the weight on each side.", "assets/level-film-art/load-the-sleigh-2.webp", "d"],
+      [408, "Buddy called out the bay numbers over the belt.", "assets/level-film-art/packing-line-handoff.webp", "d"],
+      [569, "The biggest parcel had to go in last.", "assets/level-film-art/load-the-sleigh-roofs.webp", "w"],
+      [717, "Trent found the little star again.", "assets/story-film-art/wrap-3.webp", "d"],
+      [840, "He tucked that gift in beside the lantern.", "assets/level-film-art/load-the-sleigh-2.webp", "d"],
+      [989, "Above the roofs, the wind was changing.", "assets/level-film-art/load-the-sleigh-3.webp", "w"],
+      [1124, "They had to finish loading before dawn.", "assets/level-film-art/load-the-sleigh-1.webp", "d"]
+    ]
+  },
+  "chimney": {
+    "frameCount": 1549,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The runners struck sparks as the crew hauled the sleigh uphill.", "assets/level-film-art/load-the-sleigh-3.webp", "w"],
+      [164, "Patrols had closed every street below the workshop.", "assets/chapter-film-art/chimney-a.webp", "s"],
+      [295, "Santa counted heads in the dark.", "assets/story-film-art/chimney-1.webp", "w"],
+      [404, "Buddy. Rudolph. Trent.", "assets/story-film-art/chimney-2.webp", "w"],
+      [513, "The sleigh was waiting beyond the chimney stacks.", "assets/story-film-art/frost-1.webp", "w"],
+      [644, "Its lantern swung once in the wind.", "assets/level-film-art/chimney-eaves-first-sight.webp", "w"],
+      [763, "A whistle sounded in the street.", "assets/level-film-art/chimney-lanterns-passage.webp", "s"],
+      [872, "Behind the bell tower, boots scraped on slate.", "assets/level-film-art/chimney-lanterns-bell-tower.webp", "w"],
+      [1003, "Trent passed the last coil of rope to Buddy.", "assets/level-film-art/chimney-eaves-return-route.webp", "w"],
+      [1145, "“Stay close to Santa. I’ll find us a way across.”", "assets/story-film-art/chimney-3.webp", "w"],
+      [1298, "The first light of dawn was touching the ridge.", "assets/level-film-art/chimney-lanterns-far-signal.webp", "w"],
+      [1440, "He stepped out over the eaves.", "assets/level-film-art/chimney-sleigh-route-markers.webp", "w"]
+    ]
+  },
+  "the-eaves": {
+    "frameCount": 1284,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "A single lamp marked the way back to the sleigh.", "assets/level-film-art/chimney-eaves-first-sight.webp", "w"],
+      [164, "The bracket snapped.", "assets/level-film-art/the-eaves.webp", "w"],
+      [280, "Trent reached for it and caught empty air.", "assets/level-film-art/chimney-eaves-lantern-fall.webp", "w"],
+      [420, "Down past the gutters. Down past the windows.", "assets/level-film-art/chimney-eaves-lower-roof.webp", "w"],
+      [560, "The flame was still burning on a lower roof.", "assets/level-film-art/chimney-eaves-lantern-glow.webp", "e"],
+      [712, "A patrol was coming up the street below it.", "assets/level-film-art/chimney-eaves-return-route.webp", "s"],
+      [864, "Without that light the others would lose the way.", "assets/level-film-art/chimney-sleigh-route-markers.webp", "w"],
+      [1016, "Trent tested the first foothold.", "assets/level-film-art/chimney-eaves-lower-roof.webp", "w"],
+      [1132, "Get down to the lantern. Bring it back up.", "assets/level-film-art/chimney-eaves-lantern-glow.webp", "e"]
+    ]
+  },
+  "above-the-lanterns": {
+    "frameCount": 1272,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The flame steadied in Trent’s hands.", "assets/level-film-art/chimney-lanterns-returned.webp", "d"],
+      [120, "A bell struck somewhere above the roofs.", "assets/level-film-art/chimney-lanterns-bell-tower.webp", "w"],
+      [252, "Buddy pointed to a flag beside the tower.", "assets/level-film-art/above-the-lanterns.webp", "w"],
+      [396, "There were three along the escape route.", "assets/level-film-art/chimney-lanterns-far-signal.webp", "w"],
+      [527, "Patrols had taken the streets between them.", "assets/level-film-art/chimney-lanterns-passage.webp", "s"],
+      [659, "The roofs came together at a narrow junction.", "assets/level-film-art/chimney-lanterns-junction.webp", "w"],
+      [803, "One slip and he would fall into the alley.", "assets/level-film-art/chimney-eaves-return-route.webp", "w"],
+      [959, "Trent looked back to make sure they could see him.", "assets/level-film-art/above-the-lanterns.webp", "w"],
+      [1128, "He set off to mark all three crossings.", "assets/level-film-art/chimney-lanterns-far-signal.webp", "w"]
+    ]
+  },
+  "road-to-the-sleigh": {
+    "frameCount": 1260,
+    "videoVersion": "winter-cut-1",
+    "shots": [
+      [0, "The third flag whipped loose behind him.", "assets/level-film-art/chimney-sleigh-route-markers.webp", "w"],
+      [126, "A bomb took the roof where he’d been standing.", "assets/level-film-art/chimney-sleigh-raid.webp", "b"],
+      [275, "The way back slid into the street.", "assets/level-film-art/chimney-sleigh-roof-climb.webp", "w"],
+      [401, "Buddy pulled Santa across the break.", "assets/level-film-art/chimney-sleigh-light-home.webp", "w"],
+      [515, "Someone was waiting beside the sleigh.", "assets/level-film-art/chimney-sleigh-last-guard.webp", "s"],
+      [630, "The man who had given the order.", "assets/opening-film-art/orders.webp", "d"],
+      [756, "Hitler.", "assets/level-film-art/chimney-sleigh-last-guard.webp", "w"],
+      [870, "Between them lay the last few yards of Christmas.", "assets/story-film-art/frost-1.webp", "w"],
+      [1020, "Trent put down the lantern.", "assets/level-film-art/chimney-eaves-return-route.webp", "w"],
+      [1134, "“I told you I’d bring them home.”", "assets/level-film-art/chimney-sleigh-route-markers.webp", "w"]
     ]
   }
 };

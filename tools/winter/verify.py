@@ -1,0 +1,27 @@
+"""Audit all campaign movie files against the production timeline."""
+import json,subprocess,sys
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+root=Path(__file__).resolve().parents[2]
+assets=root/'assets'
+data=json.loads((root/'film-captions.js').read_text(encoding='utf-8-sig').split('window.TrentFilmCaptions = ')[1].strip().rstrip(';'))
+delivery=Path(sys.argv[1]) if len(sys.argv)>1 else assets
+movies=[*delivery.glob('*-video/*.mp4'),*assets.glob('*.mp4')]
+cues=list((assets/'bridge-audio').glob('*.m4a'))
+assert {p.stem for p in movies}==set(data)|{'ending'}
+assert len(movies)==47 and len(cues)==33
+def check(file):
+    streams=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(file)]))['streams']
+    if file.suffix=='.m4a':
+        sec=35 if file.stem.endswith('-05') else 14
+    else:
+        v=streams[0]
+        frames=2880 if file.stem=='ending' else data[file.stem]['frameCount']
+        assert v['codec_name']=='h264' and int(v['nb_frames'])==frames and v['r_frame_rate']=='24/1',file
+        assert (v['width'],v['height'])==((1280,720) if file.stem=='ending' else (720,1280)),file
+        sec=frames/24
+    audio=streams[-1]
+    assert audio['codec_name']=='aac' and abs(float(audio['duration'])-sec)<.05,(file,audio)
+with ThreadPoolExecutor(4) as pool:
+    list(pool.map(check,movies+cues))
+print('47 H.264 films and 33 interlude scores verified.')

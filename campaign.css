@@ -797,3 +797,12 @@ body {
   color: #122831;
   font-weight: bold;
 }
+
+/* Let the picture take over after the establishing title. */
+#cinema.has-video::after { background:linear-gradient(#030913b8, transparent 35%); }
+#cinema .intro-heading { transition:opacity .8s; }
+#cinema .intro-heading h1 { font-family:Georgia,serif; }
+#cinema.story-running .intro-heading { opacity:0; }
+#cinema.story-running::after { background:none; }
+#intro-sound { top:auto; bottom:max(18px,env(safe-area-inset-bottom)); }
+@media(prefers-reduced-motion:reduce){#cinema .intro-heading{transition:none}}

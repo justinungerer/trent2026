@@ -486,7 +486,7 @@ for (const [chapter, film] of chapterFilms.entries()) {
     await expect(movie).toHaveAttribute('src', `./assets/intro-video/${film}.mp4?v=${filmVersion}`);
     await expect.poll(() => movie.evaluate(video => video.duration), { timeout: 12000 }).toBeGreaterThan(film === 'shelf' ? 95 : 60);
     if (film === 'shelf') {
-      await expect(page.locator('#intro-title')).toHaveAttribute('aria-description', /His warning never reached the Allies.*His ribbon kit lay on the bench outside/);
+      await expect(page.locator('#intro-title')).toHaveAttribute('aria-description', /Three men stepped out of the dark.*took the papers and threw him into a cell.*ribbon kit was still on the bench outside/);
     }
     await expect.poll(() => movie.evaluate(video => video.currentTime), { timeout: 12000 }).toBeGreaterThan(.1);
     await expect(movie).toHaveJSProperty('playbackRate', 1.15);
@@ -1125,3 +1125,27 @@ for (const chapter of [0, 1, 2, 5, 6]) {
     await expect(picker).toBeHidden();
   });
 }
+
+test('cinematic score replaces the playlist during level playback', async ({ page, hasTouch }) => {
+  await enterCode(page, hasTouch, '19820424');
+  await press(page.locator('#test-mode'), hasTouch);
+  await press(page.locator('.chapter-menu-row').nth(5).locator('.chapter-minigame'), hasTouch);
+  const movie = page.locator('#intro-video');
+  await expect.poll(() => movie.evaluate(v => v.currentTime), { timeout: 12000 }).toBeGreaterThan(.15);
+  await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
+  await expect(movie).toHaveJSProperty('muted', false);
+});
+
+test('painted fallback keeps the story visible with reduced motion', async ({ page, hasTouch }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enterCode(page, hasTouch, '19820424');
+  await press(page.locator('.chapter-menu-row').nth(4).getByRole('button', { name: /^Cutscene only/ }), hasTouch);
+  await expect(page.locator('#intro-video')).not.toHaveAttribute('src', /mp4/);
+  await expect.poll(() => page.locator('#intro-canvas').evaluate(canvas => {
+    const sample = document.createElement('canvas');
+    sample.width = sample.height = 24;
+    const ctx = sample.getContext('2d');
+    ctx.drawImage(canvas, 0, 0, 24, 24);
+    return new Set(ctx.getImageData(0, 0, 24, 24).data).size;
+  })).toBeGreaterThan(60);
+});

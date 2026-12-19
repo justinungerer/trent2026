@@ -1335,26 +1335,73 @@ function drawFallbackIntroCaption(ctx, chapter, elapsed, width, height) {
   height = height || ctx.canvas.height;
   var index = introShotAt(chapter, elapsed);
   var line = chapter.lines[index];
-  var size = Math.round(Math.min(width * 37.12 / 720, height * 0.092));
+  var size = Math.round(Math.min(width * 41 / 720, height * 0.08));
   var rows = [''];
   var row = 0;
-  ctx.font = size + 'px Segoe UI, sans-serif';
+  ctx.font = size + 'px Georgia, serif';
   line.split(/\s+/).forEach(function (word) {
     var next = rows[row] ? rows[row] + ' ' + word : word;
     if (rows[row] && ctx.measureText(next).width > width * 0.86) rows[++row] = word;
     else rows[row] = next;
   });
-  var widthOfText = Math.max.apply(null, rows.map(function (line) { return ctx.measureText(line).width; }));
-  var lineHeight = size * 1.14;
+  var lineHeight = size * 1.29;
   var block = rows.length * lineHeight;
-  var top = Math.min(height * 0.84 - block / 2, height * 0.96 - block - size * 0.16);
-  ctx.fillStyle = '#071018f3';
-  ctx.fillRect((width - widthOfText) / 2 - size * 0.32, top - size * 0.16,
-    widthOfText + size * 0.64, block + size * 0.32);
+  var top = Math.min(height * 0.80 - block / 2, height * 0.94 - block);
+  var shade = ctx.createLinearGradient(0, top - size * 3, 0, height);
+  shade.addColorStop(0, 'rgba(2,7,16,0)');
+  shade.addColorStop(.55, 'rgba(2,7,16,.84)');
+  shade.addColorStop(1, '#030712');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = '#fff1dc';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  rows.forEach(function (line, i) { ctx.fillText(line, width / 2, top + (i + 0.5) * lineHeight); });
+  ctx.lineWidth = Math.max(1, size / 12);
+  ctx.strokeStyle = '#050b16';
+  rows.forEach(function (line, i) {
+    var y = top + (i + .5) * lineHeight;
+    ctx.strokeText(line, width/2, y);
+    ctx.fillText(line, width/2, y);
+  });
+}
+
+function drawWinterAir(ctx, chapter, shot, t, width, height) {
+  var place = chapter.weather?.[shot] || 'd';
+  var interior = place === 'd' || place === 'l';
+  ctx.save();
+  ctx.scale(width / 720, height / 1280);
+  var glow = ctx.createRadialGradient(335, 475, 126, 335, 475, 806);
+  glow.addColorStop(0, interior ? '#ffb2490a' : '#819ad10a');
+  glow.addColorStop(1, '#010717b8');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0,0,720,1280);
+  if (!reduceMotion.matches && !chapter.staticArt) {
+    if (place === 's' || place === 'l') {
+      var x = (t % 7) * 181 - 210;
+      ctx.save();
+      ctx.transform(1, 0, -.23, 1, x, 0);
+      var light = ctx.createLinearGradient(0,0,212,0);
+      light.addColorStop(0,'#fff2c800');
+      light.addColorStop(.5,'#fff2c82d');
+      light.addColorStop(1,'#fff2c800');
+      ctx.fillStyle = light;
+      ctx.fillRect(0,0,212,1280);
+      ctx.restore();
+    }
+    var rain = place === 'r';
+    for (var i=0; i<(interior ? 36 : 166); i++) {
+      var depth = ((i * 73) % 101) / 100;
+      var speed = (interior ? -24 : rain ? 762 : 56) * (1 + depth * depth * 2);
+      var px = (i*269 - t*speed*.45 + 14*Math.sin(i+t) + 72000)%720;
+      var py = (i*587 + t*speed + 12800)%1280;
+      ctx.fillStyle = interior ? '#ffd78c' : '#e3eeff';
+      ctx.globalAlpha = .13 + depth * (rain ? .14 : .45);
+      ctx.beginPath();
+      ctx.ellipse(px,py,.6+depth*1.65,rain ? 11 : 1+2*depth,.42,0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
 function preparePaintedIntro(chapter) {
@@ -1387,7 +1434,7 @@ function preparePaintedIntro(chapter) {
       var end = chapter.captionFrames[shot + 1] || chapter.filmSeconds * 24;
       var progress = Math.max(0, Math.min(1, (frame - start) / (end - start)));
       var drift = reduceMotion.matches ? 0 : progress * progress * (3 - 2 * progress);
-      var zoom = 1 + drift * 0.073;
+      var zoom = reduceMotion.matches || chapter.staticArt ? 1 : 1.012 + (shot % 2 ? 1 - drift : drift) * .185;
       ctx.fillStyle = '#071018';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.save();
@@ -1398,18 +1445,52 @@ function preparePaintedIntro(chapter) {
       if (image.complete && image.naturalWidth) {
         var excess = zoom - 1;
         var pan = shot % 2 ? 0.77 : 0.23;
-        ctx.drawImage(image, -width * excess * pan, -height * excess * 0.43, width * zoom, height * zoom);
+        var diptych = chapter.artwork[shot].endsWith('/bear.webp');
+        var sourceWidth = image.naturalWidth / (diptych ? 2 : 1);
+        var left = diptych && chapter.weather[shot] === 'w' ? sourceWidth : 0;
+        var cropWidth = Math.min(sourceWidth, image.naturalHeight * width / height);
+        var cropHeight = cropWidth * height / width;
+        ctx.drawImage(image, left+(sourceWidth-cropWidth)/2, (image.naturalHeight-cropHeight)*.4,
+          cropWidth, cropHeight, -width*excess*pan, -height*excess*.43, width*zoom, height*zoom);
       }
+      drawWinterAir(ctx, chapter, shot, elapsed / 1000, width, height);
       drawFallbackIntroCaption(ctx, chapter, elapsed, width, height);
+      if (!reduceMotion.matches && !chapter.staticArt) {
+        ctx.globalAlpha = Math.max(0, 1 - Math.min(frame-start, end-frame) / 8);
+        ctx.fillStyle = '#040913';
+        ctx.fillRect(0,0,width,height);
+      }
       ctx.restore();
     }
   };
 }
 
-function prepareIntroVideo(chapter, getElapsed, resetClock) {
+function prepareIntroVideo(chapter, resetClock) {
   var previous = document.getElementById('intro-video');
   var video = previous.cloneNode(false);
   previous.replaceWith(video);
+  var sound = document.getElementById('intro-sound');
+  var playingScore = false;
+  function releaseScore() {
+    if (playingScore) window.TrentMusic?.stopIntro();
+    playingScore = false;
+    sound.hidden = true;
+  }
+  function failedPlayback() {
+    if (!requested) return;
+    failed = true;
+    video.pause();
+    releaseScore();
+    displayVideo(false);
+  }
+  sound.onclick = function () {
+    if (!requested || !window.TrentMusic?.enabled()) return;
+    video.muted = false;
+    playFilm(video).then(function () { sound.hidden = true; }).catch(function () {
+      video.muted = true;
+      if (requested) playFilm(video).catch(failedPlayback);
+    });
+  };
   var showing = false;
   var requested = false;
   var failed = false;
@@ -1423,13 +1504,15 @@ function prepareIntroVideo(chapter, getElapsed, resetClock) {
     if (requested && video.readyState >= 2 && !video.paused && !video.seeking) displayVideo(true);
   }
 
-  function syncFrame() {
-    var time = getElapsed() * FILM_PLAYBACK_RATE / 1000;
-    if (requested && !video.seeking && Math.abs(video.currentTime - time) > 0.45) {
-      video.currentTime = time;
-    } else {
-      showFrame();
-    }
+  // Buffering must never skip dialogue or the first shot.
+  var stalled = 0;
+  var lastMediaTime = 0;
+  function movieClock(delta) {
+    var current = video.currentTime;
+    stalled = current === lastMediaTime ? stalled + delta : 0;
+    lastMediaTime = current;
+    if (stalled >= 12000) failedPlayback();
+    return current * 1000 / FILM_PLAYBACK_RATE;
   }
 
   function updateVideo() {
@@ -1437,6 +1520,7 @@ function prepareIntroVideo(chapter, getElapsed, resetClock) {
     if (requested === allowed) return showing;
     requested = allowed;
     if (!allowed) {
+      if (reduceMotion.matches) releaseScore();
       video.pause();
       displayVideo(false);
     } else {
@@ -1444,27 +1528,30 @@ function prepareIntroVideo(chapter, getElapsed, resetClock) {
         var path = chapter.videoPath || './assets/intro-video/' + chapter.id + '.mp4';
         video.src = path + '?v=' + (chapter.continuity ? chapter.continuity.videoVersion || REVISED_FILM_VERSION : CONTINUITY_FILM_VERSION);
       }
+      if (!playingScore && window.TrentMusic) {
+        window.TrentMusic.startIntro('campaign', video);
+        playingScore = true;
+      }
       playFilm(video).catch(function (error) {
-        if (requested && error.name !== 'AbortError') {
-          failed = true;
-          displayVideo(false);
-        }
+        if (!requested || error.name === 'AbortError') return;
+        if (error.name !== 'NotAllowedError' || video.muted) return failedPlayback();
+        video.muted = true;
+        sound.hidden = false;
+        playFilm(video).catch(failedPlayback);
       });
     }
     return showing;
   }
 
   video.muted = true;
-  video.onplaying = syncFrame;
+  video.onplaying = showFrame;
+  updateVideo.clock = movieClock;
   video.onseeked = showFrame;
   video.onended = function () {
     if (requested && introDone) introDone();
   };
 
-  video.onerror = function () {
-    failed = true;
-    displayVideo(false);
-  };
+  video.onerror = failedPlayback;
   function onVisibilityChange() {
     resetClock();
     updateVideo();
@@ -1472,6 +1559,8 @@ function prepareIntroVideo(chapter, getElapsed, resetClock) {
   document.addEventListener('visibilitychange', onVisibilityChange);
   cleanupIntroVideo = function () {
     requested = false;
+    sound.onclick = null;
+    sound.hidden = true;
     document.removeEventListener('visibilitychange', onVisibilityChange);
     video.onplaying = video.onseeked = video.onended = video.onerror = null;
     video.pause();
@@ -1488,6 +1577,8 @@ function filmCaptionRevision(filmId) {
   if (!revision) return null;
   return {
     frameCount: revision.frameCount,
+    stills: revision.shots.map(function (shot) { return shot[2]; }),
+    weather: revision.shots.map(function (shot) { return shot[3]; }),
     videoVersion: revision.videoVersion,
     captionFrames: revision.shots.map(function (shot) { return shot[0]; }),
     lines: revision.shots.map(function (shot) { return shot[1]; })
@@ -1503,18 +1594,19 @@ function playIntro(chapter, done, back) {
     chapter = Object.assign({}, chapter, {
       continuity: continuity,
       lines: continuity.lines,
+      weather: continuity.weather,
       captionFrames: continuity.captionFrames,
       filmSeconds: continuity.frameCount / 24
     });
   }
   var duration = (continuity || chapter.artwork ? chapter.filmSeconds : CONTINUITY_FILM_SECONDS[filmId] || chapter.filmSeconds) * 1000;
   var progress = document.getElementById('intro-progress');
-  var started = performance.now();
   var elapsed = 0;
-  var last = started;
+  var last = performance.now();
   var token;
   var updateVideo;
   var painted;
+  var fallbackArt;
   stopIntro();
   token = introToken;
   document.getElementById('intro-kicker').textContent = chapter.kicker;
@@ -1523,6 +1615,7 @@ function playIntro(chapter, done, back) {
   introTitle.setAttribute('aria-description', chapter.lines.join(' '));
   progress.style.transform = 'scaleX(0)';
   cinema.dataset.chapter = chapter.id;
+  cinema.classList.remove('story-running');
   var skip = document.getElementById('intro-skip');
   skip.textContent = testMode && chapter.videoPath && !chapter.artwork ? 'Skip to gameplay' : 'Skip';
   var menu = document.getElementById('intro-menu');
@@ -1534,20 +1627,34 @@ function playIntro(chapter, done, back) {
   syncTurn();
   if (chapter.artwork) {
     painted = preparePaintedIntro(chapter);
-    var resetPaintedClock = function () { last = performance.now(); };
+    var cue = new Audio(chapter.interludeScore);
+    window.TrentMusic?.startIntro('interlude', cue);
+    var cueBlocked = false;
+    var cueSuspended = false;
+    var resetPaintedClock = function () {
+      last = performance.now();
+      cueSuspended = document.hidden || turnNeeded();
+      if (cueSuspended || cueBlocked) cue.pause();
+      else cue.play().catch(function () {
+        if (token === introToken && !cueSuspended) {
+          cueBlocked = true;
+          window.TrentMusic?.stopIntro();
+        }
+      });
+    };
+    resetPaintedClock();
     document.addEventListener('visibilitychange', resetPaintedClock);
     cleanupIntroVideo = function () {
       document.removeEventListener('visibilitychange', resetPaintedClock);
+      cue.pause();
+      cue.removeAttribute('src');
+      cue.load();
     };
   } else {
-    updateVideo = prepareIntroVideo(chapter, function () { return elapsed; }, function () {
+    updateVideo = prepareIntroVideo(chapter, function () {
       last = performance.now();
     });
     updateVideo();
-  }
-  if (window.TrentMusic) {
-    if (chapter.musicLevel) window.TrentMusic.startLevel(chapter.id, chapter.musicLevel);
-    else window.TrentMusic.startChapter(chapter.id);
   }
   introTitle.focus({ preventScroll: true });
   introDone = function () {
@@ -1558,6 +1665,7 @@ function playIntro(chapter, done, back) {
   function tick(now) {
     if (introToken !== token) return;
     syncTurn();
+    if (painted && cueSuspended !== (document.hidden || turnNeeded())) resetPaintedClock();
     if (document.hidden || turnNeeded()) {
       if (updateVideo) updateVideo();
       last = now;
@@ -1569,16 +1677,26 @@ function playIntro(chapter, done, back) {
     if (!painted || painted.ready(nextElapsed, now)) elapsed = nextElapsed;
     last = now;
     if (updateVideo) updateVideo();
+    if (updateVideo && !updateVideo.useFallback()) elapsed = updateVideo.clock(delta);
     var fallback = painted || updateVideo.useFallback();
     var playbackDuration = fallback ? duration : duration / FILM_PLAYBACK_RATE;
     if (painted) {
+      if (cue.readyState >= 2 && !cue.seeking && Math.abs(cue.currentTime - elapsed / 1000) > .42) cue.currentTime = elapsed / 1000;
       fitCanvas(canvas);
       painted.draw(ctx, elapsed);
     } else if (fallback) {
       fitCanvas(canvas);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawFallbackIntroCaption(ctx, chapter, elapsed * chapter.filmSeconds * 1000 / duration);
+      if (continuity?.stills?.[0]) {
+        if (!fallbackArt) fallbackArt = preparePaintedIntro(Object.assign({}, chapter, {
+          artwork: continuity.stills, staticArt: true
+        }));
+        fallbackArt.draw(ctx, elapsed);
+      } else {
+        drawFallbackIntroCaption(ctx, chapter, elapsed * chapter.filmSeconds * 1000 / duration);
+      }
     }
+    cinema.classList.toggle('story-running', elapsed > 3200);
     progress.style.transform = 'scaleX(' + Math.min(1, elapsed / playbackDuration) + ')';
     if (elapsed >= playbackDuration + (fallback ? 0 : 12000)) {
       introDone();
@@ -1897,18 +2015,18 @@ function endingPlaybackFailed() {
 
 function playEnding() {
   if (turnNeeded()) return;
-  if (window.TrentMusic) window.TrentMusic.startIntro('ending');
   document.getElementById('ending-gate').hidden = true;
   document.getElementById('ending-skip').hidden = false;
   endingVideo.hidden = false;
   endingVideo.muted = true;
   endingVideo.defaultMuted = true;
+  if (window.TrentMusic) window.TrentMusic.startIntro('ending', endingVideo);
   endingVideo.playsInline = true;
   endingVideo.setAttribute('playsinline', '');
   endingVideo.setAttribute('webkit-playsinline', '');
   endingVideo.preload = 'auto';
   if (!endingVideo.getAttribute('src')) {
-    endingVideo.src = new URL('./assets/ending.mp4?v=trent-victory-120', location.href).href;
+    endingVideo.src = new URL('./assets/ending.mp4?v=winter-homecoming-1', location.href).href;
   }
   try { endingVideo.currentTime = 0; } catch (error) {}
   playFilm(endingVideo).catch(endingPlaybackFailed);
@@ -1927,12 +2045,13 @@ function playChapterScenes(chapter, levelIndex, done, back) {
   var level = levels[levelIndex];
   playIntro({
     id: chapter.id,
-    musicLevel: level.original ? 'main' : level.id,
+    interludeScore: './assets/bridge-audio/' + shots[0].art.replace('.webp', '.m4a') + '?v=winter-cut-1',
     kicker: chapter.kicker + (chapterComplete ? ' · Complete' : ' · Level ' + (levelIndex + 1) + ' complete'),
     title: chapterComplete ? chapter.title : level.title,
     filmSeconds: shots.length * secondsPerShot,
     captionFrames: shots.map(function (_, index) { return index * secondsPerShot * 24; }),
     lines: shots.map(function (shot) { return shot.line; }),
+    weather: shots.map(function (shot) { return shot.weather; }),
     artwork: shots.map(function (shot) {
       return './assets/chapter-scenes/' + shot.art + '?v=' + CHAPTER_CLOSING_ART_VERSION;
     })

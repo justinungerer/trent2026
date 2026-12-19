@@ -1,0 +1,13 @@
+# Winter campaign films
+
+Run from the repository root with Python 3.11+, Pillow, NumPy, ModernGL, FFmpeg and ffprobe. The renders use Windows Georgia and Georgia Italic. Set WINTER_CPU=1 for libx264 instead of NVENC in render.py. The shader still needs OpenGL.
+
+Each cuts.txt section starts with the movie name, chapter and act. Each shot gives a zero-based plates.txt index, a one-letter atmosphere cue, an optional slash and sound cue, and the caption. Keep plate indices stable. The renderer distributes the frame budget from durations.json by reading time at 24 fps.
+
+1. Run `python tools/winter/render.py all` to replace the cast, chapter and level films. Substitute one or more movie names for all to preview individual changes.
+2. Run `python tools/winter/publish.py` to update the matching reduced-motion scenes and captions. The opening is preserved. Bump the version in publish.py when changing films.
+3. Run `python tools/winter/interludes.py` to publish bridges.txt into chapter-scenes.js and rebuild the 33 audio cues.
+4. Optionally run `python tools/winter/delivery.py ../winter-web` with NVIDIA CUDA and NVENC. This writes a separate mobile set and retains the master wherever SSIM falls below 0.985 or savings are under 10%. Run `python tools/winter/verify.py ../winter-web` before copying its intro-video and level-video files into assets.
+5. Run `python tools/winter/verify.py` to check deployed film formats, timing and audio against the campaign.
+
+The finale is a separate edit. Run `python tools/winter/homecoming.py path/to/original.mp4 assets/ending.mp4` with the original two-minute assets/ending.mp4 from commit a63cee0 as input. Using an already edited film would layer the homecoming audio twice.

@@ -74,7 +74,7 @@ window.TrentMusic = {
   startChapter: function (id) { startMusicSegment('chapter:' + id); },
   startLevel: function (chapterId, levelId) { startMusicSegment('level:' + chapterId + ':' + levelId); },
   startIntro: function (filmId, video) {
-    if (filmId === 'opening' && video) {
+    if (video) {
       scoredFilm = video;
       syncMusic();
       updateFilmVolume();
