@@ -8,11 +8,17 @@ window.testExpansion=()=>{
   throw Error('Missing rooftop obstacle family');
  for(const zone of [...ICE_PATCHES,...WIND_ZONES])
    if(zone.x<zone.roof.x||zone.x+zone.w>zone.roof.x+zone.roof.w)throw Error('Terrain obstacle overhang');
- if(eaves)return {stage,unchangedWidth:WORLD_W};
+ const count=eaves?4:flags?6:8;
+ const oldWidth=eaves?5940:flags?8934:13500;
+ const oldObstacles=eaves?32:flags?40:79;
+ const obstacles=ROOF_BLOCKS.length+ICE_PATCHES.length+WIND_ZONES.length+LANTERNS.length+
+   SNOW_ROUTES.length+SEARCHLIGHTS.length+smokeStacks.length+3; // crate and both icicles
+ if(Math.abs(obstacles/WORLD_W/(oldObstacles/oldWidth)-1)>.03)throw Error('Obstacle density changed');
+ if(crossings.sections.length!==count||WORLD_W!==oldWidth+count*820)throw Error('Missing crossing');
+ if(eaves)return {stage,width:WORLD_W};
  const scale=flags?2:4;
  if(WORLD_BOTTOM-WORLD_TOP!==1740*scale)throw Error('Wrong vertical size');
- for(const roof of expansion.authored)if(Math.abs(roof.y-(300+(roof.authoredY-300)*scale))>.01)throw Error('Roof not vertically repositioned');
- if(escapeMode&&WORLD_W!==12870+630)throw Error('Escape width does not include the longer final roof');
+ for(const roof of expansion.authored)if(Math.abs(roof.y-roof.routeShift-(300+(roof.authoredY-300)*scale))>.01)throw Error('Roof not vertically repositioned');
  for(const item of objectives)if(!PLATFORMS.some(r=>Math.abs(r.y-item.y)<1&&item.x>=r.x&&item.x<=r.x+r.w))throw Error('Marker not on roof');
  if(flags&&(!crateBox().w||!snowballs()[0]?.r||smokeList().length!==2||!lanternBob().r))throw Error('Level 2 missing obstacle families');
  const smoke=smokeList(),icicles=[firstIcicle(),secondIcicle()];
@@ -29,7 +35,7 @@ window.testExpansion=()=>{
   a.destroyed=false;
   if(remaining.length!==1||remaining[0].x!==smoke[1].x)throw Error('Bombing one stack removed both');
  }
- if(flags&&(PLATFORMS.length!==expansion.authored.length+2||PLATFORMS.some(roof=>roof.permanent&&roof.w<250)))throw Error('Level 2 still contains narrow generated roofs');
+ if(flags&&(PLATFORMS.filter(r=>!r.crossing).length!==expansion.authored.length+2||PLATFORMS.some(roof=>roof.permanent&&roof.w<250)))throw Error('Level 2 still contains narrow generated roofs');
  if(flags){
   for(const item of objectives){
    const blocked=PLATFORMS.some(r=>{
@@ -97,43 +103,125 @@ window.testSearchlightContact=()=>{
  for(let i=0;i<50;i++){if(searchlightState(light).active)throw Error('Searchlight break shorter than five seconds');played+=.0999;}
  return {noGunfire:true,fiveSecondBreak:true};
 };
-window.testPermanentRoutePhysics=()=>{
- if(!escapeMode)return;
- beginRun();PLATFORMS.forEach(r=>{if(!r.permanent)r.destroyed=true});bombNext=Infinity;
- const permanent=PLATFORMS.map((r,i)=>({r,i})).filter(p=>p.r.permanent),reached=new Set([0]),queue=[0];let trials=0;
- for(let q=0;q<queue.length;q++){
-  const source=PLATFORMS[queue[q]];
-  const candidates=permanent.filter(p=>!reached.has(p.i)&&p.r.y-source.y>=-190&&p.r.y-source.y<=900&&Math.max(source.x-(p.r.x+p.r.w),p.r.x-(source.x+source.w),0)<270)
+window.testCrossings=()=>{
+ beginRun();hurt=999;bombNext=nextRaid=Infinity;
+ let climbs=0, drops=0;
+ for(const c of crossings.sections){
+  const dir=c.up?1:-1;
+  const index=r=>PLATFORMS.indexOf(r);
+  function reach(target,satisfied,action){
+   for(let n=0;n<240;n++){
+    if(satisfied())return;
+    held.left=held.right=held.climb=held.down=false;
+    action(n);
+    update(1/60);
+    if(state!=='play')break;
+   }
+   throw Error(c.base.name+' failed '+target+' at '+Math.round(body.x)+','+Math.round(body.y)+' stood '+stood+' climbing '+body.climbing);
+  }
+  function aim(x){
+   const dx=x-body.x-body.vx*.085;
+   held.left=dx < -6; held.right=dx > 6;
+  }
+  function climb(r){
+   reach('climb',()=>chimneyUnderfoot()===r,()=>{
+    held.climb=true;
+    if(!body.climbing)aim(capX(r)+21);
+   });
+   climbs++;
+  }
+  function jump(r,offset){
+   reach('jump to '+index(r),()=>body.ground&&stood===index(r),n=>{
+    if(!n)requestJump();
+    aim(r.x+(dir>0?offset:r.w-offset));
+   });
+  }
+  placeOn(index(c.base),999);
+  climb(c.base);jump(c.turn,c.lateTurn?46:c.turn.w-52);
+  climb(c.turn);jump(c.step||c.crest,c.lateTurn?c.step.w-46:48);
+  if(c.step)jump(c.crest,46);
+  // Walk off each lip, steering back onto the next ledge if needed.
+  const path=[c.crest,c.step,c.turn,c.base].filter(Boolean);
+  for(let i=1;i<path.length;i++){
+   const from=path[i-1],to=path[i];
+   reach('drop to '+index(to),()=>body.ground&&stood===index(to),()=>{
+    if(chimneyUnderfoot()===from||body.climbing){held.down=true;return;}
+    const side=from===(c.lateTurn?c.step:c.turn)?dir:-dir;
+    const edge=side>0?from.x+from.w:from.x;
+    aim(edge+side*(side===dir?22:c.lateTurn&&from===c.turn?66:48));
+   });
+   drops++;
+  }
+ }
+ return {climbs,drops};
+};
+window.testRoutePhysics=()=>{
+ // Find a route leg by leg so the player must be able to leave each pickup.
+ // Isolate geometry from timed damage and remove every bombable section.
+ beginRun();
+ PLATFORMS.forEach(r=>{if(!r.permanent)r.destroyed=true});
+ bombNext=nextRaid=Infinity;
+ const permanent=PLATFORMS.map((r,i)=>({r,i})).filter(p=>p.r.permanent);
+ let trials=0;
+ function path(start,destination){
+  const reached=new Set([start]),queue=[start],steps={[start]:[]};
+  for(let q=0;q<queue.length;q++){
+   const source=PLATFORMS[queue[q]];
+   const candidates=permanent.filter(({i,r})=>!reached.has(i)&&
+    r.y-source.y>=-190-(source.cap?source.chimneyHeight:0)&&r.y-source.y<=900&&
+    Math.max(source.x-(r.x+r.w),r.x-(source.x+source.w),0)<270)
     .sort((a,b)=>Math.abs(a.r.y-source.y)+Math.abs(a.r.x-source.x)-Math.abs(b.r.y-source.y)-Math.abs(b.r.x-source.x)).slice(0,24);
-  for(const candidate of candidates){
-   const target=candidate.r;
-   for(const variant of [0,1]){
-    trials++;state='play';falls=0;placeOn(queue[q]);hurt=999;bombNext=Infinity;fallingBomb=null;
-    let center=target.x+target.w/2;
-    const downOverlap=target.y>source.y&&target.x<source.x+source.w&&target.x+target.w>source.x;
-    const outward=variant?1:target.x+target.w>source.x+source.w?1:-1;
-    body.x=downOverlap?(outward>0?source.x+source.w-18:source.x+18):clamp(center,source.x+18,source.x+source.w-18);body.y=source.y;body.ground=true;
-    held.left=held.right=held.climb=false;if(!downOverlap)requestJump();let second=false,departed=false,capJump=false;
-    for(let tick=0;tick<440;tick++){
-     let aim=center;if(downOverlap&&body.y<source.y+18)aim=outward>0?source.x+source.w+30:source.x-30;
-     const dx=aim-body.x-body.vx*.1;held.left=dx<-10;held.right=dx>10;
-     if(!downOverlap&&!second&&!body.ground&&!body.climbing&&body.vy>-70){requestJump();second=true;}
-     held.climb=body.climbing;
-     if(body.ground&&chimneyUnderfoot()&&!capJump){requestJump();second=false;capJump=true;}
-     played+=.01;update(.01);
-     if(state==='boxing')return {reachablePermanent:reached.size,trials,goalReached:true};
-     if(!body.ground||stood!==queue[q])departed=true;
-     if(departed&&body.ground&&stood!==queue[q]&&PLATFORMS[stood].permanent){
-      if(!reached.has(stood)){reached.add(stood);queue.push(stood);}
-      if(stood===GOAL)return {reachablePermanent:reached.size,trials,goalReached:true};
-      break;
+   for(const {r:target} of candidates){
+    for(const variant of [0,1]){
+     trials++;state='play';falls=0;placeOn(queue[q],999);fallingBomb=null;
+     const center=target.x+target.w/2;
+     const downOverlap=target.y>source.y&&target.x<source.x+source.w&&target.x+target.w>source.x;
+     const outward=variant||target.x+target.w>source.x+source.w?1:-1;
+     const useStack=source.cap&&target.y-source.y < -190;
+     body.x=downOverlap?(outward>0?source.x+source.w-18:source.x+18):clamp(center,source.x+18,source.x+source.w-18);
+     if(useStack)body.x=capX(source)+21;
+     body.y=source.y;body.ground=true;
+     held.left=held.right=held.climb=false;
+     if(!downOverlap&&!useStack)requestJump();
+     let second=false,departed=false,capJump=false;
+     for(let tick=0;tick<440;tick++){
+      let aim=center;
+      if(downOverlap&&body.y<source.y+18)aim=outward>0?source.x+source.w+30:source.x-30;
+      const dx=aim-body.x-body.vx*.1;held.left=dx<-10;held.right=dx>10;
+      if(!downOverlap&&!second&&!body.ground&&!body.climbing&&body.vy>-70){requestJump();second=true;}
+      held.climb=(useStack&&!capJump)||body.climbing||(!escapeMode&&!!nearChimney());
+      if(body.ground&&!capJump&&(escapeMode?chimneyUnderfoot():body.y<source.y-10)){
+       held.climb=false;requestJump();second=false;capJump=true;
+      }
+      played+=.01;update(.01);
+      if(!body.ground||stood!==queue[q])departed=true;
+      if(departed&&body.ground&&stood!==queue[q]&&PLATFORMS[stood].permanent){
+       if(!reached.has(stood)){
+        reached.add(stood);queue.push(stood);steps[stood]=steps[queue[q]].concat(stood);
+       }
+       if(reached.has(destination))return steps[destination];
+       break;
+      }
+      if(falls)break;
      }
-     if(falls)break;
     }
    }
   }
+  throw Error('No permanent route from '+start+' to '+destination+' after '+trials+' trials');
  }
- throw Error('No physical permanent-only route to goal '+JSON.stringify({reached:reached.size,trials,maxX:Math.max(...[...reached].map(i=>PLATFORMS[i].x)),goal:PLATFORMS[GOAL].x}));
+ const stops=objectives.map(o=>PLATFORMS.findIndex(r=>r.y===o.y&&o.x>=r.x&&o.x<=r.x+r.w));
+ const route=[0];
+ for(const stop of [...stops,GOAL])route.push(...path(route[route.length-1],stop));
+ let ascent=0,descent=0;
+ for(let i=1;i<route.length;i++){
+  const dy=PLATFORMS[route[i]].y-PLATFORMS[route[i-1]].y;
+  ascent+=Math.max(0,-dy);descent+=Math.max(0,dy);
+ }
+ // Same search on the prior maps. Measure changes in roof elevation, not jump arcs.
+ const [oldUp,oldDown]=eaves?[1719,1658]:flags?[1916,1794]:[2120,1960];
+ if([ascent/oldUp,descent/oldDown].some(r=>r<1.9||r>2.1))
+  throw Error('Expected roughly twice the vertical travel, got '+JSON.stringify({ascent,descent,route}));
+ return {trials,ascent,descent};
 };
 window.testIncomingBoxingDamage=()=>{
  if(!escapeMode)return;
@@ -259,7 +347,9 @@ window.testBoxing=()=>{
  if(!leftHits||!rightHits||!upperHits)throw Error('Missing a successful hit type');
  const seconds=fight.state().time;
  if(fight.state().enemy!==0||seconds<80||seconds>190)throw Error('Bout balance or counters failed '+JSON.stringify({seconds,mode:fight.state().mode,hp:fight.state().hp,enemy:fight.state().enemy}));
- fight.update(1.3);if(state!=='win'||!bossBeaten)throw Error('Defeating Hitler did not win');
+ // Let the knockout and slow-motion replay finish before checking the handoff.
+ for(let frame=0;frame<260&&state!=='win';frame++)fight.update(1/60);
+ if(state!=='win'||!bossBeaten)throw Error('Defeating the guard did not win');
  beginRun();body.x=GUARD_X;body.y=PLATFORMS[GOAL].y;checkBoarding();fight.begin();
  for(let i=0;i<10000&&fight.state().mode==='fight';i++)fight.update(.02);
  if(fight.state().mode!=='lost')throw Error('Cannot lose boss fight');
@@ -298,42 +388,6 @@ window.testWideRoofStart=()=>{
  held.right=false;
  if(body.x<290||stood!==0||falls)throw Error('Trent cannot walk across the starting roof '+body.x);
  return {x:Math.round(body.x),clear:true};
-};
-window.testMarkerRoutePhysics=()=>{
- if(!flags)return;
- beginRun();PLATFORMS.forEach(r=>{if(!r.permanent)r.destroyed=true});bombNext=Infinity;
- const permanent=PLATFORMS.map((r,i)=>({r,i})).filter(p=>p.r.permanent),reached=new Set([0]),queue=[0];let trials=0;
- for(let q=0;q<queue.length;q++){
-  const source=PLATFORMS[queue[q]];
-  const candidates=permanent.filter(p=>!reached.has(p.i)&&p.r.y-source.y>=-190&&p.r.y-source.y<=900&&Math.max(source.x-(p.r.x+p.r.w),p.r.x-(source.x+source.w),0)<270)
-    .sort((a,b)=>Math.abs(a.r.y-source.y)+Math.abs(a.r.x-source.x)-Math.abs(b.r.y-source.y)-Math.abs(b.r.x-source.x)).slice(0,24);
-  for(const candidate of candidates){
-   const target=candidate.r;
-   for(const variant of [0,1]){
-    trials++;state='play';falls=0;placeOn(queue[q]);hurt=999;bombNext=Infinity;fallingBomb=null;
-    let center=target.x+target.w/2;
-    const downOverlap=target.y>source.y&&target.x<source.x+source.w&&target.x+target.w>source.x;
-    const outward=variant?1:target.x+target.w>source.x+source.w?1:-1;
-    body.x=downOverlap?(outward>0?source.x+source.w-18:source.x+18):clamp(center,source.x+18,source.x+source.w-18);body.y=source.y;body.ground=true;
-    held.left=held.right=held.climb=false;if(!downOverlap)requestJump();let second=false,departed=false,capJump=false;
-    for(let tick=0;tick<440;tick++){
-     let aim=center;if(downOverlap&&body.y<source.y+18)aim=outward>0?source.x+source.w+30:source.x-30;
-     const dx=aim-body.x-body.vx*.1;held.left=dx<-10;held.right=dx>10;
-     if(!downOverlap&&!second&&!body.ground&&!body.climbing&&body.vy>-70){requestJump();second=true;}
-     held.climb=!!body.climbing||!!nearChimney();if(body.ground&&body.y<source.y-10&&!capJump){held.climb=false;requestJump();second=false;capJump=true;}played+=.01;update(.01);
-     if(state==='boxing')return {reachablePermanent:reached.size,trials,goalReached:true};
-     if(!body.ground||stood!==queue[q])departed=true;
-     if(departed&&body.ground&&stood!==queue[q]&&PLATFORMS[stood].permanent){
-      if(!reached.has(stood)){reached.add(stood);queue.push(stood);}
-      if(reached.has(GOAL)&&objectives.every(item=>[...reached].some(i=>Math.abs(PLATFORMS[i].y-item.y)<1&&item.x>=PLATFORMS[i].x&&item.x<=PLATFORMS[i].x+PLATFORMS[i].w)))return {reachablePermanent:reached.size,trials,goalAndMarkersReached:true};
-      break;
-     }
-     if(falls)break;
-    }
-   }
-  }
- }
- throw Error('No physical permanent-only route to goal '+JSON.stringify({reached:reached.size,trials,maxX:Math.max(...[...reached].map(i=>PLATFORMS[i].x)),goal:PLATFORMS[GOAL].x}));
 };
 window.testLanternGuide=()=>{
  beginRun();
@@ -468,7 +522,7 @@ window.testLanternDescent=()=>{
   for(let n=0;n<120;n++){
    update(1/60);
    if(state!=='play'||falls)break;
-   if(stood===target&&body.ground&&body.y===roof.y)return;
+   if(stood===target&&body.ground&&Math.abs(body.y-slopeTop(roof,body.x))<2)return;
   }
   throw Error('Could not reach '+roof.name+' at '+Math.round(body.x)+','+Math.round(body.y));
  }
@@ -591,8 +645,8 @@ window.testFinalApproach=()=>{
   console.log('CONTACT',await page.evaluate(()=>testSearchlightContact()));
   console.log('TERRAIN',await page.evaluate(()=>testTerrainHazards()));
   console.log('STARTING ROOF',await page.evaluate(()=>testWideRoofStart()));
-  console.log('MARKER ROUTE',await page.evaluate(()=>testMarkerRoutePhysics()));
-  console.log('ROUTE',await page.evaluate(()=>testPermanentRoutePhysics()));
+  console.log('CROSSINGS',await page.evaluate(()=>testCrossings()));
+  console.log('ROUTE',await page.evaluate(()=>testRoutePhysics()));
   console.log('FINAL APPROACH',await page.evaluate(()=>testFinalApproach()));
   console.log('INCOMING',await page.evaluate(()=>testIncomingBoxingDamage()));
   console.log('BOSS',await page.evaluate(()=>testBoxing()));

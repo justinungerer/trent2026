@@ -18,6 +18,74 @@
     });
   };
 
+  // Split the original skyline between roof groups. Each cut moves everything
+  // beyond it as a unit, keeping the old jumps, bomb holes and pickups together.
+  // Entries are [cut x, approach roof index, elevation change, landmark].
+  window.TrentRoofCrossings = function (roofs, anchors, objectives, level) {
+    var plan = level === 1 ? [
+      [2540, 6, -860, 'Bell loft'], [3420, 8, 860, 'Snow chute'],
+      [4350, 10, 910, 'Sunken court'], [5170, 12, -910, 'Sleigh spires']
+    ] : level === 2 ? [
+      [2176, 5, 708, 'Clock court'], [2970, 11, -708, 'Bell tower'],
+      [5146, 17, -740, 'Lantern spire'], [5940, 23, 740, 'Belfry drop'],
+      [8116, 29, -710, 'North stacks'], [8460, 30, 710, 'Junction stairs']
+    ] : [
+      [1515, 1, -546, 'Lookout'], [3000, 4, 546, 'Factory well'],
+      [4890, 10, 656, 'Blackout shaft'], [5610, 11, -656, 'Mill stacks'],
+      [7590, 15, -542, 'Watchtower'], [8940, 18, 542, 'Broken spire'],
+      [10620, 21, 668, 'Coal yard'], [11490, 22, -668, 'Signal tower']
+    ];
+    var span = 820;
+    var crossings = [];
+    function move(item, center) {
+      plan.forEach(function (cut) {
+        if (center < cut[0]) return;
+        item.x += span;
+        item.y += cut[2];
+      });
+    }
+    roofs.forEach(function (r) {
+      // Existing bridge steps belong to the outgoing group, even when
+      // they overhang the previous roof. Keep the new lip clear.
+      if (r.role === 'route') plan.forEach(function (cut) {
+        if (r.x < cut[0] && r.x + r.w > cut[0]) r.x = cut[0] + 16;
+      });
+      var y = r.y;
+      move(r, r.x + r.w / 2);
+      r.routeShift = r.y - y;
+    });
+    anchors.forEach(function (r) { move(r, r.x + r.w / 2); });
+    objectives.forEach(function (o) { move(o, o.x); });
+
+    plan.forEach(function (cut, index) {
+      var x = cut[0] + index * span;
+      var up = cut[2] < 0;
+      var approach = roofs[cut[1]];
+      var bottom = approach.y + Math.max(0, cut[2]);
+      var height = Math.abs(cut[2]);
+      var extra = level === 1 || (level === 3 ? height > 550 : index % 2 === 1);
+      var jump = level === 1 ? 78 : level === 2 ? 94 : 106;
+      var climb = (height - jump * 2 - (extra ? 110 : 0)) / 2;
+      // Mirror the route for descents. Both sides are climbable in reverse.
+      function ledge(start, end, rise, cap) {
+        return {
+          x: x + (up ? start : span - end), y: bottom - rise, w: end - start,
+          cap: cap ? (up ? cap : cap === 'left' ? 'right' : 'left') : null,
+          chimneyHeight: cap ? climb : 0, name: cut[3], role: 'route',
+          permanent: true, permanentRoute: true, crossing: true, drawDepth: 55
+        };
+      }
+      // Some taller stacks turn at the second cap instead of the first.
+      var lateTurn = extra && (index === 1 || index === 4 || index === 5 || index === 7);
+      var base = ledge(12, lateTurn ? 382 : 530, 0, 'right');
+      var turn = lateTurn ? ledge(415, 680, climb + jump, 'right') : ledge(120, 410, climb + jump, 'left');
+      var step = extra ? ledge(254, lateTurn ? 552 : 520, height - 110) : null;
+      var crest = ledge(extra ? 406 : 262, span - 12, height);
+      crossings.push({ x: x, up: up, lateTurn: lateTurn, height: height, base: base, turn: turn, step: step, crest: crest });
+    });
+    return { sections: crossings, span: span, width: span * plan.length };
+  };
+
   function chimneyX(roof) {
     if (!roof || !roof.cap) return null;
     var span = Math.max(0, roof.w - 74);

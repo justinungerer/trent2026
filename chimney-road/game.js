@@ -1,9 +1,4 @@
-/* Chapter 10 — The Chimney Road.
-   Old route: world 2860px wide, about 2598px of running,
-   camera locked to one 390px-tall view.
-   This route: world 8580px wide (3x), about 8820px along the main path.
-   Platforms run from y=-80 to y=558, and the camera follows both ways.
-   Painted sprites live in art/. */
+/* Chapter 10 — The Chimney Road. Painted sprites live in art/. */
 'use strict';
 
 (function () {
@@ -243,6 +238,13 @@
     window.TrentAddRoofTiers(PLATFORMS, tierAnchors, WORLD_W);
   }
   if (!escapeMode) window.TrentAddBombHole(PLATFORMS, authoredRoof(eaves ? 5 : 19));
+  var crossings = window.TrentRoofCrossings(PLATFORMS, tierAnchors, objectives, eaves ? 1 : flags ? 2 : 3);
+  WORLD_W += crossings.width;
+  if (eaves) {
+    var tallest = Math.max.apply(null, crossings.sections.map(function (c) { return c.height; }));
+    WORLD_TOP -= tallest;
+    WORLD_BOTTOM += tallest;
+  }
   var GOAL = PLATFORMS.findIndex(function (roof) { return roof.goal; });
   var finalApproach = escapeMode ? PLATFORMS[GOAL].w : 0;
   if (finalApproach) {
@@ -336,6 +338,31 @@
     if (pierces) roof.cap = null;
   });
   assignRoofHazards();
+  // Assign the original hazards first so a new crossing never reshuffles the
+  // tutorial, marker roofs, bomb sections or snowball patrols.
+  crossings.sections.forEach(function (section, i) {
+    var base = section.base, crest = section.crest;
+    var ledges = [base, section.turn, section.step, crest].filter(Boolean);
+    PLATFORMS.push.apply(PLATFORMS, ledges);
+    var phase = i * 1.17;
+    var reverse = !section.up;
+    function crate(roof, offset) {
+      ROOF_BLOCKS.push({ roof: PLATFORMS.indexOf(roof), x: roof.x + roof.w * offset - 18,
+        y: roof.y - 32, w: 36, h: 32, bottom: roof.y });
+    }
+    // Keep the rungs and the return jump clear. Alternate the exposed end
+    // of each crossing between rolling snow, gusts and a swinging lantern.
+    var blockPosition = section.lateTurn ? .55 : .64;
+    crate(base, reverse ? 1 - blockPosition : blockPosition);
+    ICE_PATCHES.push(stripOn(base, reverse ? .57 : .13, section.lateTurn ? 98 : 140, phase));
+    if (i % 3 === 0) SNOW_ROUTES.push({ from: crest, to: crest });
+    else if (i % 3 === 1) LANTERNS.push(crest);
+    else WIND_ZONES.push(stripOn(crest, .37, 122, phase));
+    if (!flags || i % 3 !== 2) crate(crest, reverse ? .66 : .34);
+    if (escapeMode || (eaves && i % 2)) {
+      ICE_PATCHES.push(stripOn(section.step || section.turn, .38, 72, phase));
+    }
+  });
 
   var climbImg = new Image();
   var climbHoldsImg = new Image();
@@ -456,6 +483,7 @@
   }
 
   function spawnX(roof) {
+    if (roof.crossing && roof.cap) return capX(roof) + (roof.cap === 'right' ? -52 : 94);
     return roof.x + Math.min(96, Math.max(48, roof.w * 0.22));
   }
 
@@ -828,7 +856,7 @@
       r.shed=false;
       r.fragile=r!==slideRoof && clearSpan(r,i) && r.w>=160 && spans++%2===0;
       r.crackAt=r.rebuildAt=0;
-      r.swing=!eaves && i>0 && !r.goal && r.w>145 && i%3===1;
+      r.swing=!r.crossing && !eaves && i>0 && !r.goal && r.w>145 && i%3===1;
     });
     fallingBomb = null; roofBlasts = []; bombNext = 3; bossBeaten = false;
     if (fight) fight.stop();
@@ -1714,8 +1742,10 @@
     else lookDown += (wantLook - lookDown) * Math.min(1, dt * 6);
     // Leave the starting roof clear of the directional pad. Keep lower
     // landings above Jump while looking ahead on short screens.
-    var tx = clamp(body.x - 310 + look, -165, WORLD_W - VIEW_W);
-    var ty = clamp(body.y - 202 + lookDown, WORLD_TOP, WORLD_BOTTOM - VIEW_H);
+    var crossing = PLATFORMS[stood].crossing;
+    var tx = clamp(body.x + (crossing ? -410 + look * .4 : -310 + look), -165, WORLD_W - VIEW_W);
+    var dropLook = !body.ground && !body.climbing ? clamp((body.vy - 100) * .12, 0, 58) : 0;
+    var ty = clamp(body.y - 202 + Math.max(lookDown, dropLook), WORLD_TOP, WORLD_BOTTOM - VIEW_H);
     var k;
     if (camSnap || reduceMotion()) {
       camX = tx;
@@ -1953,6 +1983,7 @@
       x = capX(roof) - camX;
       y = roof.y - camY;
       var height = roof.chimneyHeight;
+      if (x < -56 || x > VIEW_W + 6 || y < 0 || y - height > VIEW_H) continue;
       var painted = paintedProp('chimney', x - 6, y - height, 54, height);
       if (!painted) {
         ctx.fillStyle = '#5c4034';
@@ -2175,11 +2206,53 @@
     }
   }
 
+  function drawCrossingCues() {
+    // Point back toward a missed marker when the player retraces the route.
+    var back = objectives.some(function (o) { return !o.taken && o.x < body.x - 120; });
+    function chevron(x, y, dx, dy) {
+      x -= camX; y -= camY;
+      if (x < 16 || y < 70 || x > VIEW_W - 16 || y > VIEW_H - 16) return;
+      if (y > 290 && (flags || x < 150 || x > view.jumpLeft - 18)) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(dy, dx));
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (var i = -10; i <= 2; i += 12) {
+        ctx.moveTo(i - 4, -9); ctx.lineTo(i + 5, 0); ctx.lineTo(i - 4, 9);
+      }
+      ctx.strokeStyle = '#15212e'; ctx.lineWidth = 9; ctx.stroke();
+      ctx.strokeStyle = '#ffdb74'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.restore();
+    }
+    crossings.sections.forEach(function (section) {
+      if (section.x > camX + VIEW_W || section.x + crossings.span < camX) return;
+      var dir = section.up ? 1 : -1;
+      var base = section.base, turn = section.turn, crest = section.crest;
+      if (section.up !== back) {
+        [base, turn].forEach(function (r, i) {
+          var x = capX(r) + 21;
+          var turnBack = section.lateTurn ? i === 1 : i === 0;
+          var side = turnBack ? -dir : dir;
+          chevron(x + (r.cap === 'left' ? 42 : -42), r.y - 90, 0, -1);
+          chevron(x + side * 62, r.y - r.chimneyHeight - 34, side, -1);
+        });
+        if (section.step) chevron(section.step.x + section.step.w / 2, section.step.y - 38, dir, -1);
+      } else {
+        [crest, section.step, turn].forEach(function (r) {
+          if (!r) return;
+          var side = r === (section.lateTurn ? section.step : turn) ? dir : -dir;
+          chevron(r.x + (side < 0 ? -22 : r.w + 22), r.y + 22, 0, 1);
+        });
+      }
+    });
+  }
+
   function drawLedgeCues() {
     var above = null;
     var below = null;
     PLATFORMS.forEach(function (roof) {
-      if (roof.destroyed) return;
+      if (roof.destroyed || roof.crossing) return;
       var dx = Math.max(roof.x - body.x, body.x - (roof.x + roof.w), 0);
       // Warn about the leading edge of a lower roof while Jump covers it.
       var edge = roof.x - camX;
@@ -2472,7 +2545,8 @@
     }
     Winter.weather(ctx,VIEW_W,VIEW_H,visualTime);
     drawSearchlightCues();
-    drawLedgeCues();
+    if (!PLATFORMS[stood].crossing) drawLedgeCues();
+    drawCrossingCues();
     drawSnow();
     drawOpeningLesson();
     drawObjectiveGuides();

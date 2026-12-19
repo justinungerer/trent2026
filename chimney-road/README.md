@@ -1,6 +1,8 @@
 # Chapter 10 — The Chimney Road
 
-Trent runs and jumps a long road of snowy roofs to a sleigh that is waiting on the last one. The road is about three times the old run: the world is 8580 pixels wide, and the main path is about 8820 pixels from the first roof to the sleigh. The old world was 2860 pixels wide, about 2600 pixels of running, with the camera locked to one 390-pixel-tall view. Roofs now climb above that first view and drop below it, and the camera follows Trent up and down.
+The three rooftop routes are 9,220, 13,854 and 20,060 world pixels wide. The Eaves adds four changes of elevation, Above the Lanterns adds six, and The Chimney Road adds eight. Follow the gold chevrons up the chimneys, jump back across the gap at the top and look down before dropping to the next ledge. The chevrons point back if Trent passes a missing collectible.
+
+The route test follows the lantern or the flags in order and then reaches the last roof. It measures the elevation change between successive roofs, excluding jump arcs. Each level targets twice its previous ascent and descent. The obstacle budget uses placed hazards per 1,000 horizontal world pixels. Run `node tools/test-chimney-expansion.cjs` to check density, traverse the crossings both ways and test the route with the bombable sections gone.
 
 Some roofs are dead ends. The way on is back the way you came. A double jump, pressed again near the top of a jump, reaches the higher roofs. Hazards knock Trent off a roof if they touch him. Each one can be dodged: jump the rolling snowball, step out from under a falling icicle, time the swinging lantern, move aside from chimney smoke, and jump or wait out the sliding crate. A fall shows Trent hit the street before returning to the checkpoint or showing Game Over.
 
@@ -35,7 +37,7 @@ If the device asks for reduced motion, a fall does not shake the view. Running h
 
 ## Win and lose
 
-Missing a roof, or being knocked off by a hazard, is a fall. Trent is set back on the last main roof he reached. A dead-end roof does not become that checkpoint. The third fall opens Game Over with a button to restart the level.
+Missing a roof, or being knocked off by a hazard, is a fall. Trent returns to his last stable checkpoint. The switchback ledges are permanent so a slip does not cost the whole climb. The third fall opens Game Over with a button to restart the level.
 
 In Level 1, the lantern has landed three tiers below the coach house. Recover it and climb back to the sleigh. Level 2 follows three route flags to the junction. Level 3 ends with a clear double-length roof leading to the guard and sleigh. There is no time limit.
 
