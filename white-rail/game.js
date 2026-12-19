@@ -43,8 +43,10 @@
   var TRACK_COUNT = loadingSpur ? 5 : 3;
   var CENTER_LANE = (TRACK_COUNT - 1) / 2;
   var FINISH = 1560;
-  var BRIDGE_START = 485;
-  var BRIDGE_END = 545;
+  var BRIDGE_HALF = 30;
+  function onBridgeBank(at) {
+    return siding && bridges.some(b => Math.abs(at - b.x) <= BRIDGE_HALF + 13);
+  }
   var DENSITY_SCALE = FINISH / 1200 * TRACK_COUNT / 3;
   var BOMBER_COUNT = Math.round((siding ? 16 : loadingSpur ? 36 * 0.5 : 26) * DENSITY_SCALE);
   var TANK_COUNT = siding ? 0 : Math.round(3 * TRACK_COUNT * (middleLevel ? 1.5 : 1));
@@ -345,8 +347,8 @@
     brakeBtn.setAttribute('aria-pressed', String(brakeHeld && playing()));
   }
 
-  var engine = new Image(), railPost=0, train, pursuit, bridge, railEvents;
-  engine.src='../switch-tower/art/painted-train-atlas.webp';
+  var engine = new Image(), railPost=0, train, pursuit, bridges=[], railEvents;
+  engine.src='./art/painted-express-front.webp';
   function railAction(dt) {
     if (distance>785 && !railPost) {railPost=785;window.Field?.checkpoint('Signal house • Checkpoint');}
     if (railEvents.length && distance>=railEvents[0] && !train){
@@ -363,7 +365,8 @@
         train=null;
       }
     }
-    if(bridge && !bridge.falling && distance>bridge.x-95){
+    for (const bridge of bridges) {
+      if (bridge.falling != null || distance <= bridge.x-95 || distance >= bridge.x) continue;
       bridge.falling=visualTime;
       window.Field?.note('Bridge out • Avoid track '+(bridge.lane+1));
       window.TrentSfx?.play('foley-metal-b');
@@ -448,23 +451,40 @@
         }
       }
     }
-    if(bridge?.falling && inView(bridge.x)){
+    for (const bridge of bridges) {
+      if (bridge.falling == null || !inView(bridge.x)) continue;
       var b=project(bridge.x,bridge.lane);
       var drop=clamp((visualTime-bridge.falling)*1.6,0,1);
       ctx.save();ctx.translate(b.x,b.y);ctx.scale(b.scale,b.scale);
+      for (const side of [-1,1]) warningLamp(side*48,-8);
+      if (drop === 1 || reduceMotion()) { ctx.restore(); continue; }
+      ctx.globalAlpha=1-drop;
       ctx.fillStyle='#1d2631';ctx.fillRect(-62,-24,124,40);
       for(var j=0;j<5;j++){
         ctx.save();ctx.translate(0,j*8-20+drop*j*j*4);ctx.rotate(drop*(j-2)*.35);
-        ctx.fillStyle=j%2?'#75452a':'#b78451';ctx.fillRect(-60,-4,120,7);ctx.restore();
+        var timber = obstacleArt.track;
+        if (imageReady(timber)) ctx.drawImage(timber, timber.naturalWidth*.36, timber.naturalHeight*(.036+j*.003),
+          timber.naturalWidth*.26, timber.naturalHeight*.015, -60,-4,120,7);
+        ctx.restore();
       }
       ctx.restore();
     }
     if(train && imageReady(engine)){
-      var t=project(distance+train.remaining*28,train.lane),w=engine.naturalWidth/2,h=engine.naturalHeight/2;
-      var n=Math.floor(visualTime*8)%4;
-      ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);
-      ctx.drawImage(engine,n%2*w,Math.floor(n/2)*h,w,h,-97,-145,194,152);
-      ctx.fillStyle='#fff3af';ctx.beginPath();ctx.arc(0,-60,10,0,Math.PI*2);ctx.fill();ctx.restore();
+      var t = project(distance + train.remaining * 28, train.lane);
+      var width = 136, height = width * engine.naturalHeight / engine.naturalWidth;
+      var motion = reduceMotion() ? 0 : visualTime;
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.scale(t.scale, t.scale);
+      for (var i=0; i<7; i++) {
+        var age = (motion * .85 + i/7) % 1;
+        railHaze({x:age*42, y:-height-age*86, scale:1}, 16+age*66, 16+age*36,
+          'rgba(47,55,70,' + (.92*(1-age)) + ')');
+      }
+      ctx.translate(0, Math.sin(motion*29)*1.2);
+      ctx.drawImage(engine,-width/2,-height,width,height);
+      railHaze({x:0,y:-height*.626,scale:1}, 46+Math.sin(motion*9)*3, 35, 'rgba(255,206,104,.67)');
+      ctx.restore();
     }
 
   }
@@ -490,9 +510,13 @@
     obstacles = makeObstacles();
     train=pursuit=null;
     railEvents=siding?[270]:middleLevel?[240,780,1170]:[175,680,1120,1390];
-    bridge={kind:'gap',lane:CENTER_LANE,x:515,w:9,cleared:false};
-    obstacles=obstacles.filter(o=>Math.abs(o.x-bridge.x)>22);
-    obstacles.push(bridge);
+    bridges = [{kind:'gap', lane:CENTER_LANE, x:515, w:9}];
+    if (siding) bridges.push(
+      {kind:'gap', lane:0, x:960, w:10},
+      {kind:'gap', lane:2, x:1350, w:12}
+    );
+    obstacles = obstacles.filter(o => !bridges.some(b => Math.abs(o.x-b.x) <= 22));
+    obstacles.push(...bridges);
     bombs = [];
     puffs = [];
     tanks = makeTanks();
@@ -510,7 +534,7 @@
     var keepSpace = spaceHeld;
     resetWorld();
     if(window.Field?.begin(state==='lose' && !!railPost)){
-      distance=railPost;railEvents=railEvents.filter(x=>x>distance+50);bridge=null;
+      distance=railPost;railEvents=railEvents.filter(x=>x>distance+50);
       nextFlyover=Math.ceil((distance-12)*BOMBER_COUNT/(FINISH-114));
       hitProtection=3;
     }else railPost=0;
@@ -1193,7 +1217,7 @@
         var b = project(Math.min(far, gap.x + gap.w), lane);
         if (imageReady(obstacleArt.gap)) {
           var gapScale = Math.max(a.scale, b.scale);
-          ctx.drawImage(obstacleArt.gap, Math.min(a.x, b.x) - 42 * gapScale, b.y,
+          if (!siding || !bridges.includes(gap)) ctx.drawImage(obstacleArt.gap, Math.min(a.x, b.x) - 42 * gapScale, b.y,
             Math.abs(a.x - b.x) + 84 * gapScale, Math.max(3, a.y - b.y));
           var railEnds = obstacleArt['rail-ends'];
           if (gap.x >= near && imageReady(railEnds)) {
@@ -1293,7 +1317,7 @@
     var far = Math.floor(Math.min(FINISH, distance + VIEW_DEPTH) / spacing);
     for (var slot = far; slot >= near; slot--) {
       var at = slot * spacing;
-      if (siding && at >= BRIDGE_START - 13 && at <= BRIDGE_END + 13) continue;
+      if (onBridgeBank(at)) continue;
       var palette = loadingSpur || (middleLevel && at > FINISH * .72) ? yardScenery
         : middleLevel && at > FINISH * .22 ? cuttingScenery : woodlandScenery;
       for (var side = 0; side < 2; side++) {
@@ -1312,10 +1336,10 @@
     return far > near ? { near: near, far: far } : null;
   }
 
-  function drawBridgeBed() {
-    if (!siding) return;
-    var bankStart = BRIDGE_START - 13;
-    var bankEnd = BRIDGE_END + 13;
+  function drawBridgeBed(bridge) {
+    var startX = bridge.x - BRIDGE_HALF, endX = bridge.x + BRIDGE_HALF;
+    var bankStart = startX - 13;
+    var bankEnd = endX + 13;
     var river = bridgeSpan(bankStart, bankEnd);
     if (!river) return;
     var image = railPaintings.ravine;
@@ -1326,7 +1350,7 @@
       var sourceH = (river.far - river.near) / (bankEnd - bankStart) * image.naturalHeight;
       ctx.drawImage(image, 0, sourceY, image.naturalWidth, sourceH, 0, farY, VIEW_W, nearY - farY);
     }
-    var deck = bridgeSpan(BRIDGE_START, BRIDGE_END);
+    var deck = bridgeSpan(startX, endX);
     if (!deck) return;
     var left = -.44;
     var right = TRACK_COUNT - .56;
@@ -1341,9 +1365,20 @@
     ctx.lineTo(farRight.x, farRight.y);
     ctx.lineTo(nearRight.x, nearRight.y);
     ctx.closePath();
-    ctx.fill();
+    // Cut the failed track out of the deck so the river stays visible below it.
+    var hole = bridgeSpan(bridge.x, bridge.x + bridge.w);
+    if (hole) {
+      var a = project(hole.near, bridge.lane);
+      var b = project(hole.far, bridge.lane);
+      ctx.moveTo(a.x - 60*a.scale, a.y);
+      ctx.lineTo(b.x - 60*b.scale, b.y);
+      ctx.lineTo(b.x + 60*b.scale, b.y);
+      ctx.lineTo(a.x + 60*a.scale, a.y);
+      ctx.closePath();
+    }
+    ctx.fill('evenodd');
     ctx.save();
-    ctx.clip();
+    ctx.clip('evenodd');
     var deckHalf = (CENTER_LANE - left) * TRACK_SPACING;
     var timber = obstacleArt.track;
     for (var board = Math.floor(deck.near / 2.6); board * 2.6 < deck.far; board++) {
@@ -1360,12 +1395,12 @@
     ctx.restore();
   }
 
-  function drawBridgeRails() {
-    if (!siding) return;
-    var span = bridgeSpan(BRIDGE_START, BRIDGE_END);
+  function drawBridgeRails(bridge) {
+    var startX = bridge.x - BRIDGE_HALF, endX = bridge.x + BRIDGE_HALF;
+    var span = bridgeSpan(startX, endX);
     if (!span) return;
     [-.44, TRACK_COUNT - .56].forEach(function (side) {
-      for (var start = BRIDGE_START; start < BRIDGE_END; start += 7.5) {
+      for (var start = startX; start < endX; start += 7.5) {
         var near = Math.max(start, span.near);
         var far = Math.min(start + 7.5, span.far);
         if (far <= near) continue;
@@ -1525,7 +1560,7 @@
       marker >= Math.max(1, Math.ceil((distance - 2) / spacing)); marker--) {
       var at = marker * spacing;
       if (at > FINISH + 6) continue;
-      if (siding && at >= BRIDGE_START - 13 && at <= BRIDGE_END + 13) continue;
+      if (onBridgeBank(at)) continue;
       var side = marker % 2 ? -1 : 1;
       var lane = side < 0 ? -.98 : TRACK_COUNT - .02;
       if (siding) drawSidingScenery(at, lane, marker);
@@ -1559,7 +1594,7 @@
       var side = marker % 2 ? -1 : 1;
       var lane = side < 0 ? -1.38 : TRACK_COUNT + .38;
       var at = marker * spacing;
-      if (siding && at >= BRIDGE_START - 13 && at <= BRIDGE_END + 13) continue;
+      if (onBridgeBank(at)) continue;
       drawTracksideProp(obstacleArt.snowbank, project(at, lane), 132);
       if (marker % 3 === 0) drawTracksideProp(obstacleArt.telegraph, project(at - 9, lane), 34);
     }
@@ -1782,13 +1817,13 @@
   function drawWorld() {
     CART_Y=siding?339:339-70*clamp(Math.min(distance-280,1270-distance)/30,0,1);
     drawSky();
-    drawBridgeBed();
+    if (siding) bridges.forEach(drawBridgeBed);
     drawPaintedTrackside();
     drawRailScenery();
     flyovers.forEach(drawPlaneAt);
     if(inTunnel())drawTunnel();
     drawTracks();
-    drawBridgeRails();
+    if (siding) bridges.forEach(drawBridgeRails);
     if(!inTunnel())drawTrackside();
     var visible = obstacles.filter(function (ob) { return inView(ob.x); })
       .sort(function (a, b) { return b.x - a.x; });

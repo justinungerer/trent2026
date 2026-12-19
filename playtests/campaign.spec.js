@@ -1508,3 +1508,38 @@ for (const level of [1,2,3]) test('Chapter 2 enemy fire rate in level ' + level,
   const previousRate = [0.6375,0.31875,0.51][level-1];
   for(const rate of rates) expect(rate).toBeCloseTo(previousRate * .85,6);
 });
+
+
+test('Siding Signals has three broken bridges and keeps both later crossings after retry',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,3,1,()=>{
+    const crossings=bridges.map(b=>{
+      distance=b.x-94;
+      railAction(.01);
+      distance=b.x+1;
+      const blocked=[0,1,2].filter(lane=>{
+        fromLane=toLane=lane;
+        return obstacles.some(hitTest);
+      });
+      return [b.falling!=null,blocked];
+    });
+    failLine();beginRun();
+    const after=bridges.filter(b=>b.x>distance);
+    for(const b of after){distance=b.x-94;railAction(.01);}
+    return [crossings,after.map(b=>b.falling!=null && obstacles.includes(b))];
+  });
+  expect(result).toEqual([[[true,[1]],[true,[0]],[true,[2]]],[true,true]]);
+});
+
+for(const level of [1,2,3]) test('express approaches on the occupied track in rail level '+level,async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,3,level,async()=>{
+    await engine.decode();
+    distance=railEvents[0];
+    railAction(.01);
+    const far=project(distance+train.remaining*28,train.lane);
+    railAction(1);
+    const near=project(distance+train.remaining*28,train.lane);
+    render();
+    return [engine.src.endsWith('/painted-express-front.webp'),train.lane===occupiedLane(),near.scale>far.scale,near.y>far.y];
+  });
+  expect(result).toEqual([true,true,true,true]);
+});
