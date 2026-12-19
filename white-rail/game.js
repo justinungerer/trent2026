@@ -212,6 +212,8 @@
   var tanks = makeTanks();
   var tankShots = [];
   var hintDismissed = false;
+  var accelerationHintLeft = 0;
+  var defaultHint = hintEl.textContent;
   var visualTime = 0;
   var cssW = 844;
   var cssH = 390;
@@ -327,7 +329,9 @@
     if (distanceEl.textContent !== left) distanceEl.textContent = left;
     if (slipsEl.textContent !== slipLine) slipsEl.textContent = slipLine;
     protectionEl.hidden = !playing() || hitProtection <= 0;
-    hintEl.hidden = hintDismissed || (state !== 'play' && state !== 'slip');
+    var hint = accelerationHintLeft > 0 ? 'Tap repeatedly to accelerate' : defaultHint;
+    if (hintEl.textContent !== hint) hintEl.textContent = hint;
+    hintEl.hidden = (hintDismissed && accelerationHintLeft === 0) || (state !== 'play' && state !== 'slip');
   }
 
   function refreshTrackButtons() {
@@ -538,6 +542,7 @@
       nextFlyover=Math.ceil((distance-12)*BOMBER_COUNT/(FINISH-114));
       hitProtection=3;
     }else railPost=0;
+    accelerationHintLeft = siding && !railPost ? 3 : 0;
     pumpHeld = keepPump;
     spaceHeld = keepSpace;
     speed = START_SPEED;
@@ -1930,6 +1935,7 @@
       return;
     }
     if (dt < 0) dt = 0;
+    if (playing()) accelerationHintLeft = Math.max(0, accelerationHintLeft - dt);
     if (dt > 0.05) dt = 0.05;
     if (state !== 'pause') {
       visualTime += dt;

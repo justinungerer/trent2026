@@ -576,10 +576,11 @@ function spawnBoss(kind) {
 function shoot(enemy) {
   const aim = Math.atan2(player.y - enemy.y, player.x - enemy.x);
   const bolt = (ang, speed, ox = 0, oy = 10) => {
-    if (!workshop && enemy.engines && ox && enemy.engines[ox < 0 ? 0 : 1] <= 0) return;
     bolts.push({ boss:largeCraft(enemy.kind), x: enemy.x + ox, y: enemy.y + oy, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed });
   };
-  enemy.fire = CRAFT[enemy.kind].reload * (1+(enemy.engines?.filter(v=>v<=0).length||0)*.22);
+  const wingsLost = enemy.engines?.filter(hp => hp <= 0).length || 0;
+  // Only the Level 2 siege bomber takes longer to reload after wing damage.
+  enemy.fire = CRAFT[enemy.kind].reload * (workshop ? 1 + wingsLost * .22 : 1);
   if (enemy.kind === 'boss') {
     if (workshop && enemy.mode++ % 2 === 0) {
       for (const port of [-38, 0, 38]) bolt(Math.PI / 2, 235, port);
@@ -603,12 +604,23 @@ function shoot(enemy) {
       return;
     }
     if (pattern === 0) {
-      for (const offset of [-.62, -.41, -.20, 0, .20, .41, .62]) bolt(aim + offset, 206);
+      let spread = [-.62, -.41, -.20, 0, .20, .41, .62];
+      if (!workshop && wingsLost === 1) {
+        spread = enemy.engines[0] <= 0 ? spread.slice(0, 5) : spread.slice(2);
+      } else if (!workshop && wingsLost === 2) {
+        spread = [-.30, -.10, .10, .30];
+      }
+      for (const offset of spread) bolt(aim + offset, 206);
     } else if (pattern === 1) {
-      for (const port of [-59, -31, 31, 59]) bolt(Math.PI / 2, 305, port, 26);
+      for (const port of [-59, -31, 31, 59]) {
+        if (Math.abs(port) === 59 && enemy.engines[port < 0 ? 0 : 1] <= 0) continue;
+        bolt(Math.PI / 2, 305, port, 26);
+      }
+    } else if (!workshop && wingsLost === 2) {
+      for (const offset of [-.16, 0, .16]) bolt(aim + offset, 258, 0, 14);
     } else {
       for (const side of [-1, 1]) {
-        const broken = workshop && enemy.engines[side < 0 ? 0 : 1] <= 0;
+        const broken = enemy.engines[side < 0 ? 0 : 1] <= 0;
         const port = side * (broken ? 32 : 64);
         const angle = Math.atan2(player.y - enemy.y, player.x - enemy.x - port);
         for (const offset of (broken ? [-.1, .1] : [-.16, 0, .16])) bolt(angle + offset, 258, port, 14);

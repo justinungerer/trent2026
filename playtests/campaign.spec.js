@@ -1543,3 +1543,41 @@ for(const level of [1,2,3]) test('express approaches on the occupied track in ra
   });
   expect(result).toEqual([true,true,true,true]);
 });
+
+
+test('Level 3 flagship wing damage halves volleys at most without changing cadence',async({page,hasTouch})=>{
+  const game = await playLevel(page,hasTouch,2,3);
+  const results = await game.locator('canvas').evaluate(()=>{
+    return [-1,1].map(side=>{
+      spawnBoss('flagship');
+      const boss = enemies.at(-1);
+      boss.y = 150;
+      function cycle(){
+        return [0,1,2].map(()=>{
+          bolts.length = 0;
+          shoot(boss);
+          return [bolts.length,boss.fire === CRAFT.flagship.reload];
+        });
+      }
+      const intact = cycle();
+      harm(boss,200,boss.x+side*50,boss.y);
+      const oneWing = cycle();
+      harm(boss,200,boss.x-side*50,boss.y);
+      return [intact,oneWing,cycle()];
+    });
+  });
+  for(const cycles of results){
+    expect(cycles).toEqual([[7,4,6],[5,3,5],[4,2,3]].map(counts=>counts.map(n=>[n,true])));
+  }
+});
+
+
+test('Siding Signals shows the acceleration hint for three seconds even after pumping',async({page,hasTouch})=>{
+  const game=await playLevel(page,hasTouch,3,1);
+  const hint=game.locator('#hint');
+  await expect(hint).toHaveText('Tap repeatedly to accelerate');
+  await press(game.locator('#pump'),hasTouch);
+  await expect(hint).toBeVisible();
+  await expectInsideViewport(hint);
+  await expect(hint).toBeHidden({timeout:4000});
+});
