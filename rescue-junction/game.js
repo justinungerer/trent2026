@@ -504,6 +504,9 @@
     }
     c.restore();
     instruments(s,t);
+    Aftermath.stain(c,346,609,31);
+    Aftermath.prop(c,1,375,612,69);
+    Aftermath.prop(c,0,321,617,49);
     if(!reduced)for(let i=0;i<62;i++){
       const x=(i*113+t*14)%420,y=(i*73+t*(22+i%16))%696;
       if(y<100 || (x>305 && y<569))continue;

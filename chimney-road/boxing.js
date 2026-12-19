@@ -64,7 +64,7 @@
     function reset() {
       defensePointer = null;
       bout = { mode: 'intro', hp: 20 + (window.TrentMissionBonus || 0), max: 20 + (window.TrentMissionBonus || 0), enemy: MAX_ENEMY_HP,
-        round: 1, chain:0, secondWind:true, down:0, perfectUntil:0, dodgeAt:-10,
+        stains:[], landed:0, received:0, slow:0, round: 1, chain:0, secondWind:true, down:0, perfectUntil:0, dodgeAt:-10,
         time: 0, stamina: 100, phase: 'guard', timer: 1.5, attack: 'left', cycle: 0,
         dodge: 0, dodgeTime: 0, dodgeCool: 0, dodgeHeld: false, block: false,
         punch: null, queuedPunch: null, stars: 0, punchStreak: 0, lastPunchSide: 0, sameSideHits: 0, stunCooldown: 0,
@@ -208,6 +208,9 @@
         window.Field?.note(round===2?'Round 2 • Double combinations':'Final round • Triple combinations',1900);
       }
       if (bout.phase === 'recover') bout.counterHits++;
+      bout.landed++;
+      if(upper && !reduceMotion.matches)bout.slow=.19;
+      if(upper||bout.landed%4===1)recordImpact(move.side);
       bout.flash = .20;
       bout.lastImpact = action.kind;
       if (window.TrentSfx) {
@@ -233,6 +236,11 @@
       bout.timer = bout.windup = followUp ? 1.08 : WINDUP_SECONDS-(bout.round-1)*.19;
       if (window.TrentSfx) window.TrentSfx.play('foley-cloth-b');
     }
+    function recordImpact(side) {
+      const n=bout.landed+bout.received;
+      bout.stains.push({x:side*(48+n*53%139),y:252+n*29%96,r:14+n%5*5,t:bout.time});
+      if(bout.stains.length>32)bout.stains.shift();
+    }
     function strike() {
       var dodged = (bout.dodgeHeld || bout.dodgeTime > 0) && (bout.attack === 'left' ? bout.dodge > 0 : bout.attack === 'right' ? bout.dodge < 0 : true);
       var blocked = !dodged && bout.block;
@@ -252,6 +260,8 @@
         bout.playerDamage = Math.min(bout.hp, bout.attack === 'upper' ? 2 : 1);
         window.Field?.hit('Health −'+bout.playerDamage);
         bout.hp -= bout.playerDamage;
+        bout.received+=bout.playerDamage;
+        recordImpact(bout.attack==='right'?-1:1);
         if (window.TrentSfx) window.TrentSfx.play('body');
         bout.playerHitTime = .55;
         bout.hitVisionDuration = Math.max(bout.hitVision, HIT_BLUR_SECONDS[bout.attack]);
@@ -282,8 +292,7 @@
         bout.replay-=dt;
         if(bout.replay<=0){stop();options.onWin();}
       }else if((bout.victory-=dt)<=0){
-        if(reduceMotion.matches){stop();options.onWin();}
-        else bout.replay=1.8;
+        bout.replay=1.8;
       }
       return;
     }
@@ -298,6 +307,10 @@
         bout.down=Math.max(0,bout.down-dt);
         if(!bout.down){bout.mode='lost';modal('Game over',window.TrentGameOver('final',0),'Restart level');}
         sync();return;
+      }
+      if(bout.slow>0){
+        bout.slow=Math.max(0,bout.slow-dt);
+        dt*=.35;
       }
       bout.time += dt;bout.stamina = Math.min(100, bout.stamina + (bout.block ? 5 : 18) * dt);
       bout.dodgeTime = Math.max(0,bout.dodgeTime-dt);bout.dodgeCool = Math.max(0,bout.dodgeCool-dt);
@@ -399,6 +412,10 @@
       if (recoilPose === undefined) sprite(ctx,enemy,3,2,frame,x,y,height);
       else sprite(ctx,opponentRecoil,2,2,recoilPose,x,y,height);
       ctx.restore();
+      if(bout?.received && recoilPose===undefined){
+        const gloves=[[89,37,111,37],[99,48,119,42],[77,42,99,59],[87,38,114,38],[86,44,112,39],[91,119,110,119]][frame];
+        for(let i=0;i<4;i+=2)Aftermath.wound(ctx,x+(gloves[i]-100)*height/200,y-height+gloves[i+1]*height/200,height*.044,Math.min(1,bout.received/7));
+      }
       if(!ready(face)||!ready(enemy))return;
       var head = faceBox(frame, x, y, height, recoilPose);
       var dx = head.x, dy = head.y;
@@ -445,6 +462,7 @@
         ctx.clip();ctx.fillStyle='#d2beaa';ctx.fillRect(-12,-2,24,angry?5:3);
         ctx.restore();
       }
+      if(health<1)Aftermath.faceDamage(ctx,0,0,116,170,1-health);
       if(health<=.75){
         if(faceMarks.every(ready))drawPaintedFaceDamage(ctx,0,0,116,161,health);
         else drawFaceDamage(ctx,0,0,116,161,health);
@@ -625,8 +643,15 @@
       }
     }
 
+    const survivor=new Image();
+    survivor.src='../assets/last-light.webp';
+    function aftermath(ctx,width,height){
+      const k=Math.max(width/survivor.naturalWidth,height/survivor.naturalHeight);
+      const w=survivor.naturalWidth*k,h=survivor.naturalHeight*k;
+      ctx.drawImage(survivor,(width-w)/2,(height-h)*.18,w,h);
+    }
     function replay(ctx,c,s){
-    const t=1.8-bout.replay,side=bout.lastImpact==='left'?-1:1;
+    const t=(1.8-bout.replay)*1.54,side=bout.lastImpact==='left'?-1:1;
     const reach=Math.min(1,t/.52),fall=Math.max(0,t-.52);
     ctx.save();ctx.translate(c,0);ctx.scale(s,s);
     ctx.fillStyle='#091a2c55';ctx.fillRect(-700,0,1400,390);
@@ -649,7 +674,18 @@
       drawRing(ctx, width, height, bout && bout.mode === 'fight' && bout.phase === 'tell');
 
       var scale = height / 390, center = width / 2;
-    if(bout?.replay>0){replay(ctx,center,scale);return;}
+    if(bout){
+      for(const m of bout.stains)Aftermath.stain(ctx,center+m.x*scale,m.y*scale,m.r*scale,bout.time-m.t);
+    }
+    if(bout?.replay>0){
+      if(ready(survivor)&&(reduceMotion.matches||bout.replay<1.04))aftermath(ctx,width,height);
+      else replay(ctx,center,scale);
+      return;
+    }
+    if(bout?.mode==='victory'&&!reduceMotion.matches){
+      const t=2.25-bout.victory,zoom=1+.32*Math.sin(Math.min(1,t/1.9)*Math.PI);
+      ctx.translate(center,130*scale);ctx.scale(zoom,zoom);ctx.translate(-center,-130*scale);
+    }
       if(bout && !reduceMotion.matches){
         const power=Math.max(bout.flash*28,(bout.playerHitTime-.38)*40);
         ctx.translate(Math.sin(bout.time*100)*power,Math.cos(bout.time*84)*power*.64);
@@ -775,11 +811,24 @@
           ctx.rotate(action.kind === 'upper' ? -.3 : side * .12);
           ctx.scale(side, 1);
           ctx.drawImage(forwardGlove, -gloveSize / 2, -gloveSize / 2, gloveSize, gloveSize);
+          if(bout.landed)Aftermath.wound(ctx,0,-gloveSize*.11,gloveSize*.45,Math.min(1,bout.landed/14));
           ctx.restore();
         }
       }
       if (bout && bout.flash > 0) {
         var impactSide = PUNCHES[bout.lastImpact].side;
+        const t=(.20-bout.flash)*2;
+        const impactX=head.x+head.w*.5;
+        Aftermath.spray(ctx,impactX,head.y+head.h*.73,-impactSide,t,scale,bout.lastImpact==='upper');
+        if(!reduceMotion.matches&&bout.lastImpact==='upper'){
+          ctx.save();ctx.fillStyle='#cfe9f7cc';
+          for(let n=0;n<16;n++){
+            ctx.beginPath();
+            ctx.arc(impactX+Math.sin(n*7)*t*245*scale,head.y+head.h*.58-(t*(185+n*15)-560*t*t)*scale,scale*(1+n%2),0,7);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
         var impactY = head.y + head.h * (bout.lastImpact === 'upper' ? .91 : .64);
         ctx.strokeStyle = 'rgba(255,220,138,' + Math.min(1, bout.flash/.16) + ')';
         ctx.lineWidth = 2.5 * scale;
@@ -791,14 +840,18 @@
         }
         ctx.stroke();
       }
-      if(bout && ready(face) && (bout.flash>0 || bout.phase==='tell'||bout.phase==='stun'||bout.enemy<=MAX_ENEMY_HP*.75)){
+      if(bout && bout.mode!=='victory' && ready(face) && (bout.flash>0 || bout.phase==='tell'||bout.phase==='stun'||bout.enemy<=MAX_ENEMY_HP*.75)){
         ctx.save();
-        ctx.translate(65*scale,116*scale);ctx.scale(scale,scale);
+        ctx.translate(width-193*scale,106*scale);ctx.scale(scale,scale);
         ctx.beginPath();ctx.arc(0,0,47,0,Math.PI*2);
         ctx.fillStyle='#17232c';ctx.fill();ctx.lineWidth=3;
         ctx.strokeStyle=bout.phase==='tell'?'#ff8866':'#d8b875';ctx.stroke();ctx.clip();
         drawExpression(ctx,-45,-61,90,125,bout.enemy/MAX_ENEMY_HP,false);
         ctx.restore();
+      }
+      if(bout && bout.mode!=='victory'){
+        Aftermath.portrait(ctx,65*scale,106*scale,44*scale,Math.min(1,bout.received/bout.max));
+        if(bout.playerHitTime>0)Aftermath.spray(ctx,heroX,heroFeet-245*scale,bout.hitSide,.55-bout.playerHitTime,scale);
       }
       drawHitSplash(ctx, width, height);
       if (bout) {

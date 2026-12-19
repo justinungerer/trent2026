@@ -210,6 +210,8 @@
   var enemies = [];
   var pickups = [];
   var shots = [];
+  var fallen = [], remains = document.createElement('canvas');
+  remains.width=300;remains.height=120;
   var bursts = [];
   var health = MAX_HEALTH;
   var armor = 0;
@@ -1076,7 +1078,7 @@
     enemies = freshEnemies();
     pickups = freshPickups();
     shots = [];
-    bursts = [];
+    fallen=[];bursts = [];
     health = MAX_HEALTH;
     armor = 0;
     ammo = readStartAmmo();
@@ -1171,6 +1173,7 @@
   }
 
   function renderHud() {
+    Aftermath.badge(healthEl,1-health/MAX_HEALTH);
     healthEl.textContent = String(health);
     armorEl.textContent = armor + ' / ' + MAX_ARMOR;
     bulletsEl.textContent = String(ammo);
@@ -1440,6 +1443,7 @@
 
   function dropEnemy(e) {
     if (!e.alive) return;
+    fallen.push({x:e.x,y:e.y});
     e.alive = false;
     bursts.push({ x: e.x, y: e.y, life: 0.16 });
     // Award the guard’s round directly so corridors stay clear of loose pickups.
@@ -1923,6 +1927,14 @@
     var e;
     var p;
     var bob = reduceMotion() ? 0 : 1;
+    if(fallen.length){
+      const c=remains.getContext('2d');
+      if(!remains.ready){
+        c.clearRect(0,0,300,120);Aftermath.stain(c,150,92,113);
+        remains.ready=Aftermath.prop(c,1,150,98,272);
+      }
+      for(const f of fallen)list.push({img:remains,x:f.x,y:f.y,h:.32,w:1,a:1,d:(f.x-player.x)**2+(f.y-player.y)**2});
+    }
     for (var point = 0; point < steamPoints.length; point++) {
       var steam = steamPoints[point];
       var dx = steam.x - player.x, dy = steam.y - player.y;

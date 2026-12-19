@@ -14,7 +14,7 @@ function game(query=''){
  const elements={};for(const id of ['world','move','fire','jump','title','brief','equipment','action','sheet','pause','objective','progress','health','ammo','hint'])elements[id]=element();
  elements.world.getContext=()=>({setTransform(){}});
  const host={messages:[],postMessage(message,origin){this.messages.push({message,origin})}};
- const sandbox={document:{getElementById:id=>elements[id],addEventListener(){},hidden:false},location:{search:query},parent:host,
+ const sandbox={Aftermath:{badge(){}},document:{getElementById:id=>elements[id],addEventListener(){},hidden:false},location:{search:query},parent:host,
   addEventListener:(type,fn)=>{listeners[type]=fn},URL,URLSearchParams,Math,Set,Image:class {},matchMedia:()=>({matches:false}),requestAnimationFrame(){}};
  sandbox.window=sandbox;
  Object.assign(sandbox.document,{createElement:()=>({...element(),dataset:{},setAttribute(){}}),head:{append(){}},body:{append(){}},documentElement:{dataset:{game:'shelf-escape'}}});

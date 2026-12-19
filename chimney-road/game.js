@@ -346,6 +346,13 @@
     PLATFORMS.push.apply(PLATFORMS, ledges);
     var phase = i * 1.17;
     var reverse = !section.up;
+    // Leave a full landing on both sides of each wide upper crossing.
+    if (escapeMode && crest.w >= 540) {
+      window.TrentAddBombHole(PLATFORMS, crest, 84);
+      const gap = PLATFORMS[PLATFORMS.length - 2];
+      gap.permanentRoute = false;
+      if (reverse) section.crest = crest = PLATFORMS[PLATFORMS.length - 1];
+    }
     function crate(roof, offset) {
       ROOF_BLOCKS.push({ roof: PLATFORMS.indexOf(roof), x: roof.x + roof.w * offset - 18,
         y: roof.y - 32, w: 36, h: 32, bottom: roof.y });
@@ -411,7 +418,7 @@
 
 
   var state = 'title';
-  var fallScene = null;
+  var fallScene = null, roofMarks = [];
   var cssW = 844;
   var cssH = 390;
   var dpr = 1;
@@ -848,7 +855,7 @@
     fallScene = null;
     played = 0;
     PLATFORMS.forEach(function (roof) { roof.destroyed = false; });
-    attic=null;atticDone=false;snowCap=0;roofFlock=null;
+    attic=null;atticDone=false;snowCap=0;roofFlock=null;roofMarks=[];
     swing=raid=null;launchTime=0;nextRaid=15;drifts=[];
     // Keep the chimney tutorial, objectives and boarding platform on solid ground.
     const clearSpan=(r,i)=>i>0 && i!==GOAL && !(eaves&&i===1) && r.role==='main' &&
@@ -950,6 +957,19 @@
     }
   }
 
+  function hitRoofHazard(reason) {
+    // Supported hits stagger Trent. Only airborne hits and actual falls
+    // should cut to the street impact in the escape.
+    if (escapeMode && (body.ground || body.climbing || swing)) {
+      hurt = 1.1;
+      if (!reduceMotion()) shake = 5;
+      if (body.ground && !chimneyUnderfoot()) body.vx = -body.face * 145;
+      window.TrentSfx?.play('foley-impact-a');
+      return;
+    }
+    drop(reason);
+  }
+
   function drop(reason) {
     if (state !== 'play') return;
     if (eaves && tutorialAttempt && !tutorialPassed) {
@@ -965,6 +985,11 @@
     body.ground = false;
     body.vx = 0;
     body.vy = Math.max(120, body.vy);
+    if(reason){
+      const below=PLATFORMS.filter(r=>!r.destroyed&&body.x>=r.x&&body.x<=r.x+r.w&&r.y>=body.y-10&&r.y<body.y+330)
+        .sort((a,b)=>a.y-b.y)[0];
+      if(below)roofMarks.push({roof:below,x:body.x,t:visualTime});
+    }
     fallScene = { time: reduceMotion() ? FALL_IMPACT - .12 : 0, reason: reason,
       x: clamp(body.x - camX, 235, VIEW_W - 235) };
     state = 'falling';
@@ -1258,18 +1283,31 @@
       window.TrentSfx?.play('foley-impact-b');
     }
   }
+  function openAir(x,y){
+    return !PLATFORMS.some(r=>{
+      if(r.destroyed||x+124<r.x||x-124>r.x+r.w)return false;
+      if(y+56>=r.y-(r===slideRoof?slideDrop:0)&&y-56<=r.y+r.drawDepth)return true;
+      return r.cap&&x+124>=capX(r)&&x-124<=capX(r)+42&&
+        y+56>=r.y-r.chimneyHeight&&y-56<=r.y;
+    });
+  }
   function rooftopAction(dt){
     updateLooseTiles();
-    if(escapeMode && !raid && played>nextRaid && body.ground && !body.climbing){
-      raid={x:body.x,y:body.y,start:played};nextRaid=played+20;
-      window.Field?.note('Air raid • Leave the marked roof',1350);
-      window.TrentSfx?.play('plane');
+    if(escapeMode && !raid && played>nextRaid && stood!==GOAL && !body.climbing && !chimneyUnderfoot()){
+      const y=body.y-148;
+      const x=[155,295,0,-155].map(offset=>body.x+body.face*offset).find(x=>openAir(x,y));
+      if(x!==undefined){
+        raid={x,y,start:played};nextRaid=played+20;
+        window.Field?.note('Air raid • Stay low',1350);
+        window.TrentSfx?.play('plane');
+      }else nextRaid=played+.35;
     }
     if(raid){
       var age=played-raid.start;
       if(age>2.25 && !raid.fired){
         raid.fired=true;roofFlock={x:raid.x,y:raid.y,start:played};window.TrentSfx?.play('burst');
-        if(Math.abs(body.x-raid.x)<82 && Math.abs(body.y-raid.y)<55 && !hurt)drop('Strafing run • Move clear of the lights');
+        if(!body.ground&&!body.climbing&&!swing&&!hurt&&overlapsBody(raid.x-82,raid.y-32,164,64))
+          drop('Air raid • Stay low until the plane passes');
       }
       if(age>3)raid=null;
     }
@@ -1301,13 +1339,9 @@
     }
     if(!raid)return;
     const t=played-raid.start,x=raid.x-camX,y=raid.y-camY;
-    if(t<2.25){ctx.fillStyle='#ff64345e';ctx.fillRect(x-82,y-10,164,10);}
-    if(imageReady(raidPlane))ctx.drawImage(raidPlane,x-820+t*390,60,235,85);
+    if(imageReady(raidPlane))ctx.drawImage(raidPlane,-235+t*(VIEW_W+235)/3,36,235,85);
     for(let k=0;k<6;k++){
-      if(t>2.12+k*.038 && t<2.45+k*.038){
-        ctx.strokeStyle='#ffe786';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+48,76);ctx.lineTo(x-77+k*29,y);ctx.stroke();
-      }
-      drawFireball(x-77+k*29,y,(t-2.12-k*.038)/.64,76+(k%3)*13);
+      drawFireball(x-77+k*29,y+27,(t-2.12-k*.038)/.64,76+(k%3)*13);
     }
   }
   function requestJump() {
@@ -1475,7 +1509,7 @@
         fallingBomb = { roof: roof, x: roof.x + roof.w / 2, y: roof.y, due: played + 2.2, startY: camY - 140 };
         if (window.TrentSfx) window.TrentSfx.play('whistle');
       }
-      bombNext = played + 5;
+      bombNext = played + (escapeMode ? (roof ? 3.4 : .25) : 5);
     }
     if (fallingBomb && played >= fallingBomb.due) {
       var target = fallingBomb;
@@ -1832,28 +1866,28 @@
         return body.y > snow.roofY - 40 && body.y < snow.roofY + 24 && Math.abs(body.x - snow.x) < snow.r + 12;
       });
       if (ball) {
-        drop('The snowball knocked you off.');
+        hitRoofHazard('The snowball knocked you off.');
       } else {
         ice = firstIcicle();
         if (ice.mode === 'fall' && overlapsBody(ice.x - 16, ice.hang, 32, ice.tip - ice.hang)) {
-          drop('The icicle knocked you off.');
+          hitRoofHazard('The icicle knocked you off.');
         } else {
           ice = secondIcicle();
           if (ice.mode === 'fall' && overlapsBody(ice.x - 16, ice.hang, 32, ice.tip - ice.hang)) {
-            drop('The icicle knocked you off.');
+            hitRoofHazard('The icicle knocked you off.');
           } else {
             var lanternHit = false;
             lanternBobs().forEach(function (swing) {
               if (hitsBob(swing)) lanternHit = true;
             });
-            if (lanternHit) drop('The lantern knocked you off.');
+            if (lanternHit) hitRoofHazard('The lantern knocked you off.');
             else {
               puffs = smokeList();
               for (si = 0; si < puffs.length; si++) {
                 puff = puffs[si];
                 if (!puff.danger) continue;
                 if (overlapsBody(puff.x - 34, puff.y - 18 - puff.h, 68, puff.h)) {
-                  drop('The smoke knocked you off.');
+                  hitRoofHazard('The smoke knocked you off.');
                   break;
                 }
               }
@@ -2626,6 +2660,9 @@
       ctx.fill();
     }
     if (imageReady(fallImg)) {
+      Aftermath.stain(ctx,x+8,streetY+3,126,sinceImpact*4);
+      const bounce=reduceMotion()?1:clamp(sinceImpact*2,0,1);
+      Aftermath.prop(ctx,2,x+45+bounce*95,streetY-42*Math.sin(bounce*Math.PI),36,bounce*6.28);
       drawFallPose(sinceImpact < .11 ? 2 : 3, x, streetY + 1, 133);
     } else if (imageReady(trentImg)) {
       ctx.save();
@@ -2686,6 +2723,10 @@
     drawSleigh();
     if (escapeMode && !bossBeaten) fight.drawGuard(ctx, GUARD_X - camX, PLATFORMS[GOAL].y - camY, 178);
     drawBombing();
+    for(const m of roofMarks){
+      if(!m.roof.destroyed)Aftermath.stain(ctx,m.x-camX,slopeTop(m.roof,m.x)-camY,47,visualTime-m.t);
+    }
+    if(fallScene?.reason)Aftermath.spray(ctx,body.x-camX,body.y-camY-74,-body.face,fallScene.time,1.15);
     objectives.forEach(function (item) {
       if (item.taken) return;
       var x = item.x - camX;

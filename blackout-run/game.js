@@ -952,7 +952,27 @@
       const push = step === 0 || step === 2;
       pose(push ? 'ski-plant' : 'ski-glide', push ? 0.98 : 1, 0.5, step === 2);
     }
+    if(fall){
+      ctx.save();
+      const impact=Math.sin(Math.min(1,fallProgress*1.5)*Math.PI);
+      const dir=lean<0?-1:1;
+      if(!lowMotion){
+        ctx.translate(point.x,point.y);
+        ctx.translate(dir*impact*size*.17,-impact*size*.19);
+        ctx.rotate(dir*impact*.68);
+        ctx.translate(-point.x,-point.y);
+      }
+      Aftermath.spray(ctx,point.x,point.y-size*.58,dir,fallProgress*FALL_SECONDS,size/140);
+      if(!lowMotion)Aftermath.prop(ctx,2,point.x-dir*fallProgress*size*.6,point.y-impact*size*.81,size*.21,fallProgress*8);
+    }
     ctx.drawImage(skierLayer, point.x - skierLayer.width / 2, point.y + bob - skierLayer.height / 2);
+    if(fall)ctx.restore();
+    if(run.damage>=run.fallLimit-1){
+      for(let i=0;i<8;i++){
+        const p=(i+(lowMotion?0:run.elapsed*5)%1)/8;
+        Aftermath.stain(ctx,point.x+(i%2?1:-1)*size*.09-lean*p,point.y+p*size*.66,size*.048,p);
+      }
+    }
   }
 
   function drawSnowfall() {
@@ -1117,6 +1137,7 @@
     const lives = el('lives');
     if (key === livesShown) return;
     livesShown = key;
+    Aftermath.badge(lives,1-left/total);
     lives.replaceChildren();
     for (let i = 0; i < total; i++) {
       const mark = document.createElement('span');

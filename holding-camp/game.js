@@ -560,6 +560,7 @@
     }
     else gateEl.textContent = left + ' guards';
     pipsEl.textContent = pipsText();
+    Aftermath.badge(pipsEl,1-santa.hp/MAX_HP,'santa');
     staminaEl.textContent = Math.floor(santa.stamina) + '/' + MAX_STAMINA;
     staminaMeter.value = santa.stamina;
     weaponHitsEl.parentElement.hidden = !santa.weapon;
@@ -570,9 +571,11 @@
   }
 
   var campPost;
+  var fallenGuards=[],bloodTrail=[],lastTrack=0;
   var flying=[],tracks=[],lorry=null;
   var truckArt=new Image();truckArt.src='../chapter-2/art/cover.webp';
   function beginRun() {
+    fallenGuards=[];bloodTrail=[];lastTrack=0;
     flying=[];tracks=[];lorry=null;
     if(!window.Field?.begin(state==='lose' && !!campPost))campPost=null;
     arrivalLamps = [null, null];
@@ -746,6 +749,9 @@
 
   function hurtFoe(e, dmg) {
     e.hp -= dmg;
+    e.struckAt=played;e.hitDir=santa.face;
+    if(santa.weapon)santa.weapon.stained=true;
+    if(e.hp<=0)fallenGuards.push({x:e.x+santa.face*22,y:e.y,t:played});
     e.x = clamp(e.x + santa.face * 22, 40, WORLD_R);
     e.y = clamp(e.y + (e.y >= santa.y ? 10 : -10), BAND_TOP + 16, BAND_BOT - 8);
     if (!reduceMotion()) shake = dmg > 1 ? 7 : 4;
@@ -757,7 +763,7 @@
       e.anim = 'defeat';
       e.animT = 0;
       e.alpha = 1;
-      say('A guard flashes and vanishes.');
+      say('A guard goes down.');
       dropGuardPickup(e);
     } else {
       e.state = 'hurt';
@@ -944,7 +950,7 @@
   function hurtSanta(from, reason) {
     if (santa.iframe > 0 || santa.down > 0) return;
     window.Field?.hit('Health −1');
-    santa.hp -= 1;
+    santa.hp -= 1; santa.struckAt=played; santa.hitDir=santa.x>from.x?1:-1;
     santa.iframe = 0.62;
     santa.stun = 0.2;
     santa.atk = '';
@@ -1076,8 +1082,7 @@
       e.anim = 'defeat';
       e.animT += dt;
       e.t += dt;
-      if (reduceMotion()) e.alpha = e.t > 0.32 ? 0 : 1;
-      else e.alpha = (Math.floor(e.t * 16) % 2) ? 0.12 : 1;
+      e.alpha=clamp((.5-e.t)*5,0,1);
       if (e.t > 0.5) {
         e.state = 'gone';
         e.alpha = 0;
@@ -1291,6 +1296,10 @@
       moveSanta(mx * 360 * dt, my * 230 * dt);
       if (window.TrentSfx && played >= nextSantaStep && Math.hypot(santa.x - beforeX, santa.y - beforeY) > .03) {
         nextSantaStep = played + .41;
+        if(santa.hp===1 && played>lastTrack){
+          bloodTrail.push({x:santa.x,y:santa.y,side:bloodTrail.length?-bloodTrail[bloodTrail.length-1].side:1});lastTrack=played+.32;
+          if(bloodTrail.length>60)bloodTrail.shift();
+        }
         window.TrentSfx.play('snow-step', .38);
       }
       moving = mx !== 0 || my !== 0;
@@ -1984,6 +1993,12 @@
       yardLife();
       for(const c of obstacles)if(c.type==='barrel'&&!c.broken)drawLorry(c.x+112,c.y,1,1);
     }
+    for(const m of fallenGuards){
+      if(Math.abs(m.x-cam-VIEW_W/2)>VIEW_W/2+160)continue;
+      Aftermath.stain(ctx,m.x-cam,m.y,54,played-m.t);
+      if(played-m.t>.34)Aftermath.prop(ctx,1,m.x-cam,m.y,108);
+    }
+    for(const f of bloodTrail)Aftermath.footprint(ctx,f.x-cam,f.y,0,1,f.side);
     drawSearchlights();
     obstacles.forEach(function (crate) {
       if (Math.abs(crate.x - cam - VIEW_W / 2) < VIEW_W / 2 + 80) {
@@ -2035,6 +2050,12 @@
           ctx.fillStyle='#e2332855';ctx.fillRect(e.x-cam,e.y-10,e.line*320,18);
           ctx.fillStyle='#ffe499';ctx.font='bold 18px system-ui';ctx.fillText('CHARGE',e.x-cam-30,e.y-h-14);
         }
+        if(e.hp<KIND[e.kind].hp && e.hp>0){
+          const loss=1-e.hp/KIND[e.kind].hp;
+          Aftermath.wound(ctx,e.x-cam+e.face*h*.04,e.y-h*.84,h*.14,loss);
+          if(loss>=.5)Aftermath.wound(ctx,e.x-cam,e.y-h*.6,h*.24,loss);
+        }
+        if(e.struckAt!=null)Aftermath.spray(ctx,e.x-cam,e.y-h*.78,e.hitDir,played-e.struckAt,.55);
         drawDots(e, h);
         continue;
       }
@@ -2063,6 +2084,11 @@
           ctx.restore();
         }
       }
+    }
+    if(santa){
+      if(santa.struckAt!=null)Aftermath.spray(ctx,santa.x-cam,santa.y-SANTA_H*.7,santa.hitDir,played-santa.struckAt,.56);
+      if(santa.weapon?.stained && santa.atk===santa.weapon.kind && santa.animT<.5)
+        Aftermath.wound(ctx,santa.x-cam+santa.face*SANTA_H*.47,santa.y-SANTA_H*.63,13);
     }
     airborne();
     if (!cellPassage && !reduceMotion()){

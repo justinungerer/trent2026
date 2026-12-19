@@ -54,7 +54,9 @@ window.testExpansion=()=>{
  if(escapeMode){
   if(PLATFORMS.some(roof=>roof.permanent&&roof.w<230))throw Error('Level 3 still contains narrow permanent platforms');
   if(PLATFORMS.filter(roof=>!roof.permanent).length<8)throw Error('Level 3 needs bombable roof sections');
-  for(const roof of PLATFORMS.filter(r=>!r.permanent)){
+  const holes=PLATFORMS.filter(r=>!r.permanent);
+  if(holes.filter(r=>r.crossing).length!==4)throw Error('Missing bombable crossing spans');
+  for(const roof of holes){
    body.x=roof.x+roof.w/2;body.y=roof.y;stood=PLATFORMS.indexOf(roof);
    played=bombNext;updateBombing(0);
    if(!fallingBomb)throw Error('Bomb did not target roof');
@@ -70,6 +72,23 @@ window.testExpansion=()=>{
   for(const point of expansion.route)if(point.roof.destroyed)throw Error('Route broken after every weak roof destroyed');
  }
  return {stage:stage||'escape',width:WORLD_W,height:WORLD_BOTTOM-WORLD_TOP,platforms:PLATFORMS.length,route:expansion.route.length};
+};
+window.testAirRaid=()=>{
+ if(!escapeMode)return;
+ beginRun();
+ const stack=PLATFORMS.find(r=>r.cap);
+ body.x=capX(stack)+21;body.y=stack.y-stack.chimneyHeight;body.ground=true;
+ hurt=0;played=16;rooftopAction(0);
+ if(raid)throw Error('Targeted chimney');
+ raid={x:body.x,y:body.y-40,start:played-2.3};
+ rooftopAction(0);hitRoofHazard('smoke');
+ if(state!=='play'||falls||!chimneyUnderfoot())throw Error('Chimney impact caused a fall');
+ beginRun();played=16;hurt=0;rooftopAction(0);
+ if(!raid||!openAir(raid.x,raid.y))throw Error('Raid outside open air');
+ body.x=raid.x;body.y=raid.y+40;body.ground=false;
+ played+=2.3;rooftopAction(0);
+ if(state!=='falling'||falls!==1)throw Error('Missed airborne hit');
+ return true;
 };
 window.testTierAndTracer=()=>{
  beginRun();
@@ -646,6 +665,7 @@ window.testFinalApproach=()=>{
   console.log('AUTO GRAB',await page.evaluate(()=>testAutomaticGrab()));
   console.log('LANTERN DESCENT',await page.evaluate(()=>testLanternDescent()));
   console.log('MAP',await page.evaluate(()=>testExpansion()));
+  console.log('AIR RAID',await page.evaluate(()=>testAirRaid()));
   console.log('TIERS',await page.evaluate(()=>testTierAndTracer()));
   console.log('CONTACT',await page.evaluate(()=>testSearchlightContact()));
   console.log('TERRAIN',await page.evaluate(()=>testTerrainHazards()));

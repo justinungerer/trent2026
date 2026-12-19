@@ -201,6 +201,7 @@
   var pumpRate = 0;
   var sincePump = 8;
   var pumpAnim = 1;
+  var trainImpact = false;
   var slipT = 0;
   var shake = 0;
   var hitProtection = 0;
@@ -324,6 +325,7 @@
   function renderHud() {
     var kmh = Math.round(Math.max(0, speed) * 3.6) + ' km/h';
     var left = Math.max(0, Math.ceil(FINISH - distance)) + ' m';
+    Aftermath.badge(slipsEl,slips/slipLimit);
     var slipLine = slips + ' / ' + slipLimit;
     if (speedEl.textContent !== kmh) speedEl.textContent = kmh;
     if (distanceEl.textContent !== left) distanceEl.textContent = left;
@@ -652,6 +654,8 @@
 
   function beginSlip(ob) {
     if (hitProtection > 0) return;
+    trainImpact=ob.kind==='engine';
+    if(trainImpact)window.TrentSfx?.play('foley-metal-b');
     hitProtection = HIT_PROTECTION_SECONDS;
     window.Field?.hit(ob.kind==='gap'&&GAP_HITS===2?'Rail gap · 2 hits':'Track hit');
     var hits = ob.kind === 'gap' ? GAP_HITS : 1;
@@ -1751,6 +1755,17 @@
     if (!reduceMotion() && speed > 0.2) bob = Math.sin(distance * 4.6) * Math.min(1.5, speed * 0.08);
     ctx.save();
     ctx.translate(point.x, point.y + bob);
+    if(trainImpact && kick){
+      Aftermath.spray(ctx,0,-55,v>CENTER_LANE?1:-1,slipT,1);
+      if(!reduceMotion()){
+        for(let i=0;i<7;i++){
+          const d=i%2?-1:1;
+          Aftermath.prop(ctx,i%2?6:8,d*(12+i*8)*slipT*5,-kick*(34+i*14),16+i*3,d*slipT*12);
+        }
+        ctx.translate(22*kick,-56*kick);
+        ctx.rotate(-.55*kick);
+      }
+    }
     ctx.rotate(slipAngle());
     ctx.scale(sc, sc);
 
@@ -1825,6 +1840,15 @@
       flyovers.forEach(drawPlaneAt);
     }
     drawTracks();
+    if(!inTunnel()){
+      for(let i=Math.ceil((distance-8)/57);i*57<distance+VIEW_DEPTH;i++){
+        const side=i%2?1:-1;
+        const p=project(i*57,CENTER_LANE+side,side*97);
+        Aftermath.stain(ctx,p.x,p.y,66*p.scale);
+        Aftermath.prop(ctx,[8,3,7,1][i%4],p.x,p.y,98*p.scale);
+        Aftermath.prop(ctx,2,p.x-side*44*p.scale,p.y,28*p.scale);
+      }
+    }
     if (siding) bridges.forEach(drawBridgeRails);
     if(!inTunnel())drawTrackside();
     var visible = obstacles.filter(function (ob) { return inView(ob.x); })

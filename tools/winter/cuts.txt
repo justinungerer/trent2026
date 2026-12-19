@@ -382,6 +382,9 @@ camp camp 0
 0w Beyond the outpost, the road ended at a fence.
 267w/foley-wind-b High on the wall, a patch of frost melted.
 1d Santa was breathing against the glass.
+182l/foley-metal-b Every night the bolt slid back.
+97d/corridor-step Every night he heard the same boots.
+1d Tonight he heard someone whisper his name.
 266w Trent folded the map and gave it back to Buddy.
 3w “Keep Rudolph in the trees. Wait for my light.”
 52s The searchlight dragged its way across the yard.

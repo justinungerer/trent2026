@@ -836,6 +836,54 @@ async function playScenario(page, touch, chapter, level, scenario) {
   return game.locator('body').evaluate(() => window.checkScenario());
 }
 
+test('train impact renders during the handcar slip and costs one hit', async ({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,3,1,()=>{
+    hitProtection=0;
+    const before=slips;
+    beginSlip({kind:'engine',lane:occupiedLane(),x:distance+1,w:2});
+    slipT=.2;
+    render();
+    return [state,trainImpact,slips-before];
+  });
+  expect(result).toEqual(['slip',true,1]);
+});
+
+test('camp guards show hits and leave a casualty only on defeat', async ({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,1,()=>{
+    spawnFoe(waves[0],0);
+    const guard=foes[foes.length-1];
+    guard.x=santa.x+80;
+    hurtFoe(guard,1);
+    render();
+    const injured=[guard.struckAt===played,fallenGuards.length];
+    hurtFoe(guard,10);
+    played+=.6;
+    render();
+    return [...injured,fallenGuards.length];
+  });
+  expect(result).toEqual([true,0,1]);
+});
+
+test('beach wounds leave alternating prints and casualties until a fresh run', async ({page,hasTouch}) => {
+  const result=await playScenario(page,hasTouch,0,1,()=>{
+    controlVector=()=>({x:1,y:0});
+    player.stumbles=player.maxHearts-1;
+    for(let i=0;i<30;i++)updatePlay(.02);
+    const soldier=soldiers.find(s=>!s.wrap);
+    stopSoldier(soldier,true);
+    updateSoldiers(.5,false);
+    updateSoldiers(.02,false);
+    render();
+    const trail=tracks.map(p=>p.side);
+    const before=[fallen.length,bladeHit,soldiers.includes(soldier)];
+    resetWorld();
+    return {trail,before,after:[fallen.length,bladeHit,tracks.length]};
+  });
+  expect(result.trail.slice(0,2)).toEqual([1,-1]);
+  expect(result.before).toEqual([1,true,false]);
+  expect(result.after).toEqual([0,false,0]);
+});
+
 for (const skip of [false, true]) {
   test('last roof encounter ' + (skip ? 'recovers blocked playback and skips' : 'finishes before boxing'), async ({page, hasTouch}) => {
     if (skip) await page.addInitScript(() => {

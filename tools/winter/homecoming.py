@@ -10,6 +10,7 @@ source=Path(sys.argv[1])
 out=Path(sys.argv[2])
 assert source.resolve()!=out.resolve()
 size=1280,720
+survivor=Image.open(root/'assets/last-light.webp').convert('RGB')
 bear=Image.open(root/'assets/opening-film-art/bear.webp').convert('RGB')
 bear=bear.crop((bear.width//2+3,0,bear.width,bear.height))
 letter=Image.open(root/'assets/story-film-art/opening-3.webp').convert('RGB')
@@ -39,6 +40,7 @@ cards=[(23,27.5,'The night they took Santa, one toy fell into the snow.'),
  (41,46.5,'“I’m on the train. I’ll be home by morning. Love, Dad.”'),
  (46.5,51,'Trent had saved her bear.'),
  (51,55,'Then came a knock at the door.')]
+opening=card('It took both hands to lift the lantern.')
 layers=[card(msg) for _,_,msg in cards]
 rng=random.Random(1944)
 snow=[(rng.random()*1280,rng.random()*720,rng.uniform(.3,1)) for _ in range(200)]
@@ -82,6 +84,12 @@ with TemporaryDirectory() as tmp:
     with writer.stdin, reader.stdout:
         for frame in range(2880):
             raw=reader.stdout.read(1280*720*3)
+            if frame<96:
+                im=crop(survivor,.23,1.09-.08*smooth(frame/96))
+                im.paste(opening,(0,0),opening)
+                if frame>=84:
+                    im=Image.blend(im,Image.frombytes('RGB',size,raw),smooth((frame-84)/12))
+                raw=im.tobytes()
             if 23*24<=frame<55*24:
                 raw=insert(frame/24,Image.frombytes('RGB',size,raw)).tobytes()
             writer.stdin.write(raw)

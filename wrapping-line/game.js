@@ -1263,6 +1263,8 @@
     if (sorting) drawIntakeDock();
     else if (loading) drawLoadingThreshold();
     else drawWrappingShop();
+    Aftermath.prop(ctx,sorting?5:4,719,321,86);
+    if(!loading)Aftermath.prop(ctx,sorting?4:5,584,320,69);
     if (imageReady(beltImg)) {
       var beltShake = jammed && !reduceMotion() ? Math.sin(visualTime * 32) * 2 : 0;
       shopLight(621,376,197,13,'rgba(21,12,9,.62)');

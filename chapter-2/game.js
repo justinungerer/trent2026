@@ -261,6 +261,7 @@ function sync(){
  macButton.disabled=!!run.rescue||!!run.delivered||mode!=='play'||run.macUses===0||Boolean(run.mac);
 }
 function updateStatus(){
+ Aftermath.badge(ui.status,1-run.player.hull/3);
  const status='♥'.repeat(run.player.hull)+'♡'.repeat(3-run.player.hull)+' · '+run.count+'/'+caches.length;
  const target=run.rescue?depot:stable&&run.count===caches.length-1?run.mail[0]:null;
  let cue='';

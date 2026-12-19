@@ -687,6 +687,7 @@ function fly(enemy, dt) {
   enemy.x = clamp(enemy.base + Math.sin(enemy.age * freq) * enemy.side * amp, 22, W - 22);
 }
 function paintHull() {
+  Aftermath.badge(ui.hull,1-player.hull/MAX_HULL);
   ui.hull.textContent = '◆'.repeat(player.hull) + '◇'.repeat(MAX_HULL - player.hull);
 }
 function paintWorkshop() {
