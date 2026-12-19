@@ -1581,3 +1581,32 @@ test('Siding Signals shows the acceleration hint for three seconds even after pu
   await expectInsideViewport(hint);
   await expect(hint).toBeHidden({timeout:4000});
 });
+
+
+test('White Rail tunnel blocks falling bombs, covered impacts and queued flyovers',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,3,2,async()=>{
+    await tunnelArt.decode();
+    const jet={x:500,y:52};
+    distance=620;speed=12;
+    dropBomb(jet);
+    const protectedEntrance=bombs.length===0;
+    bombs.push({x:630,w:4,lane:1,fall:.91,damagesTrack:true});
+    flyovers.push({...jet,speed:100});
+    const count=obstacles.length;
+    let clear=true;
+    for(distance=635;distance<=940;distance++){
+      updateFlyovers(.01);
+      dropBomb(jet);
+      updateBombs(.02);
+      if(flyovers.length||bombs.length||puffs.length||obstacles.length!==count)clear=false;
+    }
+    updateFlyovers(.01);
+    const exitCount=flyovers.length;
+    dropBomb(jet);
+    const resumed=bombs.length===1;
+    distance=790;railAction(.01);failLine();beginRun();
+    updateFlyovers(.01);dropBomb(jet);
+    return [protectedEntrance,clear,exitCount,resumed,inTunnel(),flyovers.length,bombs.length];
+  });
+  expect(result).toEqual([true,true,0,true,true,0,0]);
+});

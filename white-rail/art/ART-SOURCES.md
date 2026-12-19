@@ -56,3 +56,5 @@ Built-in ImageGen used `painted-track.webp` as a reference for `painted-rail-rav
 > Wide landscape hand-painted game terrain texture, viewed perfectly from directly overhead, for a snowy 1940s Alpine railway level. A dark turquoise icy mountain river flows horizontally from the left edge to the right edge across the center, with cold froth, black rocks, and broad layered snow-crusted ravine banks above and below. The river reaches both side edges and dominates the middle two thirds. Seamless in the horizontal direction if possible. Detailed slate-blue rock, powder snow and cold shadow, matching the painterly railway texture. Ground texture only. No bridge, rails, people, text, sky, perspective or man-made objects.
 
 Built-in ImageGen created the transparent, head-on winter steam locomotive in `painted-express-front.webp`. The game projects the engine onto its track and animates smoke and headlight glow separately.
+
+Built-in ImageGen created `painted-tunnel.webp` for White Rail. The vaulted stone interior leaves an open ballast floor for the three playable tracks.

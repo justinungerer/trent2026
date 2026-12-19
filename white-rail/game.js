@@ -389,33 +389,30 @@
     ctx.fillStyle=halo;ctx.fillRect(-70,y-50,140,140);
     ctx.strokeStyle='#ffd990';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-w/2,y);ctx.lineTo(w/2,y);ctx.stroke();
   }
-  const masonry=new Image();
-  masonry.src='../listening-wire/art/wall.webp';
-  function drawTunnel(){
-    const mouth=project(distance+VIEW_DEPTH,CENTER_LANE);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0,0,VIEW_W,VIEW_H);
-    ctx.moveTo(mouth.x-290*mouth.scale,mouth.y);
-    ctx.arc(mouth.x,mouth.y,290*mouth.scale,Math.PI,Math.PI*2);
-    ctx.closePath();ctx.clip('evenodd');
-    ctx.fillStyle='#1d202a';ctx.fillRect(0,0,VIEW_W,VIEW_H);
-    if(imageReady(masonry)){
-      ctx.globalAlpha=.62;
-      for(let x=-200;x<VIEW_W;x+=240)ctx.drawImage(masonry,x,0,241,VIEW_H);
-      ctx.globalAlpha=1;
-    }
-    const glow=ctx.createRadialGradient(mouth.x,mouth.y,22,mouth.x,mouth.y,440);
-    glow.addColorStop(0,'#ffe2b044');glow.addColorStop(.45,'#0c12216b');glow.addColorStop(1,'#040813b0');
-    ctx.fillStyle=glow;ctx.fillRect(0,0,VIEW_W,VIEW_H);
-    const near=project(distance-8,CENTER_LANE);
-    ctx.beginPath();
-    ctx.moveTo(mouth.x-355*mouth.scale,mouth.y);ctx.lineTo(mouth.x+355*mouth.scale,mouth.y);
-    ctx.lineTo(near.x+355*near.scale,near.y);ctx.lineTo(near.x-355*near.scale,near.y);
-    ctx.fillStyle='#343846';ctx.fill();
-    ctx.restore();
+  const TUNNEL_START = 635, TUNNEL_END = 940;
+  const tunnelArt = new Image();
+  if (middleLevel) tunnelArt.src = './art/painted-tunnel.webp';
+  function inTunnel(x = distance, width = 0) {
+    return middleLevel && x + width >= TUNNEL_START && x <= TUNNEL_END;
   }
-  function inTunnel(){return middleLevel&&distance>635&&distance<940;}
+
+  function drawTunnel() {
+    const mouth = project(distance + VIEW_DEPTH, CENTER_LANE);
+    ctx.fillStyle = '#202838';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    if (!imageReady(tunnelArt)) return;
+    // The painted portal sits 36% down the image. Keep it at the far end of the rails.
+    const h = (VIEW_H - mouth.y) / .64;
+    const w = h * tunnelArt.naturalWidth / tunnelArt.naturalHeight;
+    const left = mouth.x - w/2, top = VIEW_H - h;
+    ctx.drawImage(tunnelArt, left, top, w, h);
+    const pulse = reduceMotion() ? 1 : 1 + .08*Math.sin(visualTime*5);
+    for (const x of [.128, .895]) {
+      railHaze({x:left+w*x, y:top+h*.16, scale:pulse}, 68, 76, 'rgba(255,164,60,.32)');
+    }
+    const exit = clamp((distance - TUNNEL_END + 65) / 65, 0, 1);
+    railHaze({x:mouth.x, y:mouth.y-12, scale:1+exit*3}, 48, 38, 'rgba(199,231,255,.35)');
+  }
   function warningLamp(x,y){
     var light=ctx.createRadialGradient(x,y,1,x,y,35);
     light.addColorStop(0,'#fff5a5');light.addColorStop(.24,'#ff9a27ec');light.addColorStop(1,'#ff5b1200');
@@ -442,19 +439,6 @@
     ctx.textAlign='center';ctx.font='bold 15px system-ui';ctx.fillText('Patrol '+Math.ceil(pursuit)+' m',0,-2);ctx.restore();
   }
   function drawRailAction(){
-    if(inTunnel()){
-      var shade=ctx.createRadialGradient(VIEW_W/2,CART_Y-80,42,VIEW_W/2,CART_Y-80,460);
-      shade.addColorStop(0,'#07132033');shade.addColorStop(1,'#030713fa');
-      ctx.fillStyle=shade;ctx.fillRect(-80,-80,VIEW_W+160,VIEW_H+160);
-      for(var d=10-distance%10;d<72;d+=10){
-        var p=project(distance+d,CENTER_LANE);
-        ctx.strokeStyle='#605b57';ctx.lineWidth=p.scale*14;
-        ctx.beginPath();ctx.arc(p.x,p.y,360*p.scale,Math.PI,2*Math.PI);ctx.stroke();
-        for(var side of [-1,1]){
-          ctx.fillStyle='#ffcb74';ctx.beginPath();ctx.arc(p.x+side*310*p.scale,p.y-167*p.scale,10*p.scale,0,Math.PI*2);ctx.fill();
-        }
-      }
-    }
     for (const bridge of bridges) {
       if (bridge.falling == null || !inView(bridge.x)) continue;
       var b=project(bridge.x,bridge.lane);
@@ -795,6 +779,7 @@
   }
 
   function dropBomb(jet) {
+    if (inTunnel()) return;
     var lane = occupiedLane();
     var w = 4.2;
     // Put the gap ahead of the cart when the bomb lands, even at full speed.
@@ -810,11 +795,17 @@
         x = Math.min(Math.max(distance + 8, distance + lead), FINISH - w - 4);
       }
     }
-    bombs.push({ x: x < 0 ? Math.min(distance + lead, FINISH - w) : x, lane: lane,
+    if (x < 0) x = Math.min(distance + lead, FINISH - w);
+    if (inTunnel(x, w)) return;
+    bombs.push({ x: x, lane: lane,
       w: w, fromX: jet.x, fromY: jet.y, fall: 0, damagesTrack: breaksRail, forced: forced });
   }
 
   function updateBombs(dt) {
+    if (inTunnel()) {
+      bombs.length = puffs.length = 0;
+      return;
+    }
     for (var i = bombs.length - 1; i >= 0; i--) {
       var bomb = bombs[i];
       bomb.fall += dt;
@@ -837,6 +828,8 @@
 
   function updateFlyovers(dt) {
     while (nextFlyover < BOMBER_COUNT && distance >= 12 + nextFlyover * (FINISH - 114) / (BOMBER_COUNT - 1)) {
+      // Consume covered flyovers so they cannot all spawn at the exit.
+      if (inTunnel()) { nextFlyover++; continue; }
       flyovers.push({
         x: VIEW_W + 55,
         y: 36 + (nextFlyover % 3) * 24,
@@ -846,6 +839,7 @@
       nextFlyover += 1;
       if (window.TrentSfx) window.TrentSfx.play('plane', .7);
     }
+    if (inTunnel()) { flyovers.length = 0; return; }
     flyovers.forEach(function (jet) {
       jet.x -= jet.speed * dt;
       if (!jet.dropped && jet.x <= VIEW_W - 96) {
@@ -1821,19 +1815,22 @@
   }
   function drawWorld() {
     CART_Y=siding?339:339-70*clamp(Math.min(distance-280,1270-distance)/30,0,1);
-    drawSky();
-    if (siding) bridges.forEach(drawBridgeBed);
-    drawPaintedTrackside();
-    drawRailScenery();
-    flyovers.forEach(drawPlaneAt);
-    if(inTunnel())drawTunnel();
+    if (inTunnel()) {
+      drawTunnel();
+    } else {
+      drawSky();
+      if (siding) bridges.forEach(drawBridgeBed);
+      drawPaintedTrackside();
+      drawRailScenery();
+      flyovers.forEach(drawPlaneAt);
+    }
     drawTracks();
     if (siding) bridges.forEach(drawBridgeRails);
     if(!inTunnel())drawTrackside();
     var visible = obstacles.filter(function (ob) { return inView(ob.x); })
       .sort(function (a, b) { return b.x - a.x; });
     visible.forEach(function (ob) { if (ob.x >= distance) drawTrackObstacle(ob); });
-    drawBombs();
+    if (!inTunnel()) drawBombs();
     drawTanks();
     drawRailAction();
     if(inTunnel()){
@@ -1867,8 +1864,10 @@
         ctx.drawImage(sidingPine,x-w/2,VIEW_H+36-w*1.65,w,w*1.85);
       }
     }
-    drawSnow();
-    Winter.weather(ctx,VIEW_W,VIEW_H,visualTime);
+    if (!inTunnel()) {
+      drawSnow();
+      Winter.weather(ctx,VIEW_W,VIEW_H,visualTime);
+    }
   }
 
   function drawVignette() {
