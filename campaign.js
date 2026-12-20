@@ -158,18 +158,19 @@ var OPENING_FILM = {
 
 var CAST_FILM = {
   "id": "cast",
-  "filmSeconds": 55,
+  "filmSeconds": 60,
   "captionFrames": [
     0,
-    152,
-    277,
-    383,
-    526,
-    669,
-    812,
-    946,
-    1071,
-    1213
+    155,
+    283,
+    392,
+    538,
+    684,
+    830,
+    967,
+    1094,
+    1240,
+    1349
   ],
   "lines": [
     "Trent Ungerer. On the ice, he could see a gap before it opened.",
@@ -181,7 +182,8 @@ var CAST_FILM = {
     "Rudolph. He knows the way to every house in the valley.",
     "Even in a blackout, the sleigh can follow his light.",
     "Santa Claus. He reads every letter, right down to the last word.",
-    "Tonight, someone else is coming down the road."
+    "Tonight, someone else is coming down the road.",
+    "“Bring me Santa. Alive.”"
   ]
 };
 
@@ -1100,7 +1102,9 @@ function showOpeningFilm(done, film) {
   var rate = film === OPENING_FILM ? OPENING_PLAYBACK_RATE : FILM_PLAYBACK_RATE;
   openingVideo = section.querySelector('video');
   openingVideo.defaultPlaybackRate = rate;
-  openingVideo.setAttribute('aria-label', (revision || film).lines.join(' ').trim());
+  var description = (revision || film).lines.join(' ').trim();
+  if (film === CAST_FILM) description += ' Headlights briefly reveal Hitler in the convoy.';
+  openingVideo.setAttribute('aria-label', description);
   openingVideo.src = './assets/' + film.id + '.mp4?v=' + (revision ? revision.videoVersion || REVISED_FILM_VERSION : FILM_VERSION);
   openingVideo.addEventListener('ended', finishOpening);
   function recoverOpening() {
@@ -1122,7 +1126,12 @@ function showOpeningFilm(done, film) {
   openingVideo.addEventListener('error', recoverOpening, { once: true });
   section.querySelector('button').onclick = finishOpening;
   campaignRoot.appendChild(section);
-  if (window.TrentMusic) window.TrentMusic.startIntro(film.id, openingVideo);
+  // Use the live Jingle Bells track so Skip and the title roll never restart it.
+  if (film === CAST_FILM && window.TrentMusic) {
+    openingVideo.muted = true;
+    window.TrentMusic.startIntro(film.id);
+  } else if (window.TrentMusic) window.TrentMusic.startIntro(film.id, openingVideo);
+  else openingVideo.muted = false;
   syncTurn();
   // Only count continuous stalls. Slow downloads must not cut off the ending.
   var lastTime = 0;

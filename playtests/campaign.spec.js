@@ -418,9 +418,15 @@ test('cast credits introduce the rescue team and lead into the title screen', as
   await press(page.locator('#campaign-start'), hasTouch);
   const movie = page.locator('.opening-film video');
   await expect(movie).toHaveAttribute('aria-label', /Trent Ungerer.*Mack.*Buddy.*Rudolph.*Santa Claus/);
-  await expect.poll(() => movie.evaluate(v => v.duration)).toBe(55);
-  await expect(movie).toHaveJSProperty('muted', false);
+  await expect.poll(() => movie.evaluate(v => v.duration)).toBe(60);
+  await expect(movie).toHaveAttribute('aria-label', /Bring me Santa.*Hitler/);
+  await expect(movie).toHaveJSProperty('muted', true);
+  const song = page.locator('#soundtrack');
+  await expect(song).toHaveAttribute('src', /01-jingle-bells\.mp3$/);
+  await expect.poll(() => song.evaluate(a => a.currentTime)).toBeGreaterThan(.2);
   await expect(page.locator('#logo-begin')).toBeVisible({timeout: 65000});
+  await expect(song).toHaveJSProperty('paused', false);
+  expect(await song.evaluate(a => a.currentTime)).toBeGreaterThan(48);
   await expect(page.getByRole('region', {name: 'Opening credits'})).toBeVisible();
 });
 

@@ -8,7 +8,8 @@ cast cast 0
 49w Rudolph. He knows the way to every house in the valley.
 110w/bell Even in a blackout, the sleigh can follow his light.
 180d Santa Claus. He reads every letter, right down to the last word.
-186w/foley-metal-a Tonight, someone else is coming down the road.
+186w Tonight, someone else is coming down the road.
+186w/convoy “Bring me Santa. Alive.”
 
 prologue prologue 0
 25r Normandy, June 1944. Six months earlier.

@@ -79,9 +79,16 @@ def frames(shots,chapter,act,still=False):
         aspect=img.width/img.height*H/W
         pic=ctx.texture(img.size,3,img.tobytes())
         pic.build_mipmaps()
-        words=ctx.texture((W,H),4,caption(line, chapter==CHAPTERS.index('cast') and idx%2==0).tobytes())
+        words=ctx.texture((W,H),4,caption(line, chapter==CHAPTERS.index('cast') and idx%2==0 and fx!='convoy').tobytes())
         pic.use(0)
         words.use(1)
+        program['cutaway'].value=4 if fx=='convoy' else 0
+        if fx=='convoy':
+            portrait=Image.open(HERE/'last-roof-portrait.png').convert('RGB')
+            archive=ctx.texture(portrait.size,3,portrait.tobytes())
+            archive.build_mipmaps()
+            archive.use(4)
+            program['archive'].value=4
         program['cockpit'].value={'arm':1,'throttle':2}.get(fx,0)
         seed=idx+chapter*7+act*3
         deep=ref in [s[1] for s in shots[:idx]]
@@ -108,6 +115,7 @@ def frames(shots,chapter,act,still=False):
             program['mixData'].value=fade,.79 if chapter==9 else .33 if kind in 'de' else .04,cap,seed*.147
             quad.render(vertices=3)
             yield screen.read(components=4)
+        if fx=='convoy': archive.release()
         words.release()
         pic.release()
 
@@ -124,7 +132,15 @@ def render(name,chapter,act,shots):
     with tempfile.TemporaryDirectory(dir=ROOT.parent) as folder:
         audio=Path(folder)/'take.wav'
         target=audio.with_suffix('.mp4')
-        score(audio,shots,chapter,act)
+        if name=='cast':
+            # Include the track for standalone viewers. In game the live track
+            # runs at its original tempo straight through the production reel.
+            song=ROOT/'assets/audio/christmas-metal/playlist-songs/01-jingle-bells.mp3'
+            duration=shots[-1][0]/24
+            subprocess.run(['ffmpeg','-v','error','-i',str(song),'-t',str(duration),
+                '-af',f'afade=t=out:st={duration-1.5}:d=1.5',str(audio)],check=True)
+        else:
+            score(audio,shots,chapter,act)
         encoder=['-c:v','h264_nvenc','-preset','p4','-rc','vbr','-cq','21','-b:v','0'] if not os.getenv('WINTER_CPU') else ['-c:v','libx264','-preset','veryfast','-crf','22','-threads','7']
         # One generation from the painted plates for mobile delivery.
         mobile = os.getenv('WINTER_MOBILE') and not os.getenv('WINTER_CPU') and name!='cast'

@@ -92,7 +92,18 @@ void main(){
     float flame=exp(-3.3*length(vec2(edge,xy.y-.78)));
     rgb+=(fire||blast?1.:.17)*vec3(1.,.42,.09)*flame*(.22+flicker*.35+fog);
     rgb+=vec3(1.,.68,.33)*jolt*(.16+.95*flame);
-    if(cutaway>0){
+    if(cutaway==4){
+        // A passing headlight catches the passenger's eyes through the glass.
+        vec2 q=vec2(.50,.19)+(uv-vec2(.5,.37))*vec2(.48,.625)*(1.-.22*p);
+        float face=texture(archive,clamp(q,0.,1.)).r;
+        float sweep=uv.y+.16*(uv.x-.5)-mix(.04,.75,p);
+        float slit=1.-smoothstep(.065,.25,abs(sweep));
+        float glow=smoothstep(.03,.34,u)*(1.-smoothstep(.68,.96,u));
+        float grain=hash(floor(gl_FragCoord.xy)+floor(t*24.)).x-.5;
+        vec3 reflection=vec3(.74,.83,1.)*pow(face,1.38)*(.23+.85*slit);
+        reflection+=vec3(.82,.34,.16)*slit*pow(face,2.)*uv.x*.36;
+        rgb=rgb*(.43-.25*glow)+glow*(reflection+grain*.038);
+    }else if(cutaway>0){
         // Frame the archival still independently of the painted background.
         bool first=cutaway==1, last=cutaway==3;
         vec2 jitter=hash(vec2(floor(t*24.),12.))-.5;

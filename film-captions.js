@@ -41,19 +41,20 @@ window.TrentFilmCaptions = {
     ]
   },
   "cast": {
-    "frameCount": 1320,
-    "videoVersion": "winter-cast-2",
+    "frameCount": 1440,
+    "videoVersion": "cast-convoy-1",
     "shots": [
       [0, "Trent Ungerer. On the ice, he could see a gap before it opened.", "assets/story-film-art/cast-1.webp", "w"],
-      [152, "In combat, that split second could bring a friend home.", "assets/chapter-one-film-art/trent-radio.webp", "d"],
-      [277, "Mack. Trent’s bulldog has always played left wing.", "assets/story-film-art/cast-2.webp", "w"],
-      [383, "When Trent loses the trail, Mack puts his nose to the snow.", "assets/story-film-art/left-wing.webp", "d"],
-      [526, "Buddy. The elf on the shelf knows every guard by his boots.", "assets/story-film-art/cast-3.webp", "d"],
-      [669, "For weeks, the Nazis have planned their raids right under his feet.", "assets/opening-film-art/watch.webp", "d"],
-      [812, "Rudolph. He knows the way to every house in the valley.", "assets/story-film-art/yard-3.webp", "w"],
-      [946, "Even in a blackout, the sleigh can follow his light.", "assets/level-film-art/chimney-sleigh-light-home.webp", "w"],
-      [1071, "Santa Claus. He reads every letter, right down to the last word.", "assets/opening-film-art/bear.webp", "d"],
-      [1213, "Tonight, someone else is coming down the road.", "assets/opening-film-art/storm.webp", "w"]
+      [155, "In combat, that split second could bring a friend home.", "assets/chapter-one-film-art/trent-radio.webp", "d"],
+      [283, "Mack. Trent’s bulldog has always played left wing.", "assets/story-film-art/cast-2.webp", "w"],
+      [392, "When Trent loses the trail, Mack puts his nose to the snow.", "assets/story-film-art/left-wing.webp", "d"],
+      [538, "Buddy. The elf on the shelf knows every guard by his boots.", "assets/story-film-art/cast-3.webp", "d"],
+      [684, "For weeks, the Nazis have planned their raids right under his feet.", "assets/opening-film-art/watch.webp", "d"],
+      [830, "Rudolph. He knows the way to every house in the valley.", "assets/story-film-art/yard-3.webp", "w"],
+      [967, "Even in a blackout, the sleigh can follow his light.", "assets/level-film-art/chimney-sleigh-light-home.webp", "w"],
+      [1094, "Santa Claus. He reads every letter, right down to the last word.", "assets/opening-film-art/bear.webp", "d"],
+      [1240, "Tonight, someone else is coming down the road.", "assets/opening-film-art/storm.webp", "w"],
+      [1349, "“Bring me Santa. Alive.”", "assets/opening-film-art/storm.webp", "w"]
     ]
   },
   "prologue": {
