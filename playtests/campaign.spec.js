@@ -294,12 +294,12 @@ test('regular campaign displays both level closings before the chapter ending an
     await expect(track).toHaveJSProperty('paused', false);
     expect(await track.evaluate(a => a.currentTime)).toBeGreaterThanOrEqual(7.9);
     if (index !== 1) await press(page.locator('#intro-skip'), hasTouch);
-    else await expect(page.locator('#save-continue')).toBeVisible({ timeout: 21000 });
+    else await expect(page.locator('#save-continue')).toBeVisible({ timeout: 29000 });
     if (index < 2) await press(page.locator('#save-continue'), hasTouch);
   }
   await expect(page.locator('.pin-code')).toHaveText('NIGHT');
-  await press(page.locator('#save-continue'), hasTouch);
-  await press(page.locator('#continue-saved'), hasTouch);
+  await expect(page.getByRole('dialog')).toContainText('Chapter 1');
+  await press(page.getByRole('button', { name: 'Save & start Chapter 1' }), hasTouch);
   await expect(page.locator('#intro-video')).toHaveAttribute('src', /night\.mp4/);
   await expect.poll(() => page.locator('#intro-video').evaluate(v => v.currentTime)).toBeGreaterThan(.1);
   await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
@@ -2173,4 +2173,25 @@ test.describe('extension checkpoint',()=>{
       expect(errors).toEqual([]);
     });
   }
+});
+
+test('natural chapter ending waits for a decision after the last shot',async({page,hasTouch})=>{
+  test.skip(!hasTouch, 'Phone campaign');
+  test.setTimeout(85000);
+  await page.goto('/');
+  await page.waitForSelector('#campaign-start');
+  await page.tap('#music');
+  await page.evaluate(()=>{
+    const chapter=byId('frost');
+    active={chapter,levels:TrentLevels.frost,levelIndex:2,score:7};
+    finishMission();
+  });
+  const pop=page.getByRole('dialog',{name:'White Rail'});
+  await page.waitForTimeout(36000);
+  await expect(pop).toBeHidden();
+  await expect(page.locator('#intro-canvas')).toBeVisible();
+  await expect(pop).toBeVisible({timeout:30000});
+  await page.waitForTimeout(1200);
+  await pop.getByRole('button',{name:'Save & start Chapter 3'}).tap();
+  await expect(page.locator('#intro-kicker')).toHaveText('Chapter 3');
 });

@@ -949,3 +949,27 @@ body {
 .menu-password {text-align:center;margin:12px 0}
 .menu-password summary {padding:14px 0;cursor:pointer}
 .menu-password .pin-code {user-select:all;-webkit-user-select:all}
+dialog.dispatch {
+  margin:auto;
+  padding:0;
+  width:min(calc(100% - 24px),30rem);
+  min-height:0;
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  display:block;
+  overflow:auto;
+  border:1px solid #bda675;
+  border-radius:10px;
+  background:#eed9b4;
+  box-shadow:0 18px 70px #000a;
+}
+dialog.dispatch:not([open]) {display:none}
+dialog.dispatch::backdrop {background:#050e17db}
+dialog.dispatch .dispatch-art {height:clamp(74px,19dvh,180px)}
+dialog.dispatch .save-options {grid-template-columns:3fr 2fr}
+dialog.dispatch .primary {padding-inline:7px}
+@media(max-height:620px){
+  dialog.dispatch .dispatch-art {height:72px}
+}
+dialog.dispatch h1:focus {outline:none}
+dialog.dispatch h1,dialog.dispatch button {text-wrap:balance}
+dialog.dispatch .dispatch-art {background-position:center 31%}

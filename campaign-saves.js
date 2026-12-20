@@ -184,7 +184,12 @@ window.TrentSaves = (function () {
     const target=resolve(data);
     const current=read();
     const auto=current.save?.data.auto && sessionSave===current.raw;
-    const card=document.createElement('section');
+    const startLabel=target.next?'Start '+target.next.kicker:'Watch victory film';
+    const card=document.createElement(last?'dialog':'section');
+    function leave(next) {
+      if (card.open) card.close();
+      next();
+    }
     card.className='campaign-start dispatch';
     card.innerHTML='<div class="dispatch-art"><span>Mission complete</span></div>'+
       '<div class="dispatch-sheet"><p class="eyebrow"></p><h1 tabindex="-1"></h1>'+
@@ -202,6 +207,15 @@ window.TrentSaves = (function () {
     const check=card.querySelector('#auto-save');
     const status=card.querySelector('.save-result');
     if (last) {
+      card.setAttribute('aria-labelledby','next-chapter-title');
+      card.oncancel=event=>event.preventDefault();
+      title.id='next-chapter-title';
+      card.querySelector('.dispatch-art span').textContent=chapter.kicker+' complete';
+      if (target.next) {
+        card.querySelector('.eyebrow').textContent=target.percent+'% complete · '+target.next.kicker+' next';
+        title.textContent=target.next.title;
+        card.querySelector('.dispatch-route').textContent='Level 1 · '+target.title;
+      } else title.textContent='Campaign complete';
       const area=card.querySelector('.dispatch-share');
       const pin=target.next?.pin || COMPLETION_PIN;
       area.innerHTML='<small>Shareable password</small><p class="pin-code"></p>';
@@ -224,19 +238,20 @@ window.TrentSaves = (function () {
       status.classList.add('verified');
       status.textContent='Saved on this device';
       options.replaceChildren();
-      if (last && !quit) {
-        options.append(button('continue-saved',target.next?'Continue':'Watch victory film',advance,'primary'),
-          button('quit-saved','Start screen',showStart));
+      if (last && auto && !quit) {
+        options.append(button('continue-saved',startLabel,()=>leave(advance),'primary'),
+          button('quit-saved','Start screen',()=>leave(showStart)));
       } else {
-        setTimeout(()=>{if(card.isConnected)(quit?showStart:advance)();},750);
+        setTimeout(()=>{if(card.isConnected)leave(quit?showStart:advance);},750);
       }
     }
-    options.append(button('save-continue','Save & continue',()=>save(false),'primary'),
+    options.append(button('save-continue',last?(target.next?'Save & start '+target.next.kicker:'Save & watch victory film'):'Save & continue',()=>save(false),'primary'),
       button('save-quit','Save & quit',()=>save(true)),
-      button('skip-save','Continue without saving',advance));
+      button('skip-save',last?startLabel+' without saving':'Continue without saving',()=>leave(advance)));
     campaignRoot.replaceChildren(card);
     campaignRoot.hidden=false;
     window.scrollTo(0,0);
+    if (last) card.showModal();
     title.focus({preventScroll:true});
     window.TrentSfx?.play('paper');
     if (!auto && !matchMedia('(prefers-reduced-motion: reduce)').matches) {

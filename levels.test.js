@@ -120,17 +120,17 @@ test('every chapter ending and level transition uses its own painted shots', () 
   const art = new Set();
   for (const chapter of chapters) {
     const { afterFirst, afterSecond, chapterEnd } = scenes[chapter.id];
-    assert.deepEqual([afterFirst.length, afterSecond.length, chapterEnd.length], [2, 2, 5]);
+    assert.deepEqual([afterFirst.length, afterSecond.length, chapterEnd.length], [3, 3, 6]);
     for (const shot of [...afterFirst, ...afterSecond, ...chapterEnd]) {
       assert.ok(shot.line.trim() && shot.direction.trim());
-      const bytes = fs.readFileSync(path.join(root, 'assets', 'chapter-scenes', shot.art));
+      const bytes = fs.readFileSync(path.join(root, shot.art.startsWith('assets/') ? '' : 'assets/chapter-scenes', shot.art));
       assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', shot.art);
       const hash = createHash('sha256').update(bytes).digest('hex');
       assert.ok(!art.has(hash), shot.art + ' repeats another shot');
       art.add(hash);
     }
   }
-  assert.equal(art.size, 99);
+  assert.equal(art.size, 132);
 });
 
 test('closing scenes run during campaign progression and are optional in practice', () => {
@@ -159,16 +159,16 @@ test('closing scenes run during campaign progression and are optional in practic
   context.active = active;
   context.finishMission();
   assert.equal(active.runId, null);
-  assert.equal(state.scene.artwork.length, 2);
+  assert.equal(state.scene.artwork.length, 3);
   assert.equal(state.scene.artwork[0], './assets/chapter-scenes/prologue-01.webp?v=test-art');
-  assert.deepEqual(Array.from(state.scene.captionFrames), [0, 168]);
+  assert.deepEqual(Array.from(state.scene.captionFrames), [0, 168, 336]);
   assert.equal(state.next, undefined);
   state.done();
   assert.equal(state.next, 1);
 
   active.levelIndex = 2;
   context.finishMission();
-  assert.equal(state.scene.artwork.length, 5);
+  assert.equal(state.scene.artwork.length, 6);
   assert.equal(state.savedPin, chapters[1].pin);
   assert.equal(state.finished, undefined);
   state.done();
@@ -198,7 +198,7 @@ test('closing scenes run during campaign progression and are optional in practic
   };
   context.finishMission();
   assert.equal(state.savedPin, 'HOME2026');
-  assert.equal(state.scene.artwork.length, 5);
+  assert.equal(state.scene.artwork.length, 6);
   state.done();
   assert.equal(state.finished, finalChapter.id);
 });

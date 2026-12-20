@@ -120,3 +120,23 @@ test('small phone fits all choices and chapter select can share again',async({pa
   await page.tap('#copy-password');
   await expect(page.locator('.menu-password small')).toContainText('Touch and hold');
 });
+test('auto-save waits at the chapter popup and starts the correct film', async ({page})=>{
+  await finish(page,'frost',1);
+  await page.check('#auto-save');
+  await page.tap('#save-continue');
+  await expect(page.locator('#intro-kicker')).toHaveText('Chapter 2 · Level 3');
+  await finish(page,'frost',2);
+  const popup=page.getByRole('dialog',{name:'White Rail'});
+  await expect(popup).toBeVisible();
+  await expect(popup.locator('.save-result')).toContainText('Saved on this device');
+  await popup.getByRole('button',{name:'Start Chapter 3'}).tap();
+  await expect(popup).toBeHidden();
+  await expect(page.locator('#intro-kicker')).toHaveText('Chapter 3');
+  await expect(page.locator('#intro-video')).toHaveAttribute('src',/rail\.mp4/);
+});
+test('chapter popup can continue without writing a save', async ({page})=>{
+  await finish(page,'shelf',2);
+  await page.getByRole('button',{name:'Start Chapter 7 without saving'}).tap();
+  await expect(page.locator('#intro-kicker')).toHaveText('Chapter 7');
+  expect(await saved(page)).toBeNull();
+});

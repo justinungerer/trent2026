@@ -22,7 +22,7 @@ for name,film in data.items():
 def check(file):
     streams=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(file)]))['streams']
     if file.suffix=='.m4a':
-        sec=35 if file.stem.endswith('-05') else 14
+        sec=42 if file.stem.endswith('-05') else 21
     else:
         v=streams[0]
         frames=landscape[file.stem] if file.stem in landscape else data[file.stem]['frameCount']

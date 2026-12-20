@@ -1472,8 +1472,14 @@ function drawWinterAir(ctx, chapter, shot, t, width, height) {
 
 // Match the film framing when wide illustrations are cropped for portrait stills.
 var portraitFocusX = {
-  'assets/chapter-film-art/rail-b.webp': .68,
+  'assets/chapter-film-art/rail-b.webp': .72,
+  'assets/chapter-film-art/camp-a.webp': .15,
   'assets/chapter-film-art/wire-b.webp': .74
+};
+var portraitFocusY = {
+  'assets/chapter-film-art/rail-b.webp': .04,
+  'assets/level-film-art/defend-the-workshop.webp': .04,
+  'assets/level-film-art/camp-cell-threshold.webp': .03
 };
 function preparePaintedIntro(chapter) {
   var images = chapter.artwork.map(function (path) {
@@ -1497,6 +1503,7 @@ function preparePaintedIntro(chapter) {
     draw: function (ctx, elapsed) {
       var shot = introShotAt(chapter, elapsed);
       var image = images[shot];
+      var artKey = chapter.artwork[shot].split('?')[0].replace(/^\.\//, '');
       var canvas = ctx.canvas;
       var width = Math.min(canvas.width, canvas.height * 9 / 16);
       var height = width * 16 / 9;
@@ -1521,9 +1528,10 @@ function preparePaintedIntro(chapter) {
         var left = diptych && ['w', 'b'].includes(chapter.weather[shot]) ? sourceWidth : 0;
         var cropWidth = Math.min(sourceWidth, image.naturalHeight * width / height);
         var cropHeight = cropWidth * height / width;
-        var focusX = portraitFocusX[chapter.artwork[shot]] ?? .5;
-        ctx.drawImage(image, left+(sourceWidth-cropWidth)*focusX, (image.naturalHeight-cropHeight)*.4,
-          cropWidth, cropHeight, -width*excess*pan, -height*excess*.43, width*zoom, height*zoom);
+        var focusX = portraitFocusX[artKey] ?? .5;
+        var focusY = portraitFocusY[artKey] ?? .4;
+        ctx.drawImage(image, left+(sourceWidth-cropWidth)*focusX, (image.naturalHeight-cropHeight)*focusY,
+          cropWidth, cropHeight, -width*excess*pan, -height*excess*focusY, width*zoom, height*zoom);
       }
       drawWinterAir(ctx, chapter, shot, elapsed / 1000, width, height);
       drawFallbackIntroCaption(ctx, chapter, elapsed, width, height);
@@ -2062,7 +2070,7 @@ function playChapterScenes(chapter, levelIndex, done, back) {
   playIntro({
     id: chapter.id,
     musicLevel: level.original ? 'main' : level.id,
-    interludeEffects: './assets/bridge-audio/' + shots[0].art.replace('.webp', '.m4a') + '?v=boat-twelve-1',
+    interludeEffects: './assets/bridge-audio/' + shots[0].art.replace('.webp', '.m4a') + '?v=last-light-1',
     kicker: chapter.kicker + (chapterComplete ? ' · Complete' : ' · Level ' + (levelIndex + 1) + ' complete'),
     title: chapterComplete ? chapter.title : level.title,
     filmSeconds: shots.length * secondsPerShot,
@@ -2070,7 +2078,7 @@ function playChapterScenes(chapter, levelIndex, done, back) {
     lines: shots.map(function (shot) { return shot.line; }),
     weather: shots.map(function (shot) { return shot.weather; }),
     artwork: shots.map(function (shot) {
-      return './assets/chapter-scenes/' + shot.art + '?v=' + CHAPTER_CLOSING_ART_VERSION;
+      return (shot.art.startsWith('assets/') ? './' : './assets/chapter-scenes/') + shot.art + '?v=' + CHAPTER_CLOSING_ART_VERSION;
     })
   }, done, back);
 }

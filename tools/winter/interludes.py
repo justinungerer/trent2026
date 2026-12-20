@@ -2,29 +2,43 @@
 from render import CHAPTERS, ROOT, HERE, PLATES
 from score import score
 from pathlib import Path
-import subprocess,re,tempfile
+import json, re, subprocess, tempfile
 
-out=ROOT/'assets/bridge-audio'
+out = ROOT / 'assets/bridge-audio'
 out.mkdir(exist_ok=True)
-path=ROOT/'chapter-scenes.js'
-js=re.sub(r'weather: "[a-z]", ', '', path.read_text(encoding='utf8'))
-for chapter,part in enumerate((HERE/'bridges.txt').read_text(encoding='utf-8-sig').strip().split('\n\n')):
-    group=[]
-    for ix,line in enumerate(part.splitlines()):
-        cue,text=line.split(' ',1)
-        tag,_,effect=cue.partition('/')
-        ref,kind=int(tag[:-1]),tag[-1]
-        name=Path(PLATES[ref]).name
-        assert name==f'{CHAPTERS[chapter]}-{ix+1:02}.webp'
-        group.append((len(group)*168,ref,kind,effect,text))
-        js,count=re.subn('(art: "'+re.escape(name)+'", line: ")[^"]*(".*?direction: )',lambda m:m[1]+text+m[2].replace('direction: ',f'weather: "{kind}", direction: '),js)
-        assert count==1
-        if ix in (1,3,8):
-            with tempfile.TemporaryDirectory() as tmp:
-                audio=Path(tmp)/'cue.wav'
-                score(audio,[*group,(len(group)*168,)],chapter,[1,3,8].index(ix)+1)
-                subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i',str(audio),'-ar','48000','-b:a','112k','-movflags','+faststart',str(out/(Path(PLATES[group[0][1]]).stem+'.m4a'))],check=True)
-            group=[]
-    assert ix==8
-assert chapter==10
-path.write_text(js,encoding='utf8')
+path = ROOT / 'chapter-scenes.js'
+# The original commissions have their art briefs in the scene manifest.
+briefs = dict(re.findall(r'art: "([^"]+)".*?direction: "([^"]+)"', path.read_text(encoding='utf8')))
+js = ["'use strict';", "", "// Published by tools/winter/interludes.py. Keep the original art directions.",
+      "window.TrentChapterScenes = {"]
+parts = (HERE / 'bridges.txt').read_text(encoding='utf-8-sig').strip().split('\n\n')
+assert len(parts) == 11
+quote = lambda text: json.dumps(text, ensure_ascii=False)
+for chapter, part in enumerate(parts):
+    lines = part.splitlines()
+    assert len(lines) == 12
+    js.append(f'  "{CHAPTERS[chapter]}": {{')
+    for act, (key, start, end) in enumerate([('afterFirst', 0, 3), ('afterSecond', 3, 6), ('chapterEnd', 6, 12)], 1):
+        group = []
+        js.append(f'    {key}: [')
+        for ix, line in enumerate(lines[start:end]):
+            cue, body = line.split(' ', 1)
+            tag, _, effect = cue.partition('/')
+            text, _, brief = body.partition(' | ')
+            ref, kind = int(tag[:-1]), tag[-1]
+            asset = Path(PLATES[ref])
+            assert (ROOT / asset).is_file()
+            name = asset.relative_to('assets/chapter-scenes').as_posix() if asset.parent.name == 'chapter-scenes' else asset.as_posix()
+            direction = brief or briefs[name]
+            group.append((ix*168, ref, kind, effect, text))
+            js.append(f'      {{ art: {quote(name)}, line: {quote(text)}, weather: "{kind}", direction: {quote(direction)} }}'
+                      + (',' if ix+1 < end-start else ''))
+        js.append('    ]' + (',' if act < 3 else ''))
+        with tempfile.TemporaryDirectory() as tmp:
+            audio = Path(tmp) / 'cue.wav'
+            score(audio, [*group, (len(group)*168,)], chapter, act)
+            target = out / (Path(PLATES[group[0][1]]).stem + '.m4a')
+            subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i',str(audio),'-ar','48000',
+                            '-b:a','112k','-movflags','+faststart',str(target)],check=True)
+    js.append('  }' + (',' if chapter+1 < len(parts) else ''))
+path.write_bytes(('\n'.join(js)+'\n};\n').encode('utf8'))
