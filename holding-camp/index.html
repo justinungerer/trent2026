@@ -7,13 +7,13 @@
   <title>The Holding Camp</title>
 <link rel="preload" as="image" href="../assets/winter-props.webp">
 <link rel="preload" as="image" href="../assets/winter-effects.webp">
-  <link rel="stylesheet" href="style.css?v=camp-joystick">
+  <link rel="stylesheet" href="style.css?v=camp-kick">
 </head>
 <body>
   <main class="stage">
     <canvas id="yard" width="1280" height="592" aria-label="Santa walking a snowy yard, fighting painted WWII enemy guards on the way to the wreath gate"></canvas>
 
-    <p id="hint" class="hint">Drag the left joystick to move. Punch is fast. Upper hits harder.</p>
+    <p id="hint" class="hint">Drag the left joystick to move. Dropkick a guard into the next one.</p>
 
     <div class="hud">
       <div class="hud-block">
@@ -42,6 +42,7 @@
       <span aria-hidden="true"></span>
     </div>
     <div class="attacks">
+      <button type="button" id="dropkick" aria-label="Dropkick, costs 5 stamina">Dropkick</button>
       <button type="button" id="upper" aria-label="Uppercut">Upper</button>
       <button type="button" id="punch" aria-label="Punch">Punch</button>
     </div>
@@ -55,6 +56,7 @@
           <li id="camp-move">Use the stick to line up with guards. Sidestep charges. Smash crates, barrels and fences.</li>
           <li id="camp-towers" hidden>Step out of the searchlight to avoid tower fire.</li>
           <li><strong>Punch</strong> costs 1 stamina. <strong>Upper</strong> hits harder for 3. Rest or eat cookies to recharge.</li>
+          <li><strong>Dropkick (L)</strong> costs 5 stamina. Deal 4 damage and launch a guard into others for 2 each.</li>
           <li>Grab a dropped club, chain or knuckles. Tap Punch for free hits until the counter runs out.</li>
           <li>Hearts heal you. Even armed guards deal one heart per hit.</li>
         </ul>
@@ -99,7 +101,7 @@
   </main>
   <script src="../orientation.js?v=field-guide-1"></script><script src="../field-kit.js?v=checkpoint-retries-1"></script>
   <script src="art/frames.js?v=iron-chain"></script>
-  <script src="../game-over.js?v=level-stories"></script><script src="../mission-bonus.js?v=film2"></script><script src="../aftermath.js?v=2"></script><script src="../winter.js?v=finish-1"></script><script src="../front.js?v=field-atmosphere-1"></script><script src="cell-block.js?v=finish-1"></script><script src="game.js?v=field-atmosphere-1"></script>
+  <script src="../game-over.js?v=level-stories"></script><script src="../mission-bonus.js?v=film2"></script><script src="../aftermath.js?v=2"></script><script src="../winter.js?v=finish-1"></script><script src="../front.js?v=field-atmosphere-1"></script><script src="cell-block.js?v=finish-1"></script><script src="game.js?v=camp-kick"></script>
   <script src="../level-retry.js?v=checkpoint-retries-1"></script>
   <script src="../playlist.js?v=chapter-level-music"></script><script src="../audio-settings.js?v=volume-menu"></script><script src="../sfx.js?v=volume-menu"></script><script src="../game-audio.js?v=volume-menu"></script>
 </body>

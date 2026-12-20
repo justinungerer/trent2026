@@ -214,6 +214,20 @@ button:focus-visible {
   line-height: 1.1;
 }
 
+#dropkick {
+  position: absolute;
+  right: 0;
+  bottom: 72px;
+  height: 54px;
+  min-height: 54px;
+  padding: 0 6px;
+  font-size: 14px;
+  color: #fff4dc;
+  background: linear-gradient(#a32f29, #621919);
+  box-shadow: inset 0 2px 3px #ffce9838, 0 3px 6px #15090785;
+}
+#dropkick.tired { filter: saturate(.2); color: #dfd5c6; }
+
 #upper {
   min-height: 72px;
   height: 72px;

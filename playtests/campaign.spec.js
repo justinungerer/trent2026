@@ -1098,6 +1098,62 @@ test('Mack still tugs the lever when clearing the last cargo on a train',async({
   expect(result).toEqual([1,false,true,true]);
 });
 
+test('camp dropkick costs half stamina and launches a knockout through a line of guards',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,3,async()=>{
+    await FR.santa.dropkick.img.decode();
+    const kick=kickButton.getBoundingClientRect();
+    const punch=document.getElementById('punch').getBoundingClientRect();
+    const above=kick.bottom<=punch.top && kick.top>=0 && Math.abs(kick.right-punch.right)<1;
+    foes.length=0;
+    obstacles.length=0;
+    santa.x=cam+210;
+    santa.weapon={kind:'club',hits:4};
+    for (const dx of [85,190,305,240]) {
+      spawnFoe(waves[0],0);
+      Object.assign(foes.at(-1),{x:santa.x+dx,y:santa.y+(dx===240?75:0),hp:dx===85?4:6,loot:null});
+    }
+    santa.stamina=4.99;
+    requestAttack('dropkick');
+    const denied=!santa.atk && santa.stamina===4.99;
+    santa.stamina=5;
+    kickButton.dispatchEvent(new PointerEvent('pointerdown',{button:0}));
+    kickButton.dispatchEvent(new PointerEvent('pointerup'));
+    const paid=santa.stamina;
+    santa.anim=santa.atk;
+    santa.animT=santa.atkT=hitAt('santa',santa.atk);
+    strike();
+    const first=foes[0];
+    for(let i=0;i<21;i++){
+      played+=.02;
+      updateFoe(first,.02);
+      if(i===7)render();
+    }
+    return [above,denied,paid,santa.weapon.hits,first.state,Math.round(first.x-santa.x),
+      ...foes.map(e=>e.hp),fallenGuards.length];
+  });
+  expect(result).toEqual([true,true,0,4,'out',405,0,4,4,6,1]);
+});
+
+test('camp dropkick sends a surviving heavy left into a crate',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,2,()=>{
+    foes.length=0;
+    santa.x=cam+510;
+    const crate={type:'crate',x:santa.x-240,y:santa.y};
+    obstacles.length=0;
+    obstacles.push(crate);
+    spawnFoe(waves[0],0);
+    const heavy=foes[0];
+    Object.assign(heavy,{kind:'heavy',x:santa.x-80,y:santa.y,hp:6,rushing:1});
+    window.dispatchEvent(new KeyboardEvent('keydown',{key:'l'}));
+    if (!santa.atk) return 'No keyboard attack';
+    strike();
+    for(let i=0;i<10;i++) updateFoe(heavy,.02);
+    return [santa.face,heavy.hp,heavy.rushing,heavy.state,heavy.x>crate.x,
+      crate.broken,crate.dents,flying.at(-1)?.face];
+  });
+  expect(result).toEqual([-1,2,0,'hurt',true,true,2,-1]);
+});
+
 test('a camp barrel releases a lorry that breaks a second obstacle',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,8,3,()=>{
     const barrel=obstacles.find(o=>o.type==='barrel');

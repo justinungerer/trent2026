@@ -1,7 +1,7 @@
 /* Chapter 8 — The Holding Camp.
    Side-view yard brawler. Santa walks the lane, jabs, and uppercuts.
    Painted strips live in art/brawl-*.webp. Feet share one anchor.
-   No blood. Beaten guards flash and vanish. */
+   Dropkicks launch guards across the lane. */
 'use strict';
 
 (function () {
@@ -90,6 +90,8 @@
     chain: { name: 'Chain', label: 'Chain hits left', hits: 5, spent: 'The chain broke.' }
   };
   var FR = window.CAMP_FRAMES;
+  FR.santa.dropkick = { src: 'art/santa-dropkick.webp', n: 4, columns: 2 };
+  const kickButton = document.getElementById('dropkick');
 
   var KIND = {
     light: { hp: 2, h: 0.9, speed: 168, wind: 0.3, reach: 64, cool: 0.7, jab: 0.82 },
@@ -103,6 +105,7 @@
     santa: {
       idle: { ms: 180, loop: true },
       walk: { ms: 91, loop: true },
+      dropkick: { ms: 105, hit: 2, dmg: 4, reach: 150, cool: .18 },
       punch: { ms: 50, hit: 2, dmg: 1, reach: 92, cool: 0.1 },
       upper: { ms: 120, hit: 2, dmg: 3, reach: 84, cool: 0.26 },
       club: { ms: 85, hit: 2, dmg: 3, reach: 115, cool: 0.19 },
@@ -623,6 +626,7 @@
     Aftermath.badge(pipsEl,1-santa.hp/MAX_HP,'santa');
     staminaEl.textContent = Math.floor(santa.stamina) + '/' + MAX_STAMINA;
     staminaMeter.value = santa.stamina;
+    kickButton.classList.toggle('tired', santa.stamina < MAX_STAMINA / 2);
     weaponHitsEl.parentElement.hidden = !santa.weapon;
     if (santa.weapon) {
       weaponLabelEl.textContent = WEAPON[santa.weapon.kind].label;
@@ -631,11 +635,11 @@
   }
 
   var campPost, pincerSaved;
-  var gateBreach=null,fallenGuards=[],bloodTrail=[],lastTrack=0;
+  var kickMarks=[],gateBreach=null,fallenGuards=[],bloodTrail=[],lastTrack=0;
   var flying=[],tracks=[],lorry=null;
   var truckArt=new Image();truckArt.src='../chapter-2/art/cover.webp';
   function beginRun() {
-    gateBreach=null;fallenGuards=[];bloodTrail=[];lastTrack=0;
+    kickMarks=[];gateBreach=null;fallenGuards=[];bloodTrail=[];lastTrack=0;
     flying=[];tracks=[];lorry=null;
     if(!window.Field?.begin(state==='lose' && !!campPost)){campPost=null;pincerSaved=false;}
     arrivalLamps = [null, null];
@@ -733,7 +737,7 @@
 
   function nearestFoe(attack) {
     var aimReach = attack === 'chain' ? CLIP.santa.chain.reach : 150;
-    var aimDepth = attack === 'chain' ? 52 : 80;
+    var aimDepth = attack === 'dropkick' || attack === 'chain' ? 52 : 80;
     var best = null;
     var bestD = 1e9;
     var i;
@@ -756,14 +760,16 @@
   }
 
   function beginAttack(name) {
-    if (santa.weapon && (santa.weapon.kind !== 'knuckles' || name === 'punch')) name = santa.weapon.kind;
-    var cost = name === 'upper' ? 3 : name === 'punch' ? 1 : 0;
+    if (name !== 'dropkick' && santa.weapon && (santa.weapon.kind !== 'knuckles' || name === 'punch')) name = santa.weapon.kind;
+    var cost = name === 'dropkick' ? MAX_STAMINA / 2 : name === 'upper' ? 3 : name === 'punch' ? 1 : 0;
     if (santa.stamina < cost) {
       santa.buffer = '';
       santa.staminaWarning = 1.25;
-      say('Out of stamina.');
+      santa.warningText = name === 'dropkick' ? 'Need 5 stamina' : 'Out of stamina';
+      say(santa.warningText);
       return;
     }
+    santa.staminaWarning = 0;
     santa.stamina -= cost;
     var foe = nearestFoe(name);
     santa.atk = name;
@@ -816,11 +822,12 @@
       stamina ? 'A guard dropped a stamina cookie.' : 'A guard dropped a heart.');
   }
 
-  function hurtFoe(e, dmg) {
+  function hurtFoe(e, dmg, direction = santa.face) {
+    if (e.flight) return;
     e.hp -= dmg;
-    e.struckAt=played;e.hitDir=santa.face;
+    e.struckAt=played;e.hitDir=direction;
     if(santa.weapon && santa.atk===santa.weapon.kind)santa.weapon.stained=true;
-    const force=dmg>1||e.hp<=0?100:22,dir=santa.face,from=e.x;
+    const force=dmg>1||e.hp<=0?100:22,dir=direction,from=e.x;
     const block=obstacles.filter(o=>!o.broken&&Math.abs(o.y-e.y)<58&&(o.x-from)*dir>0&&(o.x-from)*dir<force+32)
       .sort((a,b)=>Math.abs(a.x-from)-Math.abs(b.x-from))[0];
     const limit=dir>0?Math.min(WORLD_R,cam+VIEW_W-30):Math.max(40,cam+30);
@@ -839,11 +846,15 @@
         Front.sound(block?'wood-step':'foley-metal-b',.98);
       }
     }
-    if(e.hp<=0)fallenGuards.push({x:e.x,y:e.y,t:played});
     e.y = clamp(e.y + (e.y >= santa.y ? 10 : -10), BAND_TOP + 16, BAND_BOT - 8);
     if (!reduceMotion()) shake = dmg > 1 ? 7 : 4;
     sfx('camp-punch');
+    resolveHit(e);
+  }
+
+  function resolveHit(e) {
     if (e.hp <= 0) {
+      fallenGuards.push({x:e.x,y:e.y,t:played});
       e.hp = 0;
       e.state = 'out';
       e.t = 0;
@@ -857,7 +868,67 @@
       e.t = 0.26;
       e.anim = 'hit';
       e.animT = 0;
-      say('The mitten lands.');
+      say(e.kickImpact === played ? 'Dropkick!' : 'The mitten lands.');
+    }
+  }
+
+  // Keep the body in the wave until it lands, even on a knockout.
+  // Foe indices survive checkpoint serialization, unlike object references.
+  function kickImpact(e, dir) {
+    e.kickImpact = played;
+    e.rushing = 0;
+    kickMarks.push({x:e.x,y:e.y,t:played,dir});
+    if (kickMarks.length > 32) kickMarks.shift();
+    if (!reduceMotion()) shake = 9;
+    sfx('foley-impact-b');
+  }
+
+  function startFlight(e, damage) {
+    e.hp = Math.max(0, e.hp - damage);
+    e.knock = null;
+    e.state = 'airborne';
+    e.anim = 'hit';
+    e.animT = 0;
+    e.hitDir = santa.face;
+    e.flight = {dir:santa.face, age:0, hits:[]};
+    kickImpact(e, santa.face);
+  }
+
+  function advanceFlight(e, dt) {
+    const f = e.flight;
+    const limit = f.dir > 0 ? Math.min(WORLD_R,cam+VIEW_W-30) : Math.max(40,cam+30);
+    let distance = Math.min(dt,.4-f.age)*800;
+    f.age += dt;
+    e.animT += dt;
+    // Sweep the lane in small steps so a dropped frame cannot skip a wall.
+    while (distance > 0) {
+      const step = Math.min(8,distance);
+      const x = e.x + f.dir*step;
+      if ((x-limit)*f.dir > 0 || blockMap?.at(x,e.y)) break;
+      const barrier = obstacles.find(o=>!o.broken && Math.abs(o.y-e.y)<58 &&
+        (o.x-e.x)*f.dir>=0 && (o.x-x)*f.dir<26);
+      if (barrier) {
+        barrier.dents = (barrier.dents || 0) + 2;
+        launch(barrier,f.dir);
+        break;
+      }
+      distance -= step;
+      e.x = x;
+      for (let i=0;i<foes.length;i++) {
+        const other = foes[i];
+        if (other===e || other.flight || other.hp<=0 || other.state==='gone' ||
+            f.hits.includes(i) || Math.abs(other.y-e.y)>48 ||
+            (other.x-x)*f.dir < -step || (other.x-x)*f.dir>40 ||
+            (blockMap && !blockMap.clear(e,other))) continue;
+        f.hits.push(i);
+        kickImpact(other,f.dir);
+        hurtFoe(other,2,f.dir);
+      }
+    }
+    if (distance>0 || f.age>=.4) {
+      e.flight = null;
+      kickImpact(e,f.dir);
+      resolveHit(e);
     }
   }
 
@@ -995,21 +1066,28 @@
         bestD = dx;
       }
     }
-    if (!best) {
-      const crate=obstacles.find(c=>!c.broken && Math.abs(c.y-santa.y)<65 && (!blockMap || blockMap.clear(santa,c)) &&
-        (c.x-santa.x)*santa.face>0 && (c.x-santa.x)*santa.face<clip.reach+62);
+    if (!best || santa.atk === 'dropkick') {
+      const crate=obstacles.filter(c=>!c.broken && Math.abs(c.y-santa.y)<65 && (!blockMap || blockMap.clear(santa,c)) &&
+        (c.x-santa.x)*santa.face>0 && (c.x-santa.x)*santa.face<(best ? bestD : clip.reach+62))
+        .sort((a,b)=>(a.x-b.x)*santa.face)[0];
       if(crate){
         crate.dents=(crate.dents||0)+(santa.atk==='punch'?1:2);
         crate.broken=crate.dents>=2;crate.hit=visualTime;
         sfx('foley-metal-a');if(!reduceMotion())shake=5;
         if(crate.broken){
-          santa.stamina=MAX_STAMINA;
+          if (santa.atk !== 'dropkick') santa.stamina=MAX_STAMINA;
           launch(crate,santa.face);
-          window.Field?.note(crate.type==='barrel'?'Barrel ignited!':'Flying timber  •  Stamina restored',950);
+          window.Field?.note(crate.type==='barrel'?'Barrel ignited!':santa.atk==='dropkick'?'Flying timber':'Flying timber  •  Stamina restored',950);
         }
         return;
       }
+    }
+    if (!best) {
       sfx(santa.atk === 'chain' ? 'foley-metal-a' : 'camp-glove-miss');
+      return;
+    }
+    if (santa.atk === 'dropkick') {
+      startFlight(best,clip.dmg);
       return;
     }
     var weaponStrike = santa.weapon && santa.weapon.kind === santa.atk;
@@ -1177,6 +1255,7 @@
     var dur;
     var prev;
     var when;
+    if (e.flight) return advanceFlight(e,dt);
     if (e.cool > 0) e.cool -= dt;
     if (e.state === 'gone') return;
     if (e.state === 'out') {
@@ -1301,7 +1380,7 @@
       for (j = i + 1; j < foes.length; j++) {
         a = foes[i];
         b = foes[j];
-        if (a.state === 'gone' || b.state === 'gone' || a.state === 'out' || b.state === 'out') continue;
+        if (a.flight || b.flight || a.state === 'gone' || b.state === 'gone' || a.state === 'out' || b.state === 'out') continue;
         dx = b.x - a.x;
         if (Math.abs(dx) < 36 && Math.abs(b.y - a.y) < 28) {
           push = dx >= 0 ? 1 : -1;
@@ -1921,6 +2000,24 @@
   }
 
   function drawSantaBrawl(height, alpha) {
+    if (santa.anim === 'dropkick') {
+      const img = FR.santa.dropkick.img;
+      if (!imageReady(img)) {
+        drawSheet('santa', 'upper', 1, santa.x-cam, santa.y, santa.face, height, alpha);
+        return true;
+      }
+      const frame = clipFrame('santa','dropkick',santa.animT);
+      const size = height * 1.18;
+      const lift = reduceMotion() ? 0 : Math.sin(Math.PI * clamp((santa.animT-.06)/.30,0,1))*.26;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(santa.x-cam,santa.y-height*lift);
+      ctx.scale(santa.face,1);
+      ctx.drawImage(img,frame%2*img.width/2,Math.floor(frame/2)*img.height/2,img.width/2,img.height/2,
+        -size*[.45,.38,.23,.42][frame],-size*[.87,.71,.69,.82][frame],size,size);
+      ctx.restore();
+      return true;
+    }
     var frame = santaContactFrames[santa.atk];
     if (frame === undefined || !santa.hitDone) return false;
     var contactAge = santa.atkT - hitAt('santa', santa.atk);
@@ -2209,6 +2306,13 @@
       yardLife();
       for(const c of obstacles)if(c.type==='barrel'&&!c.broken)drawLorry(c.x+112,c.y,1,1);
     }
+    for (const m of kickMarks) {
+      const age = played-m.t;
+      if (m.x<cam-220 || m.x>cam+VIEW_W+220) continue;
+      Aftermath.stain(ctx,m.x-cam,m.y,44,age);
+      Aftermath.spray(ctx,m.x-cam,m.y-100,m.dir,age,1.45,false,-.18);
+      Aftermath.spray(ctx,m.x-cam,m.y-85,-m.dir,age,.85,true);
+    }
     for(const m of fallenGuards){
       if(Math.abs(m.x-cam-VIEW_W/2)>VIEW_W/2+160)continue;
       Aftermath.stain(ctx,m.x-cam,m.y,54,played-m.t);
@@ -2267,6 +2371,12 @@
         }
         far = e.y < BAND_TOP + BAND_H * 0.45;
         shadow(e.x - cam, e.y, h * 0.22, far);
+        if (e.flight && !reduceMotion()) {
+          const arc = Math.sin(Math.PI*e.flight.age/.4);
+          ctx.translate(e.x-cam,e.y-h*.5-arc*80);
+          ctx.rotate(e.flight.dir*arc*1.24);
+          ctx.translate(cam-e.x,h*.5-e.y);
+        }
         var foeAnim = e.anim;
         if (foeAnim === 'walk' && !imageReady(FR[e.kind].walk.img)) foeAnim = 'idle';
         var foeFrame = foeAnim === 'walk' && reduceMotion() ? 0 : clipFrame(e.kind, foeAnim, e.animT);
@@ -2291,6 +2401,11 @@
           Aftermath.wound(ctx,e.x-cam+e.face*h*.04,e.y-h*.84,h*.14,loss);
           if(loss>=.5)Aftermath.wound(ctx,e.x-cam,e.y-h*.6,h*.24,loss);
         }
+        if (e.kickImpact!=null) {
+          Aftermath.wound(ctx,e.x-cam,e.y-h*.66,h*.32);
+          Aftermath.wound(ctx,e.x-cam,e.y-h*.82,h*.16);
+          if (e.flight) Aftermath.spray(ctx,e.x-cam,e.y-h*.65,-e.flight.dir,e.flight.age,1.1);
+        }
         if(e.struckAt!=null)Aftermath.spray(ctx,e.x-cam,e.y-h*.78,e.hitDir,played-e.struckAt,.55);
         drawDots(e, h);ctx.restore();
         continue;
@@ -2300,7 +2415,7 @@
       var anim = santa.anim;
       if (santa.weapon && anim === 'idle') anim = santa.weapon.kind + 'Idle';
       if (santa.weapon && anim === 'walk') anim = santa.weapon.kind + 'Walk';
-      if (!imageReady(FR.santa[anim].img)) {
+      if (anim !== 'dropkick' && !imageReady(FR.santa[anim].img)) {
         anim = WEAPON[santa.anim] ? 'punch' : santa.anim;
       }
       var santaAlpha = santa.iframe > 0 && !reduceMotion() && Math.floor(visualTime * 16) % 2 ? .45 : 1;
@@ -2358,7 +2473,7 @@
     }
     drawTowers();
     if (state === 'play' && santa.areaWarning > 0) drawSantaNotice('Clear the area to move on');
-    else if (santa.staminaWarning > 0) drawSantaNotice('Out of stamina');
+    else if (santa.staminaWarning > 0) drawSantaNotice(santa.warningText);
   }
 
   function drawSantaNotice(text) {
@@ -2516,6 +2631,7 @@
     button.addEventListener('contextmenu', function (event) { event.preventDefault(); });
   }
 
+  bindAttack(kickButton, 'dropkick');
   bindAttack(document.getElementById('punch'), 'punch');
   bindAttack(document.getElementById('upper'), 'upper');
 
@@ -2538,6 +2654,12 @@
       return;
     }
     if (event.repeat) return;
+    if (event.key.toLowerCase() === 'l') {
+      event.preventDefault();
+      hintEl.hidden = true;
+      requestAttack('dropkick');
+      return;
+    }
     if (event.key === 'j' || event.key === 'J' || event.key === 'z' || event.key === 'Z' || event.key === ' ') {
       event.preventDefault();
       hintEl.hidden = true;
