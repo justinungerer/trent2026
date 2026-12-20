@@ -930,6 +930,49 @@
     ctx.restore();
   }
 
+  // The trail samples world coordinates. Steering the camera cannot drag
+  // earlier ski cuts across the snow.
+  const cuts=[];
+  let trailRun;
+  function skiWake(view,point,size,turn,fall){
+    const last=cuts.at(-1);
+    if(trailRun!==run || (last && (last.z>run.z || last.z<run.z-12))){
+      cuts.length=0;
+      trailRun=run;
+    }
+    // The painted carve poses shift both boots sideways relative to the torso.
+    const offset=brakeBlend>=.15?0:Math.sign(lean)*size*.38*turn;
+    if(!cuts.length || run.z-cuts.at(-1).z>.55)
+      cuts.push({x:run.x+offset/focal,z:run.z,broken:!!fall});
+    while(cuts.length>42 || cuts[0].z<run.z-22) cuts.shift();
+    ctx.save();
+    const line=cuts.map(s=>({...project(s.x,s.z-run.z,view),broken:s.broken}));
+    for(const side of [-1,1]){
+      ctx.beginPath();
+      let pen=false;
+      for(const p of line){
+        if(p.broken){pen=false;continue;}
+        const x=p.x+side*size*.065*p.scale/focal;
+        if(pen)ctx.lineTo(x,p.y);else ctx.moveTo(x,p.y);
+        pen=true;
+      }
+      ctx.lineWidth=Math.max(2,size*.039);ctx.strokeStyle='#deefff66';ctx.stroke();
+      ctx.lineWidth=Math.max(1,size*.019);ctx.strokeStyle='#27406567';ctx.stroke();
+    }
+    if(!fall && !reducedMotion.matches && run.speed>3 && (turn>.14 || run.braking)){
+      const force=run.braking?1:turn;
+      for(let i=0;i<24;i++){
+        const age=(run.elapsed*2.7+i*.618)%1;
+        const side=run.braking?(i%2?1:-1):-Math.sign(lean);
+        const x=point.x+offset+side*size*(.08+age*force*(.26+i%6*.067));
+        const y=point.y+size*(age*.26-force*age*(1-age)*(1+i%5*.27));
+        ctx.fillStyle='rgba(227,241,255,'+(.8*(1-age))+')';
+        ctx.beginPath();ctx.arc(x,y,Math.max(.8,size*.014)*(1-age*.65),0,7);ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawSkier(view) {
     const fallProgress = (run.elapsed - run.lastCrash) / FALL_SECONDS;
     const fall = fallProgress < 1 ? fallPoses.find(pose => fallProgress < pose.until) : null;
@@ -955,6 +998,7 @@
     const stroke = (1 - Math.cos(motionPhase * Math.PI * 2)) / 2;
     const bob = fall || lowMotion || run.braking ? 0 : (stroke - 0.5) * 3;
     const turn = clamp((Math.abs(lean) - 1.5) / 17, 0, 1);
+    skiWake(view,point,size,turn,fall);
     const mirror = lean < 0;
     if (fall) {
       const frame = fall.fallback && (lowMotion || !art[fall.name]) ? fall.fallback : fall.name;

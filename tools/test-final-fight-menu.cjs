@@ -20,7 +20,7 @@ const hooks = fs.readFileSync(path.join(__dirname, 'test-chimney-expansion.cjs')
         body: fs.readFileSync(file, 'utf8').replace(/\}\)\(\);\s*$/, hooks + '\nwindow.menuFightState=()=>({state,mode:fight.state().mode,gunfireWarning:!!document.getElementById("gunfire-warning")});' +
           'window.prepareWarning=(late)=>{fight.start();fight.begin();const b=fight.state();if(late)b.enemy=100;b.timer=.02;fight.update(.02);};' +
           'window.stepWarning=(dt)=>{fight.update(dt);return fight.state();};' +
-          'window.fighterBrightness=()=>{render(0);return ctx.getImageData(canvas.width/2-4,canvas.height*.31,8,8).data.reduce((sum,v,i)=>sum+(i%4===3?0:v),0);};' +
+          'window.fighterBrightness=()=>{render(0);return ctx.getImageData(canvas.width/2-canvas.height*.11,canvas.height*.17,canvas.height*.22,canvas.height*.24).data.reduce((sum,v,i)=>sum+(i%4===3?0:v),0);};' +
           'window.facePixels=(ratio)=>{const b=fight.state();b.enemy*=ratio;render(0);b.enemy/=ratio;return Array.from(ctx.getImageData(canvas.width/2-canvas.height*.075,canvas.height*.125,canvas.height*.16,canvas.height*.19).data);};\n})();')
       });
       if (pathname.endsWith('/blackout-run/game.js')) return route.fulfill({
@@ -143,9 +143,13 @@ const hooks = fs.readFileSync(path.join(__dirname, 'test-chimney-expansion.cjs')
       await page.mouse.down();
       try {
         await fightFrame.evaluate(() => stepWarning(1.61));
-        assert.ok(await fightFrame.evaluate(() => fighterBrightness()) > warningBrightness);
+        const firstFlash = await fightFrame.evaluate(() => fighterBrightness());
+        assert.ok(firstFlash > warningBrightness);
         await fightFrame.evaluate(() => stepWarning(.18));
-        assert.equal(await fightFrame.evaluate(() => fighterBrightness()), warningBrightness);
+        // The fighter shifts during windup. Check that the flash fades back
+        // toward baseline instead of requiring an identical patch of pixels.
+        const between = await fightFrame.evaluate(() => fighterBrightness());
+        assert.ok(Math.abs(between - warningBrightness) < (firstFlash - warningBrightness) / 2);
         const beforeImpact = await fightFrame.evaluate(() => stepWarning(.20));
         assert.equal(beforeImpact.phase, 'tell');
         assert.equal(beforeImpact.hp, initial.hp);

@@ -854,6 +854,15 @@
 
   function drawWrappingShop() {
     const time=reduceMotion()?0:visualTime;
+    // The dispatch stack is behind the worker and out of the live lanes.
+    const stacked=Math.min(15,Math.floor(16*Math.max(0,score)/NEED));
+    if(stacked){
+      Winter.contact(ctx,326,306,83,12,.75);
+      for(let n=0;n<stacked;n++){
+        const col=n%5,row=Math.floor(n/5);
+        drawGift(PRESENT_TYPES[(n+row)%3],273+col*27,291-row*24,31);
+      }
+    }
     shopLight(348,145,177,183,'rgba(255,187,92,.18)');
     shopLight(243,195,138,174,'rgba(137,194,234,.12)');
     for(let i=0;i<9;i++){

@@ -1694,6 +1694,33 @@ function filmCaptionRevision(filmId) {
   };
 }
 
+// Story time is keyed to the film, independent of retries or time spent playing.
+var dispatchLog = {
+  prologue: ['Normandy', 390],
+  night: ['Mountain relay', 10], frost: ['Alpine airspace', 44],
+  rail: ['Rail junction', 82], yard: ['Supply depot', 118],
+  tower: ['Freight yard', 151], shelf: ['Depot offices', 181],
+  wire: ['Security wing', 215], camp: ['Holding camp', 249],
+  wrap: ['North Pole workshop', 288], chimney: ['Village rooftops', 327]
+};
+function showDispatchTime(chapter) {
+  var stamp = document.getElementById('dispatch-time');
+  var place = dispatchLog[chapter.id];
+  if (!stamp) return;
+  stamp.hidden = !place || !!chapter.artwork;
+  if (stamp.hidden) return;
+  var minutes = place[1] + (chapter.sequence || 0) * 8;
+  var clock = function (m) {
+    return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  };
+  if (chapter.newLevel && chapter.id !== 'prologue') {
+    var left = 360 - minutes;
+    var hours = Math.floor(left / 60);
+    stamp.textContent = clock(minutes) + '  /  ' + (hours ? hours + 'h ' : '') + left % 60 + 'm until dawn';
+  } else {
+    stamp.textContent = place[0] + '  /  ' + (chapter.id === 'prologue' ? '06 JUN 44' : '25 DEC 44') + '  /  ' + clock(minutes);
+  }
+}
 function playIntro(chapter, done, back) {
   var canvas = document.getElementById('intro-canvas');
   var ctx = canvas.getContext('2d');
@@ -1722,6 +1749,7 @@ function playIntro(chapter, done, back) {
   document.getElementById('intro-kicker').textContent = chapter.kicker;
   var introTitle = document.getElementById('intro-title');
   introTitle.textContent = chapter.title;
+  showDispatchTime(chapter);
   introTitle.setAttribute('aria-description', chapter.lines.join(' '));
   progress.style.transform = 'scaleX(0)';
   cinema.dataset.chapter = chapter.id;
@@ -1867,6 +1895,7 @@ function launchMissionLevel(run) {
     playIntro({
       id: run.chapter.id,
       newLevel: true,
+      sequence: run.levelIndex + 1,
       musicLevel: level.original ? 'main' : level.id,
       kicker: run.chapter.kicker + ' · Level ' + (run.levelIndex + 1),
       title: level.title,

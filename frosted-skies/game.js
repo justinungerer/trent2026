@@ -1302,6 +1302,27 @@ function drawFlightScenery(scroll) {
   }
 }
 
+// Build small alpha masks once, using the same painted silhouettes as the aircraft.
+const planeShadows=new Map();
+function groundShadow(kind,x,y,width,bank){
+  const src=art[kind];
+  if(!ready(src))return;
+  let mask=planeShadows.get(kind);
+  if(!mask){
+    mask=document.createElement('canvas');
+    mask.width=144;mask.height=Math.round(144*src.naturalHeight/src.naturalWidth);
+    const ink=mask.getContext('2d');
+    ink.drawImage(src,0,0,mask.width,mask.height);
+    ink.globalCompositeOperation='source-in';
+    ink.fillStyle='#101b2c';ink.fillRect(0,0,mask.width,mask.height);
+    planeShadows.set(kind,mask);
+  }
+  const w=width*.79,h=w*mask.height/mask.width;
+  g.save();g.globalAlpha=.29;
+  g.translate(x+24+x*.035,y+36);g.rotate(bank);
+  g.drawImage(mask,-w/2,-h/2,w,h);g.restore();
+}
+
 function render() {
   const eliteAlert = document.getElementById('elite-alert');
   const hideElite = state !== 'playing' || time >= eliteWarningUntil;
@@ -1316,6 +1337,11 @@ function render() {
   g.fillRect(0, 0, W, H);
   const scroll = time * 115;
   drawTerrain(art.valley, scroll);
+  groundShadow('sleigh',player.x,player.y,62,player.bank*.52);
+  for(const e of enemies){
+    if(e.hp>0 && !e.withdrawn && !e.escaped && e.y>0)
+      groundShadow(e.kind,e.x,e.y,CRAFT[e.kind].size,Math.cos(e.age*(largeCraft(e.kind)?1.1:2))*.13);
+  }
   drawFlightScenery(scroll);
   if(state==='playing')Front.radio(2,time);
   // Anchor the wrecks to the painted valley, including across a tile wrap.
@@ -1368,6 +1394,8 @@ function render() {
     const age=time-w.at;
     if(age>.7||reduceMotion.matches)continue;
     const x=w.x+w.dir*(age*60+Math.sin(age*10)*22),y=w.y+155*age*age;
+    // Short-lived reflected fire on the valley, below aircraft and bullets.
+    Front.light(g,x+22,y+42,104+age*130,.48*(1-age/.7)**2,'255,165,78');
     Front.fire(g,x,y,28+age*16,time);
     g.save();g.globalAlpha=1-age/1.1;
     const size=CRAFT[w.kind].size*(1-age*.66);
@@ -1562,10 +1590,23 @@ function render() {
   if (!flicker) {
     for (const dx of [-16, 16]) {
       const flame = g.createLinearGradient(0, y + 38, 0, y + 72);
-      flame.addColorStop(0, '#d5fdff');
+      const wear=1-player.hull/MAX_HULL;
+      const damaged=wear>0 && (dx<0 || wear>=.5);
+      if(damaged){
+        const tick=reduceMotion.matches?0:time;
+        for(let j=0;j<7;j++){
+          const t=(tick*1.7+j/7)%1;
+          Winter.contact(g,x+dx-bank*t*28+Math.sin(t*7+dx)*4,y+41+t*79,
+            6+t*18,12+t*21,(1-t)*(.23+wear*.54));
+        }
+        g.save();
+        g.globalAlpha=.65+.3*Math.cos(tick*26+dx);
+      }
+      flame.addColorStop(0, damaged?'#ffcd83':'#d5fdff');
       flame.addColorStop(.38, '#6ad7ff');
       flame.addColorStop(1, '#49abff00');
       polygon(flame, [[x + dx - 5, y + 39], [x + dx + 5, y + 39], [x + dx - bank * 15, y + 70 + Math.sin(time * 45) * 8]]);
+      if(damaged)g.restore();
     }
     ship('sleigh', x, y + recoil * 30, 62, bank * .52);
     if (cloudCover || scanned) {

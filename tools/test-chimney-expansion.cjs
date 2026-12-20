@@ -13,8 +13,21 @@ window.testExpansion=()=>{
  const oldObstacles=eaves?32:flags?40:79;
  const obstacles=ROOF_BLOCKS.length+ICE_PATCHES.length+WIND_ZONES.length+LANTERNS.length+
    SNOW_ROUTES.length+SEARCHLIGHTS.length+smokeStacks.length+3; // crate and both icicles
- if(Math.abs(obstacles/WORLD_W/(oldObstacles/oldWidth)-1)>.03)throw Error('Obstacle density changed');
- if(crossings.sections.length!==count||WORLD_W!==oldWidth+count*820)throw Error('Missing crossing');
+ const originalWidth=oldWidth+count*820;
+ const relayHazards=ROOF_BLOCKS.filter(b=>PLATFORMS[b.roof].relay).length+
+   [...ICE_PATCHES,...WIND_ZONES].filter(zone=>zone.roof.relay).length+
+   LANTERNS.filter(r=>r.relay).length+SNOW_ROUTES.filter(pair=>pair.from.relay).length;
+ const addedLights=SEARCHLIGHTS.filter(l=>l.x>bellLanding.x+bellLanding.w).length;
+ const originalObstacles=obstacles-relayHazards-addedLights;
+ // The Eaves redistributes its terrain across the full platform list.
+ // Pin both sections to the extended map's counts.
+ if(eaves ? (originalObstacles!==48 || relayHazards!==5 || addedLights!==1)
+          : Math.abs(originalObstacles/originalWidth/(oldObstacles/oldWidth)-1)>.03)
+   throw Error('Obstacle density changed '+JSON.stringify({obstacles,originalObstacles,originalWidth,relayHazards,addedLights}));
+ if(crossings.sections.length!==count||crossings.width!==count*820)throw Error('Missing crossing');
+ if(PLATFORMS.filter(r=>r.relay&&r.name.startsWith('Bell relay')).length!==count ||
+    WORLD_W!==bellLanding.x+bellLanding.w+count/2*575+72+PLATFORMS[GOAL].w+24 ||
+    relayHazards<count/2)throw Error('Incomplete bell tower extension');
  if(eaves)return {stage,width:WORLD_W};
  const scale=flags?2:4;
  if(WORLD_BOTTOM-WORLD_TOP!==1740*scale)throw Error('Wrong vertical size');
@@ -35,7 +48,7 @@ window.testExpansion=()=>{
   a.destroyed=false;
   if(remaining.length!==1||remaining[0].x!==smoke[1].x)throw Error('Bombing one stack removed both');
  }
- if(flags&&(PLATFORMS.filter(r=>!r.crossing).length!==expansion.authored.length+2||PLATFORMS.some(roof=>roof.permanent&&roof.w<250)))throw Error('Level 2 still contains narrow generated roofs');
+ if(flags&&(PLATFORMS.filter(r=>!r.crossing&&!r.relay&&!r.goal).length!==expansion.authored.length+2||PLATFORMS.some(roof=>roof.permanent&&!roof.relay&&roof.w<250)))throw Error('Level 2 still contains narrow generated roofs');
  if(flags){
   for(const item of objectives){
    const blocked=PLATFORMS.some(r=>{
@@ -52,7 +65,7 @@ window.testExpansion=()=>{
   if(gap<70||gap>140)throw Error('Chimney step under the gutter is '+gap);
  }
  if(escapeMode){
-  if(PLATFORMS.some(roof=>roof.permanent&&roof.w<230))throw Error('Level 3 still contains narrow permanent platforms');
+  if(PLATFORMS.some(roof=>roof.permanent&&!roof.relay&&roof.w<230))throw Error('Level 3 still contains narrow permanent platforms');
   if(PLATFORMS.filter(roof=>!roof.permanent).length<8)throw Error('Level 3 needs bombable roof sections');
   const holes=PLATFORMS.filter(r=>!r.permanent);
   if(holes.filter(r=>r.crossing).length!==4)throw Error('Missing bombable crossing spans');
@@ -230,7 +243,9 @@ window.testRoutePhysics=()=>{
  }
  const stops=objectives.map(o=>PLATFORMS.findIndex(r=>r.y===o.y&&o.x>=r.x&&o.x<=r.x+r.w));
  const route=[0];
- for(const stop of [...stops,GOAL])route.push(...path(route[route.length-1],stop));
+ for(const stop of [...stops,PLATFORMS.indexOf(bellLanding)])route.push(...path(route[route.length-1],stop));
+ const added=path(route[route.length-1],GOAL);
+ if(!added.includes(GOAL))throw Error('No permanent route over the new relay roofs');
  let ascent=0,descent=0;
  for(let i=1;i<route.length;i++){
   const dy=PLATFORMS[route[i]].y-PLATFORMS[route[i-1]].y;
@@ -291,8 +306,10 @@ window.testIncomingBoxingDamage=()=>{
 window.testBoxing=()=>{
  if(!escapeMode)return;
  beginRun();body.x=GUARD_X;body.y=PLATFORMS[GOAL].y;checkBoarding();
- if(state!=='encounter'||encounter.hidden)throw Error('Missing encounter film');
- skipFilm.click();
+ if(!finalFightOnly){
+   if(state!=='encounter'||encounter.hidden)throw Error('Missing encounter film');
+   skipFilm.click();
+ }else if(!encounter.hidden)throw Error('Practice should skip the encounter film');
  if(state!=='boxing'||fight.state().mode!=='intro')throw Error('Guard contact did not start boxing intro');
  fight.begin();let bout=fight.state(),guardHp=bout.enemy;
  const tap=(button)=>document.getElementById(button).click();

@@ -456,7 +456,10 @@ function companion(dt){
  const m=run.pup,p=run.player,u=LEVEL_SCALE,t=run.time;
  p.snow=p.moving?0:Math.min(1,(p.snow||0)+dt*.14);
  m.marks=m.marks.filter(a=>a.until>t);
- if(run.mac){m.x=run.mac.x;m.y=run.mac.y;m.idle=0;return;}
+ if(run.mac){
+   leavePaws(m,run.mac,t,u);
+   m.x=run.mac.x;m.y=run.mac.y;m.idle=0;return;
+ }
  if(run.rescue){
   escort(dt);
   return;
@@ -520,6 +523,13 @@ function companion(dt){
  if(m.find&&!m.find.taken&&t-m.find.dug<1.1)m.pose=6;
  if(m.cheer>t){m.pose=7;m.angle=p.x<m.x?Math.PI:0;}
 }
+// Keep the sortie and escape trails with the existing world-space pawprints.
+function leavePaws(m,dog,t,u){
+ const prev=m.marks.at(-1);
+ if(prev && distance(prev,dog)<13*u)return;
+ const angle=dog.angle,side=m.marks.length%2?1:-1;
+ m.marks.push({x:dog.x-Math.sin(angle)*side*3*u,y:dog.y+Math.cos(angle)*side*3*u,angle,until:t+9});
+}
 function drawCompanion(){
  const m=run.pup,u=LEVEL_SCALE,t=run.time;
  ctx.save();
@@ -529,8 +539,9 @@ function drawCompanion(){
  }
  ctx.restore();
  if(run.mac||mode==='escape')return;
- const cheer=m.cheer>t;
- const jump=cheer&&!reducedMotion.matches?Math.abs(Math.sin((m.cheer-t)*Math.PI/.8))*23*u:0;
+ const celebrating=run.rescue && t-run.rescue.freed<.85 && !(m.rush>t);
+ const cheer=m.cheer>t || celebrating;
+ const jump=cheer&&!reducedMotion.matches?Math.abs(Math.sin((celebrating?t-run.rescue.freed:m.cheer-t)*Math.PI/.8))*23*u:0;
  if(m.dig&&!reducedMotion.matches){
   Winter.effect(ctx,3,Math.floor(t*10)%4,m.x-Math.cos(m.angle)*26*u,m.y+10*u,45*u);
   ctx.fillStyle='#dacbb9';
@@ -539,9 +550,14 @@ function drawCompanion(){
    ctx.beginPath();ctx.arc(m.x-Math.cos(m.angle)*(12+39*s)*u,m.y+(7-46*s*(1-s))*u,2*u*(1-s),0,7);ctx.fill();
   }
  }
- const pose=m.pose??9;
+ const worried=run.player.hull===1;
+ const watch=!run.rescue&&!m.dig&&m.idle>.7&&m.pose!==1&&m.pose!==6&&!cheer&&!(m.rush>t);
+ const look=watch&&(worried || m.idle%6<2.2);
+ const pose=celebrating?7:look?(worried&&m.idle%2<.7?17:3):m.pose??9;
+ const flip=look?run.player.x<m.x:Math.cos(m.angle)<0;
  const lift=!reducedMotion.matches&&(pose===2||pose===3||pose===5)?Math.sin(t*23)*2*u:0;
- Winter.mac(ctx,pose,m.x,m.y+10*u-jump+lift,58*u,Math.cos(m.angle)<0);
+ Winter.mac(ctx,pose,m.x,m.y+10*u-jump+lift,58*u,flip);
+ if(worried&&watch)Winter.vapor(ctx,m.x+(flip?-1:1)*20*u,m.y-22*u,t*2.5,.66*u,flip?-1:1);
  if(pose===1){
    const a=m.angle;
    ctx.save();ctx.translate(m.x+Math.cos(a)*42*u,m.y+Math.sin(a)*42*u);ctx.rotate(a);
@@ -650,7 +666,7 @@ function freeRudolph(){
  run.fightMarks=[];
  if(run.cutTime)Front.sound('steel-grind',.65);
  const door=run.mail[0],m=run.pup;
- run.rescue={x:door.x,y:door.y-4*LEVEL_SCALE,angle:0};
+ run.rescue={x:door.x,y:door.y-4*LEVEL_SCALE,angle:0,freed:run.time};
  run.mac=null;
  Object.assign(m,{rush:0,nextRush:0,dig:0,duck:0,cheer:0,waypoint:null});
  for(const g of run.guards){
@@ -670,6 +686,10 @@ function summonPursuit(){
 }
 function escort(dt){
  const m=run.pup,p=run.player,r=run.rescue,u=LEVEL_SCALE,t=run.time;
+ if(!r.greeted){
+   r.greeted=true;
+   window.TrentSfx?.play('bark',.48);
+ }
  if(t>=run.nextPursuit)summonPursuit();
  const before={x:r.x,y:r.y};
  moveAlongPath(r,p,trentSpeed*1.22,dt,macRadius,63);
@@ -685,6 +705,7 @@ function escort(dt){
  const start={x:m.x,y:m.y};
  moveAlongPath(m,target,MAC_SPEED*1.65,dt,macRadius,attack?18:38);
  const travel=distance(start,m);
+ if(travel>.1)leavePaws(m,m,t,u);
  m.stride+=travel;
  m.pose=travel>.1?13+Math.floor(m.stride/(10*u))%4:9;
  if(attack&&distance(m,target)<34*u&&!lineBlocked(m,target)){
@@ -1311,7 +1332,21 @@ function render(){
    ctx.lineTo(x+53*u,y);ctx.lineTo(x-53*u,y);ctx.clip();
    sprite(item.taken?'open':'locked',x,y-55*u,146,110);
    if(!item.taken){
-     Front.prop(ctx,9,x,y-9*u,95*u);
+     const friend=distance(run.player,item)<128*u;
+     const threat=run.guards.some(guard=>distance(guard,item)<142*u);
+     const t=reducedMotion.matches?0:run.time;
+     const flinch=threat?Math.sin(t*11):0;
+     const nod=friend?Math.abs(Math.sin(t*4))*6:0;
+     const lean=friend?clamp((run.player.x-x)/u,-9,9):flinch*3;
+     const face=run.player.x<x?-1:1;
+     if(friend && sprite('rudolph',x+lean*u,y-(49+nod)*u,83,68,face<0)){
+       const nose=x+(lean+face*31)*u;
+       Front.light(ctx,nose,y-(55+nod)*u,26*u,.57+.17*Math.sin(t*4),'255,60,25');
+       Winter.vapor(ctx,nose,y-(55+nod)*u,t*1.8,u,face);
+     }else{
+       Front.prop(ctx,9,x+lean*u,y-9*u,95*u,flinch*.038);
+       if(threat)Winter.vapor(ctx,x+(lean-33)*u,y-36*u,t*2.3,.74*u,-1);
+     }
      Front.prop(ctx,15,x+24*u,y-5*u,34*u);
      ctx.strokeStyle='#452012';ctx.lineWidth=1.6*u;
      for(let j=0;j<4;j++){
@@ -1356,6 +1391,10 @@ function render(){
  for(const g of visibleGuards){
   Winter.contact(ctx,g.x,g.y+10*LEVEL_SCALE,20*LEVEL_SCALE,7*LEVEL_SCALE,.64);
   if(g.suspicion>0 && g.suspicion<1)label('?',g.x,g.y-58*LEVEL_SCALE);
+  if(!g.fleeing && !(g.distracted>run.time)){
+    const facing=Math.cos(g.angle)<0?-1:1;
+    Winter.vapor(ctx,g.x+facing*8*LEVEL_SCALE,g.y-36*LEVEL_SCALE,run.time+g.x*.001,.62*LEVEL_SCALE,facing);
+  }
   const lamp=lampPoint(g);
   const beam=g.chase?'#ff8a3d99':'#ffc16b80';
   const flip=Math.cos(g.angle)<0;
@@ -1432,6 +1471,17 @@ function render(){
  if(!p.chest)Front.coat(ctx,p.x,p.y+10*LEVEL_SCALE,57*LEVEL_SCALE,run.time,4,p.dirX<0?-1:1,p.moving);
  if(mode==='play')Front.radio(4,run.time);
  if(run.rescue){
+   // Relay the alarm from the cage to the gate, one rack at a time.
+   const age=run.time-run.rescue.freed;
+   for(const rack of shelves){
+     const x=rack.x+rack.w*.5,y=rack.y;
+     if(x<camera.x-120||x>camera.x+vw+120||y<camera.y-120||y>camera.y+vh+120)continue;
+     const delay=distance({x,y},run.mail[0])/(470*LEVEL_SCALE);
+     if(age<delay)continue;
+     const intensity=reducedMotion.matches?.5:.38+.28*Math.cos((age-delay)*5);
+     Front.light(ctx,x,y,78*LEVEL_SCALE,intensity,'255,33,10');
+     ctx.fillStyle='#ffac75';ctx.beginPath();ctx.arc(x,y,3*LEVEL_SCALE,0,7);ctx.fill();
+   }
    ctx.save();ctx.translate(camera.x,camera.y);
    ctx.fillStyle='#120d2475';ctx.fillRect(0,0,camera.w,camera.h);
    Front.light(ctx,camera.w*(reducedMotion.matches?.5:.5+.48*Math.sin(run.time*4)),camera.h*.25,camera.w*.74,.66,'255,28,12');

@@ -3,7 +3,14 @@ const { createRun, BOMB_FLIGHT, bombFlight, treeLine, POST_APPROACH, POST_RADIUS
 
 function counts(index) {
   const tally = {};
-  for (const item of createRun(index).course.obstacles) tally[item.type] = (tally[item.type] || 0) + 1;
+  const course = createRun(index).course;
+  // Preserve the original course checks and measure the extra checkpoint leg separately.
+  const originalLength = Math.round(course.length / 1.2);
+  const original = course.obstacles.filter(item => item.z < originalLength);
+  for (const item of original) tally[item.type] = (tally[item.type] || 0) + 1;
+  assert.equal(course.obstacles.length - original.length, Math.round(original.length / 5),
+    'the extended leg should keep the original obstacle density');
+  assert.ok(course.obstacles.every(item => item.z < course.length), 'obstacle past finish');
   return tally;
 }
 
@@ -29,11 +36,13 @@ for (const post of relay.markers) {
 const level3 = counts(2);
 assert.deepEqual(level3, { log: 42, stump: 36, rock: 579 });
 
-function spread(index) {
+function spread(index, extension = false) {
   const course = createRun(index).course;
-  const first = 140;
-  const end = course.length - 270;
-  const bins = 40;
+  const boundary = Math.round(course.length / 1.2);
+  // Exclude the checkpoint approach and departure, just as at start and finish.
+  const first = extension ? boundary + 130 : 140;
+  const end = extension ? course.length - 150 : boundary - 270;
+  const bins = extension ? 8 : 40;
   const width = (end - first) / bins;
   const tallies = Array(bins).fill(0);
   for (const item of course.obstacles) {
@@ -50,6 +59,10 @@ assert.ok(Math.abs(speed1 * bombFlight(0) - (speed1 / 0.75) * BOMB_FLIGHT) < 1e-
 assert.equal(bombFlight(1), BOMB_FLIGHT);
 assert.equal(bombFlight(2), BOMB_FLIGHT);
 assert.ok(Math.abs(speed3 / speed2 - 1.3) < 1e-6, 'level 3 pace should stay');
+for (const index of [0, 1, 2]) {
+  const added = spread(index, true);
+  assert.ok(added.min >= 12 && added.max - added.min <= 1, 'even coverage after the checkpoint');
+}
 const level1Spread = spread(0);
 const level2Spread = spread(1);
 assert.ok(level1Spread.min >= 12, 'level 1 still has an empty stretch ' + level1Spread.min);

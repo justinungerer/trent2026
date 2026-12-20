@@ -218,11 +218,20 @@
       for(const x of [312,431])paint('rod',x-10+17*Math.cos(angle),379+17*Math.sin(angle),140,22);
     }
     glow(676,257,116,'#ffe297bb');
+    const load=Math.min(1,run.s.cleared/run.s.stage.goal);
     if(!reduced)for(let i=0;i<5;i++){
-      const age=(time*.62+i/5)%1;
-      const d=110+age*270;
-      c.globalAlpha=Math.sin(age*Math.PI)*.7;
+      const age=(time*(.52+load*.56)+i/5)%1;
+      const d=110+age*(206+load*120);
+      c.globalAlpha=Math.sin(age*Math.PI)*(.46+load*.4);
       paint('steam',620-d*.67-age*132,122-age*245,d,d*.45);
+    }
+    if(!reduced && load>.6){
+      const pressure=(load-.6)/.4;
+      for(let j=0;j<3;j++){
+        const age=(time*1.9+j/3)%1;
+        c.globalAlpha=Math.sin(age*Math.PI)*pressure*.75;
+        paint('steam',572+age*130,364-age*94,95+age*140,56+age*53);
+      }
     }
     c.restore();
   }

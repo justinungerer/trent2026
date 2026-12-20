@@ -85,6 +85,21 @@ window.Front=(()=>{
   c.restore();
   if(cold)Winter.vapor(c,x+face*h*.087,y-h*.81,t*(effort?1.9:1),h/107,face);
  }
+ // Each interception belongs to its current mission. No extra HUD time.
+ const sequence=Math.max(0,Math.min(2,(Number(new URLSearchParams(location.search).get('sequence'))||1)-1));
+ const intercepts=[
+   ['Cover the landing craft!', 'Riflemen on the ridge!', 'Hold the breach!'],
+   ['A skier slipped the cordon.', 'He got past the relay patrol.', 'Stop that skier at the runway!'],
+   ['The skier is airborne!', 'Our scouts lost him in the valley.', 'Ungerer is still flying!'],
+   ['Watch the sidings for a handcar.', 'Ungerer is on the rails.', 'He made it through the tunnel!'],
+   ['Look for a man and a bulldog.', 'Ungerer has reached the freight gate.', 'Lock the stable. He wants the reindeer.'],
+   ['Secure the switch house.', 'Ungerer controls the points!', 'Stop his train!'],
+   ['An elf is loose in the depot.', 'Search the records room.', 'Find the elf before he transmits!'],
+   ['Ungerer is inside the perimeter.', 'Check the security doors.', 'Guard the prisoner wing!'],
+   ['Santa is out of his cell!', 'Send the reserve to the gate.', 'Stop him in the yard!'],
+   ['The workshop is running again.', 'Ungerer is on the wrapping line.', 'Keep that sleigh grounded!'],
+   ['Ungerer is on the roofs.', 'He is crossing above the patrols.', 'All reserves to the last roof!']
+ ];
  let lastCall=-1, transmission;
  function radio(ch,t){
   if(t<1){
@@ -93,7 +108,7 @@ window.Front=(()=>{
     transmission=null;
   }
   if(t<=8 || t>=12 || lastCall===ch)return;
-  const msg=['Beach command, the seawall has been breached.','Patrols, cut him off before the runway.','All batteries, the pilot is still airborne.','Stop that handcar. Cut the line.','Lock the stable. He’s after the reindeer.','Hit the yard! Stop that train!','Search the files. Someone has the route.','Seal the cell block. He’s inside.','The prisoner is loose. Send the reserve.','They’re still packing. Stop that sleigh!','All reserves to the roof! He’s through!'][ch];
+  const msg=intercepts[ch][sequence];
   {
    lastCall=ch;sound('depot-radio',.45);const line=transmission=document.createElement('div');
    line.textContent='RADIO   /   '+msg;

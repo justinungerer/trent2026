@@ -10,7 +10,8 @@ window.beachLayout=()=>{
  const boost=rally||breach?0.2:0.1;
  const authored=Math.round(mines.length/(1+boost));
  if(mines.length!==Math.round(authored*(1+boost))) throw Error('Mine count '+mines.length);
- const expected=rally?26:breach?38:35;
+ // Six initial mines and one on alternate columns, then the second pass and boost.
+ const expected=Math.round(2*(6+Math.ceil(columns/2))*(1+boost));
  if(mines.length!==expected) throw Error('Unexpected mine count '+mines.length+' expected '+expected);
  function hits(c,o){
   if(o.w!==undefined){

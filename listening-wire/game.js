@@ -1903,6 +1903,17 @@
         texPos += texStep;
         sample(wall, wallX, v, shade, fog, (y * BUF_W + x) * 4);
       }
+      // Project a narrow strip below each closed hatch in the wall buffer.
+      // Depth and the door texture coordinate keep the light inside its jambs.
+      if(hatch && drawEnd<BUF_H-1){
+        const span=Math.min(BUF_H-drawEnd,Math.ceil(lineH*.13));
+        const strength=Math.sin(Math.PI*wallX)*(1-fog);
+        for(let j=0;j<span;j++){
+          const offset=((drawEnd+j)*BUF_W+x)*4;
+          const glow=strength*(1-j/span)**2*(j<2?1:.57);
+          pix[offset]+=151*glow;pix[offset+1]+=97*glow;pix[offset+2]+=38*glow;
+        }
+      }
       if(shutter){
         const h=BUF_H/shutter.depth,top=horizon-h/2;
         const end=Math.min(BUF_H,top+(1-shutter.lift)*h);
@@ -2196,8 +2207,11 @@
     const label=target.kind==='dispatch'?'Papers':target.kind==='key'?'Key':target===LEVEL.cell?'Jail':'Exit';
     ctx.save();ctx.translate(cssW*.5,cssH-28);
     ctx.fillStyle='#0a202eee';ctx.fillRect(-76,-20,152,40);
-    const sniff=reduceMotion()?0:Math.sin(played*12);
-    Winter.mac(ctx,1,-52,16+sniff*1.5,40);
+    const close=steps<=3;
+    const sniff=reduceMotion()?0:Math.sin(played*(close?14:7));
+    const left=Math.sin(angle)<0;
+    if(close)Front.light(ctx,-52,0,22,.39,'245,181,71');
+    Winter.mac(ctx,close?3:1,-52+Math.sin(angle)*3,16+sniff,close?36:39,left);
     ctx.fillStyle='#ffe1a2';ctx.font='bold 13px system-ui';ctx.textAlign='center';
     ctx.fillText(label+' '+steps,31,5);
     ctx.translate(-14,0);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(8,9);ctx.lineTo(0,5);ctx.lineTo(-8,9);ctx.fill();ctx.restore();

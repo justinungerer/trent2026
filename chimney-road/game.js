@@ -321,6 +321,22 @@
   var bossBeaten = false;
   var fight = escapeMode ? window.TrentBoxing.create({ onWin: function () { bossBeaten = true; win(); } }) : null;
   var fallingBomb = null, bombNext = 3, roofBlasts = [];
+  let landingSnow=null;
+  function drawLandingSnow(){
+    if(!landingSnow || reduceMotion())return;
+    const t=played-landingSnow.at;
+    if(t<0 || t>.78)return;
+    ctx.save();
+    for(let i=0;i<26;i++){
+      const side=i%2?1:-1;
+      const x=landingSnow.x-camX+side*(6+t*(43+i%7*16));
+      const y=landingSnow.y-camY+t*(254*t-56-i%5*21);
+      ctx.globalAlpha=(1-t/.78)*.87;
+      ctx.fillStyle=i%3?'#f6fcff':'#b0c8e6';
+      ctx.beginPath();ctx.arc(x,y,1+i%3,0,7);ctx.fill();
+    }
+    ctx.restore();
+  }
   if (escapeMode) {
     document.getElementById('roof-objective').textContent = 'Leave cracking roofs fast. Reach Hitler at the sleigh to start the final fight.';
   }
@@ -905,6 +921,7 @@
         });
       r.releasedAt=-Infinity;
     });
+    landingSnow=null;
     fallingBomb = null; roofBlasts = []; bombNext = 3; bossBeaten = false;
     if (fight) fight.stop();
     shake = 0;
@@ -1263,19 +1280,22 @@
     ctx.quadraticCurveTo(px,py+135,px+400,py-135);
     ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();
     ctx.strokeStyle='#719269';ctx.lineWidth=1.5;ctx.stroke();
+    const outage=roofBlasts.find(b=>b.bomb && Math.abs(b.x-roof.x-roof.w*.5)<roof.w*.5+330 && Math.abs(b.y-roof.y)<380);
     for(let i=0;i<7;i++){
       const f=i/7,color=i%4;
+      // Lose individual bulbs briefly. Keep the grip and route readable.
+      const dim=outage && !reduceMotion() && i%3!==0 && outage.age>i*.032 && outage.age<.55+i*.055;
       const pulse=reduceMotion()?.75:.5+.5*Math.sin(visualTime*4.4+i*2.3+roof.x);
       ctx.save();
       ctx.translate(px+(x-px)*f,py+(y-py)*f);
       ctx.rotate(-grip.angle+(i%2?1:-1)*.94);
       const light=ctx.createRadialGradient(0,16,0,0,16,24);
-      light.addColorStop(0,'rgba('+bulbColors[color]+','+(.32+pulse*.62)+')');
+      light.addColorStop(0,'rgba('+bulbColors[color]+','+(dim?0:.32+pulse*.62)+')');
       light.addColorStop(1,'rgba('+bulbColors[color]+',0)');
       ctx.fillStyle=light;ctx.fillRect(-24,-8,48,48);
       if(imageReady(bulbs)){
         const w=bulbs.naturalWidth/2,h=bulbs.naturalHeight/2;
-        ctx.globalAlpha=.68+.32*pulse;
+        ctx.globalAlpha=dim?.23:.68+.32*pulse;
         ctx.drawImage(bulbs,color%2*w,Math.floor(color/2)*h,w,h,-14,-2,28,29);
       }
       ctx.restore();
@@ -1673,10 +1693,11 @@
     SEARCHLIGHTS.forEach(function (light) {
       var beam = searchlightState(light);
       if (Math.abs(body.x - light.x) < 430) {
-        var x = light.x - camX;
-        ctx.fillStyle = '#102635e8';ctx.fillRect(x - 95, light.labelY - camY - 22, 190, 30);
+        var x = clamp(light.x - camX, 100, VIEW_W - 100);
+        var y = clamp(light.labelY - camY, x>VIEW_W-240 ? 157 : 83, VIEW_H - 32);
+        ctx.fillStyle = '#102635e8';ctx.fillRect(x - 95, y - 22, 190, 30);
         ctx.fillStyle = beam.active ? '#ffe09a' : '#aef6b4';ctx.font = 'bold 15px system-ui';ctx.textAlign = 'center';
-        ctx.fillText((beam.active ? 'Searchlight · ' : 'Clear · ') + beam.remaining.toFixed(1) + 's', x, light.labelY - camY - 2);
+        ctx.fillText((beam.active ? 'Searchlight · ' : 'Clear · ') + beam.remaining.toFixed(1) + 's', x, y - 2);
       }
     });
   }
@@ -1864,6 +1885,8 @@
         }
       }
       if (best) {
+        if(!wasGrounded && body.vy>300 && best.id>=0 && !reduceMotion())
+          landingSnow={x:body.x,y:best.top,at:played};
         if (!wasGrounded && body.vy > 150 && window.TrentSfx) {
           window.TrentSfx.play('snow-step');
         }
@@ -2829,6 +2852,7 @@
       ctx.fillStyle='rgba(12,16,25,'+clamp((age-.32)/.12,0,1)+')';ctx.fillRect(0,0,VIEW_W,VIEW_H);
       return;
     }
+    drawLandingSnow();
     drawTrent();
     if(state==='play'&&!body.climbing){
       Front.coat(ctx,body.x-camX,body.y-camY,129,played,10,body.face,Math.abs(body.vx)>45);

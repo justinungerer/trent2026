@@ -479,6 +479,18 @@
         railHaze({x:age*42, y:-height-age*86, scale:1}, 16+age*66, 16+age*36,
           'rgba(47,55,70,' + (.92*(1-age)) + ')');
       }
+      if(!reduceMotion() && train.remaining<1.65){
+        const speed=1-train.remaining/1.65;
+        for(const side of [-1,1]){
+          for(let n=0;n<24;n++){
+            const age=(motion*2.1+n*.618)%1;
+            const x=side*(49+age*(57+102*speed)*(1+n%4*.12));
+            const y=age*32-age*(1-age)*(98+n%6*30);
+            ctx.fillStyle='rgba(226,241,255,'+(.82*(1-age)*speed)+')';
+            ctx.beginPath();ctx.arc(x,y,1+n%3,0,7);ctx.fill();
+          }
+        }
+      }
       ctx.translate(0, Math.sin(motion*29)*1.2);
       ctx.drawImage(engine,-width/2,-height,width,height);
       railHaze({x:0,y:-height*.626,scale:1}, 46+Math.sin(motion*9)*3, 35, 'rgba(255,206,104,.67)');
@@ -1232,6 +1244,11 @@
     var near = distance - 8;
     var far = Math.min(FINISH + 12, distance + VIEW_DEPTH);
     for (var lane = 0; lane < TRACK_COUNT; lane++) {
+      ctx.save();
+      if(train && train.lane===lane && !reduceMotion()){
+        const strength=Math.max(0,1-train.remaining/2.65);
+        ctx.translate(Math.sin(visualTime*62)*strength*1.45,Math.cos(visualTime*48)*strength);
+      }
       var cursor = near;
       var gaps = obstacles.filter(function (ob) {
         return ob.lane === lane && ob.kind === 'gap' && ob.x + ob.w > near && ob.x < far;
@@ -1263,6 +1280,7 @@
         cursor = Math.max(cursor, gap.x + gap.w);
       });
       trackStrip(lane, cursor, far);
+      ctx.restore();
     }
   }
 

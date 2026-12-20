@@ -358,6 +358,28 @@
   var played = 0;
   var nextCampSteps = 0;
   var nextSantaStep = 0;
+  const snowSteps=[];
+  function drawSnowSteps(){
+    if(cellPassage || !santa)return;
+    const prev=snowSteps.at(-1);
+    if(prev && (prev.at>played || Math.hypot(santa.x-prev.x,santa.y-prev.y)>100))snowSteps.length=0;
+    const last=snowSteps.at(-1);
+    if(!last || Math.hypot(santa.x-last.x,santa.y-last.y)>29){
+      const side=last?-last.side:1;
+      const angle=last?Math.atan2(santa.y-last.y,santa.x-last.x):0;
+      snowSteps.push({x:santa.x,y:santa.y,at:played,side,angle});
+      if(snowSteps.length>64)snowSteps.shift();
+    }
+    for(const f of snowSteps){
+      const alpha=Math.min(1,1-(played-f.at-9)/7);
+      if(alpha<=0 || f.x<cam-24 || f.x>cam+VIEW_W+24)continue;
+      ctx.save();ctx.translate(f.x-cam,f.y);ctx.scale(1,.54);ctx.rotate(f.angle);ctx.translate(0,6*f.side);
+      ctx.globalAlpha=alpha;
+      ctx.fillStyle='#4155749c';ctx.fillRect(-11,-4,6,8);
+      ctx.beginPath();ctx.ellipse(3,0,7,4.5,0,0,7);ctx.fill();
+      ctx.strokeStyle='#e9f6ff73';ctx.beginPath();ctx.ellipse(3,0,7,4.5,0,.4,2.45);ctx.stroke();ctx.restore();
+    }
+  }
   var victorySent = false;
   var rotateHold = false;
   var visualTime = 0;
@@ -626,7 +648,7 @@
     picks = makePicks();
     played = 0;
     nextCampSteps = 0;
-    nextSantaStep = 0;
+    nextSantaStep = 0; snowSteps.length=0;
     shake = 0;
     cam = initialCamera();
     victorySent = false;
@@ -2192,6 +2214,7 @@
       Aftermath.stain(ctx,m.x-cam,m.y,54,played-m.t);
       if(played-m.t>.34)Aftermath.prop(ctx,1,m.x-cam,m.y,108);
     }
+    drawSnowSteps();
     for(const f of bloodTrail)Aftermath.footprint(ctx,f.x-cam,f.y,0,1,f.side);
     drawSearchlights();
     if(blockMap) for(const prop of blockMap.props){

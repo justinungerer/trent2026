@@ -109,6 +109,7 @@ async function playLevel(page, touch, chapter, level) {
   await press(row.locator('.chapter-minigame'), touch);
   if (!boss) {
     await expect(page.locator('#intro-kicker')).toContainText(`Level ${level}`);
+    await expect(page.locator('#dispatch-time')).toContainText(chapter ? 'until dawn' : '06 JUN 44');
     const expectedId = await page.evaluate(
       ({ chapterId, level }) => window.TrentLevels[chapterId][level - 1].id,
       { chapterId: chapterFilms[chapter], level }
@@ -568,6 +569,8 @@ for (const [chapter, film] of chapterFilms.entries()) {
       await expect(movie).toBeVisible();
       await expect(movie).toHaveCSS('object-fit', 'contain');
       await expectInsideViewport(movie);
+      await expectInsideViewport(page.locator('#dispatch-time'));
+      await expect(page.locator('#dispatch-time')).toContainText(chapter ? '25 DEC 44' : '06 JUN 44');
       const heading = await page.locator('#intro-title').boundingBox();
       expect(Math.abs(heading.x + heading.width / 2 - size.width / 2)).toBeLessThan(1);
       await expectInsideViewport(skip);
@@ -1531,7 +1534,12 @@ test('closing effects recover from autoplay denial and rotation while level musi
   await expect.poll(() => page.evaluate(() => window.closingCue.currentTime)).toBeGreaterThan(.1);
   await expect(sound).toBeHidden();
   await page.setViewportSize(sideways);
-  await expect.poll(() => page.evaluate(() => window.closingCue.paused)).toBe(true);
+  // A mouse-driven desktop resize never invokes the phone rotation gate.
+  await expect.poll(() => page.evaluate(() => window.closingCue.paused)).toBe(hasTouch);
+  if (!hasTouch) {
+    const position = await page.evaluate(() => window.closingCue.currentTime);
+    await expect.poll(() => page.evaluate(() => window.closingCue.currentTime)).toBeGreaterThan(position);
+  }
   await page.setViewportSize(smallPhone);
   await expect.poll(() => page.evaluate(() => window.closingCue.paused)).toBe(false);
   await press(page.locator('#intro-menu'), hasTouch);
