@@ -996,6 +996,7 @@ function drawIntakeDepth(x,motion){
  const swing=Math.sin(motion*1.25+x*.009)*.15;
  g.save();g.translate(x+102,44);g.rotate(swing);
  g.strokeStyle='#4d473d';g.lineWidth=3;g.beginPath();g.moveTo(0,0);g.lineTo(0,63);g.stroke();
+ Front.shaft(g,0,71,0,315,116,motion);
  depotLight(0,78,55,40,'rgba(213,175,113,.32)');
  g.fillStyle='#5c5141';g.beginPath();g.ellipse(0,63,22,7,0,Math.PI,0);g.fill();
  g.restore();
@@ -1007,6 +1008,7 @@ function drawOperationalBay(tile,width,motion){
  const x=origin+(tile%2?1-anchor:anchor)*width;
  if(sector===0){
   painted('depot-window',x,201,65,109);
+  Front.shaft(g,x,139,128,278,80,motion,true);
  }else if(sector===1){
   const swing=reduceMotion.matches?0:Math.sin(motion*1.5+x*.003)*.03;
   g.save();g.translate(x,160);g.rotate(swing);
@@ -1121,6 +1123,10 @@ function roomBackdrop(kind,t){
    g.fillRect((j*211+Math.sin(t+j)*12+y*.18)%1254,y+115,2,3);
   }
   g.restore();
+  for(const [a,b] of windows){
+   const mid=(a+b)/2;
+   Front.shaft(g,mid,kind==='workshop'?162:126,(625-mid)*.38,403,(b-a)*.72,t,kind!=='boiler');
+  }
   if(kind==='boiler'){
    glow(627,362,153,'rgba(255,106,12,'+(.32+.09*Math.cos(t*12)+.045*Math.sin(t*37))+')');
    if(steam.naturalWidth)for(const x of [277,737,1000])for(let k=0;k<4;k++){

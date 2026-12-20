@@ -998,7 +998,12 @@
     const stroke = (1 - Math.cos(motionPhase * Math.PI * 2)) / 2;
     const bob = fall || lowMotion || run.braking ? 0 : (stroke - 0.5) * 3;
     const turn = clamp((Math.abs(lean) - 1.5) / 17, 0, 1);
+    Winter.contact(ctx,point.x,point.y-3,size*.28,size*.068,.61);
     skiWake(view,point,size,turn,fall);
+    if(!lowMotion&&!fall&&(turn>.12||run.braking)){
+      const side=lean<0?1:-1;
+      Front.air(ctx,2,point.x+side*size*.23,point.y-3,size*.94,size*.38,run.braking?.74:turn*.68);
+    }
     const mirror = lean < 0;
     if (fall) {
       const frame = fall.fallback && (lowMotion || !art[fall.name]) ? fall.fallback : fall.name;
@@ -1168,6 +1173,8 @@
     const view = viewPosition();
     drawBackdrop(view);
     drawGround(view);
+    Front.aurora(ctx,width,horizon*.62,run.elapsed,run.index===2?.67:.52);
+    Front.drift(ctx,0,width,horizon-3,height*.14,run.elapsed,view*1.3,.46);
     Front.radio(1,run.elapsed);
     if (run.index === 0) drawTimberline(view);
     else if (run.index === 1) {

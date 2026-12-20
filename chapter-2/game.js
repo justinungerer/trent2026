@@ -553,8 +553,9 @@ function drawCompanion(){
  const worried=run.player.hull===1;
  const watch=!run.rescue&&!m.dig&&m.idle>.7&&m.pose!==1&&m.pose!==6&&!cheer&&!(m.rush>t);
  const look=watch&&(worried || m.idle%6<2.2);
- const pose=celebrating?7:look?(worried&&m.idle%2<.7?17:3):m.pose??9;
- const flip=look?run.player.x<m.x:Math.cos(m.angle)<0;
+ const affection=watch&&!worried&&!reducedMotion.matches&&m.idle>4&&Math.abs(m.x-run.player.x)<100*u;
+ const pose=celebrating?7:affection?(m.idle%9<1.4?4:m.idle%9<3?6:3):look?(worried&&m.idle%2<.7?17:3):m.pose??9;
+ const flip=look||affection?run.player.x<m.x:Math.cos(m.angle)<0;
  const lift=!reducedMotion.matches&&(pose===2||pose===3||pose===5)?Math.sin(t*23)*2*u:0;
  Winter.mac(ctx,pose,m.x,m.y+10*u-jump+lift,58*u,flip);
  if(worried&&watch)Winter.vapor(ctx,m.x+(flip?-1:1)*20*u,m.y-22*u,t*2.5,.66*u,flip?-1:1);
@@ -1266,6 +1267,10 @@ function render(){
  drawYard(clearance);
  snowDetail();
  drawYardAtmosphere();
+ ctx.save();ctx.translate(camera.x,camera.y);
+ Front.drift(ctx,2,vw,vh*.77,vh*.21,run.time,camera.x*.7,.43);
+ Front.drift(ctx,0,vw,vh*.18,vh*.35,run.time*.67,camera.x*.35,.32);
+ ctx.restore();
  if(!run.rescue){
    // Patrols cross behind the shelves and stay in the yard as the camera pans.
    const u=LEVEL_SCALE, march=reducedMotion.matches?124:run.time*29;

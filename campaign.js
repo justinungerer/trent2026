@@ -684,7 +684,10 @@ function logFinish(run) {
   const id = run.finalFight ? 'final-fight' : run.levels[run.levelIndex]?.id || run.chapter.id;
   const old = records[id];
   const points = Math.max(100, 10000 - report.seconds * 5 - report.hits * 150);
+  run.earnedMedal = Headquarters.medal({score:points});
   records[id] = {
+    clean: Boolean(old?.clean || old?.hits === 0 || !report.hits),
+    plus: Boolean(old?.plus || (run.plus && report.hits<=1 && report.seconds<=run.plus)),
     best: Math.min(old?.best || Infinity, report.seconds),
     score: Math.max(old?.score || 0, points),
     ...(Number.isFinite(report.points) ? {gameScore:Math.max(old?.gameScore ?? -Infinity,report.points)}
@@ -694,6 +697,7 @@ function logFinish(run) {
     time: (old?.time || 0) + report.seconds
   };
   try { localStorage.setItem(logKey, JSON.stringify(records)); } catch {}
+  return report;
 }
 function addLevelReplays(row, chapter, back, completed) {
   const details = document.createElement('details');
@@ -707,7 +711,7 @@ function addLevelReplays(row, chapter, back, completed) {
     const button = document.createElement('button');
     button.className = 'secondary';
     button.textContent = (index + 1) + ' · ' + (level?.title || chapter.title);
-    if (record) button.textContent += ' · Best ' + clockText(record.best) + ' · ' + (record.gameScore ?? record.score) + (record.gameScore == null ? ' mission pts' : ' pts');
+    if (record) button.textContent += ' · '+Headquarters.medal(record)+' · Best ' + clockText(record.best) + ' · ' + (record.gameScore ?? record.score) + (record.gameScore == null ? ' mission pts' : ' pts');
     button.onclick = () => launchGame(chapter, 0, { returnToMenu: back, selectedLevel: index });
     details.append(button);
   });
@@ -993,6 +997,7 @@ function showStart() {
   section.appendChild(form);
   section.appendChild(start);
   window.TrentSaves.home(section, form, start);
+  Headquarters.home(section,form);
   campaignRoot.appendChild(section);
   title.focus({ preventScroll: true });
 }
@@ -1374,7 +1379,7 @@ function openMissionFrame(url, title) {
   document.getElementById('game').title = title;
   var menuButton = document.getElementById('mission-menu');
   var returnToMenu = active && active.returnToMenu;
-  menuButton.textContent = returnToMenu === showSharedChapter ? 'Chapter start' : 'Chapter menu';
+  menuButton.textContent = returnToMenu?.menuLabel || (returnToMenu === showSharedChapter ? 'Chapter start' : 'Chapter menu');
   menuButton.hidden = !returnToMenu;
   document.getElementById('mission').classList.toggle('briefing-menu', Boolean(returnToMenu));
   menuButton.onclick = returnToMenu ? function () {
@@ -1873,6 +1878,7 @@ function launchGame(chapter, score, options) {
     levels: levels,
     levelIndex: practice ? selectedLevel : (options.resumeIndex || 0),
     flightLoadout: options.flightLoadout,
+    plus: options.plus,
     practice: practice
   };
   launchMissionLevel(active);
@@ -1891,13 +1897,22 @@ function launchMissionLevel(run) {
   run.runId = null;
   if (run.levels.length > 1) closeMission();
   if (level) {
+    playLevelFilm(run.chapter,run.levelIndex,level,function () {
+      openMissionLevel(run, level.original ? undefined : level.id);
+    }, run.returnToMenu);
+    return;
+  }
+  openMissionLevel(run);
+}
+
+function playLevelFilm(chapter,index,level,done,back) {
     var filmSeconds = level.filmSeconds || 24;
     playIntro({
-      id: run.chapter.id,
+      id: chapter.id,
       newLevel: true,
-      sequence: run.levelIndex + 1,
+      sequence: index + 1,
       musicLevel: level.original ? 'main' : level.id,
-      kicker: run.chapter.kicker + ' · Level ' + (run.levelIndex + 1),
+      kicker: chapter.kicker + ' · Level ' + (index + 1),
       title: level.title,
       lines: level.lines,
       continuity: level.continuity,
@@ -1907,12 +1922,7 @@ function launchMissionLevel(run) {
       }),
       videoPath: './assets/level-video/' + level.id + '.mp4',
       videoVersion: level.videoVersion
-    }, function () {
-      openMissionLevel(run, level.original ? undefined : level.id);
-    }, run.returnToMenu);
-    return;
-  }
-  openMissionLevel(run);
+    }, done, back);
 }
 
 function openMissionLevel(run, stage) {
@@ -2062,7 +2072,7 @@ function showEnding(returnToMenu) {
   document.getElementById('final-stats')?.remove();
   var home = document.getElementById('ending-home');
   var hasMenu = typeof returnToMenu === 'function';
-  home.textContent = hasMenu ? 'Chapter menu' : 'Start screen';
+  home.textContent = returnToMenu?.menuLabel || (hasMenu ? 'Chapter menu' : 'Start screen');
   home.onclick = hasMenu ? returnToMenu : showStart;
   closeMission();
   cinema.hidden = true;
@@ -2139,7 +2149,11 @@ function playChapterScenes(chapter, levelIndex, done, back) {
 
 function finishMission() {
   var run = active;
-  logFinish(run);
+  const report=logFinish(run);
+  if(run.plus && report){
+    Headquarters.result(run,report);
+    return;
+  }
   if (run.practice) {
     run.returnToMenu();
     return;

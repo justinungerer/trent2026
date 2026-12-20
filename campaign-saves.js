@@ -133,10 +133,15 @@ window.TrentSaves = (function () {
     else if (current.damaged) status.textContent='The save could not be read. Enter a password to unlock chapters.';
     if (save) {
       const resume=button('continue-game',save.next?'Continue game':'Replay victory',()=>{
-        sessionSave=current.raw;
-        if (!save.next) return showEnding();
-        if (!save.nextIndex) return openChapter(save.next.id);
-        launchGame(save.next,save.data.score,{resumeIndex:save.nextIndex,flightLoadout:save.data.loadout});
+        function resumeMission(){
+          sessionSave=current.raw;
+          if (!save.next) return showEnding();
+          if (!save.nextIndex) return openChapter(save.next.id);
+          launchGame(save.next,save.data.score,{resumeIndex:save.nextIndex,flightLoadout:save.data.loadout});
+        }
+        if (save.next && Date.now()-save.data.savedAt>=86400000 && window.Headquarters)
+          return Headquarters.recap(save,resumeMission);
+        resumeMission();
       },'primary');
       const where=document.createElement('span');
       where.textContent=save.label+' · '+save.title;
@@ -198,7 +203,7 @@ window.TrentSaves = (function () {
       '<label><input type="checkbox" id="auto-save"> Auto-save future levels</label></div></div>';
     const scenes=window.TrentChapterScenes?.[chapter.id];
     const shot=scenes?.[last?'chapterEnd':run.levelIndex===0?'afterFirst':'afterSecond']?.[0];
-    if (shot) card.querySelector('.dispatch-art').style.backgroundImage='url("./assets/chapter-scenes/'+shot.art+'")';
+    if (shot) card.querySelector('.dispatch-art').style.backgroundImage='url("./'+(shot.art.startsWith('assets/')?shot.art:'assets/chapter-scenes/'+shot.art)+'")';
     card.querySelector('.eyebrow').textContent=chapter.kicker+' · Level '+(run.levelIndex+1)+' · '+target.percent+'%';
     const title=card.querySelector('h1');
     title.textContent=last?'Chapter complete':'Save your progress?';
@@ -224,6 +229,7 @@ window.TrentSaves = (function () {
       shareButtons(code,pin,target.next?.kicker || 'All chapters');
       status.textContent='Save progress on this device?';
     }
+    if(run.earnedMedal)card.querySelector('.dispatch-art span').textContent+=' · '+run.earnedMedal;
     function save(quit) {
       const previous=read();
       const overwrites=previous.save && (sessionSave!==previous.raw || previous.save.cleared>=target.cleared);
@@ -265,5 +271,7 @@ window.TrentSaves = (function () {
     }
   }
 
-  return {home,newGame,offer,shareButtons};
+  return {home,newGame,offer,shareButtons,read,resolve,
+    importSave(data){return write(data,read());}
+  };
 })();

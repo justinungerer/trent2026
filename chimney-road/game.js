@@ -2314,6 +2314,10 @@
         ctx.save();ctx.translate(roof.x-camX,roof.y-camY-slideDrop);ctx.transform(1,slideDrop/roof.w,0,1,0,0);
         ctx.drawImage(roofImg,0,0,roof.w,dh);ctx.restore();
       }else ctx.drawImage(roofImg, roof.x - camX, roof.y - camY, roof.w, dh);
+      if(roof!==slideRoof && roof.w>138 && !reduceMotion()){
+        const gust=(visualTime*.31+n*.73)%1;
+        Front.air(ctx,2,roof.x-camX+roof.w-42+gust*81,roof.y-camY-8,169,46,.66*Math.sin(gust*Math.PI));
+      }
       if(roof.fragile){
         ctx.save();ctx.translate(roof.x-camX,roof.y-camY);
         const stress=roof.crackAt?clamp(1-(roof.crackAt-played)/1.85,0,1):0;
@@ -2923,6 +2927,8 @@
     }
     drawSky();
     drawPanorama();
+    Front.aurora(ctx,VIEW_W,174,visualTime,escapeMode?.25:.48);
+    Front.drift(ctx,1,VIEW_W,106,166,visualTime*.47,camX*.06,.24);
     if (eaves) drawEavesVillage();
     else if (flags) drawLanternValley();
     else if (escapeMode) drawBlackoutStreet();
@@ -2957,6 +2963,7 @@
       paintedProp('chimney',stack.x-camX-17,roof.y-camY-stack.h,34,stack.h+4);
       ctx.restore();
     }
+    Front.drift(ctx,0,VIEW_W,VIEW_H*.84,135,visualTime,camX*.16,.36);
     drawRoofs();
     drawCaps();
     drawRooftopAction();

@@ -69,6 +69,90 @@ window.Front=(()=>{
   }
   c.restore();
  }
+ // Paint only behind active objects. Use the supplied scene clock so pausing
+ // or repainting never advances the simulation or consumes its random numbers.
+ const weather=new Image(), wisps=[];
+ function air(c,id,x,y,w,h,alpha){
+  if(alpha<=0)return;
+  if(!weather.src){
+   weather.decoding='async';
+   weather.src='../assets/winter-air.webp';
+  }
+  if(!weather.complete || !weather.naturalWidth)return;
+  let tile=wisps[id];
+  if(!tile){
+   tile=document.createElement('canvas');
+   tile.width=tile.height=512;
+   const g=tile.getContext('2d'), size=weather.naturalWidth/2;
+   g.drawImage(weather,id%2*size,Math.floor(id/2)*size,size,size,0,0,512,512);
+   // Feather the atlas boundaries before stretching mist across a landscape.
+   const fade=g.createRadialGradient(256,256,140,256,256,256);
+   fade.addColorStop(0,'#fff');fade.addColorStop(1,'#fff0');
+   g.globalCompositeOperation='destination-in';
+   g.fillStyle=fade;g.fillRect(0,0,512,512);
+   wisps[id]=tile;
+  }
+  c.save();c.globalAlpha*=sat(alpha);
+  // Fog and spindrift only occupy the central strip. Skip the transparent rows.
+  const inset=id===0?90:id===2?52:0;
+  const height=h*(512-2*inset)/512;
+  c.drawImage(tile,0,inset,512,512-2*inset,x-w/2,y-height/2,w,height);c.restore();
+ }
+ function drift(c,id,w,y,h,t,offset=0,alpha=.4){
+  const shift=(still.matches?0:t*.036)-offset/w;
+  for(let i=0;i<3;i++){
+   const phase=shift+i*.56+.19;
+   const x=(phase-1.68*Math.floor(phase/1.68)-.34)*w;
+   const lift=(i-1)*.15+.055*Math.sin(phase*5);
+   if(x>-.345*w && x<1.345*w)air(c,id,x,y+h*lift,w*.69,h*(1+i*.13),alpha);
+  }
+ }
+ let curtain;
+ function aurora(c,w,h,t,strength){
+  if(!curtain){
+   curtain=document.createElement('canvas');
+   curtain.width=640;curtain.height=180;
+   const g=curtain.getContext('2d');
+   for(let x=0;x<640;x++){
+    const y=92+30*Math.sin(x*.012)+10*Math.sin(x*.034)+4*Math.sin(x*.079);
+    const band=g.createLinearGradient(0,y-112,0,y+33);
+    band.addColorStop(0,'#536ad000');band.addColorStop(.36,'#8a75ff42');
+    band.addColorStop(.65,'#2bcbbe99');band.addColorStop(.75,'#69ffd8bc');
+    band.addColorStop(1,'#249bc100');
+    g.globalAlpha=.68+.15*Math.sin(x*.17)+.08*Math.sin(x*1.31)+.08*Math.cos(x*.44);
+    g.fillStyle=band;g.fillRect(x,0,1,180);
+   }
+  }
+  const clock=still.matches?0:t;
+  c.save();
+  c.globalAlpha*=strength*(.89+.11*Math.sin(clock*.39));
+  c.drawImage(curtain,w*(-.15+.14*Math.sin(clock*.073)),h*(-.09+.05*Math.cos(clock*.28)),w*1.3,h);
+  c.restore();
+ }
+ // Shaft of light from a window or overhead fixture. The dust stays inside it.
+ function shaft(c,x,y,dx,h,r,t,cool=false){
+  const clock=still.matches?0:t;
+  const rgb=cool?'167,213,255':'255,193,107';
+  c.save();c.translate(x,y);c.transform(1,0,dx/h,1,0,0);
+  const beam=c.createLinearGradient(0,0,0,h);
+  beam.addColorStop(0,'rgba('+rgb+',.16)');
+  beam.addColorStop(.57,'rgba('+rgb+',.075)');
+  beam.addColorStop(1,'rgba('+rgb+',0)');
+  c.fillStyle=beam;
+  for(let i=0;i<4;i++){
+   const a=r*(.23*i+.3);
+   c.globalAlpha=i===0?.46:.2;
+   c.beginPath();c.moveTo(-a*.24,0);c.lineTo(a*.24,0);c.lineTo(a,h);c.lineTo(-a,h);c.fill();
+  }
+  c.fillStyle=cool?'#dcf5ff':'#ffe7ac';
+  for(let i=0;i<16;i++){
+   const u=(clock*(.038+.009*(i%4))+i*.618)%1;
+   c.globalAlpha=.62*Math.sin(u*Math.PI);
+   const px=Math.sin(4.73*i+clock*.34)*r*(.14+u*.54);
+   c.fillRect(px,u*h,h*.005,h*.005);
+  }
+  c.restore();
+ }
  function coat(c,x,y,h,t,chapter,face=1,effort=false,cold=true){
   const wear=chapter/10,frost=sat(t/65)*.72;
   c.save();c.translate(x,y);c.scale(h*face,h);
@@ -130,5 +214,5 @@ window.Front=(()=>{
   c.fillStyle='#ffe9be';c.textAlign='center';c.font='bold '+Math.max(13,h*.05)+'px Georgia';
   c.fillText(title,w*.5,h*.944,w*.86);c.restore();
  }
- return {prop,light,fire,fragments,ash,coat,radio,sound,cut,still};
+ return {air,drift,aurora,shaft,prop,light,fire,fragments,ash,coat,radio,sound,cut,still};
 })();

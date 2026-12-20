@@ -91,7 +91,8 @@
     last[rateKey] = now;
     var clip = new Audio(root + kind + '.wav?v=' + cacheTag);
     var baseVolume = (volume[kind] || level) * (gain ?? 1);
-    if (pan && audioSettings) audioSettings.applyVolume(clip, Math.min(1, baseVolume * scale), pan);
+    const ambient=/^(gunfire|burst|blast|camp-|foley-impact|foley-metal|bark|bell|snow-step|punch|knock|steel-|body)/.test(kind);
+    if ((pan || ambient) && audioSettings) audioSettings.applyVolume(clip, Math.min(1, baseVolume * scale), pan, ambient);
     else setClipVolume(clip, Math.min(1, baseVolume * scale));
     var entry = { kind: kind, clip: clip, baseVolume: baseVolume };
     var done = function () {

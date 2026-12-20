@@ -2847,6 +2847,14 @@
     ctx.clearRect(0, 0, cssW, cssH);
     ctx.translate(jx, jy);
     drawBeach();
+    const coastline = Math.max(0,worldToY(0));
+    // Smoke on the far shore tracks the horizon rather than the landing craft.
+    for(let i=0;i<3;i++){
+      const x=cssW*(.16+i*.38)-cameraX*scale*.034;
+      const drift=reduceMotion()?0:Math.sin(seaTime*.46+i)*cssW*.012;
+      Front.air(ctx,3,x+drift,coastline*.56,cssW*.26,cssH*.31,.55);
+    }
+    Front.drift(ctx,0,cssW,coastline,cssH*.16,seaTime,cameraX*scale*.07,.44);
     if(!reduceMotion()){
       for(let i=0;i<3;i++){
         const t=(seaTime+i*2.19)%6.8,x=cssW*(.22+i*.29),y=cssH*.14;
@@ -2863,6 +2871,10 @@
       drawTidalBeach();
       if(player.x<1340){
         const end=worldToX(770);
+        for(let i=0;i<5;i++){
+          const t=reduceMotion()?.4:(seaTime*.39+i*.72)%1;
+          Front.air(ctx,2,end-68+46*t,coastline+(i+.4)*cssH*.2,cssH*.52,cssH*.17,.56*Math.sin(t*Math.PI));
+        }
         const water=ctx.createLinearGradient(end-288,0,end,0);
         water.addColorStop(0,'#2349569e');water.addColorStop(.73,'#456a7869');water.addColorStop(1,'#d9ece600');
         ctx.save();ctx.fillStyle=water;ctx.fillRect(0,Math.max(0,worldToY(0)),Math.max(0,end),cssH);

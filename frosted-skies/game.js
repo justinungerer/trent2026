@@ -1337,6 +1337,14 @@ function render() {
   g.fillRect(0, 0, W, H);
   const scroll = time * 115;
   drawTerrain(art.valley, scroll);
+  // Clouds over the valley cast soft shadows below the flight lane.
+  const breeze=reduceMotion.matches?0:time;
+  for(let i=0;i<4;i++){
+    const y=((breeze*146+i*(H+260)/4)%(H+260))-130;
+    const x=W*((i%2?.95:.05)+.09*Math.sin(breeze*.43+i));
+    haze(x+34,y+42,W*.39,76,'rgba(15,32,61,.34)');
+    Front.air(g,1,x,y,W*.84,W*.54,.61);
+  }
   groundShadow('sleigh',player.x,player.y,62,player.bank*.52);
   for(const e of enemies){
     if(e.hp>0 && !e.withdrawn && !e.escaped && e.y>0)
@@ -1375,6 +1383,7 @@ function render() {
   if(pass===1)for(let i=0;i<9;i++)haze((i*113)%W,(scroll*1.7+i*73)%960-100,126,66,'rgba(244,249,255,.45)');
   if(pass===1){
     const c=cloudPosition(time);
+    Front.air(g,1,c.x,c.y,245,162,.76);
     for(let j=0;j<8;j++)haze(c.x+Math.cos(j*2.4)*65,c.y+Math.sin(j*2.4)*34,70,49,'rgba(205,238,255,.46)');
     g.save();g.strokeStyle=cloudCover?'#afffea':'#f5fdffac';g.lineWidth=2;g.setLineDash([6,7]);
     g.beginPath();g.ellipse(c.x,c.y,98,65,0,0,7);g.stroke();g.restore();

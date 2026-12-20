@@ -49,6 +49,44 @@ window.Field = (() => {
     html:not(.reading-game-instructions) :is(.hud,.boxing-hud,#hud,header) {font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #05111e,0 0 6px #05111e99}
     html:not(.reading-game-instructions) :is(#pause,#box-pause,#resume){font:800 15px system-ui;border:2px solid #ead1a3;border-radius:10px;background:#102636ed;color:#fff0cd;min-height:44px}
   `;
+  // Only opt in after the player saves a layout. Preserve native offsets and
+  // transforms, including joystick hit testing and the centre brake button.
+  try {
+    const prefs=JSON.parse(localStorage.getItem('trent-touch-v1'));
+    if(prefs&&(prefs.size!==100||prefs.lift||prefs.inset||prefs.opacity!==100)){
+      const bounded=(n,min,max,def)=>Number.isFinite(n)?Math.min(max,Math.max(min,n)):def;
+      const size=bounded(prefs.size,90,115,100)/100;
+      const lift=bounded(prefs.lift,0,42,0);
+      const inset=bounded(prefs.inset,0,24,0);
+      const opacity=bounded(prefs.opacity,55,100,100)/100;
+      const sets={
+        prologue:['#stick','#fire,#brace'],
+        'blackout-run':['#steer-left','#steer-right','#brake'],
+        'white-rail':['.track-pad','#brake,#pump'],
+        'chapter-2':['#pad','#send-mac'],
+        'rescue-junction':[null,null,'.controls'],
+        'shelf-escape':['#move','.action-buttons'],
+        'listening-wire':['.pad','.action-stack'],
+        'holding-camp':['#move-pad','.attacks'],
+        'wrapping-line':['.mark-controls','.belt-controls'],
+        'chimney-road':['.move,.boxing-left','#jump,.boxing-right']
+      };
+      const game=location.pathname.split('/').filter(Boolean).filter(x=>x!=='index.html').pop();
+      sets[game]?.forEach((selector,i)=>{
+        if(!selector)return;
+        const full=i===2&&game!=='blackout-run';
+        // Scale each connected group together so Load cannot slide over Bay 4.
+        // The retry counter needs clearance above stacked combat controls.
+        const stacked=['prologue','white-rail','holding-camp','chimney-road'].includes(game);
+        const factor=full?Math.min(size,1):size;
+        const gap=i===2?0:Math.min(inset,innerWidth*.046)*(i?-1:1);
+        const y=stacked?'clamp(-'+lift+'px,calc(310px - 100dvh),0px)':'-'+lift+'px';
+        style.textContent+='\n:is('+selector+'){translate:'+gap+'px '+y+'!important;'+
+          'scale:'+factor+'!important;opacity:'+opacity+'!important;transform-origin:'+
+          ['left','right','center'][i]+' bottom!important;}';
+      });
+    }
+  }catch{}
   document.head.append(style);
   function overlay(name) {
     const el = document.createElement('div');

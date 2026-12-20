@@ -640,6 +640,9 @@
       ctx.fillStyle = '#101b2c';
       ctx.fillRect(0, 0, width, height);
       if (ready(ring)) ctx.drawImage(ring, 0, -height * .023, width, height * 1.046);
+      const wind=bout?.time||0;
+      Front.drift(ctx,1,width,height*.113,height*.34,wind*.55,0,.24);
+      Front.shaft(ctx,width*.21,height*.082,width*.042,height*.63,height*.245,wind);
       if (ready(ridgeChimney)) {
         ctx.save();
         ctx.globalAlpha = .46;

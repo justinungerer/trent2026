@@ -1298,6 +1298,12 @@
       dpr * view.oy
     );
     drawCover(sceneImg);
+    if(!sorting && !loading){
+      Front.shaft(ctx,519,86,11,254,96,visualTime);
+      for(const x of [186,321,414])Front.shaft(ctx,x,115,96,218,64,visualTime,true);
+    }else if(loading){
+      Front.drift(ctx,2,VIEW_W,248,80,visualTime,0,.42);
+    }
     if (sorting) drawIntakeDock();
     else if (loading) drawLoadingThreshold();
     else drawWrappingShop();
@@ -1371,7 +1377,10 @@
       const chew=scrapsUntil-visualTime;
       const dogX=loading?166:140;
       Winter.contact(ctx,dogX,361,51,8,.71);
-      Winter.mac(ctx,chew>0?8:0,dogX,362+(chew>0?Math.sin(chew*26)*4:0),76);
+      const idle=reduceMotion()?0:visualTime%17;
+      const pose=chew>0?8:idle>15?4:idle>12?3:idle>10?1:0;
+      Winter.mac(ctx,pose,dogX,362+(chew>0?Math.sin(chew*26)*4:0),76);
+      if(!pose&&!reduceMotion())Winter.vapor(ctx,dogX+25,349,visualTime*.85,.53,1);
       if(chew>0){
           if(tornGift)drawGift(tornGift,169,340+Math.sin(chew*26)*4,Math.max(4,chew*48));
         for(let n=0;n<12;n++){

@@ -1877,9 +1877,15 @@
       drawTunnel();
     } else {
       drawSky();
+      Front.light(ctx,VIEW_W*.64,HORIZON_Y-4,92,.43,'255,192,118');
+      Front.drift(ctx,0,VIEW_W,HORIZON_Y+13,108,visualTime,0,.63);
       if (siding) bridges.forEach(drawBridgeBed);
       drawPaintedTrackside();
       drawRailScenery();
+      for(const side of [-1,1]){
+        const phase=reduceMotion()?.45:(visualTime*.34+(side+1)*.24)%1;
+        Front.air(ctx,2,VIEW_W*(.5+side*.38)+phase*70,HORIZON_Y+69+phase*36,365,79,.62*Math.sin(phase*Math.PI));
+      }
       for(let i=Math.ceil((distance-7)/132);i*132-distance<VIEW_DEPTH;i++){
         if(onBridgeBank(i*132))continue;
         const side=i%2?1:-1,p=project(i*132,CENTER_LANE+side,side*167),w=215*p.scale;

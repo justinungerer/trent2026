@@ -2439,3 +2439,19 @@ test('cell block cover stops charges and chains, guards can flank it',async({pag
   });
   expect(result).toEqual({blocked:true,stopped:true,flanked:true});
 });
+
+test('largest custom layout keeps all four cargo bays clear of Load',async({page,hasTouch})=>{
+  test.skip(!hasTouch);
+  await page.addInitScript(()=>localStorage.setItem('trent-touch-v1',
+    JSON.stringify({size:115,lift:42,inset:24,opacity:85})));
+  const game=await playLevel(page,true,9,3);
+  for(const [width,height] of [[568,280],[568,320],[844,390]]){
+    await page.setViewportSize({width,height});
+    const load=game.locator('#wrap-box');
+    await expectInsideViewport(load);
+    const bays=game.locator('#cargo-bays');
+    await expectInsideViewport(bays);
+    const a=await bays.boundingBox(),b=await load.boundingBox();
+    expect(a.x+a.width<=b.x||a.y+a.height<=b.y).toBe(true);
+  }
+});

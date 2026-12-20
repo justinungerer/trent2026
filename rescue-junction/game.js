@@ -260,6 +260,10 @@
     }else if(dog.high||busy)pose=17+Math.floor(t*6)%2;
     else if(s.bone)pose=6;
  else if(Math.abs((trent>228?95:265)-x)>1){pose=13+Math.floor(t*12)%4;flip=trent>228;}
+    if(!pose && !reduced){
+      // Wake for a charged switch, then settle back beside Trent.
+      pose=s.pressure===100?6:t%13>11?3:t%13>9?1:0;
+    }
     Winter.mac(c,pose,x,y,60,flip);
     if(s.bone&&!s.signal){
       panel(312,578,101,46,'#6f4928','#2d1b0b','#ffd676');
@@ -458,6 +462,11 @@
       glow(26,54,38,'#ffac3655');
       paint('bridge',-10,636,445,101);
     });
+    // Keep the landscape behind the wagon glass and outside the instrument panel.
+    c.save();c.beginPath();c.rect(0,105,301,512);c.clip();
+    Front.drift(c,0,300,395,160,t,0,.61);
+    c.translate(0,92);Front.aurora(c,304,232,t,.66);
+    c.restore();
     glow(26,54,27,'rgba(255,194,79,'+(.34+.11*Math.sin(t*4))+')');
     if(mode==='play')Front.radio(5,s.seconds);
     const raid=t%13;
@@ -535,7 +544,16 @@
       c.drawImage(face(p.color),-5,-5,10,10);c.restore();
     }
 
+    Winter.contact(c,212,683,210,16,.82);
     engine(shift,t);
+    // The locomotive headlamp catches snow and damp steel under the wheels.
+    c.save();c.translate(390,679);c.scale(1,.12);
+    Front.light(c,0,0,104,.74,'255,199,94');
+    c.restore();
+    if(!reduced){
+      const vent=t%5;
+      if(vent<1.65)Front.air(c,0,349-vent*58,671-vent*12,95+vent*78,68,.77*Math.sin(Math.PI*vent/1.65));
+    }
     if(s.level===2){
       panel(322,628,35,23,'#af3329','#67221f','#ffdd96',3);
       label('★',339,646,18,'#ffdf8a');

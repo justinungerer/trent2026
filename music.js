@@ -1,6 +1,7 @@
 'use strict';
 const soundtrack = document.getElementById('soundtrack');
 const musicButton = document.getElementById('music');
+let archiveOpen = false;
 let scoredFilm = null;
 let levelEffects = null;
 let effectsVolume = 0.5;
@@ -34,7 +35,7 @@ let musicSegment = 'opening';
 let segmentTrack = '01-jingle-bells.mp3';
 let beforeBoss = null;
 const playlistPlayer = window.TrentPlaylist.createPlayer(soundtrack, function () {
-  return wantsMusic && !scoredFilm && !document.hidden;
+  return wantsMusic && !archiveOpen && !scoredFilm && !document.hidden;
 }, function () { return segmentTrack; });
 
 function updateMusic() {
@@ -110,6 +111,7 @@ function endBossMusic() {
 }
 
 window.TrentMusic = {
+  archive(open){archiveOpen=open;syncMusic();},
   startBoss: startBossMusic,
   endBoss: endBossMusic,
   enabled: function () { return wantsMusic && filmVolume > 0; },

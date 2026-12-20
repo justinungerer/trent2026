@@ -2272,6 +2272,13 @@
     blockMap?.rear(cam,reduceMotion()?0:visualTime,campGlow,state==='play');
     drawGate();
     drawCampScenery();
+    if(cellPassage){
+      for(let x=320-cam%617;x<VIEW_W+170;x+=617)
+        Front.shaft(ctx,x,15,-124,370,129,visualTime,true);
+    }else{
+      Front.drift(ctx,0,VIEW_W,BAND_TOP+102,276,visualTime,cam*.32,.24);
+      Front.drift(ctx,2,VIEW_W,BAND_TOP+162,94,visualTime,cam*.8,.48);
+    }
     if(state==='play')Front.radio(8,played);
     if(gateBreach){
       const a=played-gateBreach.t,x=gateBreach.side>0?VIEW_W-167:167;

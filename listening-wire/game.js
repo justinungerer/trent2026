@@ -1745,6 +1745,14 @@
     pix[di + 3] = 255;
   }
 
+  // Precompute vertical shading once, outside the per-pixel raycaster.
+  const masonry=new Float32Array(256), lightFalloff=new Float32Array(256);
+  for(let i=0;i<256;i++){
+    const v=i/255, seam=Math.max(0,1-7*Math.min(v,1-v));
+    masonry[i]=1-.3*seam*seam;
+    lightFalloff[i]=Math.max(0,1-Math.abs(v-.26)*1.45);
+  }
+
   function paintWorld() {
     var dirX = player.dirX;
     var dirY = player.dirY;
@@ -1896,12 +1904,27 @@
       }
       const hatch=doorCells.get(mapY*MAP_W+mapX);
       if(hatch)wall=hatchTexture||wall;
+      // Keep the light fixed to the masonry as the player turns.
+      // Darken the ceiling and skirting seams, with alternating pools of light.
+      const bay=(mapX+mapY)%3;
+      const lamp=bay===0 ? .24*(1-Math.abs(2*wallX-1)) : 0;
       for (y = drawStart; y <= drawEnd; y++) {
         v = texPos;
         if (v < 0) v = 0;
         if (v > 0.999) v = 0.999;
         texPos += texStep;
-        sample(wall, wallX, v, shade, fog, (y * BUF_W + x) * 4);
+        const heightIndex=(v*256)|0;
+        sample(wall,wallX,v,shade*(masonry[heightIndex]+lamp*lightFalloff[heightIndex]),fog,(y*BUF_W+x)*4);
+      }
+      // Let light from the wall fall away across the floor in perspective.
+      if(lamp>0 && !hatch && drawEnd<BUF_H-1){
+        const span=Math.min(BUF_H-drawEnd,Math.ceil(lineH*.22));
+        const intensity=lamp*(1-fog);
+        for(let j=0;j<span;j++){
+          const pixel=((drawEnd+j)*BUF_W+x)*4;
+          const power=intensity*(1-j/span);
+          pix[pixel]+=81*power;pix[pixel+1]+=56*power;pix[pixel+2]+=23*power;
+        }
       }
       // Project a narrow strip below each closed hatch in the wall buffer.
       // Depth and the door texture coordinate keep the light inside its jambs.
