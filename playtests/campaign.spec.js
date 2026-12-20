@@ -2195,3 +2195,71 @@ test('natural chapter ending waits for a decision after the last shot',async({pa
   await pop.getByRole('button',{name:'Save & start Chapter 3'}).tap();
   await expect(page.locator('#intro-kicker')).toHaveText('Chapter 3');
 });
+
+test('cell passage routes, pickups and guard pursuit work on both legs',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,1,()=>{
+    const open=(x,y)=>!blockMap.at(x,y)&&!crateAt(x,y);
+    const inaccessible=picks.filter(p=>!open(p.x,p.y));
+    // Search the walking band with all breakable cover intact.
+    const routes=new Map(),queue=[{x:START_X,y:400}];
+    const key=p=>p.x+','+p.y;
+    routes.set(key(queue[0]),null);
+    for(let i=0;i<queue.length;i++){
+      const p=queue[i];
+      for(const [dx,dy] of [[16,0],[-16,0],[0,16],[0,-16]]){
+        const x=p.x+dx,y=p.y+dy,id=x+','+y;
+        if(x<START_X||x>GATE_X||y<BAND_TOP+16||y>BAND_BOT-8||routes.has(id)||!open(x,y))continue;
+        routes.set(id,p);queue.push({x,y});
+      }
+    }
+    const close=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)<22;
+    for(const p of picks)if(!queue.some(q=>close(p,q)))throw Error('Unreachable pickup at '+key(p));
+    const route=[];
+    for(let p=queue.find(q=>close(cellKey,q));p;p=routes.get(key(p)))route.unshift(p);
+    function walk(p){
+      moveSanta(p.x-santa.x,p.y-santa.y);
+      if(Math.hypot(p.x-santa.x,p.y-santa.y)>1)throw Error('Obstruction at '+key(p));
+    }
+    for(const p of route)walk(p);
+    const boss=waves.at(-1);
+    Object.assign(boss,{spawned:true,sent:boss.batches,pending:[],members:[]});
+    updatePickups();
+    const areas=new Set(route.map(p=>blockMap.room(p.x)));
+    for(const p of route.reverse()){
+      if(p.x<EXIT_X)break;
+      walk(p);
+    }
+    moveSanta(EXIT_X-santa.x,EXIT_Y-santa.y);
+    const guard={x:START_X,y:300};
+    for(let i=0;i<3500&&!close(guard,santa);i++){
+      const point=blockMap.chase(guard,santa),dx=point.x-guard.x,dy=point.y-guard.y;
+      const step=Math.min(1,5/Math.hypot(dx,dy));
+      guard.x+=dx*step;guard.y+=dy*step;
+      if(blockMap.at(guard.x,guard.y))throw Error('Guard walked through cover');
+    }
+    return {inaccessible,keyTaken,rooms:areas.size,exit:close(santa,{x:EXIT_X,y:EXIT_Y}),caught:close(guard,santa)};
+  });
+  expect(result).toEqual({inaccessible:[],keyTaken:true,rooms:7,exit:true,caught:true});
+});
+
+test('cell block cover stops charges and chains, guards can flank it',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,1,()=>{
+    spawnFoe(waves[0],0);
+    const guard=foes.at(-1);
+    Object.assign(guard,{x:588,y:320,kind:'heavy',state:'go',rushing:.5,line:1,hp:5});
+    Object.assign(santa,{x:790,y:320,face:-1,atk:'chain',weapon:{kind:'chain',hits:2}});
+    const hp=santa.hp;
+    strike();
+    const blocked=guard.hp===5;
+    for(let i=0;i<10&&guard.rushing>0;i++)updateFoe(guard,.02);
+    const stopped=guard.state==='hurt' && guard.x<600 && santa.hp===hp;
+    let flanked=false;
+    for(let i=0;i<460;i++){
+      updateFoe(guard,.02);
+      if(blockMap.at(guard.x,guard.y))throw Error('Guard clipped through bunks');
+      if(guard.state==='wind'){flanked=true;break;}
+    }
+    return {blocked,stopped,flanked};
+  });
+  expect(result).toEqual({blocked:true,stopped:true,flanked:true});
+});

@@ -30,9 +30,10 @@
   var gateFight = stage === 'hold-the-gate';
   var keyTaken = false;
   var keyTurnAt = 0;
-  var BAND_TOP = Math.round(VIEW_H * 0.22);
-  var BAND_H = Math.round(VIEW_H * 0.75);
+  var BAND_TOP = cellPassage ? 190 : Math.round(VIEW_H * 0.22);
+  var BAND_H = cellPassage ? 384 : Math.round(VIEW_H * 0.75);
   var BAND_BOT = BAND_TOP + BAND_H;
+  var blockMap = cellPassage ? createCellBlock(ctx,BAND_TOP,BAND_BOT,VIEW_W) : null;
   var OLD_WALK = 664;
   var OLD_VIEW = 844;
   var yardPassage = !cellPassage && !gateFight;
@@ -61,6 +62,17 @@
   }
   obstacles.push({type:'fence',x:START_X+.81*WALK,y:BAND_TOP+.32*BAND_H},
     {type:'barrel',x:START_X+.852*WALK,y:BAND_TOP+.64*BAND_H});
+  if (cellPassage) {
+    // Breakable side routes through the staggered aisles.
+    for (const [x,y,type] of [[950,298,'crate'],[1890,505,'fence'],[3020,317,'crate'],
+      [4220,279,'barrel'],[5050,487,'crate'],[6650,473,'fence'],[7560,308,'barrel'],
+      [7950,245,'fence'],[9870,462,'crate']]) obstacles.push({x,y,type});
+    gateEl.previousElementSibling.textContent='Cell block';
+    canvas.setAttribute('aria-label','Santa fights through the cell block to recover the key and return to Intake.');
+    hintEl.textContent='Move around bunks. Smash wooden barriers.';
+    document.getElementById('camp-move').textContent = 'Steer around bunks and bars. Use them to stop charges. Smash crates and fences to open shortcuts.';
+    document.getElementById('start').textContent = 'Escape the cell block';
+  }
   var SANTA_H = Math.round(VIEW_H * 0.28);
   var MAX_HP = 5 + (window.TrentMissionBonus || 0);
   var MAX_STAMINA = 10;
@@ -235,7 +247,7 @@
   }
   WAVE_PLAN.push(finale);
   document.getElementById('camp-goal').textContent = cellPassage
-    ? 'Beat the Key Warden at the far right. Take his key back to the exit halfway along the passage.'
+    ? 'Beat the Key Warden on the far right. Take the key from his desk back to the Intake door halfway along the passage.'
     : gateFight ? 'Clear each section of guards. Beat the Yard Enforcer at the gate.'
     : 'Clear the yard, then beat the Key Warden and Yard Enforcer together.';
   var towerNote = document.getElementById('camp-towers');
@@ -404,9 +416,9 @@
 
   function moveSanta(dx, dy) {
     var x = clamp(santa.x + dx, 48, frontX());
-    if (!crateAt(x, santa.y)) santa.x = x;
+    if (!crateAt(x, santa.y) && !blockMap?.at(x,santa.y)) santa.x = x;
     var y = clamp(santa.y + dy, BAND_TOP + 12, BAND_BOT - 8);
-    if (!crateAt(santa.x, y)) santa.y = y;
+    if (!crateAt(santa.x, y) && !blockMap?.at(santa.x,y)) santa.y = y;
   }
 
   function makeWaves() {
@@ -444,6 +456,11 @@
         y: BAND_TOP + BAND_H * (slot % 2 ? .5 : .73),
         got: false, stamina: true
       });
+    }
+    if (blockMap) for (const pick of out) {
+      blockMap.unstick(pick);
+      const crate=crateAt(pick.x,pick.y);
+      if (crate) pick.y=crate.y+(crate.y>BAND_TOP+80?-56:56);
     }
     return out;
   }
@@ -568,7 +585,9 @@
   function renderHud() {
     var left = living();
     if (state === 'win') gateEl.textContent = 'Open';
-    else if (cellPassage) gateEl.textContent = exitLabel();
+    else if (cellPassage) gateEl.textContent = keyTaken
+      ? (santa.x > EXIT_X+58 ? '← Intake' : santa.x < EXIT_X-58 ? 'Intake →' : 'Exit')
+      : santa.x>=cellKey.x-62 ? (waveClear(waves[waves.length-1])?'Take key':'Key Warden') : blockMap.room(santa.x)+' →';
     else if (allClear()) gateEl.textContent = 'The gate';
     else if (left === 1) gateEl.textContent = '1 guard';
     else if (left === 0) {
@@ -626,7 +645,7 @@
     pauseSheet.hidden = true;
     winSheet.hidden = true;
     loseSheet.hidden = true;
-    hintEl.hidden = false;
+    hintEl.hidden = cellPassage;
     renderHud();
     say(cellPassage || gateFight ? document.getElementById('camp-goal').textContent
       : 'Santa has ' + MAX_HP + ' hit points. The wreath gate is down the yard.');
@@ -706,7 +725,7 @@
       dx = e.x - santa.x;
       dy = e.y - santa.y;
       d = Math.abs(dx) + Math.abs(dy) * 1.4;
-      if (Math.abs(dx) < aimReach && Math.abs(dy) < aimDepth && d < bestD) {
+      if (Math.abs(dx) < aimReach && Math.abs(dy) < aimDepth && d < bestD && (!blockMap || blockMap.clear(santa,e))) {
         best = e;
         bestD = d;
       }
@@ -766,7 +785,9 @@
       y = below > BAND_BOT - 8 || (above >= BAND_TOP + 12 && y <= crate.y) ? above : below;
     }
 
-    picks.push({ x: x, y: y, got: false, stamina: stamina, weapon: weapon });
+    const drop={ x, y, got:false, stamina, weapon };
+    blockMap?.unstick(drop);
+    picks.push(drop);
     say(weapon === 'chain' ? 'A guard dropped an iron chain.' :
       weapon === 'knuckles' ? 'A guard dropped brass knuckles.' :
       weapon === 'club' ? 'A guard dropped a billy club.' :
@@ -783,6 +804,7 @@
     const limit=dir>0?Math.min(WORLD_R,cam+VIEW_W-30):Math.max(40,cam+30);
     const distance=Math.max(0,Math.min(force,(limit-from)*dir,block?(block.x-from)*dir-26:force));
     e.x=clamp(from+dir*distance,40,WORLD_R);
+    blockMap?.unstick(e);
     if(force>22){
       e.knock={from,to:e.x,t:played,impact:distance<force};
       if(distance<force){
@@ -846,9 +868,10 @@
       const barrel=p.type==='barrel';
       if(barrel && p.t<.27 || p.spent)continue;
       if(!barrel)p.x+=p.face*496*dt;
+      if(blockMap?.at(p.x,p.y)){p.spent=true;continue;}
       for(const e of foes){
         if(!e.hp||e.state==='gone'||KIND[e.kind].boss)continue;
-        if(Math.hypot(e.x-p.x,(e.y-p.y)*1.2)<(barrel?218:58)){
+        if(Math.hypot(e.x-p.x,(e.y-p.y)*1.2)<(barrel?218:58) && (!blockMap || blockMap.clear(p,e))){
           hurtFoe(e,barrel?4:2);
           if(!barrel){p.t=1;break;}
         }
@@ -945,13 +968,13 @@
       if (e.state === 'gone' || e.state === 'out' || e.hp <= 0) continue;
       dx = (e.x - santa.x) * santa.face;
       dy = Math.abs(e.y - santa.y);
-      if (dx > -12 && dx < bestD && dy < 52) {
+      if (dx > -12 && dx < bestD && dy < 52 && (!blockMap || blockMap.clear(santa,e))) {
         best = e;
         bestD = dx;
       }
     }
     if (!best) {
-      const crate=obstacles.find(c=>!c.broken && Math.abs(c.y-santa.y)<65 &&
+      const crate=obstacles.find(c=>!c.broken && Math.abs(c.y-santa.y)<65 && (!blockMap || blockMap.clear(santa,c)) &&
         (c.x-santa.x)*santa.face>0 && (c.x-santa.x)*santa.face<clip.reach+62);
       if(crate){
         crate.dents=(crate.dents||0)+(santa.atk==='punch'?1:2);
@@ -1018,7 +1041,7 @@
     // Only Santa gets the weapon's bonus reach and damage.
     var weapon = e.loot?.weapon;
     if (weapon === 'chain') sfx('foley-metal-a');
-    if (dx > -8 && dx < KIND[e.kind].reach && dy < 46) {
+    if (dx > -8 && dx < KIND[e.kind].reach && dy < 46 && (!blockMap || blockMap.clear(e,santa))) {
       if (weapon === 'club') sfx('foley-impact-b');
       if (weapon === 'knuckles') sfx('foley-metal-b');
       hurtSanta(e);
@@ -1083,6 +1106,7 @@
     };
     if (wave.together) e.x = cam + (spec.side === 'right' ? VIEW_W - 155 : 155);
     e.x = clamp(e.x, 24, WORLD_R);
+    blockMap?.unstick(e);
     foes.push(e);
     wave.members.push(e);
   }
@@ -1197,9 +1221,25 @@
       e.rushing-=dt;
       if(e.rushing>.55){e.anim='idle';return;}
       e.anim='walk';e.animT+=dt*2;e.x=clamp(e.x+e.line*465*dt,25,WORLD_R);
-      if(Math.abs(dx)<50&&Math.abs(dy)<38){hurtSanta(e,'Shoulder charge');e.rushing=0;}
+      if(blockMap?.at(e.x,e.y)){
+        blockMap.unstick(e);
+        e.rushing=0;
+        sfx('foley-metal-b');
+      }else if(Math.abs(dx)<50&&Math.abs(dy)<38){hurtSanta(e,'Shoulder charge');e.rushing=0;}
       if(e.rushing<=0){e.cool=1.65;e.state='hurt';e.t=.6;}
       return;
+    }
+    if(blockMap){
+      const waypoint=blockMap.chase(e,santa);
+      if(waypoint!==santa){
+        const distLeft=Math.hypot(waypoint.x-e.x,waypoint.y-e.y);
+        const step=Math.min(1,kind.speed*dt/distLeft);
+        e.face=waypoint.x<e.x?-1:1;
+        e.x+=(waypoint.x-e.x)*step;
+        e.y+=(waypoint.y-e.y)*step;
+        e.anim='walk';e.animT+=dt;
+        return;
+      }
     }
     if(e.kind==='light'&&e.cool>.32&&Math.abs(dx)<125){
       e.x=clamp(e.x-e.face*205*dt,24,WORLD_R);e.anim='walk';e.animT+=dt;return;
@@ -1265,7 +1305,7 @@
     for (i = 0; i < picks.length; i++) {
       p = picks[i];
       if (p.got) continue;
-      if (Math.abs(p.x - santa.x) < 36 && Math.abs(p.y - santa.y) < 42) {
+      if (Math.abs(p.x - santa.x) < 36 && Math.abs(p.y - santa.y) < 42 && (!blockMap || blockMap.clear(santa,p))) {
         if (p.weapon) {
           if (santa.weapon) continue;
           var gear = WEAPON[p.weapon];
@@ -1357,7 +1397,7 @@
         }
         window.TrentSfx.play(cellPassage?'corridor-step':'snow-step', .38);
       }
-      moving = mx !== 0 || my !== 0;
+      moving = santa.x !== beforeX || santa.y !== beforeY;
       if (santa.anim !== (moving ? 'walk' : 'idle')) {
         santa.anim = moving ? 'walk' : 'idle';
         santa.animT = 0;
@@ -1390,6 +1430,7 @@
     for (i = 0; i < foes.length; i++) {
       foes[i].y = clamp(foes[i].y, BAND_TOP + 16, BAND_BOT - 8);
       foes[i].x = clamp(foes[i].x, 20, WORLD_R);
+      blockMap?.unstick(foes[i]);
     }
     updatePickups();
     updateTowers(dt);
@@ -1687,7 +1728,7 @@
       var key = cellKey.x - cam;
       if (key > -85 && key < VIEW_W + 85) {
         campGlow(key, BAND_TOP + 24, 112, 82, 'rgba(191,159,111,.28)');
-        drawCampSetting(2, key, BAND_TOP + 54, 92, 59);
+        if(!blockMap.desk(key,cellKey.y))drawCampSetting(2,key,cellKey.y+8,115,68);
       }
       return;
     }
@@ -1957,8 +1998,15 @@
       ctx.fillText(label, doorX, EXIT_Y - 130);
       if (!keyTaken) {
         ctx.fillStyle = '#ffe4a3';
-        ctx.fillText(waveClear(waves[waves.length - 1]) ? 'Building key' : 'Defeat the Key Warden', cellKey.x - cam, cellKey.y - 48);
-        if (imageReady(keyImg)) ctx.drawImage(keyImg, cellKey.x - cam - 32, cellKey.y - 42, 64, 36);
+        ctx.fillText(waveClear(waves[waves.length - 1]) ? 'Building key' : 'Defeat the Key Warden', cellKey.x - cam, cellKey.y - 132);
+        if (imageReady(keyImg)) {
+          const ready=waveClear(waves[waves.length-1]);
+          const px=cellKey.x-cam+27,py=cellKey.y-48;
+          ctx.fillStyle='#291b14';
+          ctx.fillRect(px-45,py-17,90,28);
+          if (ready) campGlow(px,py,75,49,'rgba(255,198,65,.65)');
+          ctx.drawImage(keyImg,px-42,py-26,84,46);
+        }
       }
       ctx.restore();
       return;
@@ -2103,6 +2151,8 @@
       dpr * view.oy
     );
     drawYard();
+    blockMap?.backdrop(cam,reduceMotion()?0:visualTime,campGlow);
+    blockMap?.rear(cam,reduceMotion()?0:visualTime,campGlow,state==='play');
     drawGate();
     drawCampScenery();
     if(state==='play')Front.radio(8,played);
@@ -2146,6 +2196,9 @@
     }
     for(const f of bloodTrail)Aftermath.footprint(ctx,f.x-cam,f.y,0,1,f.side);
     drawSearchlights();
+    if(blockMap) for(const prop of blockMap.props){
+      if(prop.x>cam-130 && prop.x<cam+VIEW_W+130)list.push({y:prop.y,prop});
+    }
     obstacles.forEach(function (crate) {
       if (Math.abs(crate.x - cam - VIEW_W / 2) < VIEW_W / 2 + 80) {
         list.push({ y: crate.y + 24, crate: crate });
@@ -2166,6 +2219,11 @@
     if (santa) list.push({ y: santa.y, hero: true });
     list.sort(function (a, b) { return a.y - b.y; });
     for (i = 0; i < list.length; i++) {
+      if (list[i].prop) {
+        const prop=list[i].prop;
+        blockMap.draw(prop,prop.x-cam,santa,foes,shadow,campGlow,reduceMotion()?0:visualTime);
+        continue;
+      }
       if (list[i].crate) {
         drawCrate(list[i].crate);
         continue;

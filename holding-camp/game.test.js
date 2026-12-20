@@ -15,6 +15,7 @@ test('holding camp blocks use the guard type odds and let weapon damage through'
   let roll;
   const context = {
     Math: { abs: Math.abs, max: Math.max, random: () => roll },
+    blockMap: null,
     KIND: { light: {}, warden: { boss: 'Key Warden' } },
     CLIP: { santa: { punch: { reach: 92, dmg: 1 }, club: { reach: 115, dmg: 3 }, knuckles: { reach: 92, dmg: 1 }, chain: { reach: 230, dmg: 2 } } },
     sfx() {},
