@@ -1178,7 +1178,9 @@ function keyHook(x,visible){
 function door(x,label,open,shortcut=false,destination){
  if(x<camera-160||x>camera+W+160)return;
  const t=reduceMotion.matches?0:elapsed;
- depotLight(x,416,147,26,'#000b');
+ Winter.contact(g,x,406,136,21,.86);
+ // Shade the wall immediately behind the timber frame.
+ Winter.contact(g,x,298,138,180,.68);
  g.fillStyle='#110e0c';g.fillRect(x-60,206,120,195);
  if(open){
   const tunnel=g.createLinearGradient(0,235,0,403);

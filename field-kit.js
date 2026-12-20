@@ -40,6 +40,8 @@ window.Field = (() => {
     .hud-block > :first-child:not(strong){letter-spacing:.065em;color:#f5deb4;font-weight:750}
     html[data-game="frosted-skies"] .card :is(#retry-current,#restart-sequence,.ghost){background:#19354b;color:#ffedcc;border:1px solid #d6b784;margin-top:5px}
     header #status {color:#ffdbac;font-weight:850;font-variant-numeric:tabular-nums}
+    body:has(#toast:not([hidden])) .field-call {top:17%}
+    body:has(#boarding-sheet:not([hidden]),#map-sheet:not([hidden])) .field-call {display:none}
     .field-ready{top:48%;font-size:34px;min-width:64px;z-index:60}
     .field-damage{position:fixed;inset:0;box-shadow:inset 0 0 42px 9px #ff452ac4;pointer-events:none;z-index:12}
     .field-call[hidden],.field-ready[hidden],.field-damage[hidden]{display:none}

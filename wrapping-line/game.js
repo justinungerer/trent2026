@@ -118,8 +118,10 @@
 
   var sceneImg = new Image();
   var trentImg = new Image();
-  sceneImg.src = sorting ? 'art/freight-intake.webp' : loading ? 'art/loading-bay.webp' : 'art/scene.webp';
+  sceneImg.src = sorting ? 'art/freight-intake.webp' : loading ? 'art/loading-bay.webp' : 'art/wrapping-shop.webp';
   var beltImg = new Image();
+  const workbench = new Image();
+  workbench.src = '../shelf-escape/art/props/wood-crate.webp';
   beltImg.src = 'art/painted-belt.webp';
   trentImg.src = 'art/painted-trent-wrap.webp';
   var trentWorkImg = new Image();
@@ -850,44 +852,44 @@
     ctx.restore();
   }
 
-  function drawRibbonReel(x, y, color, angle) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    if(Winter.prop(ctx,'reel',-11,-11,22,22)){ctx.restore();return;}
-    var rim = ctx.createRadialGradient(-2, -2, 1, 0, 0, 12);
-    rim.addColorStop(0, '#e0c09b');rim.addColorStop(.52, color);rim.addColorStop(1, '#48372a');
-    ctx.fillStyle = rim;
-    ctx.beginPath();ctx.ellipse(0, 0, 9, 9.5, 0, 0, Math.PI * 2);ctx.fill();
-    ctx.strokeStyle = '#2a2b29a8';
-    ctx.lineWidth = 2;
-    for (var spoke = 0; spoke < 3; spoke++) {
-      ctx.rotate(Math.PI * 2 / 3);
-      ctx.beginPath();ctx.moveTo(3, 0);ctx.lineTo(7, 0);ctx.stroke();
+  function drawWrappingShop() {
+    const time=reduceMotion()?0:visualTime;
+    shopLight(348,145,177,183,'rgba(255,187,92,.18)');
+    shopLight(243,195,138,174,'rgba(137,194,234,.12)');
+    for(let i=0;i<9;i++){
+      shopLight(430+i*35,31+12*Math.sin(i*.65),27,24,
+        'rgba(248,154,61,'+(.13+.09*Math.sin(time*2+i))+')');
     }
-    ctx.fillStyle = '#987f64';
-    ctx.beginPath();ctx.arc(0, 0, 2.5, 0, Math.PI * 2);ctx.fill();
-    ctx.restore();
   }
 
-  function drawWrappingShop() {
-    var travel = reduceMotion() ? 0 : beltTravel;
-    var index = Math.max(0, batch - 1);
-    var tint = ['rgba(232,176,105,.29)', 'rgba(123,171,171,.29)', 'rgba(220,142,110,.37)','rgba(142,199,219,.34)'][index];
-    var reel = ['#905443', '#557879', '#9a664b','#448b98'][index];
-    shopLight(486, 109, 312, 130, tint);
-    for (var spool = 0; spool < 3; spool++) {
-      drawRibbonReel(255, 79 + spool * 27, reel, travel * (.017 + spool * .003));
+  // A rack of live rollers shares its centre lines with the aiming and
+  // diversion logic. Keep the top of each belt at the parcel's bottom edge.
+  function drawConveyors(){
+    if(!imageReady(beltImg))return;
+    const w=beltImg.naturalWidth,h=beltImg.naturalHeight;
+    const left=TARGET-36, right=Math.max(SPAWN_X,(cssW-view.ox)/view.s+24);
+    const travel=reduceMotion()?0:beltTravel;
+    Winter.contact(ctx,660,377,339,22,.92);
+    ctx.save();
+    if(jammed&&!reduceMotion())ctx.translate(2*Math.sin(visualTime*32),0);
+    for(const x of [left+13,left+167,left+366,right-38]){
+      const post=ctx.createLinearGradient(x,0,x+15,0);
+      post.addColorStop(0,'#161418');post.addColorStop(.27,'#866b50');
+      post.addColorStop(.58,'#453c34');post.addColorStop(1,'#18181a');
+      ctx.fillStyle=post;ctx.fillRect(x,168,15,206);
+      Winter.contact(ctx,x+7,375,27,6,.8);
     }
-    // Put moving highlights inside the painted conveyor's existing inspection wheels.
-    for (var roller = 0; roller < 6; roller++) {
-      var x = 264 + roller * 56, y = 228 + roller * 7.9;
-      var phase = travel * .035 + roller * .2;
-      ctx.fillStyle = 'rgba(216,190,157,.56)';
-      ctx.beginPath();
-      ctx.ellipse(x + Math.cos(phase) * 3, y + Math.sin(phase) * 4, 2, 1.4, phase, 0, Math.PI * 2);
-      ctx.fill();
+    for(const y of LANES){
+      const top=y+21;
+      ctx.drawImage(beltImg,0,0,w,h*.72,left,top,right-left,27);
+      ctx.save();
+      ctx.beginPath();ctx.rect(left+41,top+2,right-left-94,5);ctx.clip();
+      for(let x=left-travel%170;x<right;x+=170)
+        ctx.drawImage(beltImg,w*.21,h*.09375,w*.55,h*.109375,x,top+2,171,5);
+      ctx.restore();
+      if(Math.abs(markY-y)<=MEET)shopLight(TARGET,top,72,23,'rgba(255,185,64,.55)');
     }
+    ctx.restore();
   }
 
   function drawLoadingThreshold() {
@@ -1113,6 +1115,8 @@
   function drawParcels() {
     for (var i = 0; i < parcels.length; i++) {
       var parcel = parcels[i];
+      if(parcel.loadedAt===undefined && parcel.explodedAt===undefined && parcel.rejectedAt===undefined)
+        Winter.contact(ctx,parcel.x,parcel.y+26,38,8,.78);
       if (parcel.loadedAt !== undefined) {
         var progress = Math.min(1, (visualTime - parcel.loadedAt) / LOAD_SECONDS);
         var spot = cargoSpot(parcel.bay, parcel.slot);
@@ -1163,6 +1167,7 @@
   }
 
   function drawScrapChute() {
+    Winter.contact(ctx,SCRAP_X,SCRAP_Y+31,54,10,.84);
     if(!Winter.prop(ctx,'bin',SCRAP_X-43,SCRAP_Y-18,86,53)){
       ctx.fillStyle = '#624436';
       roundBox(SCRAP_X - 37, SCRAP_Y - 13, 74, 36);
@@ -1218,7 +1223,8 @@
     var width = 78 * 0.65;
     var height = width * targetingBowImg.naturalHeight / targetingBowImg.naturalWidth;
     ctx.save();
-    ctx.globalAlpha = 0.8;
+    ctx.shadowColor = '#ffcd70';
+    ctx.shadowBlur = 7;
     ctx.drawImage(targetingBowImg, TARGET - width / 2, markY - height / 2, width, height);
     ctx.restore();
   }
@@ -1229,6 +1235,7 @@
     var footX = 214;
     var footY = 356;
     if (!imageReady(trentImg)) return;
+    Winter.contact(ctx,footX,footY-1,65,13,.76);
     frame = trentFrame();
     if (!loading && !sorting && bowT > 0 && !reduceMotion() && imageReady(trentWorkImg)) {
       var workFrame = frame - 2;
@@ -1288,8 +1295,11 @@
     if(state==='play')Front.radio(9,played);
     const raid=played%14;
     if(!departure){
-      Front.fire(ctx,405,249,42,visualTime);
-      Front.prop(ctx,11,356,259,101);
+      if(sorting){
+        Winter.contact(ctx,326,298,75,10,.57);
+        Front.prop(ctx,11,326,298,89);
+        Front.fire(ctx,366,288,28,visualTime);
+      }
       if(raid>10&&!reduceMotion()){
         const age=raid-10;
         if(age<.1&&state==='play'&&lastRaid!==Math.floor(played/14)){
@@ -1316,24 +1326,15 @@
         }
       }
     }else Front.prop(ctx,13,546,336,184,Math.sin(visualTime*5)*.025);
-    const work=reduceMotion()||jammed?0:Math.sin(visualTime*3.6);
-    if(!departure)Aftermath.prop(ctx,sorting?5:4,719,321+work*1.5,86,work*.043);
-    if(!loading)Aftermath.prop(ctx,sorting?4:5,584+work*5,320-Math.abs(work)*2,69,-work*.036);
-    if (imageReady(beltImg)) {
-      var beltShake = jammed && !reduceMotion() ? Math.sin(visualTime * 32) * 2 : 0;
-      shopLight(621,376,197,13,'rgba(21,12,9,.62)');
-      ctx.drawImage(beltImg, 439 + beltShake, 320, 363, 64);
-      // Scroll only the painted slats. Keep the motor and roller housings fixed.
-      if(!reduceMotion()){
-        const w=beltImg.naturalWidth,h=beltImg.naturalHeight;
-        ctx.save();ctx.translate(439+beltShake,320);
-        ctx.beginPath();ctx.rect(47,6,266,7);ctx.clip();
-        const pitch=363*.55;
-        for(let dx=47-beltTravel%pitch;dx<313;dx+=pitch)
-          ctx.drawImage(beltImg,w*.21,h*.09375,w*.55,h*.109375,dx,6,pitch+.5,7);
-        ctx.restore();
-      }
+    if(!departure){
+      const work=reduceMotion()||jammed?0:Math.sin(visualTime*3.6);
+      const station=packing?336:394;
+      Winter.contact(ctx,station,338,70,12,.78);
+      if(imageReady(workbench)) ctx.drawImage(workbench,station-46,289,92,52);
+      Winter.contact(ctx,station,296,49,9,.69);
+      Aftermath.prop(ctx,sorting?5:4,station,298,80,work*.035);
     }
+    drawConveyors();
     if (!loading) drawScrapChute();
     if (loading) {
       if(!departure&&cargoAnchor){
@@ -1359,7 +1360,9 @@
       drawBow();
       drawTrent();
       const chew=scrapsUntil-visualTime;
-      Winter.mac(ctx,chew>0?8:0,140,362+(chew>0?Math.sin(chew*26)*4:0),76);
+      const dogX=loading?166:140;
+      Winter.contact(ctx,dogX,361,51,8,.71);
+      Winter.mac(ctx,chew>0?8:0,dogX,362+(chew>0?Math.sin(chew*26)*4:0),76);
       if(chew>0){
           if(tornGift)drawGift(tornGift,169,340+Math.sin(chew*26)*4,Math.max(4,chew*48));
         for(let n=0;n<12;n++){

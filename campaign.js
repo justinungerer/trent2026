@@ -1137,10 +1137,8 @@ function fitFilmControls() {
   var root = document.documentElement;
   // Fixed controls are laid out against the layout viewport. The visible
   // rectangle can be smaller or panned on phones.
-  var right = root.clientWidth - viewport.offsetLeft - viewport.width;
   root.style.setProperty('--film-visible-top', Math.max(0, viewport.offsetTop) + 'px');
   root.style.setProperty('--film-visible-left', Math.max(0, viewport.offsetLeft) + 'px');
-  root.style.setProperty('--film-visible-right', Math.max(0, right) + 'px');
   root.style.setProperty('--film-visible-width', viewport.width + 'px');
 }
 
@@ -2154,7 +2152,12 @@ window.TrentOrientation.acceptMissionInstructions = function (source) {
 window.TrentOrientation.subscribe(syncTurn);
 if (window.visualViewport) {
   fitFilmControls();
-  window.addEventListener('resize', fitFilmControls);
+  window.addEventListener('resize', function () {
+    fitFilmControls();
+    // On rotation WebKit can deliver the new visual viewport before the
+    // layout viewport has caught up. Recheck once layout has settled.
+    window.requestAnimationFrame(fitFilmControls);
+  });
   window.visualViewport.addEventListener('resize', fitFilmControls);
   window.visualViewport.addEventListener('scroll', fitFilmControls);
 }

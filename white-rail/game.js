@@ -1276,6 +1276,7 @@
     if (imageReady(sprite)) {
       var w = ob.kind === 'crate' ? 62 : 92;
       var h = w * sprite.naturalHeight / sprite.naturalWidth;
+      Winter.contact(ctx,0,0,w*.69,9,.53);
       ctx.drawImage(sprite, -w / 2, -h, w, h);
       ctx.restore();
       return;
@@ -1309,6 +1310,7 @@
     var width = worldWidth * position.scale;
     var height = width * image.naturalHeight / image.naturalWidth;
     if (position.x + width / 2 < 0 || position.x - width / 2 > VIEW_W || position.y - height > VIEW_H) return;
+    Winter.contact(ctx,position.x+width*.08,position.y-1,width*.71,width*.103,.39);
     ctx.drawImage(image, position.x - width / 2, position.y - height, width, height);
   }
 

@@ -1911,10 +1911,8 @@
   }
 
   function shadow(x, y, width, far) {
-    ctx.fillStyle = 'rgba(18, 26, 44, ' + (far ? 0.16 : 0.28) + ')';
-    ctx.beginPath();
-    ctx.ellipse(x, y + 3, width, far ? 5 : 7, 0, 0, Math.PI * 2);
-    ctx.fill();
+    Winter.contact(ctx,x+width*.12,y+3,width*1.45,far?9:15,far ? .52 : .69);
+    Winter.contact(ctx,x,y,width*.92,far?4:6,.52);
   }
 
   function drawCampSetting(frame, x, bottom, width, height) {

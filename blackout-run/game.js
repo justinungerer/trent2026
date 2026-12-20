@@ -396,7 +396,9 @@
     if (descent < 0.47) {
       ctx.save();
       ctx.globalAlpha = 0.78 * clamp((0.47 - descent) * 8, 0, 1);
-      drawMast(width * 0.24 - view * 0.33, horizon * 0.91, width * 0.14, true);
+      const base=width*.24-view*.33;
+      Winter.contact(ctx,base,horizon+height*.012,width*.064,height*.008,.32);
+      drawMast(base,horizon+height*.012,width*.14,true);
       ctx.restore();
     }
     // Side slopes stay beyond the ski corridor and frame the existing collision trees.
@@ -689,6 +691,8 @@
     if(!keyMessage && (point.x+w/2<0 || point.x-w/2>width || point.y-h>height))return;
     const heading = keyMessage;
     const bob = marker && !reducedMotion.matches ? Math.sin(paintTime * 4) * scale * 0.22 : 0;
+    if(!marker && w>9 && distance<300)
+      Winter.contact(ctx,point.x+w*.08,point.y,w*.65,Math.max(1.6,w*.085),.28);
     if(object.type==='pine'&&!object.flip){
       const alpha=ctx.globalAlpha;
       if(distance>80)ctx.globalAlpha=clamp(1-(distance-80)/380,.32,1);

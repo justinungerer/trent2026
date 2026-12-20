@@ -727,6 +727,18 @@
   }
 
   window.addEventListener('resize', syncSafeArea);
+  // WebKit can report the enclosing page's new insets after the iframe resizes.
+  const host = window.frameElement?.parentElement;
+  if (host) {
+    const observer = new MutationObserver(syncSafeArea);
+    const viewport = window.parent.visualViewport;
+    observer.observe(host, {attributes:true, attributeFilter:['style','class']});
+    viewport?.addEventListener('resize', syncSafeArea);
+    window.addEventListener('pagehide', () => {
+      observer.disconnect();
+      viewport?.removeEventListener('resize', syncSafeArea);
+    }, {once:true});
+  }
   syncSafeArea();
   canvas.tabIndex = 0;
   startSheet.hidden = false;

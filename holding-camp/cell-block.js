@@ -149,6 +149,7 @@ function createCellBlock(ctx, top, bottom, width) {
       ctx.fillStyle='#070c13a6';
       ctx.fillRect(x-106,top-170,212,170);
       glow(x,top-83,149,118,'rgba(255,166,71,.29)');
+      Winter.contact(ctx,x,top,155,16,.77);
       paint(pose,x,top-3,144,144,i%2===1);
       ctx.globalAlpha=.52;
       paint(6,x,top+3,230,181);
@@ -157,6 +158,7 @@ function createCellBlock(ctx, top, bottom, width) {
   }
   function desk(x,y) {
     if(!atlas.naturalWidth)return false;
+    Winter.contact(ctx,x,y+30,135,20,.84);
     paint(4,x,y+33,194,147);
     return true;
   }
@@ -165,6 +167,8 @@ function createCellBlock(ctx, top, bottom, width) {
     const obscured=p=>Math.abs(p.x-prop.x)<w*.55+38 && p.y<prop.y && p.y>prop.y-h-55;
     ctx.save();
     shadow(x,prop.y-5,w*.53,false);
+    // Keep both legs and wheels planted on the reflective stone.
+    for(const side of [-1,1]) Winter.contact(ctx,x+side*w*.39,prop.y-4,w*.17,7,.72);
     if(obscured(hero)||enemies.some(e=>e.hp>0 && obscured(e)))ctx.globalAlpha=.38;
     if(prop.frame===8 || prop.frame===4)glow(x,prop.y-49,125,97,'rgba(249,135,44,.26)');
     paint(prop.frame,x,prop.y,w,h);

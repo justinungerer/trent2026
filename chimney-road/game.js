@@ -419,6 +419,8 @@
   var sleighImg = new Image();
   var crateImg = new Image();
   panoramaImg.src = 'art/panorama.webp';
+  var eavesBeam = new Image();
+  eavesBeam.src = 'art/eaves-beam.webp';
   roofImg.src = 'art/roof.webp';
   trentImg.src = 'art/painted-trent-roof-hd.webp?v=painted-rooftop-2';
   fallImg.src = 'art/painted-trent-fall.webp';
@@ -2179,17 +2181,23 @@
       roof = PLATFORMS[n];
       if (roof.destroyed || roof.x + roof.w < camX || roof.x > camX + VIEW_W || roof.y < camY - 300 || roof.y-(roof===slideRoof?slideDrop:0) > camY + VIEW_H) continue;
       dh = Math.min(roof.drawDepth, roof.w * roofImg.naturalHeight / roofImg.naturalWidth);
+      if (imageReady(eavesBeam) && roof !== slideRoof && !roof.fragile && roof.w >= 120 && roof.drawDepth >= 55) {
+        // Keep the beam's decorative lamp out of the playable lantern route.
+        const x=roof.x-camX+roof.w*.055, y=roof.y-camY+dh*.64;
+        const w=roof.w*.89, h=Math.min(72,roof.w*.16);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x,y,w,h*.46);
+        ctx.rect(x,y,w*.42,h);
+        ctx.rect(x+w*.58,y,w*.42,h);
+        ctx.clip();
+        ctx.drawImage(eavesBeam,x,y,w,h);
+        ctx.restore();
+      }
       if(roof===slideRoof){
         ctx.save();ctx.translate(roof.x-camX,roof.y-camY-slideDrop);ctx.transform(1,slideDrop/roof.w,0,1,0,0);
         ctx.drawImage(roofImg,0,0,roof.w,dh);ctx.restore();
       }else ctx.drawImage(roofImg, roof.x - camX, roof.y - camY, roof.w, dh);
-      if(dh>90&&roof!==slideRoof){
-        const k=clamp(1.5-Math.abs(body.x-roof.x-roof.w*.5)/186,0,1);
-        ctx.save();ctx.translate(roof.x+roof.w*.5-camX,roof.y-camY+62);
-        ctx.shadowColor='#ffb039';ctx.shadowBlur=16*k;ctx.fillStyle='rgba(255,199,108,'+.88*k+')';
-        for(let j=0;j<4;j++)ctx.fillRect(-15+j%2*16,-17+(j>>1)*18,13,15);
-        ctx.restore();
-      }
       if(roof.fragile){
         ctx.save();ctx.translate(roof.x-camX,roof.y-camY);
         const stress=roof.crackAt?clamp(1-(roof.crackAt-played)/1.85,0,1):0;
@@ -2225,7 +2233,8 @@
       y = roof.y - camY;
       var height = roof.chimneyHeight;
       if (x < -56 || x > VIEW_W + 6 || y < 0 || y - height > VIEW_H) continue;
-      var painted = paintedProp('chimney', x - 6, y - height, 54, height);
+      Winter.contact(ctx,x+21,y+5,38,8,.78);
+      var painted = paintedProp('chimney', x - 6, y - height, 54, height+6);
       if (!painted) {
         ctx.fillStyle = '#5c4034';
         ctx.fillRect(x, y - height + 24, 42, height - 24);
@@ -2307,6 +2316,7 @@
   function drawCrate() {
     var box = crateBox();
     if (!imageReady(crateImg)) return;
+    Winter.contact(ctx,box.x-camX+box.w/2,box.y-camY+box.h,box.w*.7,7);
     ctx.drawImage(crateImg, box.x - camX, box.y - camY, box.w, box.h);
   }
 
@@ -2315,10 +2325,7 @@
       if (ball.r <= 0) return;
       var x = ball.x - camX;
       var y = ball.y - camY;
-      ctx.fillStyle = 'rgba(18, 28, 42, 0.35)';
-      ctx.beginPath();
-      ctx.ellipse(x, ball.roofY - camY + 2, ball.r * 0.85, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
+      Winter.contact(ctx,x,ball.roofY-camY+2,ball.r*1.18,7,.74);
       ctx.save();
       ctx.translate(x, y);
       if (!reduceMotion()) ctx.rotate((ball.x / Math.max(1, ball.r)) % (Math.PI * 2));
@@ -2588,6 +2595,7 @@
   function drawTrent() {
     var frame;
     var destH = 132;
+    if (body.ground && !body.climbing && !swing) Winter.contact(ctx,body.x-camX,body.y-camY+3,33,7,.74);
     if (state === 'falling' && imageReady(fallImg)) {
       drawFallPose(fallScene.time < .2 ? 0 : 1, body.x - camX, body.y - camY, 124);
       return;
@@ -2755,8 +2763,19 @@
         Front.light(ctx,x,VIEW_H-66,82,.34+.09*Math.sin(visualTime*6));
         ctx.restore();
       }
-      const pass=visualTime*37%571;
-      Front.prop(ctx,4,x+318-pass,VIEW_H-12,66,Math.sin(visualTime*9)*.04);
+    }
+    // Keep the distant patrol on the snowy street below the roof route.
+    if (imageReady(roofImg)) {
+      ctx.save();
+      ctx.globalAlpha=.55;
+      for (let i=-1;i<3;i++) ctx.drawImage(roofImg,0,0,roofImg.naturalWidth,roofImg.naturalHeight*.36,i*530-28-(camX*.27%530),VIEW_H-18,592,28);
+      ctx.globalAlpha=.78;
+      for(let i=0;i<3;i++){
+        const patrol=(i*571-(camX*.27+visualTime*37)%571);
+        Winter.contact(ctx,patrol,VIEW_H-13,34,6);
+        Front.prop(ctx,4,patrol,VIEW_H-13,58,Math.sin(visualTime*9)*.04);
+      }
+      ctx.restore();
     }
     if(escapeMode)for(const roof of PLATFORMS){
       if(roof.cap||roof.destroyed||roof.permanent||roof.x>camX+VIEW_W||roof.x+roof.w<camX)continue;

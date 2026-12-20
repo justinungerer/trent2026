@@ -229,6 +229,7 @@ function drawTransport(x,y,flip){
 function drawTrunk(c,front){
  if(!art.cover.naturalWidth)return;
  ctx.save();ctx.translate(c.x,c.y);ctx.scale(LEVEL_SCALE,LEVEL_SCALE);
+ if(!front)Winter.contact(ctx,1,10,38,10,.7);
  if(front){ctx.beginPath();ctx.rect(-32,-18,64,35);ctx.clip();}
  ctx.drawImage(art.cover,295,584,675,670,-31,-50,62,62);
  ctx.restore();
@@ -260,7 +261,7 @@ function reset(notice){
   hearts:hearts.map(p=>({...p,taken:false})),
   bones:macBones.map(p=>({...p,taken:false})),
   mail:caches.map(p=>({...p,taken:false})),prints:[],count:0,macUses:MAC_USES,mac:null,time:0,inSpotlight:false,flash:notice?0.45:0,
-  notice:notice||goal,noticeUntil:notice?3.5:5,exitNoticeUntil:0};
+  notice:notice||(stable?'Find the southeast key and five parcels.':goal),noticeUntil:notice?3.5:5,exitNoticeUntil:0};
  run.pup={x:run.player.x,y:run.player.y,angle:0,stride:0,marks:[],idle:0,alert:0,dig:0,save:true,nextRush:0};
  if(yardPost){
   Object.assign(run.player,{x:yardPost.x,y:yardPost.y,shield:3});
@@ -1057,6 +1058,7 @@ function drawVision(guard){
  ctx.restore();
 }
 function drawMine(mine){
+ Winter.contact(ctx,mine.x,mine.y+9*LEVEL_SCALE,22*LEVEL_SCALE,5*LEVEL_SCALE,.61);
  if(sprite('mine',mine.x,mine.y,36,25))return;
  ctx.fillStyle='#24180f';ctx.beginPath();ctx.arc(mine.x,mine.y,11*LEVEL_SCALE,0,7);ctx.fill();
  ctx.strokeStyle='#efbd52';ctx.lineWidth=2*LEVEL_SCALE;ctx.beginPath();ctx.arc(mine.x,mine.y,11*LEVEL_SCALE,0,7);ctx.stroke();
@@ -1257,12 +1259,8 @@ function render(){
  for(const [index,s] of shelves.entries()){
   if(s.cage)continue;
   if(s.x+s.w<camera.x||s.y+s.h<camera.y||s.x>camera.x+vw||s.y>camera.y+vh)continue;
-  ctx.save();
-  ctx.translate(s.x+s.w*.51,s.y+s.h*.92);
-  ctx.scale(s.w*.59,s.h*.27);
-  const shade=ctx.createRadialGradient(0,0,.16,0,0,1);
-  shade.addColorStop(0,'#10162494');shade.addColorStop(1,'#10162400');
-  ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  Winter.contact(ctx,s.x+s.w*.53,s.y+s.h*.92,s.w*.67,s.h*.29,.54);
+  Winter.contact(ctx,s.x+s.w*.5,s.y+s.h*.82,s.w*.55,s.h*.11,.79);
   if(!sprite('shelf',s.x+s.w/2,s.y+s.h/2,s.w/LEVEL_SCALE,s.h/LEVEL_SCALE)){ctx.fillStyle='#774b34';ctx.fillRect(s.x,s.y,s.w,s.h);}
   drawInspectionCover(s,index);
  }
@@ -1290,6 +1288,7 @@ function render(){
  if(!run.delivered)label(exitLabel+(exitReady?(stable&&mode!=='escape'?' · READY':' OPEN'):' · LOCKED'),depot.x,depot.y-24*LEVEL_SCALE);
  for(const item of run.hearts){
   if(item.taken)continue;
+  Winter.contact(ctx,item.x,item.y+18*LEVEL_SCALE,19*LEVEL_SCALE,5*LEVEL_SCALE,.51);
   if(sprite('painted-heart',item.x,item.y,37,34))continue;
   ctx.save();ctx.translate(item.x,item.y);ctx.scale(LEVEL_SCALE,LEVEL_SCALE);
   ctx.fillStyle='#f06471';ctx.strokeStyle='#761e3c';ctx.lineWidth=2;
@@ -1336,7 +1335,7 @@ function render(){
  if(run.mac){
   const mac=run.mac;
   const flip=Math.cos(mac.angle)<0;
-  ctx.fillStyle='#13192770';ctx.beginPath();ctx.ellipse(mac.x,mac.y+7*LEVEL_SCALE,20*LEVEL_SCALE,7*LEVEL_SCALE,0,0,7);ctx.fill();
+  Winter.contact(ctx,mac.x,mac.y+7*LEVEL_SCALE,26*LEVEL_SCALE,8*LEVEL_SCALE,.61);
   const bark=run.time<mac.barkUntil;
   const fetch=mac.returning&&mac.parcel&&!mac.parcel.taken;
   const duty=bark||fetch?(fetch?2:0)+Math.floor(run.time*(bark?7:10))%2:-1;
@@ -1355,6 +1354,7 @@ function render(){
  for(const mark of run.fightMarks||[])Aftermath.stain(ctx,mark.x,mark.y+6*LEVEL_SCALE,49*LEVEL_SCALE,run.time-mark.t);
  for(const g of visibleGuards)if(!g.fleeing&&!(g.distracted>run.time))drawVision(g);
  for(const g of visibleGuards){
+  Winter.contact(ctx,g.x,g.y+10*LEVEL_SCALE,20*LEVEL_SCALE,7*LEVEL_SCALE,.64);
   if(g.suspicion>0 && g.suspicion<1)label('?',g.x,g.y-58*LEVEL_SCALE);
   const lamp=lampPoint(g);
   const beam=g.chase?'#ff8a3d99':'#ffc16b80';
@@ -1405,7 +1405,7 @@ function render(){
  }
  const stunned=p.stunnedUntil>run.time;
  if(stunned||p.shield<=run.time||reducedMotion.matches||Math.floor(run.time*12)%2===0){
-  ctx.fillStyle='#13192791';ctx.beginPath();ctx.ellipse(p.x,p.y+10*LEVEL_SCALE,18*LEVEL_SCALE,7*LEVEL_SCALE,0,0,7);ctx.fill();
+  Winter.contact(ctx,p.x,p.y+10*LEVEL_SCALE,23*LEVEL_SCALE,8*LEVEL_SCALE,.62);
   const flip=p.dirX<0;
   if(stunned){
    if(!sprite('painted-shock',p.x,p.y-18*LEVEL_SCALE,59,68,flip))sprite('elf',p.x,p.y-14*LEVEL_SCALE,68,45,flip);

@@ -112,5 +112,27 @@ window.Winter = (()=>{
     g.drawImage(atlas,...propRects[key],x,y,w,h);
     return true;
   }
-  return {prop,effect,soldier,image,mac,paw,vapor,birds,weather};
+  // Stamp one soft contact shadow at the foot of an actor or prop. Build the
+  // falloff once instead of running a blur per sprite on mobile canvases.
+  let shade;
+  function contact(g,x,y,rx,ry,opacity=.65){
+    if(!(rx>0 && ry>0))return;
+    if(!shade){
+      shade=document.createElement('canvas');
+      shade.width=192;shade.height=72;
+      const ink=shade.getContext('2d');
+      ink.scale(96,36);
+      const fade=ink.createRadialGradient(1,1,0,1,1,1);
+      fade.addColorStop(0,'#060b12');
+      fade.addColorStop(.36,'#080f1bcc');
+      fade.addColorStop(.7,'#09111e55');
+      fade.addColorStop(1,'#10182400');
+      ink.fillStyle=fade;ink.fillRect(0,0,2,2);
+    }
+    const alpha=g.globalAlpha;
+    g.globalAlpha=alpha*opacity;
+    g.drawImage(shade,x-rx,y-ry,rx*2,ry*2);
+    g.globalAlpha=alpha;
+  }
+  return {contact,prop,effect,soldier,image,mac,paw,vapor,birds,weather};
 })();

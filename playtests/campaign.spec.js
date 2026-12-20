@@ -314,6 +314,8 @@ test('Midnight Freight occupies Chapter 5 with portrait controls and no prototyp
   if (hasTouch) {
     await page.setViewportSize(smallPhone);
     const mission = page.locator('#mission');
+    // Simulate a late safe-area update, after the iframe's resize has settled.
+    await expect.poll(() => game.locator('body').evaluate(el => el.ownerDocument.defaultView.innerHeight)).toBe(568);
     await mission.evaluate(node => node.style.setProperty('--yard-safe-bottom','21px'));
     await expect.poll(async () => {
       const drop = await game.locator('#drop').boundingBox();
@@ -988,29 +990,30 @@ for (const level of [1, 2, 3]) {
         health.push([a.saved, player.maxHearts, player.stumbles, marksEl.querySelectorAll('i:not(.used)').length]);
       });
       const rounds = ammo - ammoBefore;
-      player.stumbles = 4;
+      player.stumbles = player.maxHearts-2;
       startStumble();
       updateStumble(STUMBLE_TIME);
-      const afterFive = state;
+      const beforeLast = state;
       startStumble();
       updateStumble(STUMBLE_TIME);
-      const afterSix = state;
+      const lastHeart = state;
       beachPost = {x:player.x, y:player.y, dispatch:dispatches.map(d => d.taken)};
       beginRun();
       const restored = [player.maxHearts, casualties.filter(a => a.saved).length];
       state = 'pause';
       beginRun();
-      return {initial, positions, waiting, health, rounds, afterFive, afterSix, restored, fresh:[player.maxHearts, marksEl.childElementCount]};
+      return {initial, positions, waiting, health, rounds, beforeLast, lastHeart, restored, fresh:[player.maxHearts, marksEl.childElementCount]};
     });
-    expect(result.initial).toEqual([12,3,3]);
+    expect(result.initial).toEqual([15,3,4]);
     expect(result.positions[1]).toBeGreaterThan(.5);
-    expect(result.positions[2]).toBeGreaterThan(.8);
-    expect(result.waiting).toEqual([true,true,true]);
-    expect(result.health).toEqual([[true,4,0,4],[true,5,1,4],[true,6,1,5]]);
-    expect(result.rounds).toBe(12);
-    expect(result.afterFive).toBe('play');
-    expect(result.afterSix).toBe('lose');
-    expect(result.restored).toEqual([6,3]);
+    expect(result.positions[2]).toBeGreaterThan(.7);
+    expect(result.positions[3]).toBeGreaterThan(.8);
+    expect(result.waiting).toEqual([true,true,true,true]);
+    expect(result.health).toEqual([[true,4,0,4],[true,5,1,4],[true,6,1,5],[true,7,1,6]]);
+    expect(result.rounds).toBe(16);
+    expect(result.beforeLast).toBe('play');
+    expect(result.lastHeart).toBe('lose');
+    expect(result.restored).toEqual([7,4]);
     expect(result.fresh).toEqual([3,3]);
   });
 }
@@ -1753,7 +1756,7 @@ for (const level of [1,2,3]) test('Chapter 2 enemy fire rate in level ' + level,
 });
 
 
-test('Siding Signals has three broken bridges and keeps both later crossings after retry',async({page,hasTouch})=>{
+test('Siding Signals has four broken bridges and restores the last crossing after retry',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,3,1,()=>{
     const crossings=bridges.map(b=>{
       distance=b.x-94;
@@ -1770,7 +1773,7 @@ test('Siding Signals has three broken bridges and keeps both later crossings aft
     for(const b of after){distance=b.x-94;railAction(.01);}
     return [crossings,after.map(b=>b.falling!=null && obstacles.includes(b))];
   });
-  expect(result).toEqual([[[true,[1]],[true,[0]],[true,[2]]],[true,true]]);
+  expect(result).toEqual([[[true,[1]],[true,[0]],[true,[2]],[true,[1]]],[true]]);
 });
 
 for(const level of [1,2,3]) test('express approaches on the occupied track in rail level '+level,async({page,hasTouch})=>{

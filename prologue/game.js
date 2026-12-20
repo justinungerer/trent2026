@@ -78,6 +78,7 @@
   if (rally || breach) {
     GOAL_X = rally ? 3650 : START_X + 2 * (6960 - START_X);
     TOTAL_METERS = rally ? 44 : 160;
+    if (breach) hintEl.textContent = 'Collect three dispatches. Reach the shelter.';
     document.getElementById('landing-title').textContent = rally ? 'Ramp and Rally' : 'Through the Seawall';
     document.getElementById('landing-goal').textContent = rally
       ? 'Recover all three sealed dispatches, then carry them to the shingle ridge.'
@@ -280,6 +281,8 @@
   var craftImg = new Image();
   var weatherEffects = new Image();
   weatherEffects.src = 'art/painted-weather-effects.webp';
+  var fieldWall = new Image();
+  fieldWall.src = 'art/seawall-field.webp';
   var wallImg = new Image();
   var hedgehogImg = new Image();
   var wireImg = new Image();
@@ -1943,7 +1946,7 @@
     if (!imageReady(wallImg)) return;
     var left = worldToX(MIN_X);
     if (left < -230 * scale) return;
-    ctx.drawImage(wallImg, left - 230 * scale, worldToY(0), 230 * scale, BEACH_W * scale);
+    drawFieldWall(left, true);
     for (var wallY = 30; wallY < BEACH_W; wallY += 94) {
       ctx.strokeStyle = '#63574a';
       ctx.lineWidth = Math.max(1, 2 * scale);
@@ -2162,18 +2165,18 @@
     }
   }
 
+  function drawFieldWall(edge, behind) {
+    var wall = imageReady(fieldWall) ? fieldWall : wallImg;
+    var h = BEACH_W * scale;
+    var w = h * .29;
+    var x = edge - w * (behind ? .78 : .21);
+    if (x > cssW || x+w < 0) return;
+    ctx.drawImage(wall, x, worldToY(0), w, h);
+  }
+
   function drawWall() {
-    var h;
-    var w;
-    var x;
-    var y;
     if (!imageReady(wallImg)) return;
-    h = sandH * 1.08;
-    w = h * (wallImg.naturalWidth / wallImg.naturalHeight);
-    x = worldToX(WALL_X) - w * 0.06;
-    y = worldToY(0);
-    h = BEACH_W * scale;
-    if (x <= cssW + 40) ctx.drawImage(wallImg, x, y, w, h);
+    drawFieldWall(worldToX(WALL_X), false);
     if (breach) {
       drawShelter();
       for (var drift = 0; drift < 3; drift++) {
@@ -2185,8 +2188,7 @@
       }
     }
     if (!rally && !breach) {
-      var startWallX = worldToX(MIN_X) - w * .92;
-      ctx.drawImage(wallImg, startWallX, y, w, h);
+      drawFieldWall(worldToX(MIN_X), true);
     }
   }
 
@@ -2567,10 +2569,7 @@
     var feetX = worldToX(player.x);
     var feetY = worldToY(player.y);
     var depth = 0.84 + 0.18 * clamp(player.y / BEACH_W, 0, 1);
-    ctx.fillStyle = 'rgba(33, 30, 26, 0.37)';
-    ctx.beginPath();
-    ctx.ellipse(feetX, feetY + 2, Math.max(8, destW * .21 * depth), Math.max(2.5, destH * .037), 0, 0, Math.PI * 2);
-    ctx.fill();
+    Winter.contact(ctx,feetX,feetY+1,destW*.31*depth,destH*.083,.68);
     const ramp=rally?clamp((player.x-350)/150,0,1):1;
     const climb=reduceMotion()?0:Math.sin(ramp*Math.PI);
     ctx.translate(feetX,feetY-(1-ramp)*14*unit()-climb*19);

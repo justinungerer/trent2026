@@ -1699,7 +1699,7 @@
       sealed=false;
       rallyPoint={...player};
       pickups.push({...sealRoom,kind:'key',release:true,n:1,bob:0});
-      window.Field?.checkpoint('Checkpoint • Follow Mack to the exit key');
+      window.Field?.checkpoint();
       hintEl.hidden=true;
       showToast(gatehouse?'Rudolph is free! Follow Mack to the exit key.':'Exit sealed. Follow Mack to the office key.');
       toastT=3;

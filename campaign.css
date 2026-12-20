@@ -387,7 +387,9 @@ body {
   position: fixed;
   z-index: 2;
   top: calc(var(--film-visible-top, 0px) + max(12px, env(safe-area-inset-top, 0px)));
-  right: calc(var(--film-visible-right, 0px) + max(12px, env(safe-area-inset-right, 0px)));
+  /* Resolve the right inset against the current layout on every rotation. */
+  right: calc(max(0px, 100vw - var(--film-visible-left, 0px) - var(--film-visible-width, 100vw))
+              + max(12px, env(safe-area-inset-right, 0px)));
   min-width: 48px;
   min-height: 48px;
   max-width: calc(var(--film-visible-width, 100vw) - max(12px, env(safe-area-inset-left, 0px))
