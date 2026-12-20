@@ -33,6 +33,10 @@
   var FALL_STREET_CUT = .42;
   var FALL_IMPACT = .78;
   var FALL_DURATION = 1.64;
+  const MACK_CHANCE = .15;
+  const CATCH_AT = FALL_STREET_CUT + 1.32;
+  const BOUNCE_END = CATCH_AT + .58;
+  const rescueLedges = [];
   var WORLD_W = 8580;
   var WORLD_TOP = -620;
   var WORLD_BOTTOM = 1120;
@@ -430,6 +434,9 @@
   timberHouse.src = '../white-rail/art/painted-hut.webp';
   var roofImg = new Image();
   var trentImg = new Image();
+  const mackRun = new Image(), trampoline = new Image();
+  mackRun.src = '../chapter-2/art/painted-mac-stride.webp';
+  trampoline.src = 'art/mack-trampoline.webp';
   var fallImg = new Image();
   var impactStreetImg = new Image();
   var sleighImg = new Image();
@@ -494,6 +501,9 @@
   var airJumps = 1;
   var airBuffer = 0;
   var hurt = 0;
+  // Damage protection alone cannot stop a gust from sweeping a rescue off a ledge.
+  const RESCUE_FOOTING = 1;
+  let footingUntil = 0;
   var camX = 0;
   var camY = 0;
   var lookDown = 0;
@@ -882,7 +892,9 @@
     jumpQueued = 0;
     onCrate = false;
     hurt = protection;
+    footingUntil = 0;
     stood = index;
+    rememberLedge();
     camSnap = true;
     cratePrev = crateBox().x;
   }
@@ -895,6 +907,7 @@
     objectiveNotice = '';
     objectives.forEach(function (item) { item.taken = false; });
     falls = 0;
+    rescueLedges.length = 0;
     fallScene = null;
     played = 0;
     PLATFORMS.forEach(function (roof) { roof.destroyed = false; });
@@ -1014,6 +1027,46 @@
     drop(reason);
   }
 
+  // Save the actual takeoff surface, including chimney caps and roof blocks.
+  // Older intact roofs are useful if a bomb takes out the most recent one.
+  function rememberLedge() {
+    const roof = PLATFORMS[stood];
+    if (!body.ground || body.climbing || onCrate || roof.destroyed) return;
+    let spot = rescueLedges[0];
+    if (!spot || spot.index !== stood) {
+      spot = {index:stood};
+      rescueLedges.unshift(spot);
+      if (rescueLedges.length > 12) rescueLedges.pop();
+    }
+    spot.x = body.x;
+    spot.y = body.y;
+    spot.face = body.face;
+  }
+
+  function returnToLedge() {
+    const spot = rescueLedges.find(p=>!PLATFORMS[p.index].destroyed);
+    if (!spot) {
+      placeOn(PLATFORMS[cp].destroyed ? 0 : cp, FALL_INVINCIBILITY);
+      return;
+    }
+    const {index,x,y,face} = spot;
+    const roof = PLATFORMS[index];
+    placeOn(index,FALL_INVINCIBILITY);
+    if (roof.cap && Math.abs(y-(roof.y-roof.chimneyHeight))<1) {
+      body.x = capX(roof)+21;
+      body.y = y;
+    } else {
+      const block = ROOF_BLOCKS.find(b=>b.roof===index && Math.abs(y-b.y)<1 && x>=b.x && x<=b.x+b.w);
+      body.x = block ? block.x+block.w/2 : clamp(x,roof.x+20,roof.x+roof.w-20);
+      body.y = block ? y : slopeTop(roof,body.x);
+    }
+    body.face = face;
+    if (roof.fragile) roof.crackAt = 0;
+    rememberLedge();
+  }
+
+  function mackRoll() { return Math.random(); }
+
   function drop(reason) {
     if (state !== 'play') return;
     if (eaves && tutorialAttempt && !tutorialPassed) {
@@ -1021,20 +1074,27 @@
       tutorialAttempt = false;
     }
     boardingHint.hidden = true;
-    window.Field?.hit(falls < RETRY_LIMIT ? 'Back to the checkpoint' : 'No retries left');
+    rememberLedge();
+    const rescue = mackRoll() < MACK_CHANCE;
+    if (!rescue) {
+      window.Field?.hit(falls < RETRY_LIMIT ? 'Back to the checkpoint' : 'No retries left');
+      falls += 1;
+    }
     raid=swing=null;launchTime=0;
-    falls += 1;
     releaseClimb();
     held.left = held.right = held.climb = held.down = false;
     body.ground = false;
     body.vx = 0;
     body.vy = Math.max(120, body.vy);
-    if(reason){
+    if(reason && !rescue){
       const below=PLATFORMS.filter(r=>!r.destroyed&&body.x>=r.x&&body.x<=r.x+r.w&&r.y>=body.y-10&&r.y<body.y+330)
         .sort((a,b)=>a.y-b.y)[0];
       if(below)roofMarks.push({roof:below,x:body.x,t:visualTime});
     }
-    fallScene = { time: reduceMotion() ? FALL_IMPACT - .12 : 0, reason: reason,
+    // WebKit can retain an old media query when motion settings change in play.
+    motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const still = reduceMotion();
+    fallScene = { rescue, still, time: still ? (rescue ? CATCH_AT-.3 : FALL_IMPACT-.12) : 0, reason: reason,
       x: clamp(body.x - camX, 235, VIEW_W - 235) };
     state = 'falling';
     say('Trent is falling.');
@@ -1048,6 +1108,27 @@
       body.vy += GRAV * dt;
       body.y += body.vy * dt;
     }
+    if (fallScene.rescue) {
+      const scene = fallScene;
+      if (!scene.called && scene.time >= FALL_STREET_CUT) {
+        scene.called = true;
+        window.TrentSfx?.play('bark');
+        say('Mack races in with a trampoline!');
+      }
+      if (before < CATCH_AT && scene.time >= CATCH_AT) {
+        window.TrentSfx?.play('bow');
+        window.Field?.note('Mack saved you! • No retry lost',1600);
+      }
+      if (!scene.returning && scene.time >= (scene.still ? CATCH_AT+.18 : BOUNCE_END)) {
+        scene.returning = true;
+        returnToLedge();
+        if (fallingBomb?.roof === PLATFORMS[stood]) {
+          fallingBomb.due = Math.max(fallingBomb.due,played + RESCUE_FOOTING);
+        }
+      }
+      if (scene.returning && (scene.still || scene.time >= BOUNCE_END+.38)) finishFall();
+      return;
+    }
     if (before < FALL_IMPACT && fallScene.time >= FALL_IMPACT) {
       if (window.TrentSfx) window.TrentSfx.play('foley-impact-b');
       if (!reduceMotion()) shake = 13;
@@ -1057,6 +1138,17 @@
   }
 
   function finishFall() {
+    if (fallScene.rescue) {
+      if (!fallScene.returning) returnToLedge();
+      fallScene = null;
+      state = 'play';
+      footingUntil = played + RESCUE_FOOTING;
+      landingSnow = {x:body.x,y:body.y,at:played};
+      window.TrentSfx?.play('snow-step');
+      say('Mack saved Trent. Back on the roof.');
+      renderHud();
+      return;
+    }
     if (falls > RETRY_LIMIT) {
       var line = window.TrentGameOver('chimney', eaves ? 0 : flags ? 1 : 2);
       var loseCopy = document.getElementById('lose-copy');
@@ -1370,7 +1462,7 @@
       if(played-snow.start>.68){
         snow.x+=(snow.roof===slideRoof?335:-185)*dt;
         snow.y=slopeTop(snow.roof,snow.x);
-        if(body.ground && !body.climbing && Math.abs(snow.x-body.x)<35 && Math.abs(snow.y-body.y)<12)
+        if(played>=footingUntil && body.ground && !body.climbing && Math.abs(snow.x-body.x)<35 && Math.abs(snow.y-body.y)<12)
           body.vx=Math.max(-RUN,body.vx+(snow.roof===slideRoof?580:-950)*dt);
       }
     }
@@ -1768,6 +1860,7 @@
   }
   function update(dt) {
     if(attic){crossAttic(dt);return;}
+    if (body.ground) rememberLedge();
     if(escapeMode&&!atticDone&&slideRoof&&body.ground&&PLATFORMS[stood]===slideRoof&&body.x>=slideRoof.x+slideRoof.w*.68){
       atticDone=true;attic={t:reduceMotion()?0:-.44,x:104,y:0,vy:130,face:1,exit:0,guard:582,cool:0};
       raid=null;drifts=[];jumpQueued=0;window.TrentSfx?.play('foley-impact-b');return;
@@ -1800,7 +1893,7 @@
     var onIce = body.ground && ICE_PATCHES.some(function (ice) {
       return ice.roof!==slideRoof && !ice.roof.destroyed && Math.abs(body.y - ice.y) < 2 && body.x >= ice.x && body.x <= ice.x + ice.w;
     });
-    var inGust = WIND_ZONES.some(inWind);
+    var inGust = played >= footingUntil && WIND_ZONES.some(inWind);
     var wasGrounded = body.ground;
     if (held.left) dir -= 1;
     if (held.right) dir += 1;
@@ -2618,7 +2711,12 @@
   function drawTrent() {
     var frame;
     var destH = 132;
-    if (body.ground && !body.climbing && !swing) Winter.contact(ctx,body.x-camX,body.y-camY+3,33,7,.74);
+    if (!fallScene?.returning && body.ground && !body.climbing && !swing) Winter.contact(ctx,body.x-camX,body.y-camY+3,33,7,.74);
+    if (fallScene?.returning && imageReady(fallImg)) {
+      const t = clamp((fallScene.time-BOUNCE_END)/.38,0,1);
+      drawFallPose(0,body.x-camX,body.y-camY-150*(1-t*t),132);
+      return;
+    }
     if (state === 'falling' && imageReady(fallImg)) {
       drawFallPose(fallScene.time < .2 ? 0 : 1, body.x - camX, body.y - camY, 124);
       return;
@@ -2692,6 +2790,54 @@
       x - width / 2, y - size, width, size);
   }
 
+  function drawMackRescue() {
+    const {time,still} = fallScene;
+    const age = time-FALL_STREET_CUT;
+    const bounce = time-CATCH_AT;
+    // Pull the catch away from the touch controls. Enter from the nearer side.
+    const x = clamp(fallScene.x,350,VIEW_W-350);
+    const dir = x < VIEW_W/2 ? 1 : -1;
+    const progress = still ? 1 : clamp(age/1.22,0,1);
+    const remaining = (dir>0 ? x : VIEW_W-x)+245;
+    const slide = remaining*(1-progress)*(1-.43*progress);
+    const spring = still ? 0 : Math.sin(Math.PI*clamp(bounce/.24,0,1));
+    const floor = 329, bed = floor-60+25*spring;
+    const frame = progress===1 ? 0 : 4+Math.floor(age*14)%4;
+    const dogX = 163+Math.sin(Math.PI*clamp((age-1.22)/.47,0,1))*7;
+    ctx.save();
+    ctx.translate(x-dir*slide,0);
+    ctx.scale(dir,1);
+    Winter.contact(ctx,0,floor,109,9,.78);
+    Winter.contact(ctx,dogX,floor-3,58,9,.88);
+    if (progress<1) Winter.effect(ctx,3,age*10,-87,floor,64,true);
+    if (imageReady(mackRun)) {
+      const w=mackRun.naturalWidth/4,h=mackRun.naturalHeight/2;
+      ctx.drawImage(mackRun,frame%4*w,Math.floor(frame/4)*h,w,h,dogX-56,floor-72,112,76);
+    }
+    // Two strands of the tow line meet at Mack's collar.
+    ctx.lineCap='round';
+    for (const dy of [0,5]) {
+      ctx.beginPath();
+      ctx.moveTo(96,bed+9+dy);
+      ctx.quadraticCurveTo(132,bed+20+dy+5*progress,dogX+14,floor-39);
+      ctx.strokeStyle='#372416';ctx.lineWidth=4;ctx.stroke();
+      ctx.strokeStyle='#ddb477';ctx.lineWidth=1.6;ctx.stroke();
+    }
+    if (imageReady(trampoline)) {
+      ctx.drawImage(trampoline,-107,bed-12,214,floor-bed+15);
+    } else {
+      ctx.fillStyle='#9e2921';ctx.fillRect(-101,bed,202,12);
+      ctx.fillStyle='#86786b';ctx.fillRect(-88,bed+12,7,floor-bed-12);ctx.fillRect(81,bed+12,7,floor-bed-12);
+    }
+    ctx.restore();
+    if (imageReady(fallImg)) {
+      const descent = still ? 1 : clamp(age/(CATCH_AT-FALL_STREET_CUT),0,1);
+      const rise = still ? 0 : clamp((bounce-.12)/.46,0,1);
+      const y = 45+(bed+10-45)*descent*descent - 345*rise*(1.42-.42*rise);
+      drawFallPose(rise>.12 ? 0 : 1,x-36*(1-descent),y,133);
+    }
+  }
+
   function drawStreetImpact() {
     drawSky();
     if (imageReady(impactStreetImg)) {
@@ -2700,6 +2846,10 @@
       drawPanorama();
       ctx.fillStyle = '#65788d';
       ctx.fillRect(0, 286, VIEW_W, 104);
+    }
+    if (fallScene.rescue) {
+      drawMackRescue();
+      return;
     }
     var x = fallScene.x;
     var streetY = 314;
@@ -2767,7 +2917,7 @@
       dpr * (view.oy + (reduceMotion() ? 0 : Math.cos(visualTime * 29) * mag * 0.4))
     );
     if(attic&&attic.t>=0){drawAttic();return;}
-    if (fallScene && fallScene.time >= FALL_STREET_CUT) {
+    if (fallScene && !fallScene.returning && fallScene.time >= FALL_STREET_CUT) {
       drawStreetImpact();
       return;
     }
@@ -2825,7 +2975,7 @@
     for(const m of roofMarks){
       if(!m.roof.destroyed)Aftermath.stain(ctx,m.x-camX,slopeTop(m.roof,m.x)-camY,47,visualTime-m.t);
     }
-    if(fallScene?.reason)Aftermath.spray(ctx,body.x-camX,body.y-camY-74,-body.face,fallScene.time,1.15);
+    if(fallScene?.reason && !fallScene.rescue)Aftermath.spray(ctx,body.x-camX,body.y-camY-74,-body.face,fallScene.time,1.15);
     objectives.forEach(function (item) {
       if (item.taken) return;
       var x = item.x - camX;
@@ -3034,6 +3184,7 @@
       else if (state === 'pause') closePause();
       return;
     }
+    if (state === 'falling') return;
     if (event.key === 'ArrowLeft') held.left = true;
     else if (event.key === 'ArrowRight') held.right = true;
     else if (event.key === 'ArrowUp') held.climb = true;

@@ -1,6 +1,8 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {webkit}=require('playwright');
 const root=path.resolve(__dirname,'..'),hook=String.raw`
+// Exercise ordinary impacts and exhausted retries without a random rescue.
+mackRoll=()=>1;
 window.testExpansion=()=>{
  beginRun();hurt=999;
  if(!crateBox().w||!snowballs()[0]?.r||!lanternBob().r||!ICE_PATCHES.length||!WIND_ZONES.length||!smokeList().length||

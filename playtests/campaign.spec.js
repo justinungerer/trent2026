@@ -854,7 +854,7 @@ test('replaying a completed level saves a record without advancing the campaign'
 });
 
 // Expose only the scripted scenario in the test browser. The shipped games stay private.
-async function playScenario(page, touch, chapter, level, scenario) {
+async function playScenario(page, touch, chapter, level, scenario, reducedMotion = false) {
   await page.route('**/' + games[chapter][0] + '/game.js*', async route => {
     const response = await route.fetch();
     const script = await response.text();
@@ -865,6 +865,7 @@ async function playScenario(page, touch, chapter, level, scenario) {
     await route.fulfill({ response, body });
   });
   const game = await playLevel(page, touch, chapter, level);
+  if (reducedMotion) await page.emulateMedia({reducedMotion:'reduce'});
   return game.locator('body').evaluate(() => window.checkScenario());
 }
 
@@ -1744,16 +1745,105 @@ test('radio checkpoints share three automatic retries across pickups',async({pag
   expect(attempts).toEqual([['play',2],['play',1],['play',0],['lose',0]]);
 });
 
+for (const level of [1,2,3]) test('Mack catches the last rooftop fall on level '+level,async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,10,level,async()=>{
+    await Promise.all([mackRun.decode(),trampoline.decode(),fallImg.decode()]);
+    const index=PLATFORMS.findIndex(r=>r.relay);
+    placeOn(index);
+    body.x=PLATFORMS[index].x+56;
+    rememberLedge();
+    const origin=body.x, checkpoint=cp;
+    body.ground=false;
+    body.x+=300;
+    falls=RETRY_LIMIT;
+    let rolls=0;
+    mackRoll=()=>{rolls++;return .14999;};
+    drop('snow');
+    for(let i=0;i<24;i++)updateFall(.05);
+    render(.01);
+    const slowed=state==='falling' && fallScene.time>FALL_IMPACT && !fallScene.returning;
+    for(let i=0;i<36 && state==='falling';i++){
+      updateFall(.05);
+      if(i%3===0) render(.01);
+    }
+    const saved=[slowed,rolls,state,falls,stood===index,body.x===origin,body.ground,
+      cp===checkpoint,hurt,roofMarks.length,fallScene];
+    const next=index+1;
+    placeOn(next);
+    PLATFORMS[next].destroyed=true;
+    drop();
+    updateFall(3);
+    return [...saved,stood===index,rolls];
+  });
+  expect(result).toEqual([true,1,'play',3,true,true,true,true,3,0,null,true,2]);
+});
+
+test('Mack gives Trent time to jump off a windy roof under bombardment',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,10,3,()=>{
+    const index=PLATFORMS.findIndex(r=>!r.permanent && !r.cap && r.w>=100);
+    const roof=PLATFORMS[index];
+    placeOn(index);
+    body.x=roof.x+14;
+    rememberLedge();
+    const x=body.x;
+    WIND_ZONES.push({roof,x:roof.x,w:roof.w,y:body.y,phase:3-visualTime});
+    fallingBomb={roof,x,y:roof.y,startY:roof.y-500,due:played+.05};
+    mackRoll=()=>0;
+    body.ground=false;
+    hitRoofHazard('Airborne hit');
+    for(let i=0;i<60 && state==='falling';i++) updateFall(.05);
+    function advance(n) {
+      for(let i=0;i<n;i++){ played+=.02;update(.02); }
+    }
+    advance(36);
+    // Land just inside the lip instead of balancing on the last few pixels.
+    const safe=body.ground && stood===index && Math.abs(body.x-(roof.x+20))<1 && !roof.destroyed;
+    requestJump();
+    advance(2);
+    const jumped=!body.ground && body.vy<0;
+    advance(15);
+    return [safe,jumped,roof.destroyed,falls,state];
+  });
+  expect(result).toEqual([true,true,true,0,'play']);
+});
+
+test('Mack restores a chimney top with reduced motion and no impact',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,10,1,()=>{
+    const roof=PLATFORMS[0];
+    body.x=capX(roof)+21;
+    body.y=roof.y-roof.chimneyHeight;
+    rememberLedge();
+    body.ground=false;
+    body.y=WORLD_BOTTOM;
+    mackRoll=()=>0;
+    update(0);
+    updateFall(.1);
+    render(.01);
+    const short=fallScene.still;
+    updateFall(.4);
+    return [short,state,falls,body.y===roof.y-roof.chimneyHeight,body.x===capX(roof)+21];
+  },true);
+  expect(result).toEqual([true,'play',0,true,true]);
+});
+
 test('rooftop checkpoint gives three returns and then game over',async({page,hasTouch})=>{
   const attempts=await playScenario(page,hasTouch,10,1,()=>{
     const results=[];
-    for(let i=0;i<4;i++){
-      drop('snow');finishFall();
-      results.push([state,fallsEl.textContent]);
+    // Two consecutive saves on the last life must not change the damage record.
+    for(const roll of [.15,.8,.99,.14999,0,.15]){
+      mackRoll=()=>roll;
+      drop('snow');
+      for(let frame=0;frame<60 && state==='falling';frame++) updateFall(.05);
+      results.push([state,fallsEl.textContent,Field.report().hits]);
     }
+    beginRun();
+    results.push([state,fallsEl.textContent,Field.report().hits]);
     return results;
   });
-  expect(attempts).toEqual([['play','2'],['play','1'],['play','0'],['lost','0']]);
+  expect(attempts).toEqual([
+    ['play','2',1],['play','1',2],['play','0',3],
+    ['play','0',3],['play','0',3],['lost','0',4],['play','3',0]
+  ]);
 });
 
 
@@ -2227,6 +2317,7 @@ const extensionChecks = [
   () => {
     const landing=PLATFORMS.indexOf(bellLanding);
     placeOn(landing);cp=landing;
+    mackRoll=()=>1;
     drop('snow');finishFall();render(.01);
     const relay=PLATFORMS.filter(r=>r.role==='relay');
     if(stood!==landing || relay.length<4 || GUARD_X<=bellLanding.x+bellLanding.w)return false;
