@@ -412,6 +412,18 @@ async function openEnding(page, touch) {
   }
 }
 
+test('cast credits introduce the rescue team and lead into the title screen', async ({ page, hasTouch }) => {
+  test.setTimeout(75000);
+  await page.goto('/');
+  await press(page.locator('#campaign-start'), hasTouch);
+  const movie = page.locator('.opening-film video');
+  await expect(movie).toHaveAttribute('aria-label', /Trent Ungerer.*Mack.*Buddy.*Rudolph.*Santa Claus/);
+  await expect.poll(() => movie.evaluate(v => v.duration)).toBe(55);
+  await expect(movie).toHaveJSProperty('muted', false);
+  await expect(page.locator('#logo-begin')).toBeVisible({timeout: 65000});
+  await expect(page.getByRole('region', {name: 'Opening credits'})).toBeVisible();
+});
+
 test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => {
   await page.goto('/');
   await press(page.locator('#campaign-start'), hasTouch);

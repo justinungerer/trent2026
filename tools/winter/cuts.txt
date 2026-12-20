@@ -1,7 +1,14 @@
 cast cast 0
-4w Trent Ungerer. He learned to read a fight on the ice.
-5w Mack. Trent’s left wing, even under fire.
-6d Buddy. The elf who spied from the shelf.
+4w Trent Ungerer. On the ice, he could see a gap before it opened.
+16d/depot-radio In combat, that split second could bring a friend home.
+5w Mack. Trent’s bulldog has always played left wing.
+287d/snow-step-b When Trent loses the trail, Mack puts his nose to the snow.
+6d/foley-paper-b Buddy. The elf on the shelf knows every guard by his boots.
+286d For weeks, the Nazis have planned their raids right under his feet.
+49w Rudolph. He knows the way to every house in the valley.
+110w/bell Even in a blackout, the sleigh can follow his light.
+180d Santa Claus. He reads every letter, right down to the last word.
+186w/foley-metal-a Tonight, someone else is coming down the road.
 
 prologue prologue 0
 25r Normandy, June 1944. Six months earlier.

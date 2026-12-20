@@ -27,9 +27,14 @@ def scripts():
             shots.append((int(shot[:-1]),shot[-1],effect,text))
         starts=[round(total*sum(weights[:i])/sum(weights)) for i in range(len(lines))]
         yield name,CHAPTERS.index(chapter),int(act),[(a,*s) for a,s in zip(starts,shots)]+[(total,)]
-def caption(line):
+def caption(line, billing=False):
     im=Image.new('RGBA',(W,H))
     d=ImageDraw.Draw(im)
+    if billing:
+        name,line=line.split('. ',1)
+        title=ImageFont.truetype('C:/Windows/Fonts/georgiab.ttf',60)
+        d.text((360,883),name,anchor='mm',font=title,fill='#ffe1a2',stroke_width=2,stroke_fill='#160f0b')
+        d.line((210,938,510,938),fill='#daaa65',width=2)
     for size in (43,41,39,37,35):
         font=ImageFont.truetype(os.environ.get('WINTER_FONT','C:/Windows/Fonts/georgia'+('i' if line.startswith('“') else '')+'.ttf'),size)
         lines=['']
@@ -39,7 +44,7 @@ def caption(line):
         if len(lines)<=4:break
     assert len(lines)<=4 and all(font.getlength(s)<650 for s in lines),line
     for j,row in enumerate(lines):
-        d.text((360,1032+(j-(len(lines)-1)/2)*size*1.31),row,font=font,anchor='mm',fill='#fff3dd',stroke_width=2,stroke_fill='#0b111c')
+        d.text((360,(1056 if billing else 1032)+(j-(len(lines)-1)/2)*size*1.31),row,font=font,anchor='mm',fill='#fff3dd',stroke_width=2,stroke_fill='#0b111c')
     return im
 
 def setup():
@@ -74,7 +79,7 @@ def frames(shots,chapter,act,still=False):
         aspect=img.width/img.height*H/W
         pic=ctx.texture(img.size,3,img.tobytes())
         pic.build_mipmaps()
-        words=ctx.texture((W,H),4,caption(line).tobytes())
+        words=ctx.texture((W,H),4,caption(line, chapter==CHAPTERS.index('cast') and idx%2==0).tobytes())
         pic.use(0)
         words.use(1)
         program['cockpit'].value={'arm':1,'throttle':2}.get(fx,0)
@@ -84,7 +89,9 @@ def frames(shots,chapter,act,still=False):
         far=1.31 if deep else 1.015
         close=1.58 if deep else 1.16+.045*(seed%4)
         # When Mack reacts, cut in from the pair to his eyeline.
-        if ref==288 and kind=='w' and act==3:
+        if ref==49 and chapter==CHAPTERS.index('cast'):
+            x,y,close=.94,.55,1.12
+        elif ref==288 and kind=='w' and act==3:
             x,y,far,close=.95,.57,1.62,1.84
         elif ref==287 and chapter==2 and act==3:
             x,y,far,close=.76,.68,1.51,1.82

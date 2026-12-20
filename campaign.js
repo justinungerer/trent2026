@@ -158,12 +158,30 @@ var OPENING_FILM = {
 
 var CAST_FILM = {
   "id": "cast",
-  "filmSeconds": 15,
-  "captionFrames": [0, 120, 240],
+  "filmSeconds": 55,
+  "captionFrames": [
+    0,
+    152,
+    277,
+    383,
+    526,
+    669,
+    812,
+    946,
+    1071,
+    1213
+  ],
   "lines": [
-    "Starring Trent Ungerer as the Allied war hero",
-    "A cameo by Mack, Trent’s faithful guardian",
-    "Introducing Buddy, the notorious Elf on the Shelf"
+    "Trent Ungerer. On the ice, he could see a gap before it opened.",
+    "In combat, that split second could bring a friend home.",
+    "Mack. Trent’s bulldog has always played left wing.",
+    "When Trent loses the trail, Mack puts his nose to the snow.",
+    "Buddy. The elf on the shelf knows every guard by his boots.",
+    "For weeks, the Nazis have planned their raids right under his feet.",
+    "Rudolph. He knows the way to every house in the valley.",
+    "Even in a blackout, the sleigh can follow his light.",
+    "Santa Claus. He reads every letter, right down to the last word.",
+    "Tonight, someone else is coming down the road."
   ]
 };
 
