@@ -31,6 +31,7 @@ body {
     #101d2a url('./assets/start-trent.webp?v=trent-blonde-1') center 41% / cover no-repeat;
 }
 
+.start-home h1:focus {outline:none}
 .start-home h1 {
   margin: 0;
   text-align: center;
@@ -53,10 +54,6 @@ body {
 
 .start-home #pin-status:empty {
   display: none;
-}
-
-.start-home #start-rules {
-  margin: 0 0 12px;
 }
 
 .logo-screen {
@@ -862,7 +859,7 @@ body {
   line-height:1.2;
   font-weight:750;
 }
-.save-home small, #continue-game, .save-options label, #skip-save {grid-column:1/-1}
+.save-home small, #auto-save-setting, #continue-game, .save-options label, #skip-save {grid-column:1/-1}
 .save-home small:empty, .dispatch small:empty, .save-result:empty, .dispatch-share:empty {display:none}
 #continue-game {font-size:1.28rem;padding:13px 10px}
 #continue-game span, #continue-game small {display:block;font-size:.84rem;margin-top:4px}
@@ -957,7 +954,18 @@ body {
   .dispatch button {font-size:14px;padding:6px 2px;min-height:44px}
   .dispatch label {font-size:.88rem}
   .save-options {gap:4px}
-  .start-home.has-save-menu {background-position:center,center calc(41% - 95px)}
+}
+.start-home #pin-form label{text-shadow:0 1px 4px #000,0 0 8px #000}
+@media(max-width:380px){
+  .start-home #pin-form label{font-size:11px;letter-spacing:.07em}
+}
+@media(max-height:760px){
+  .start-home.has-save-menu {background-position:center,center calc(41% - 13dvh)}
+  .start-home.has-save-menu #headquarters-open span{display:none}
+  .start-home.has-save-menu #continue-game{padding:7px 6px;font-size:18px}
+  .start-home.has-save-menu #campaign-start {min-height:44px;padding:8px;margin-top:8px}
+  .start-home.has-save-menu #headquarters-open{margin-top:8px}
+  .start-home.has-save-menu .save-home{margin-bottom:6px;gap:5px}
   .start-home.has-save-menu h1 {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
 .menu-password {text-align:center;margin:12px 0}

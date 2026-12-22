@@ -23,6 +23,12 @@ test('new player map, locked missions and install assets',async({page,request})=
   await page.locator('.hq-map button').last().tap();
   await expect(page.locator('.hq-detail button:enabled')).toHaveCount(0);
   await page.locator('.hq-map button').first().tap();
+  await expect(page.locator('.hq-detail button:enabled')).toHaveCount(0);
+  await page.getByText('Close',{exact:true}).tap();
+  await page.fill('#pin','BEACH');
+  await page.tap('#campaign-start');
+  await page.reload();
+  await enter(page,'Campaign map');
   await page.getByText('Start chapter',{exact:true}).tap();
   await expect(page.locator('#intro-kicker')).toHaveText('Prologue');
   const manifest=await (await request.get('/app.webmanifest')).json();
@@ -182,4 +188,30 @@ test('headquarters stays usable on small screens and rotation',async({page})=>{
       await page.locator('.hq-head button').first().tap();
     }
   }
+});
+
+test('title places headquarters last and old scores cannot unlock the campaign',async({page})=>{
+  await page.evaluate(()=>{
+    const id=TrentLevels[CHAPTERS[10].id][2].id;
+    localStorage.setItem(logKey,JSON.stringify({[id]:{best:50,score:9750,clears:1,time:50,hits:0}}));
+  });
+  await page.goto('/?play=chapter-10');
+  await expect(page.locator('#pin-status')).toContainText('password');
+  await expect(page.locator('#start-rules,#saved-chapters')).toHaveCount(0);
+  await expect(page.locator('.start-home > :last-child')).toHaveId('headquarters-open');
+  await enter(page,'Trophy room');
+  await expect(page.locator('.hq-award button')).toHaveCount(0);
+  for(const name of ['Campaign map','Film theater','Field journal','New Game Plus']){
+    await page.locator('.hq-head button').first().tap();
+    await page.getByRole('button',{name,exact:true}).tap();
+    await expect(page.locator('.hq-body')).not.toContainText('A hero’s welcome');
+    await expect(page.locator('.hq-missions button:enabled,.hq-paper,.hq-gold')).toHaveCount(0);
+  }
+  await page.locator('.hq-head button').last().tap();
+  await page.fill('#pin','NIGHT');
+  await page.tap('#campaign-start');
+  await page.reload();
+  await enter(page,'Film theater');
+  await expect(page.locator('option:enabled')).toHaveCount(2);
+  await expect(page.locator('.hq-body')).not.toContainText('A hero’s welcome');
 });

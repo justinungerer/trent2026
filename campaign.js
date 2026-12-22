@@ -707,7 +707,7 @@ function addLevelReplays(row, chapter, back, completed) {
   details.append(summary);
   (window.TrentLevels[chapter.id] || []).forEach((level, index) => {
     const record = records[level?.id || chapter.id];
-    if (!completed && !record) return;
+    if (!completed && chapter.number*3+index >= TrentSaves.access().last) return;
     const button = document.createElement('button');
     button.className = 'secondary';
     button.textContent = (index + 1) + ' · ' + (level?.title || chapter.title);
@@ -879,30 +879,6 @@ function showChapterMenu(lastChapter, complete, testPassword, quizAssist) {
   title.focus({ preventScroll: true });
 }
 
-function showRules() {
-  var modal = document.createElement('div');
-  modal.className = 'quiz-modal';
-  modal.setAttribute('role', 'dialog');
-  modal.setAttribute('aria-modal', 'true');
-  modal.setAttribute('aria-labelledby', 'campaign-rules-title');
-  modal.innerHTML = '<div class="quiz-modal-card"><h2 id="campaign-rules-title" tabindex="-1">How to play</h2>' +
-    '<p>After the prologue, explore ten chapters, each with its own unique minigame. Each minigame has three levels of increasing difficulty.</p>' +
-    '<p>Each chapter opens with a film, then asks ten WWII trivia questions.</p>' +
-    '<p>You get two guesses per question. Afterward, you can review why each answer is right or wrong.</p>' +
-    '<p>Get at least five answers right to enter the chapter’s minigame. A lower score ends the run. Scores of eight, nine, and ten earn increasingly useful bonuses. Each level starts with your full earned loadout.</p>' +
-    '<p>Pass the quiz to earn a quiz password. Use it to restart that chapter with the correct answers highlighted in green.</p>' +
-    '<p>Play the three minigame levels in order. If you lose, you can retry the level or start that minigame over.</p>' +
-    '<p>After each campaign level, save on this browser or keep playing without saving. Continue Game starts the next level. In-level checkpoints last only for the current run. Clearing site data removes local saves.</p>' +
-    '<p>Finish Level 3 to earn the password for the next chapter. Entering it lets you replay completed chapters with or without their quizzes.</p>' +
-    '<button class="primary" type="button">Close</button></div>';
-  modal.querySelector('.primary').onclick = function () {
-    modal.remove();
-    document.getElementById('start-rules').focus();
-  };
-  campaignRoot.appendChild(modal);
-  modal.querySelector('h2').focus();
-}
-
 function showStart() {
   if (window.TrentMusic) window.TrentMusic.startScene();
   testMode = false;
@@ -913,7 +889,6 @@ function showStart() {
   var form;
   var label;
   var input;
-  var help;
   var status;
   clearOpeningFilm();
   stopIntro();
@@ -948,12 +923,6 @@ function showStart() {
   input.autocapitalize = 'characters';
   input.spellcheck = false;
   input.enterKeyHint = 'go';
-  help = document.createElement('button');
-  help.type = 'button';
-  help.className = 'secondary';
-  help.id = 'start-rules';
-  help.textContent = 'How to play';
-  help.onclick = showRules;
   status = document.createElement('p');
   status.id = 'pin-status';
   status.setAttribute('role', 'status');
@@ -962,7 +931,6 @@ function showStart() {
     input.removeAttribute('aria-invalid');
     status.textContent = '';
   };
-  form.appendChild(help);
   form.appendChild(label);
   form.appendChild(input);
   form.appendChild(status);
@@ -997,7 +965,7 @@ function showStart() {
   section.appendChild(form);
   section.appendChild(start);
   window.TrentSaves.home(section, form, start);
-  Headquarters.home(section,form);
+  Headquarters.home(section);
   campaignRoot.appendChild(section);
   title.focus({ preventScroll: true });
 }
@@ -2159,9 +2127,6 @@ function finishMission() {
     return;
   }
   var chapterComplete = run.levelIndex + 1 === run.levels.length;
-  if (chapterComplete && !run.returnToMenu && run.chapter.pin) {
-    storePin(run.chapter.nextId ? byId(run.chapter.nextId).pin : COMPLETION_PIN);
-  }
   run.runId = null;
   closeMission();
   playChapterScenes(run.chapter, run.levelIndex, function () {
@@ -2274,5 +2239,8 @@ var sharedChapter = CHAPTERS.find(function (chapter) {
   return shareParams.get('play') === (chapter.number ? 'chapter-' + chapter.number : 'prologue');
 });
 var sharedQuiz = sharedChapter && sharedChapter.number > 0 && shareParams.get('quiz') === '1';
-if (sharedChapter) showSharedChapter();
-else showStart();
+if (sharedChapter && sharedChapter.number <= TrentSaves.access().chapter) showSharedChapter();
+else {
+  showStart();
+  if(sharedChapter)document.getElementById('pin-status').textContent='Enter a password or load a save to open '+sharedChapter.kicker+'.';
+}

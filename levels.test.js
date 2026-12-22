@@ -169,7 +169,7 @@ test('closing scenes run during campaign progression and are optional in practic
   active.levelIndex = 2;
   context.finishMission();
   assert.equal(state.scene.artwork.length, 6);
-  assert.equal(state.savedPin, chapters[1].pin);
+  assert.equal(state.savedPin, undefined, 'showing a password must not count as entering it');
   assert.equal(state.finished, undefined);
   state.done();
   assert.equal(state.finished, chapter.id);
@@ -197,7 +197,7 @@ test('closing scenes run during campaign progression and are optional in practic
     levelIndex: 2
   };
   context.finishMission();
-  assert.equal(state.savedPin, 'HOME2026');
+  assert.equal(state.savedPin, undefined, 'watching the finale must not unlock it permanently');
   assert.equal(state.scene.artwork.length, 6);
   state.done();
   assert.equal(state.finished, finalChapter.id);

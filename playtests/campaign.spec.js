@@ -215,6 +215,8 @@ test('chapter password, quiz, saved progress and level retries', async ({ page, 
   await expect(page.locator('.pin-code')).toHaveText('DEPOT');
   await enterCode(page, hasTouch, 'rail');
   await page.reload();
+  expect(await page.evaluate(() => localStorage.getItem('trent-campaign-pin'))).toBe('SWITCH');
+  await enterCode(page, hasTouch, 'DEPOT');
   expect(await page.evaluate(() => localStorage.getItem('trent-campaign-pin'))).toBe('DEPOT');
 });
 
@@ -1877,6 +1879,7 @@ test('yard checkpoint preserves pickups until retries run out',async({page,hasTo
 
 
 test('Chapter 2 carries winning weapons through both films, retries and level replays',async({page,hasTouch})=>{
+  await enterCode(page,hasTouch,'SKY');
   await page.goto('/?play=chapter-2');
   await press(page.getByRole('button',{name:'Play Chapter 2'}),hasTouch);
   const skip=page.locator('#intro-skip');

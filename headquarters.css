@@ -1,6 +1,6 @@
 #headquarters-open {
   color:#fff0cd;background:#0a1a29ed;border:1px solid #cbaf6c;border-radius:8px;
-  font:700 14px system-ui;letter-spacing:.04em;margin:8px auto;padding:10px 19px;min-height:44px
+  font:700 14px system-ui;letter-spacing:.04em;margin:10px auto 0;width:min(27rem,100%);padding:10px 12px;min-height:44px
 }
 #headquarters-open span{display:block;color:#e3c788;font:12px system-ui}
 .start-home.hq-season:before{content:"";position:absolute;inset:0;pointer-events:none;

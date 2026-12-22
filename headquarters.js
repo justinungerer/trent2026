@@ -21,13 +21,10 @@ window.Headquarters=(()=>{
     ch,level,i,number:ch.number*3+i,record:records[level.id]
   })));
   function progress(){
-    const save=TrentSaves.read().save;
-    const pin=readStoredPin();
-    const unlocked=pin===COMPLETION_PIN?33:(byId(PIN_TO_ID[pin])?.number||0)*3;
+    const access=TrentSaves.access();
     const list=missions();
-    const last=Math.max(unlocked,save?.cleared||0);
-    const won=last===list.length || !!list.at(-1).record;
-    return {list,last,won,save,clears:list.filter(m=>m.record).length};
+    for(const m of list)if(m.number>=access.last)m.record=null;
+    return {...access,list,clears:list.filter(m=>m.record).length};
   }
   let page,media,installRequest;
   const views={room:'Command headquarters',map:'Campaign map',journal:'Field journal',theater:'Film theater',
@@ -67,12 +64,12 @@ window.Headquarters=(()=>{
     dialog.showModal();
     body.scrollTop=0;
   }
-  function home(section,form){
-    const {list,won,last,clears}=progress();
+  function home(section){
+    const {list,won,last}=progress();
     const entry=button('Headquarters',()=>open(),'hq-entry');
     entry.id='headquarters-open';
-    if(last||clears){
-      const reached=Math.max(last,list.reduce((n,m)=>m.record?m.number+1:n,0));
+    if(last>0){
+      const reached=last;
       const route=list[Math.min(32,reached)],previous=list[reached-1];
       const ribbon=make('span',won?'Christmas restored':route.ch.kicker+' · '+route.level.title);
       entry.append(ribbon);
@@ -80,7 +77,7 @@ window.Headquarters=(()=>{
       section.style.setProperty('--hq-sky',won?'#ab611d66':reached>=21?'#76212055':'#21718c44');
       section.style.setProperty('--hq-landscape','url("'+(won?'assets/headquarters.webp':picture(scenes(previous.ch,previous.i)[0]))+'")');
     }
-    section.querySelector('h1').after(entry);
+    section.append(entry);
   }
   function intro(body,label,description){
     body.append(make('p',label,'hq-label'),make('p',description,'hq-copy'));
@@ -123,9 +120,9 @@ window.Headquarters=(()=>{
     body.append(set,message,nav);
   }
   const pins=[[13,78],[23,61],[14,34],[31,23],[39,46],[43,72],[57,82],[64,60],[77,50],[70,25],[87,20]];
-  function map(body,{last,list,save},selected){
-    const current=Math.min(10,Math.floor(last/3));
-    const index=selected??save?.next?.number??current;
+  function map(body,{last,list,save,chapter:current,won},selected){
+    if(current<0)intro(body,'Campaign map locked','Start a new game and save after a mission, or enter a chapter password on the title screen.');
+    const index=Math.max(0,Math.min(current,selected??save?.next?.number??current));
     const paper=make('div',null,'hq-map');
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
     svg.setAttribute('viewBox','0 0 100 56');svg.setAttribute('preserveAspectRatio','none');
@@ -149,7 +146,7 @@ window.Headquarters=(()=>{
       detail.append(rows);
       for(const m of list.filter(m=>m.ch===ch)){
         const saved=resume&&m.i===save.nextIndex;
-        const can=m.number<last||m.record;
+        const can=m.number<last;
         const row=button((m.i+1)+' · '+m.level.title,()=>go(()=>launchGame(ch,0,{returnToMenu:back('map',n),selectedLevel:m.i})));
         row.disabled=!can&&!saved;
         if(saved&&!can)row.onclick=()=>go(()=>document.querySelector('#continue-game').click());
@@ -164,9 +161,16 @@ window.Headquarters=(()=>{
     });
     body.append(paper,detail);
     select(index);
+    if(current>=0){
+      const share=make('details',null,'menu-password');
+      const code=make('p',won?COMPLETION_PIN:CHAPTERS[current].pin,'pin-code');
+      share.append(make('summary','Share chapter password'),code);
+      TrentSaves.shareButtons(code,code.textContent,won?'All chapters':CHAPTERS[current].kicker);
+      body.append(share);
+    }
   }
   function journal(body,{list,last},selected){
-    const available=list.filter(m=>m.record||m.number<last);
+    const available=list.filter(m=>m.number<last);
     if(!available.length)return intro(body,'No entries yet','Finish your first mission to open Trent’s journal.');
     const page=make('article',null,'hq-paper');
     const choice=make('select');choice.setAttribute('aria-label','Journal entry');
@@ -221,11 +225,12 @@ window.Headquarters=(()=>{
     done.menuLabel=views.theater;
     const play=(label,fn)=>button(label,()=>go(fn));
     body.append(play('Opening credits',()=>showOpeningFilm(done,CAST_FILM)),play('Opening film',()=>showOpeningFilm(done)));
+    if(last<0)return intro(body,'Chapter films locked','Save a mission or enter a chapter password to unlock films.');
     const picker=make('select');picker.setAttribute('aria-label','Film chapter');
     const reels=make('div',null,'hq-nav');
     for(const ch of CHAPTERS){
       const option=new Option(ch.kicker+' · '+ch.title,ch.number);
-      option.disabled=ch.number*3>last&&!list.some(m=>m.ch===ch&&m.record);
+      option.disabled=ch.number*3>last;
       picker.add(option);
     }
     function load(){
@@ -236,8 +241,8 @@ window.Headquarters=(()=>{
       for(const m of list.filter(m=>m.ch===ch)){
         const start=play(m.level.title,()=>playLevelFilm(ch,m.i,m.level,done));
         const end=play('After '+m.level.title,()=>playChapterScenes(ch,m.i,done));
-        start.disabled=!m.record&&m.number>last;
-        end.disabled=!m.record&&m.number>=last;
+        start.disabled=m.number>last;
+        end.disabled=m.number>=last;
         reels.append(start,end);
       }
       if(won&&selected===10){
@@ -263,7 +268,7 @@ window.Headquarters=(()=>{
     if(won)body.append(play('A hero’s welcome',()=>showEnding(done)));
     body.append(make('p','Finish missions to unlock their closing scenes.','hq-copy'));
   }
-  function radio(body){
+  function radio(body,{list,last}){
     const tracks=TrentPlaylist.files;
     const audio=media=make('audio');
     audio.controls=true;
@@ -281,7 +286,7 @@ window.Headquarters=(()=>{
       audio.src='assets/audio/christmas-metal/playlist-songs/'+f;
       name.textContent=title(f);
       status.textContent='Track '+pad(current+1)+' / '+tracks.length;
-      sleeve.style.backgroundImage='linear-gradient(90deg,#07111cec,#08101c44),url("'+picture(scenes(CHAPTERS[current%11],current%3)[0])+'")';
+      sleeve.style.backgroundImage='linear-gradient(90deg,#07111cec,#08101c44),url("'+(last>0?picture(scenes(list[current%last].ch,list[current%last].i)[0]):'assets/headquarters.webp')+'")';
       [...deck.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===current));
       audio.play().catch(()=>{if(audio===media)status.textContent='Press play to listen.';});
     }
@@ -362,7 +367,7 @@ window.Headquarters=(()=>{
     intro(body,'Local campaign',save?save.label+' · '+save.title:'No bookmark yet. Use Save after a level or import a file.');
     const notice=make('p');notice.setAttribute('role','status');
     const download=button('Export save and medals',()=>{
-      const data={version:1,save:save.data,records:Object.fromEntries(list.filter(m=>m.record).map(m=>[m.level.id,m.record]))};
+      const data={version:1,save:save.data,records:Object.fromEntries(missions().filter(m=>m.record).map(m=>[m.level.id,m.record]))};
       const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
       const a=make('a');a.download='Trent-Christmas-'+save.cleared+'.json';a.href=url;
       body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);

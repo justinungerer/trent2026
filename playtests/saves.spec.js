@@ -108,12 +108,13 @@ test('test mode skips save prompts and victory is resumable',async({page})=>{
   await page.click('#continue-game');
   await expect(page.locator('#ending')).toBeVisible();
 });
-test('small phone fits all choices and chapter select can share again',async({page})=>{
+test('small phone fits all choices and the campaign map can share again',async({page})=>{
   await page.setViewportSize({width:320,height:568});
   await finish(page,'shelf',2);
   await expect(page.locator('#skip-save')).toBeInViewport({ratio:1});
   await page.tap('#save-quit');
-  await page.tap('#saved-chapters');
+  await page.tap('#headquarters-open');
+  await page.getByRole('button',{name:'Campaign map'}).tap();
   await page.tap('.menu-password summary');
   await expect(page.locator('.menu-password .pin-code')).toHaveText('WIRE');
   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined}));

@@ -121,9 +121,6 @@ window.TrentSaves = (function () {
     sessionSave=null;
     const current=read();
     const save=current.save;
-    const pin=readStoredPin();
-    const complete=pin===COMPLETION_PIN || (save && !save.next);
-    const highest=Math.max(save?.next?.number ?? -1, byId(PIN_TO_ID[pin])?.number ?? -1);
     const panel=document.createElement('div');
     panel.className='save-home';
     const status=document.createElement('small');
@@ -156,9 +153,6 @@ window.TrentSaves = (function () {
         start.textContent=e.target.value.trim()?'Enter password':'New game';
       });
     }
-    if (complete || highest>=0) panel.append(button('saved-chapters','Chapter select',()=>{
-      showChapterMenu(complete?CHAPTERS.length-1:highest,Boolean(complete));
-    }));
     if (save) {
       const setting=button('auto-save-setting','',()=>{
         const latest=read();
@@ -271,7 +265,17 @@ window.TrentSaves = (function () {
     }
   }
 
-  return {home,newGame,offer,shareButtons,read,resolve,
+  // Passwords open a chapter and earlier replays. Only a validated bookmark
+  // opens completed levels inside the current chapter. Scores grant no access.
+  function access(){
+    const save=read().save;
+    const pin=readStoredPin();
+    const unlocked=pin===COMPLETION_PIN?33:(byId(PIN_TO_ID[pin])?.number??-1)*3;
+    const last=Math.max(unlocked,save?.cleared??-1);
+    const chapter=Math.min(CHAPTERS.length-1,Math.floor(last/3));
+    return {save,last,chapter,won:last===33};
+  }
+  return {home,newGame,offer,shareButtons,read,resolve,access,
     importSave(data){return write(data,read());}
   };
 })();
