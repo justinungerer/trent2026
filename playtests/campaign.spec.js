@@ -2477,3 +2477,19 @@ for(const level of [2,3])test('final aircraft fires every second in Chapter 2 le
   });
   expect(frames).toEqual([60,120,180,240,300,360]);
 });
+for(const level of [1,2,3]) test('rail hazards cost one hit even when overlapping in level '+level,async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,3,level,()=>{
+    const hazards=['gap','engine','shell','patrol','barrier'];
+    return hazards.map(kind=>{
+      slips=0;
+      hitProtection=0;
+      state='play';
+      const impact={kind,lane:occupiedLane(),x:distance+1,w:2};
+      beginSlip(impact);
+      const first=slips;
+      for(const other of hazards)beginSlip({...impact,kind:other});
+      return [first,slips,hitProtection];
+    });
+  });
+  expect(result).toEqual(Array(5).fill([1,1,3]));
+});

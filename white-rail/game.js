@@ -39,7 +39,6 @@
   var siding = stage === 'siding-signals';
   var loadingSpur = stage === 'the-loading-spur';
   var middleLevel = !siding && !loadingSpur;
-  var GAP_HITS = loadingSpur ? 1 : 2;
   var TRACK_COUNT = loadingSpur ? 5 : 3;
   var CENTER_LANE = (TRACK_COUNT - 1) / 2;
   var FINISH = 1950;
@@ -81,7 +80,6 @@
   var railBreaksByPlane = railBreakPlan();
   var HIT_PROTECTION_SECONDS = 3;
   document.getElementById('rail-goal').textContent = 'Cross 1,560 m, then ride the rolling grades for another 390 m. Finish on any track.';
-  document.getElementById('rail-gap-hits').textContent = GAP_HITS === 1 ? 'one' : 'two';
   var tankHelp = document.getElementById('tank-help');
   tankHelp.hidden = TANK_COUNT === 0;
   if (TANK_SHOTS === 2) tankHelp.textContent += ' Tanks fire twice.';
@@ -686,9 +684,8 @@
     trainImpact=ob.kind==='engine';
     if(trainImpact)window.TrentSfx?.play('foley-metal-b');
     hitProtection = HIT_PROTECTION_SECONDS;
-    window.Field?.hit(ob.kind==='gap'&&GAP_HITS===2?'Rail gap · 2 hits':'Track hit');
-    var hits = ob.kind === 'gap' ? GAP_HITS : 1;
-    slips = Math.min(slipLimit, slips + hits);
+    window.Field?.hit(ob.kind === 'gap' ? 'Rail gap' : 'Track hit');
+    slips = Math.min(slipLimit, slips + 1);
     speed *= 0.5;
     if (speed < SPEED_FLOOR) speed = SPEED_FLOOR;
     distance = Math.max(0, ob.x - 1.05);
@@ -701,7 +698,7 @@
     if (slips >= slipLimit) speed = 0;
     if (!reduceMotion()) shake = 8;
     renderHud();
-    say((ob.kind === 'gap' ? 'Rail gap. ' : '') + (hits === 2 ? 'Two hits. ' : 'One hit. ') + slips + ' of ' + slipLimit + '.');
+    say((ob.kind === 'gap' ? 'Rail gap. ' : '') + 'One hit. ' + slips + ' of ' + slipLimit + '.');
   }
 
   function hitTest(ob) {
