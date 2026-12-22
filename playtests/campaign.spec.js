@@ -2493,3 +2493,21 @@ for(const level of [1,2,3]) test('rail hazards cost one hit even when overlappin
   });
   expect(result).toEqual(Array(5).fill([1,1,3]));
 });
+for(const level of [1,2,3]) test('yard guard pileup during a mine stun costs one heart in level '+level,async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,4,level,()=>{
+    const p=run.player;
+    p.shield=0;
+    run.mines=[{x:p.x,y:p.y,spent:false}];
+    const collide=()=>{
+      for(const g of run.guards)Object.assign(g,{x:p.x,y:p.y,chase:true,chaseUntil:run.time+5,suspicion:1,distracted:0});
+      update(.02);
+    };
+    collide();
+    const first=[p.hull,p.stunnedUntil>run.time,run.guards.length>1];
+    for(let i=0;i<149;i++)collide();
+    const afterStun=p.hull;
+    collide();collide();
+    return [first,afterStun,p.hull];
+  });
+  expect(result).toEqual([[2,true,true],2,1]);
+});

@@ -179,6 +179,8 @@ const sightDot=Math.cos(sightHalf);
 const lampOffset=21*LEVEL_SCALE;
 const mineReach=26*LEVEL_SCALE;
 const mineStunSeconds=2;
+// Leave time to escape a pileup even when a mine stuns Trent on contact.
+const hitProtectionSeconds=3;
 const macRadius=11*LEVEL_SCALE;
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set(), camera={x:0,y:0};
@@ -894,7 +896,7 @@ function update(dt){
     run.pup.rush=run.time+1.35;run.pup.target=guard;
     window.TrentSfx?.play('bark');announce('Mack saved you! Get clear.');continue;
    }
-   window.Field?.hit('Caught · −1 heart');p.hull--;p.shield=run.time+1.8;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
+   window.Field?.hit('Caught · −1 heart');p.hull--;p.shield=run.time+hitProtectionSeconds;announce('Inspector citation!');if(window.TrentSfx)window.TrentSfx.play('body');sync();
    if(!p.hull){
     const farewell=window.TrentGameOver('yard',freight?0:stable?2:1);
     show('lost',window.Field?.failureTitle || 'Game over',farewell,'Restart level');return;
