@@ -42,7 +42,7 @@ Touch first. Nothing you need is hover-only.
 
 - Left thumb: a four-way pad. Up, down, left, and right each are 56 pixels.
 - Right thumb controls Punch, Upper and Dropkick. Punch is at least 64 pixels tall. Upper is at least 72.
-- Tap Dropkick above Punch or press L. It costs 5 of 10 stamina, deals 4 damage and launches the guard. Each guard struck in flight takes 2 damage once. Santa keeps his weapon charges.
+- Tap Dropkick above Punch or press L. It requires full stamina and costs 7.5 of 10 stamina, deals 4 damage and launches the guard. Each guard struck in flight takes 2 damage once. Santa keeps his weapon charges.
 - Punch is fast and deals 1 hit point. Uppercut is slower and deals 3.
 - Step up or down, off a guard's line, while he winds up.
 - Tap Pause to take a break. Pause also opens when the page is hidden. Resume continues the same walk. Give up returns to the how-to-play card and does not open the gate.

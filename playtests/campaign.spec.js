@@ -1101,7 +1101,7 @@ test('Mack still tugs the lever when clearing the last cargo on a train',async({
   expect(result).toEqual([1,false,true,true]);
 });
 
-test('camp dropkick costs half stamina and launches a knockout through a line of guards',async({page,hasTouch})=>{
+test('camp dropkick requires full stamina and costs 75% and launches a knockout through a line of guards',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,8,3,async()=>{
     await FR.santa.dropkick.img.decode();
     const kick=kickButton.getBoundingClientRect();
@@ -1115,10 +1115,16 @@ test('camp dropkick costs half stamina and launches a knockout through a line of
       spawnFoe(waves[0],0);
       Object.assign(foes.at(-1),{x:santa.x+dx,y:santa.y+(dx===240?75:0),hp:dx===85?4:6,loot:null});
     }
-    santa.stamina=4.99;
+    santa.stamina=9.99;
+    renderHud();
+    santa.cool=.1;
     requestAttack('dropkick');
-    const denied=!santa.atk && santa.stamina===4.99;
-    santa.stamina=5;
+    const queued=!!santa.buffer;
+    santa.cool=0;
+    requestAttack('dropkick');
+    const denied=!queued && !santa.atk && santa.stamina===9.99 && kickButton.classList.contains('tired');
+    santa.stamina=10;
+    renderHud();
     kickButton.dispatchEvent(new PointerEvent('pointerdown',{button:0}));
     kickButton.dispatchEvent(new PointerEvent('pointerup'));
     const paid=santa.stamina;
@@ -1134,7 +1140,7 @@ test('camp dropkick costs half stamina and launches a knockout through a line of
     return [above,denied,paid,santa.weapon.hits,first.state,Math.round(first.x-santa.x),
       ...foes.map(e=>e.hp),fallenGuards.length];
   });
-  expect(result).toEqual([true,true,0,4,'out',405,0,4,4,6,1]);
+  expect(result).toEqual([true,true,2.5,4,'out',405,0,4,4,6,1]);
 });
 
 test('camp dropkick sends a surviving heavy left into a crate',async({page,hasTouch})=>{

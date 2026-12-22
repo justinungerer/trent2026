@@ -626,7 +626,9 @@
     Aftermath.badge(pipsEl,1-santa.hp/MAX_HP,'santa');
     staminaEl.textContent = Math.floor(santa.stamina) + '/' + MAX_STAMINA;
     staminaMeter.value = santa.stamina;
-    kickButton.classList.toggle('tired', santa.stamina < MAX_STAMINA / 2);
+    const tired = santa.stamina < MAX_STAMINA;
+    kickButton.classList.toggle('tired', tired);
+    kickButton.setAttribute('aria-disabled', String(tired));
     weaponHitsEl.parentElement.hidden = !santa.weapon;
     if (santa.weapon) {
       weaponLabelEl.textContent = WEAPON[santa.weapon.kind].label;
@@ -759,13 +761,25 @@
     return best;
   }
 
+  function dropkickReady() {
+    if (santa.stamina >= MAX_STAMINA) return true;
+    santa.staminaWarning = 1.25;
+    santa.warningText = 'Need full stamina';
+    say(santa.warningText);
+    return false;
+  }
+
   function beginAttack(name) {
+    if (name === 'dropkick' && !dropkickReady()) {
+      santa.buffer = '';
+      return;
+    }
     if (name !== 'dropkick' && santa.weapon && (santa.weapon.kind !== 'knuckles' || name === 'punch')) name = santa.weapon.kind;
-    var cost = name === 'dropkick' ? MAX_STAMINA / 2 : name === 'upper' ? 3 : name === 'punch' ? 1 : 0;
+    var cost = name === 'dropkick' ? MAX_STAMINA * .75 : name === 'upper' ? 3 : name === 'punch' ? 1 : 0;
     if (santa.stamina < cost) {
       santa.buffer = '';
       santa.staminaWarning = 1.25;
-      santa.warningText = name === 'dropkick' ? 'Need 5 stamina' : 'Out of stamina';
+      santa.warningText = 'Out of stamina';
       say(santa.warningText);
       return;
     }
@@ -785,6 +799,7 @@
     if (state !== 'play') return;
     if (santa.down > 0) return;
     if (santa.stun > 0 || santa.atk || santa.cool > 0) {
+      if (name === 'dropkick' && !dropkickReady()) return;
       santa.buffer = name;
       return;
     }
