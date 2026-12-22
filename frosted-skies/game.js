@@ -31,7 +31,7 @@ const CRAFT = {
   bomber: { hp: 160, speed: 92, size: 104, score: 340, hx: 48, hy: 32 },
   wisp:   { hp: 2, speed: 146, size: 32, reload: 0.64, score: 150, hx: 14, hy: 14, touch: 17 },
   boss:   { hp: 70, speed: 74, size: 125, reload: 0.78, score: 2500, hx: 48, hy: 34, touch: 32 },
-  flagship: { hp: 1400, speed: 60, size: 196, reload: 1.12, score: 5000, hx: 78, hy: 49, touch: 51 }
+  flagship: { hp: 1400, speed: 60, size: 196, reload: scouts ? 1.12 : 1, score: 5000, hx: 78, hy: 49, touch: 51 }
 };
 const WEAPONS = {
   volley: { label: 'V-SHOT', mark: 'V', color: '#5fffc4', rate: .16 },
@@ -185,7 +185,7 @@ const valleyFinale = 81 * (1 + 0.25 * 2) * 1.3;
 const stageTitle = scouts ? 'The Scout Screen' : 'Workshop Approach';
 const stageBrief = scouts
   ? 'Stop six scouts and two reinforcements. Destroy the command plane. Each escape costs the workshop one hit.'
-  : 'Stop six waves plus two reserve waves. Each missed wave costs one hit. Beat the commander, then shoot the siege bomber’s wings to slow its fire.';
+  : 'Stop six waves plus two reserve waves. Each missed wave costs one hit. Beat the commander, then shoot the siege bomber’s wings to cut its volleys. It fires every second.';
 const stars = Array.from({ length: 95 }, (_, i) => ({ x: (i * 179.31) % W, y: (i * 117.69) % H, s: 1 + i % 3 }));
 const pulse = document.createElement('button');
 pulse.textContent='Pulse ×1';
@@ -581,7 +581,7 @@ function spawnBoss(kind) {
   }
   const flagshipHp = intercept ? CRAFT.flagship.hp / 2 : CRAFT.flagship.hp;
   const hp = kind === 'flagship' ? flagshipHp : flagshipHp * 0.25;
-  enemies.push({ engines:kind==="flagship"&&!scouts?[hp*.13,hp*.13]:null, kind, x: W / 2, y: -110, age: 0, fire: 2.5, hp, maxHp: hp, mode: 0, weaponDrops: 0 });
+  enemies.push({ engines:kind==="flagship"&&!scouts?[hp*.13,hp*.13]:null, kind, x: W / 2, y: -110, age: 0, fire: kind === "flagship" && !scouts ? CRAFT.flagship.reload : 2.5, hp, maxHp: hp, mode: 0, weaponDrops: 0 });
   ui.phase.textContent = kind === 'flagship' ? (scouts ? 'FINAL RECON COMMAND AIRCRAFT' : workshop ? 'FINAL WORKSHOP SIEGE BOMBER' : 'FINAL FLAGSHIP') :
     scouts ? 'SCOUT COMMANDER' : workshop ? 'WORKSHOP COMMANDER' : 'CONVOY SIGNAL JAMMER';
 }
@@ -591,8 +591,7 @@ function shoot(enemy) {
     bolts.push({ boss:largeCraft(enemy.kind), x: enemy.x + ox, y: enemy.y + oy, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed });
   };
   const wingsLost = enemy.engines?.filter(hp => hp <= 0).length || 0;
-  // Only the Level 2 siege bomber takes longer to reload after wing damage.
-  enemy.fire = CRAFT[enemy.kind].reload * (workshop ? 1 + wingsLost * .22 : 1);
+  enemy.fire = CRAFT[enemy.kind].reload;
   if (enemy.kind === 'boss') {
     if (workshop && enemy.mode++ % 2 === 0) {
       for (const port of [-38, 0, 38]) bolt(Math.PI / 2, 235, port);
@@ -1064,9 +1063,21 @@ function update(dt) {
     fly(enemy, dt);
     if (state !== 'playing') return;
     if (enemy.objective || enemy.withdrawn) continue;
-    const tracking=largeCraft(enemy.kind)?1:cloudCover?.18:1+exposure*.92;
-    enemy.fire -= dt * STAGE_FIRE_SCALE * tracking;
-    if (!enemy.escaped && enemy.x >= 0 && enemy.x <= W && enemy.y > 15 && enemy.y < 440 && enemy.fire <= 0) shoot(enemy);
+    const inRange = !enemy.escaped && enemy.x >= 0 && enemy.x <= W && enemy.y > 15 && enemy.y < 440;
+    if (enemy.kind === 'flagship' && !scouts) {
+      // Start the one-second clock in firing range and carry fractional frames forward.
+      if (!inRange) continue;
+      enemy.fire -= dt;
+      if (enemy.fire <= 1e-9) {
+        const remainder = enemy.fire;
+        shoot(enemy);
+        enemy.fire += remainder;
+      }
+    } else {
+      const tracking=largeCraft(enemy.kind)?1:cloudCover?.18:1+exposure*.92;
+      enemy.fire -= dt * STAGE_FIRE_SCALE * tracking;
+      if (inRange && enemy.fire <= 0) shoot(enemy);
+    }
   }
   for (const shot of shots) {
     shot.px = shot.x;

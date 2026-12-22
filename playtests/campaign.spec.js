@@ -2458,3 +2458,22 @@ test('largest custom layout keeps all four cargo bays clear of Load',async({page
     expect(a.x+a.width<=b.x||a.y+a.height<=b.y).toBe(true);
   }
 });
+for(const level of [2,3])test('final aircraft fires every second in Chapter 2 level '+level,async({page,hasTouch})=>{
+  const game=await playLevel(page,hasTouch,2,level);
+  const frames=await game.locator('canvas').evaluate(()=>{
+    spawnBoss('flagship');
+    const boss=enemies.at(-1);
+    boss.y=150;
+    player.shield=20;
+    const fired=[];
+    for(let frame=1;frame<=360;frame++){
+      if(frame===121)boss.engines[0]=0;
+      if(frame===241)boss.engines[1]=0;
+      const before=boss.mode;
+      update(1/60);
+      if(boss.mode!==before)fired.push(frame);
+    }
+    return fired;
+  });
+  expect(frames).toEqual([60,120,180,240,300,360]);
+});
