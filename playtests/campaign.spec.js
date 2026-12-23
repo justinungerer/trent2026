@@ -2652,3 +2652,37 @@ for(const level of [1,2,3]) test('automatic bayonet on forward contact in maze '
   });
   expect(result).toEqual({idle:true,empty:true,first:true,repeat:true,behind:true,locked:true,distant:true});
 });
+
+test('camp double boss entrance pauses combat then restores Santa with two limited helpers',async({page,hasTouch})=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await playScenario(page,hasTouch,8,3,()=>{
+    beginRun();
+    for(const wave of waves.slice(0,-1)){
+      wave.spawned=true;wave.sent=wave.batches;
+    }
+    santa.x=START_X+WALK*.98;
+    cam=WORLD_R-VIEW_W;
+    santa.iframe=30;
+    window.snapshot=()=>({state,played,x:santa.x,attack:santa.atk,
+      party:allies.length,hp:waves.at(-1).members.map(e=>e.hp),
+      helped:waves.at(-1).members.map(e=>!!e.distractedUntil)});
+  });
+  const game=page.frameLocator('#game');
+  const snapshot=()=>game.locator('body').evaluate(()=>window.snapshot());
+  const video=game.locator('#rescue video');
+  await expect(video).toBeVisible();
+  const entry=await snapshot();
+  expect(entry.hp).toEqual([10,12]);
+  await expect.poll(()=>video.evaluate(v=>v.currentTime)).toBeGreaterThan(.4);
+  expect(await snapshot()).toEqual(entry);
+  if(hasTouch)await game.locator('#rescue button').tap();
+  await expect(video).toBeHidden({timeout:11000});
+  expect((await snapshot()).party).toBe(2);
+  await expect.poll(async()=> (await snapshot()).helped,{timeout:9000}).toEqual([true,true]);
+  expect((await snapshot()).hp).toEqual([9,11]);
+  await expect(page.locator('#mission-menu')).toBeVisible();
+  await press(game.locator('#punch'),hasTouch);
+  expect((await snapshot()).attack).toBe('punch');
+  expect(errors).toEqual([]);
+});

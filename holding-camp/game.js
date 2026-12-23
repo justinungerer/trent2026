@@ -252,7 +252,7 @@
   document.getElementById('camp-goal').textContent = cellPassage
     ? 'Beat the Key Warden on the far right. Take the key from his desk back to the Intake door halfway along the passage.'
     : gateFight ? 'Clear each section of guards. Beat the Yard Enforcer at the gate.'
-    : 'Clear the yard, then beat the Key Warden and Yard Enforcer together.';
+    : 'Beat the Warden and Enforcer together. You control Santa. Trent and Mack distract them at the gate.';
   var towerNote = document.getElementById('camp-towers');
   if (towerNote) {
     towerNote.hidden = cellPassage;
@@ -640,7 +640,133 @@
   var kickMarks=[],gateBreach=null,fallenGuards=[],bloodTrail=[],lastTrack=0;
   var flying=[],tracks=[],lorry=null;
   var truckArt=new Image();truckArt.src='../chapter-2/art/cover.webp';
+  const rescue = document.getElementById('rescue');
+  const film = rescue.querySelector('video');
+  const allies = [];
+  const supportArt = {};
+  if (yardPassage) {
+    for (const [name,path] of Object.entries({
+      run:'chimney-road/art/painted-trent-roof-hd',
+      punch:'chimney-road/art/trent-boxing-painted',
+      dog:'chapter-2/art/painted-mac-stride'
+    })) {
+      supportArt[name]=new Image();
+      supportArt[name].src='../'+path+'.webp';
+    }
+    film.src='art/reinforcements.mp4';
+  }
+  let introDelay=0, filmTime=0, stalledFor=0, lastCue=0;
+  const cues=[[.35,'mac-growl'],[1.67,'bark'],[2.18,'bark'],[2.75,'depot-shutter'],
+    [3.12,'camp-approach'],[4.92,'snow-step'],[5.3,'snow-step'],[5.7,'snow-step'],[6.1,'snow-step']];
+
+  function startRescue() {
+    state='rescue';
+    hintEl.hidden=true;
+    resetMoveStick();
+    held.left=held.right=held.up=held.down=false;
+    introDelay=.65;
+    filmTime=stalledFor=lastCue=0;
+    if(!film.error)film.currentTime=0;
+    say('Trent and Mack rush into the yard.');
+  }
+
+  function joinFight() {
+    if(state!=='rescue')return;
+    film.pause();
+    rescue.hidden=true;
+    state='play';
+    lastFrame=performance.now();
+    santa.iframe=Math.max(santa.iframe,1.2);
+    for(const dog of [false,true]){
+      allies.push({dog,x:cam+VIEW_W+(dog?30:100),y:BAND_TOP+BAND_H*(dog ? .73:.36),
+        face:-1,next:0,attack:-1,steps:0});
+    }
+    window.Field?.note('Trent and Mack have your back. Fight as Santa!',2100);
+  }
+  film.addEventListener('ended',joinFight);
+  film.addEventListener('error',joinFight);
+  rescue.querySelector('button').addEventListener('click',joinFight);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)film.pause();});
+
+  function playRescue(dt) {
+    if(introDelay>0){
+      introDelay-=dt;
+      if(introDelay>0)return;
+      if(film.error)return joinFight();
+      rescue.hidden=false;
+    }
+    if(film.ended)return joinFight();
+    if(film.paused)film.play().catch(error=>{if(error.name!=='AbortError')joinFight();});
+    if(film.currentTime>filmTime) {filmTime=film.currentTime;stalledFor=0;}
+    else if((stalledFor+=dt)>2.5)return joinFight();
+    while(lastCue<cues.length && film.currentTime>=cues[lastCue][0])sfx(cues[lastCue++][1]);
+  }
+
+  function updateAllies(dt) {
+    const bosses=waves[waves.length-1].members;
+    for(const a of allies){
+      const preferred=bosses[a.dog?1:0];
+      const e=preferred.hp>0?preferred:bosses.find(b=>b.hp>0);
+      const side=a.dog?1:-1;
+      const flank=e && e.x<cam+110?1:e && e.x>cam+VIEW_W-110?-1:side;
+      const retreat=clamp((a.next-played-.9)*1.6,0,1);
+      const x=e?e.x+flank*((a.dog?92:94)+retreat*58):santa.x-(a.dog?85:160);
+      const y=e?e.y+(a.dog?22:-12):santa.y+side*54;
+      const dx=clamp(x,cam+34,WORLD_R)-a.x,dy=clamp(y,BAND_TOP+12,BAND_BOT-8)-a.y;
+      const dist=Math.hypot(dx,dy);
+      a.moving=dist>6 && a.attack<0;
+      if(a.moving){
+        const step=Math.min(dist,dt*(a.dog?505:385));
+        a.x+=dx*step/dist;a.y+=dy*step/dist;
+        a.steps+=step;
+        if(Math.abs(dx)>6)a.face=Math.sign(dx);
+      }
+      if(!e){a.attack=-1;continue;}
+      if(!a.moving && a.attack<0)a.face=e.x>a.x?1:-1;
+      if(dist<18 && played>=a.next && e.state==='go' && !e.flight){
+        a.attack=0;a.face=e.x>a.x?1:-1;
+        a.next=played+(a.dog?2.8:2.35);
+      }
+      if(a.attack<0)continue;
+      const before=a.attack;
+      a.attack+=dt;
+      if(before<.24 && a.attack>=.24 && e.state==='go' && !e.flight &&
+         Math.abs(e.x-a.x)<137 && Math.abs(e.y-a.y)<58){
+        // Briefly draw a boss off Santa. Never cancel a telegraphed strike or finish a boss.
+        e.distractedUntil=played+(a.dog ? .62:.46);
+        e.face=-a.face;
+        if(!e.assistDamage && e.hp>1){
+          e.hp--;e.assistDamage=true;
+          e.struckAt=played;e.hitDir=a.face;
+        }
+        sfx(a.dog?'bark':'camp-punch');
+      }
+      if(a.attack>.58){a.attack=-1;a.steps=0;}
+    }
+  }
+
+  function drawAlly(a) {
+    const attacking=a.attack>=0;
+    const image=a.dog?supportArt.dog:attacking?supportArt.punch:supportArt.run;
+    if(!imageReady(image))return;
+    const cols=image===supportArt.punch?2:4;
+    const sw=image.naturalWidth/cols,sh=image.naturalHeight/2;
+    const phase=attacking?Math.sin(Math.PI*a.attack/.58):0;
+    const stride=Math.floor(a.steps/(a.dog?32:38))%4;
+    const frame=a.dog?(attacking?7:a.moving?4+stride:0):
+      attacking?(a.attack<.13?0:a.attack<.34?1:2):a.moving?2+stride:0;
+    const h=SANTA_H*(a.dog ? .59:1.02)*depthMul(a.y);
+    const w=h*sw/sh,x=a.x-cam+a.face*phase*(a.dog?43:50);
+    shadow(x,a.y,h*(a.dog ? .43:.23),a.y<BAND_TOP+BAND_H*.45);
+    ctx.save();
+    ctx.translate(x,a.y-(a.dog?phase*52:0));
+    ctx.scale(a.face,1);
+    ctx.drawImage(image,frame%cols*sw,Math.floor(frame/cols)*sh,sw,sh,-w/2,-h*.96,w,h);
+    ctx.restore();
+  }
+
   function beginRun() {
+    allies.length=0;
     kickMarks=[];gateBreach=null;fallenGuards=[];bloodTrail=[];lastTrack=0;
     flying=[];tracks=[];lorry=null;
     if(!window.Field?.begin(state==='lose' && !!campPost)){campPost=null;pincerSaved=false;}
@@ -1180,6 +1306,7 @@
       }
     }
     releaseEntrants(wave);
+    if(yardPassage && wave.together && wave===waves[waves.length-1])startRescue();
   }
 
   function releaseEntrants(wave) {
@@ -1294,6 +1421,10 @@
       e.animT += dt;
       e.t -= dt;
       if (e.t <= 0) e.state = 'go';
+      return;
+    }
+    if(e.state==='go' && e.distractedUntil>played){
+      e.anim='idle';e.animT+=dt;
       return;
     }
     dx = santa.x - e.x;
@@ -1534,6 +1665,8 @@
       window.Field?.checkpoint(pincerSaved?'Checkpoint • Pincer attack — guard both sides':'Camp checkpoint');
     }
     considerSpawns();
+    if(state==='rescue')return;
+    if(allies.length)updateAllies(dt);
     santa.x = clamp(santa.x, 48, frontX());
     for (i = 0; i < foes.length; i++) updateFoe(foes[i], dt);
     separateFoes();
@@ -2363,9 +2496,11 @@
         list.push({ y: e.y, foe: e });
       }
     }
+    for(const ally of allies)list.push({y:ally.y,ally});
     if (santa) list.push({ y: santa.y, hero: true });
     list.sort(function (a, b) { return a.y - b.y; });
     for (i = 0; i < list.length; i++) {
+      if(list[i].ally){drawAlly(list[i].ally);continue;}
       if (list[i].prop) {
         const prop=list[i].prop;
         blockMap.draw(prop,prop.x-cam,santa,foes,shadow,campGlow,reduceMotion()?0:visualTime);
@@ -2549,6 +2684,12 @@
   function loop(now) {
     var dt = (now - lastFrame) / 1000;
     lastFrame = now;
+    if(state==='rescue'){
+      if(document.hidden || window.TrentOrientation.blocked(true)) film.pause();
+      else playRescue(clamp(dt,0,.1));
+      requestAnimationFrame(loop);
+      return;
+    }
     if (window.Field?.tick(now, state==='play', state==='pause',render)) {
       requestAnimationFrame(loop);
       return;
@@ -2658,6 +2799,10 @@
   bindAttack(document.getElementById('upper'), 'upper');
 
   window.addEventListener('keydown', function (event) {
+    if(state==='rescue'){
+      if(event.key==='Escape' || event.key==='Enter')joinFight();
+      return;
+    }
     var map = {
       arrowleft: 'left',
       arrowright: 'right',

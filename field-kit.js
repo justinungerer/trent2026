@@ -151,10 +151,12 @@ window.Field = (() => {
   // Keep native resolution unless a sustained slowdown warrants fewer pixels.
   let density = Infinity, slowFrames = 0;
   // The simulation pauses during the count. Suppress immediate actions such as
-  // firing, rotating or spending a power-up as well as continuous movement.
+  // firing, rotating or spending a power-up. Let movement pads track a held
+  // pointer so play resumes without requiring a second press.
   for (const type of ['pointerdown','touchstart','keydown','click']) {
     window.addEventListener(type, event => {
       if (!frozen || event.target.closest?.('#pause,#box-pause,button[id*="menu"]') || event.key === 'Escape') return;
+      if ((type === 'pointerdown' || type === 'touchstart') && event.target.closest?.('[data-movement]')) return;
       event.preventDefault();
       event.stopImmediatePropagation();
     }, {capture:true,passive:false});

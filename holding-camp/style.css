@@ -33,6 +33,24 @@ body {
   background: #10243c;
 }
 
+#rescue {
+  position: absolute;
+  inset: 0;
+  background: #03070c;
+  z-index: 40;
+}
+#rescue video { width: 100%; height: 100%; object-fit: contain; }
+#rescue button {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  right: max(22px, env(safe-area-inset-right));
+  padding: 0 22px;
+  color: #fff4df;
+  background: #081524d9;
+  border: 1px solid #dbc29b;
+  border-radius: 10px;
+}
+
 canvas {
   display: block;
   width: 100%;

@@ -1271,7 +1271,7 @@ function placeMissionMenu() {
     return;
   }
   if (menu && !menu.hidden && doc) {
-    menu.style.visibility = doc.querySelector('#last-roof:not([hidden])') ? 'hidden' : '';
+    menu.style.visibility = doc.querySelector('#last-roof:not([hidden]),#rescue:not([hidden])') ? 'hidden' : '';
     var pause = doc.getElementById('box-pause');
     if (!pause || !pause.getClientRects().length) pause = doc.getElementById('pause');
     if (pause && pause.getClientRects().length) {

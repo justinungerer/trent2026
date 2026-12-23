@@ -7,7 +7,7 @@
   <title>The Holding Camp</title>
 <link rel="preload" as="image" href="../assets/winter-props.webp">
 <link rel="preload" as="image" href="../assets/winter-effects.webp">
-  <link rel="stylesheet" href="style.css?v=camp-kick">
+  <link rel="stylesheet" href="style.css?v=camp-rescue">
 </head>
 <body>
   <main class="stage">
@@ -38,7 +38,7 @@
       <button type="button" id="pause">Menu</button>
     </div>
 
-    <div class="move-pad" id="move-pad" role="group" aria-label="Movement joystick">
+    <div class="move-pad" id="move-pad" data-movement role="group" aria-label="Movement joystick">
       <span aria-hidden="true"></span>
     </div>
     <div class="attacks">
@@ -97,11 +97,15 @@
       <p>This stays paused until the phone is landscape.</p>
     </div>
 
+    <section id="rescue" hidden aria-label="Trent and Mack rush into the yard">
+      <video muted playsinline preload="none" aria-label="Trent and Mack charge through the open gate"></video>
+      <button type="button">Skip</button>
+    </section>
     <p id="status" class="sr" role="status"></p>
   </main>
-  <script src="../orientation.js?v=field-guide-1"></script><script src="../field-kit.js?v=hq1"></script>
+  <script src="../orientation.js?v=field-guide-1"></script><script src="../field-kit.js?v=held-movement-1"></script>
   <script src="art/frames.js?v=iron-chain"></script>
-  <script src="../game-over.js?v=level-stories"></script><script src="../mission-bonus.js?v=film2"></script><script src="../aftermath.js?v=2"></script><script src="../winter.js?v=finish-1"></script><script src="../front.js?v=winter-air-1"></script><script src="cell-block.js?v=finish-1"></script><script src="game.js?v=full-stamina-kick"></script>
+  <script src="../game-over.js?v=level-stories"></script><script src="../mission-bonus.js?v=film2"></script><script src="../aftermath.js?v=2"></script><script src="../winter.js?v=finish-1"></script><script src="../front.js?v=winter-air-1"></script><script src="cell-block.js?v=finish-1"></script><script src="game.js?v=camp-rescue"></script>
   <script src="../level-retry.js?v=checkpoint-retries-1"></script>
   <script src="../playlist.js?v=chapter-level-music"></script><script src="../audio-settings.js?v=hq1"></script><script src="../sfx.js?v=hq1"></script><script src="../game-audio.js?v=pause-title-1"></script>
 </body>
