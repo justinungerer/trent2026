@@ -42,6 +42,16 @@ test('medals, journal, recap and story resume',async({page})=>{
   await page.locator('.hq-head button').first().tap();
   await page.getByText('Field journal',{exact:true}).tap();
   await expect(page.locator('.hq-paper h3')).toContainText('Seawall');
+  const contrast=await page.locator('.hq-paper').evaluate(paper=>{
+    function luminance(color){
+      const [r,g,b]=color.match(/\d+/g).map(v=>v/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+      return .2126*r+.7152*g+.0722*b;
+    }
+    const background=luminance(getComputedStyle(paper).backgroundColor);
+    return Math.min(...Array.from(paper.querySelectorAll('small,h3,p,em'),el=>
+      (background+.05)/(luminance(getComputedStyle(el).color)+.05)));
+  });
+  expect(contrast).toBeGreaterThanOrEqual(7);
   await page.getByText('Close',{exact:true}).tap();
   await page.locator('#continue-game').tap();
   await expect(page.locator('#hq-title')).toHaveText('Previously');
