@@ -1094,23 +1094,65 @@ test('Mack still tugs the lever when clearing the last cargo on a train',async({
   expect(result).toEqual([1,false,true,true]);
 });
 
-for(const level of [1,2,3]) test('camp uppercut knocks back one guard without dropkick splash in level '+level,async({page,hasTouch})=>{
+for(const level of [1,2,3]) test('camp uppercut damages only guards in the flight path once in level '+level,async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,8,level,()=>{
     foes.length=0;
     obstacles.length=0;
     santa.x=cam+220;
-    for(const dx of [55,145]){
+    for(const dx of [55,145,180]){
       spawnFoe(waves[0],0);
       Object.assign(foes.at(-1),{x:santa.x+dx,y:santa.y,hp:6});
     }
+    foes[2].y+=70;
     const first=foes[0], start=first.x;
     requestAttack('upper');
     const random=Math.random;
     try{Math.random=()=>.9;strike();}finally{Math.random=random;}
-    played+=.13;render();
-    return [first.x-start,first.hp,foes[1].hp,!!first.flight,santa.stamina];
+    for(let i=0;i<18;i++){
+      played+=.02;updateFoe(first,.02);
+      if(i===6)render();
+    }
+    return [first.knock.to-start,first.hp,foes[1].hp,foes[2].hp,!!first.flight,santa.stamina];
   });
-  expect(result).toEqual([170,3,6,false,7]);
+  expect(result).toEqual([170,3,5,6,false,7]);
+});
+
+for(const level of [2,3]) test('camp searchlights leave the boss fight clear in level '+level,async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,level,()=>{
+    const xs=towers.map(t=>t.x);
+    const boss=waves.at(-1);
+    const clear=xs.at(-1)+towerReach+LIGHT_R<START_X+WALK*boss.at-6-CAMERA_MARGIN*2;
+    const spacing=xs.slice(1).every((x,i)=>Math.abs(x-xs[i]-VIEW_W*1.2*1.3)<.001);
+    const tower=towers[0];
+    santa.x=tower.aimX;santa.y=tower.aimY;santa.iframe=0;
+    updateTowers(0);
+    const live=tower.bolts.length>0;
+    spawnWave(boss);
+    if(state==='rescue')joinFight();
+    santa.iframe=0;
+    const hp=santa.hp;
+    updateTowers(2);render();
+    const safe=towers.length===0 && santa.hp===hp;
+    beginRun();
+    return [xs.length,spacing,clear,live,safe,towers.length,towers.every(t=>!t.bolts.length)];
+  });
+  const count=level===2?3:7;
+  expect(result).toEqual([count,true,true,true,true,count,true]);
+});
+
+test('camp knockout hits a guard to the left but cannot hit through a crate',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,2,()=>{
+    foes.length=0;obstacles.length=0;
+    for(const dx of [500,430,365]){
+      spawnFoe(waves[0],0);
+      Object.assign(foes.at(-1),{x:cam+dx,y:santa.y,hp:3,loot:null});
+    }
+    obstacles.push({x:cam+380,y:santa.y,broken:false,dents:0,type:'crate'});
+    hurtFoe(foes[0],3,-1,'upper');
+    for(let i=0;i<16;i++)updateFoe(foes[0],.025);
+    return foes.map(e=>e.hp);
+  });
+  expect(result).toEqual([0,2,3]);
 });
 
 test('camp dropkick is ready at 75% stamina and launches a knockout through a line of guards',async({page,hasTouch})=>{

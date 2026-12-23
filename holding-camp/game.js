@@ -264,11 +264,14 @@
   var LIGHT_R = 86;
   var LIGHT_REARM_TIME = .18;
   var outsideSearchlights = LIGHT_REARM_TIME;
-  var towers = [];
+  const towerReach = VIEW_W * .55;
+  const routeTowers = [];
   if (!cellPassage) {
-    var towerGap = VIEW_W * 1.2;
-    for (var towerX = START_X + towerGap * 0.5; towerX < START_X + WALK; towerX += towerGap) {
-      towers.push({
+    // Keep the first encounter in place and leave the whole boss viewport clear.
+    const towerGap = VIEW_W * 1.2 * 1.3;
+    const arenaLeft = START_X + WALK * finale.at - 6 - CAMERA_MARGIN * 2;
+    for (let towerX = START_X + VIEW_W * .6; towerX + towerReach + LIGHT_R < arenaLeft; towerX += towerGap) {
+      routeTowers.push({
         x: towerX,
         aimX: towerX,
         aimY: BAND_TOP + BAND_H * 0.5,
@@ -283,6 +286,7 @@
     }
   }
 
+  let towers = routeTowers;
   var yardImg = new Image();
   var backRooms = new Image();
   var escapeYard = new Image();
@@ -1018,18 +1022,19 @@
       stamina ? 'A guard dropped a stamina cookie.' : 'A guard dropped a heart.');
   }
 
-  function hurtFoe(e, dmg, direction = santa.face, uppercut = false) {
+  function hurtFoe(e, dmg, direction = santa.face, attack = '') {
     if (e.flight) return;
     e.hp -= dmg;
     e.struckAt=played;e.hitDir=direction;e.assistHeight=null;
     if(santa.weapon && santa.atk===santa.weapon.kind)santa.weapon.stained=true;
+    const uppercut=attack==='upper';
     const force=uppercut ? 170 : (dmg>1 || e.hp<=0 ? 100 : 22);
     const dir=direction,from=e.x;
     let block=obstacles.filter(o=>!o.broken&&Math.abs(o.y-e.y)<58&&(o.x-from)*dir>0&&(o.x-from)*dir<force+32)
       .sort((a,b)=>Math.abs(a.x-from)-Math.abs(b.x-from))[0];
     const limit=dir>0?Math.min(WORLD_R,cam+VIEW_W-30):Math.max(40,cam+30);
     let distance=Math.max(0,Math.min(force,(limit-from)*dir,block?(block.x-from)*dir-26:force));
-    if(uppercut && blockMap){
+    if(force>22 && blockMap){
       for(let step=1;step<=distance;step++){
         if(blockMap.at(from+dir*step,e.y)){distance=step-1;block=null;break;}
       }
@@ -1037,7 +1042,8 @@
     e.x=clamp(from+dir*distance,40,WORLD_R);
     blockMap?.unstick(e);
     if(force>22){
-      e.knock={from,to:e.x,t:played,impact:distance<force,uppercut};
+      e.knock={from,to:e.x,t:played,impact:distance<force,uppercut,
+        y:e.y,dir,age:0,hits:attack==='collision'?null:[]};
       if(distance<force){
         if(block){
           block.hit=visualTime;block.dents=(block.dents||0)+1;
@@ -1052,6 +1058,34 @@
     if (!reduceMotion()) shake = dmg > 1 ? 7 : 4;
     sfx('camp-punch');
     resolveHit(e);
+  }
+
+  // Sweep the visible arc, including knockouts. Secondary hits never start a cascade.
+  function knockProgress(knock,age) {
+    return clamp(age/(knock.uppercut ? .26 : .21),0,1);
+  }
+
+  function knockContacts(e,dt) {
+    const k=e.knock;
+    if(!k?.hits || k.to===k.from)return;
+    const start=knockProgress(k,k.age);
+    k.age+=dt;
+    const end=knockProgress(k,k.age);
+    const from=k.to+(k.from-k.to)*(1-start)**2;
+    const to=k.to+(k.from-k.to)*(1-end)**2;
+    for(let i=0;i<foes.length;i++){
+      const other=foes[i];
+      if(other===e || other.hp<=0 || other.flight || other.state==='gone' ||
+         k.hits.includes(i) || Math.abs(other.y-k.y)>48 ||
+         (other.x-from)*k.dir<0 || (other.x-to)*k.dir>40 ||
+         (blockMap && !blockMap.clear({x:from,y:k.y},other)))continue;
+      if(obstacles.some(o=>!o.broken && Math.abs(o.y-k.y)<58 &&
+         (o.x-from)*k.dir>0 && (other.x-o.x)*k.dir>=0))continue;
+      k.hits.push(i);
+      other.rushing=0;
+      hurtFoe(other,1,k.dir,'collision');
+    }
+    if(end===1)k.hits=null;
   }
 
   function resolveHit(e) {
@@ -1124,7 +1158,7 @@
             (blockMap && !blockMap.clear(e,other))) continue;
         f.hits.push(i);
         kickImpact(other,f.dir);
-        hurtFoe(other,2,f.dir);
+        hurtFoe(other,2,f.dir,'collision');
       }
     }
     if (distance>0 || f.age>=.4) {
@@ -1294,7 +1328,7 @@
     }
     var weaponStrike = santa.weapon && santa.weapon.kind === santa.atk;
     var blocked = Math.random() < (KIND[best.kind].boss ? .30 : .15);
-    if (!blocked || weaponStrike) hurtFoe(best, clip.dmg, santa.face, santa.atk==='upper');
+    if (!blocked || weaponStrike) hurtFoe(best, clip.dmg, santa.face, santa.atk);
     if (blocked && best.hp > 0) {
       best.state = 'block';
       best.anim = 'hit';
@@ -1383,6 +1417,8 @@
     var slot = (waves.indexOf(wave) + wave.members.length) % slots.length;
     var spec = wave.foes[i];
     if(!cellPassage && wave===waves[waves.length-1] && !gateBreach){
+      // Retire the whole battery, including shots in progress, even if Santa backs up.
+      towers = [];
       gateBreach={t:played,side:spec.side==='right'?1:-1};
       Front.sound('depot-shutter',1.3);Front.sound('foley-impact-b',1);
       if(!reduceMotion())shake=9;
@@ -1463,6 +1499,7 @@
     var prev;
     var when;
     if (e.flight) return advanceFlight(e,dt);
+    if(e.knock?.hits)knockContacts(e,dt);
     if (e.cool > 0) e.cool -= dt;
     if (e.state === 'gone') return;
     if (e.state === 'out') {
@@ -1754,13 +1791,13 @@
   }
 
   function retargetTower(tower) {
-    var reach = VIEW_W * 0.55;
-    tower.destX = clamp(tower.x + (Math.random() * 2 - 1) * reach, 80, WORLD_R - 40);
+    tower.destX = clamp(tower.x + (Math.random() * 2 - 1) * towerReach, 80, WORLD_R - 40);
     tower.destY = BAND_TOP + 28 + Math.random() * (BAND_H - 56);
     tower.wander = 0.85 + Math.random() * 1.35;
   }
 
   function resetTowers() {
+    towers = routeTowers;
     outsideSearchlights = LIGHT_REARM_TIME;
     towers.forEach(function (tower) {
       tower.aimX = tower.x;
@@ -2047,17 +2084,10 @@
       return;
     }
     if (gateFight) {
-      for (var section = 0; section < 3; section++) {
-        var rearX = START_X + WALK * (.12 + section * .36) - cam;
-        if (rearX < -270 || rearX > VIEW_W + 270 || !imageReady(towerImg)) continue;
-        if (section === 1 && imageReady(crateImg)) {
-          for (var stack = -1; stack <= 1; stack++) {
-            ctx.drawImage(crateImg, rearX + stack * 57, BAND_TOP + 76 - Math.abs(stack) * 8, 70, 55);
-          }
-        } else {
-          ctx.save();ctx.globalAlpha = .74;
-          ctx.drawImage(towerImg, rearX - 81, BAND_TOP - 72 + section * 3, 162, 170);
-          ctx.restore();
+      const rearX = START_X + WALK * .48 - cam;
+      if (rearX >= -270 && rearX <= VIEW_W + 270 && imageReady(crateImg)) {
+        for (let stack = -1; stack <= 1; stack++) {
+          ctx.drawImage(crateImg, rearX + stack * 57, BAND_TOP + 76 - Math.abs(stack) * 8, 70, 55);
         }
       }
       arrivalLamps.forEach(function (lamp) {
@@ -2594,7 +2624,7 @@
         h = SANTA_H * KIND[e.kind].h * depthMul(e.y);
         ctx.save();
         if(e.knock&&!reduceMotion()){
-          const age=played-e.knock.t,t=clamp(age/(e.knock.uppercut ? .26 : .21),0,1);
+          const age=played-e.knock.t,t=knockProgress(e.knock,age);
           ctx.translate((e.knock.from-e.knock.to)*(1-t)*(1-t),-Math.sin(t*Math.PI)*(e.knock.uppercut ? 48 : 24));
           if(e.knock.impact){
             Front.fragments(ctx,e.x-cam,e.y-h*.45,70,age-.16);
