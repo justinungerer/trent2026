@@ -22,12 +22,25 @@ body {
   text-align: center;
 }
 
+body:has(.start-home) > header {
+  position:absolute;
+  inset:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) auto auto;
+  z-index:1;
+  padding:0;
+  min-height:0;
+  background:none;
+  border:0;
+}
+body:has(.start-home) .brand {display:none}
+body:has(.start-home) #music {padding:8px 10px;min-height:44px;background:#0a1a29cc}
 .start-home {
+  min-height:100dvh;
+  padding-top:max(16px,env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
   align-items: center;
   width: 100%;
-  background: linear-gradient(180deg, #071421bf, transparent 28%, transparent 48%, #071421ee 78%),
+  background: linear-gradient(180deg, #071421bf, transparent 28%, transparent 65%, #071421ee 97%),
     #101d2a url('./assets/start-trent.webp?v=trent-blonde-1') center 41% / cover no-repeat;
 }
 
@@ -35,25 +48,64 @@ body {
 .start-home h1 {
   margin: 0;
   text-align: center;
-  font-size: clamp(2rem, 9vw, 3.9rem);
+  font-size: min(8.5vw,6.2dvh,3.9rem);
   line-height: 1.04;
   text-shadow: 0 2px 14px #071421;
 }
 
-.start-home #pin-form {
-  width: min(27rem, 100%);
-  margin: auto 0 0;
-  padding-top: 0;
+#home-status {margin:auto 0 8px;background:#071622eb;padding:7px 12px;border-radius:6px;text-align:center}
+#home-status:empty, #pin-status:empty {display:none}
+.home-actions {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;
+  width:min(27rem,100%);
 }
-
-.start-home #campaign-start {
-  width: 100%;
-  max-width: min(27rem, 100%);
-  margin: 12px 0 0;
+.start-home > .home-actions {margin-top:auto}
+#home-status:not(:empty) + .home-actions {margin-top:0}
+.start-home .home-actions button {
+  min-height:48px;
+  margin:0;
+  width:100%;
+  padding:9px 3px;
+  font:750 clamp(14px,4vw,18px)/1.15 system-ui,sans-serif;
+  border-radius:8px;
 }
-
-.start-home #pin-status:empty {
-  display: none;
+.start-home .home-actions button.secondary,
+.start-home #headquarters-open {
+  background:#0a1a29ed;
+  color:#fff0cd;
+  border:1px solid #cbaf6c;
+}
+.start-home #headquarters-open {margin:0;width:100%;padding:8px 2px;letter-spacing:0;font:750 clamp(14px,4vw,18px)/1.15 system-ui,sans-serif}
+.start-home #headquarters-open span {display:none}
+#continue-open:disabled {background:#142331d9;color:#999fa3;border-color:#53606b;cursor:default;filter:none}
+.home-dialog {
+  color:var(--paper);
+  background:#0c1a24;
+  border:1px solid #cbaf6c;
+  border-radius:14px;
+  width:min(26rem,calc(100% - 24px));
+  max-height:calc(100dvh - 32px);
+  overflow:auto;
+  padding:clamp(14px,5vw,24px);
+  box-shadow:0 12px 60px #0009;
+}
+.home-dialog::backdrop {background:#040b13bc}
+.home-dialog:not([open]) {display:none}
+.home-dialog .home-actions {margin-top:16px}
+.home-dialog #pin-form {margin:0}
+.home-dialog #pin-status {color:#ffc6a4}
+@media(max-height:660px){
+  .start-home {padding-inline:14px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+  .start-home .home-actions button {min-height:44px}
+}
+@media(max-width:600px){
+  .start-home h1 {align-self:flex-start;text-align:left;max-width:calc(100% - 90px)}
+}
+@media(min-aspect-ratio:3/5){
+  .start-home {background-size:cover,auto 100%;background-position:center,center}
+  .start-home h1 {max-width:calc(100% - 100px);font-size:min(6vw,5dvh,3.4rem)}
 }
 
 .logo-screen {
@@ -876,12 +928,7 @@ body {
   grid-template-columns:repeat(2,minmax(0,1fr));
   gap:8px;
 }
-.save-home {
-  width:min(27rem,100%);
-  margin:auto 0 10px;
-  padding-top:24px;
-}
-.start-home.has-save-menu #pin-form {margin:0}
+#close-save {grid-column:1/-1}
 .save-home button, .save-options button, .dispatch-actions button {
   margin:0;
   min-height:46px;
@@ -890,11 +937,10 @@ body {
   font-weight:750;
 }
 .save-home small, .save-home:not(:has(#retake-save)) #auto-save-setting, #continue-game, .save-options label, #skip-save {grid-column:1/-1}
-.save-home small:empty, .dispatch small:empty, .save-result:empty, .dispatch-share:empty {display:none}
+.dispatch small:empty, .save-result:empty, .dispatch-share:empty {display:none}
 #continue-game {font-size:1.28rem;padding:13px 10px}
 #continue-game span, #continue-game small {display:block;font-size:.84rem;margin-top:4px}
 #continue-game small {font-weight:550}
-.save-home > small {background:#071622eb;padding:7px;border-radius:5px}
 .dispatch {
   width:min(100%,31rem);
   padding:clamp(8px,3vh,28px) 14px max(20px,env(safe-area-inset-bottom));
@@ -964,8 +1010,6 @@ body {
   .dispatch-art {height:90px}
   .dispatch-sheet {padding:10px}
   .dispatch h1,.dispatch-route,.dispatch-share,.save-result {margin-block:5px}
-  .start-home.has-save-menu {padding:10px 14px}
-  .has-save-menu .save-home {padding-top:10px}
 }
 .dispatch .dispatch-route,.dispatch .save-result {color:#392c22}
 .dispatch .save-result.verified {color:#104a38}
@@ -984,19 +1028,6 @@ body {
   .dispatch button {font-size:14px;padding:6px 2px;min-height:44px}
   .dispatch label {font-size:.88rem}
   .save-options {gap:4px}
-}
-.start-home #pin-form label{text-shadow:0 1px 4px #000,0 0 8px #000}
-@media(max-width:380px){
-  .start-home #pin-form label{font-size:11px;letter-spacing:.07em}
-}
-@media(max-height:760px){
-  .start-home.has-save-menu {background-position:center,center calc(41% - 13dvh)}
-  .start-home.has-save-menu #headquarters-open span{display:none}
-  .start-home.has-save-menu #continue-game{padding:7px 6px;font-size:18px}
-  .start-home.has-save-menu #campaign-start {min-height:44px;padding:8px;margin-top:8px}
-  .start-home.has-save-menu #headquarters-open{margin-top:8px}
-  .start-home.has-save-menu .save-home{margin-bottom:6px;gap:5px}
-  .start-home.has-save-menu h1 {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
 .menu-password {text-align:center;margin:12px 0}
 .menu-password summary {padding:14px 0;cursor:pointer}

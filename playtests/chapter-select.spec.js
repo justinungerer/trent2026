@@ -4,8 +4,9 @@ const { test, expect } = require('@playwright/test');
 
 async function enterCode(page, code) {
   await page.goto('/');
+  await page.click('#password-open');
   await page.locator('#pin').fill(code);
-  await page.locator('#campaign-start').click();
+  await page.locator('#pin-submit').click();
 }
 
 async function startChimney(page) {

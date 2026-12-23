@@ -25,8 +25,9 @@ test('new player map, locked missions and install assets',async({page,request})=
   await page.locator('.hq-map button').first().tap();
   await expect(page.locator('.hq-detail button:enabled')).toHaveCount(0);
   await page.getByText('Close',{exact:true}).tap();
+  await page.click('#password-open');
   await page.fill('#pin','BEACH');
-  await page.tap('#campaign-start');
+  await page.tap('#pin-submit');
   await page.reload();
   await enter(page,'Campaign map');
   await expect(page.locator('.hq-detail button:enabled,.menu-password')).toHaveCount(0);
@@ -53,6 +54,7 @@ test('medals, journal, recap and story resume',async({page})=>{
   });
   expect(contrast).toBeGreaterThanOrEqual(7);
   await page.getByText('Close',{exact:true}).tap();
+  await page.click('#continue-open');
   await page.locator('#continue-game').tap();
   await expect(page.locator('#hq-title')).toHaveText('Previously');
   await page.getByText('Skip recap · Continue').tap();
@@ -199,15 +201,15 @@ test('headquarters stays usable on small screens and rotation',async({page})=>{
   }
 });
 
-test('title places headquarters last and old scores cannot unlock the campaign',async({page})=>{
+test('title places headquarters on the bottom row and old scores cannot unlock the campaign',async({page})=>{
   await page.evaluate(()=>{
     const id=TrentLevels[CHAPTERS[10].id][2].id;
     localStorage.setItem(logKey,JSON.stringify({[id]:{best:50,score:9750,clears:1,time:50,hits:0}}));
   });
   await page.goto('/?play=chapter-10');
-  await expect(page.locator('#pin-status')).toContainText('password');
+  await expect(page.locator('#home-status')).toContainText('password');
   await expect(page.locator('#start-rules,#saved-chapters')).toHaveCount(0);
-  await expect(page.locator('.start-home > :last-child')).toHaveId('headquarters-open');
+  await expect(page.locator('.start-home > .home-actions button').nth(2)).toHaveId('headquarters-open');
   await enter(page,'Trophy room');
   await expect(page.locator('.hq-award button')).toHaveCount(0);
   for(const name of ['Campaign map','Film theater','Field journal','New Game Plus']){
@@ -217,8 +219,9 @@ test('title places headquarters last and old scores cannot unlock the campaign',
     await expect(page.locator('.hq-missions button:enabled,.hq-paper,.hq-gold')).toHaveCount(0);
   }
   await page.locator('.hq-head button').last().tap();
+  await page.click('#password-open');
   await page.fill('#pin','NIGHT');
-  await page.tap('#campaign-start');
+  await page.tap('#pin-submit');
   await page.reload();
   await enter(page,'Film theater');
   await expect(page.locator('option:enabled')).toHaveCount(0);
@@ -242,16 +245,18 @@ test('unsaved levels do not open the journal or grant replays',async({page})=>{
   await expect(page.locator('.hq-detail button:enabled')).toHaveCount(0);
 });
 test('a chapter password alone does not write journal pages',async({page})=>{
+  await page.click('#password-open');
   await page.fill('#pin','CAMP');
-  await page.tap('#campaign-start');
+  await page.tap('#pin-submit');
   await page.reload();
   await enter(page,'Field journal');
   await expect(page.locator('.hq-label')).toHaveText('No entries yet');
 });
 test('latest save limits HQ even after a victory password and a later campaign',async({page})=>{
   await seed(page,10);
+  await page.click('#password-open');
   await page.fill('#pin','HOME2026');
-  await page.tap('#campaign-start');
+  await page.tap('#pin-submit');
   await page.evaluate(()=>{
     const ch=CHAPTERS[1],level=TrentLevels[ch.id][0];
     TrentSaves.importSave({version:1,chapter:ch.id,level:level.id,savedAt:Date.now(),score:7,auto:false});

@@ -907,13 +907,6 @@ function showStart() {
   if (window.TrentMusic) window.TrentMusic.startScene();
   testMode = false;
   if (window.TrentTrivia) window.TrentTrivia.abort();
-  var section;
-  var title;
-  var start;
-  var form;
-  var label;
-  var input;
-  var status;
   clearOpeningFilm();
   stopIntro();
   active = null;
@@ -921,55 +914,63 @@ function showStart() {
   stopEndingVideo();
   ending.hidden = true;
   campaignRoot.hidden = false;
-  campaignRoot.innerHTML = '';
-  section = document.createElement('section');
-  section.className = 'campaign-start start-home';
-  title = document.createElement('h1');
-  title.tabIndex = -1;
-  title.textContent = 'Trent Saves Christmas';
-  start = document.createElement('button');
-  start.type = 'submit';
-  start.className = 'primary';
-  start.id = 'campaign-start';
-  start.setAttribute('form', 'pin-form');
-  start.textContent = 'Start';
-  form = document.createElement('form');
-  form.id = 'pin-form';
-  label = document.createElement('label');
-  label.htmlFor = 'pin';
-  label.textContent = 'Chapter or quiz password (optional)';
-  input = document.createElement('input');
-  input.id = 'pin';
-  input.name = 'pin';
-  input.type = 'text';
-  input.maxLength = 12;
-  input.autocomplete = 'off';
-  input.autocapitalize = 'characters';
-  input.spellcheck = false;
-  input.enterKeyHint = 'go';
-  status = document.createElement('p');
-  status.id = 'pin-status';
-  status.setAttribute('role', 'status');
-  input.setAttribute('aria-describedby', 'pin-status');
+  campaignRoot.innerHTML = `
+    <section class="campaign-start start-home">
+      <h1 tabindex="-1">Trent Saves Christmas</h1>
+      <p id="home-status" role="status"></p>
+      <div class="home-actions">
+        <button type="button" class="primary" id="campaign-start">New Game</button>
+        <button type="button" class="primary" id="continue-open" aria-haspopup="dialog" disabled>Continue Game</button>
+        <button type="button" class="secondary" id="password-open" aria-haspopup="dialog">Password</button>
+      </div>
+      <dialog class="home-dialog" id="password-dialog" aria-labelledby="password-label">
+        <form id="pin-form">
+          <label id="password-label" for="pin">Chapter or quiz password</label>
+          <input id="pin" name="pin" maxlength="12" autocomplete="off" autocapitalize="characters"
+            spellcheck="false" enterkeyhint="go" aria-describedby="pin-status" autofocus>
+          <p id="pin-status" role="status"></p>
+          <div class="home-actions">
+            <button type="button" class="secondary" id="pin-cancel">Cancel</button>
+            <button type="submit" class="primary" id="pin-submit">Enter</button>
+          </div>
+        </form>
+      </dialog>
+    </section>`;
+  const section = campaignRoot.querySelector('.start-home');
+  const dialog = section.querySelector('#password-dialog');
+  const form = dialog.querySelector('form');
+  const input = form.elements.pin;
+  const status = dialog.querySelector('#pin-status');
+  const start = section.querySelector('#campaign-start');
+  start.onclick = () => window.TrentSaves.newGame(() => showOpeningFilm(showLogo, CAST_FILM));
+  const password = section.querySelector('#password-open');
+  password.onclick = () => dialog.showModal();
+  section.querySelector('#pin-cancel').onclick = () => dialog.close();
+  dialog.onclose = () => {
+    form.reset();
+    input.removeAttribute('aria-invalid');
+    status.textContent = '';
+  };
   input.oninput = function () {
     input.removeAttribute('aria-invalid');
     status.textContent = '';
   };
-  form.appendChild(label);
-  form.appendChild(input);
-  form.appendChild(status);
   form.onsubmit = function (event) {
     var pin = normalizePin(input.value);
     event.preventDefault();
     if (!pin) {
-      window.TrentSaves.newGame(() => showOpeningFilm(showLogo, CAST_FILM));
+      status.textContent = 'Enter a password to continue.';
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
       return;
     }
     if (pin === TEST_PIN) {
+      dialog.close();
       showChapterMenu(CHAPTERS.length - 1, true, true);
       return;
     }
     if (pin === COMPLETION_PIN) {
+      dialog.close();
       storePin(pin);
       showChapterMenu(CHAPTERS.length - 1, true);
       return;
@@ -982,16 +983,14 @@ function showStart() {
       input.focus();
       return;
     }
+    dialog.close();
     storePin(chapter.pin);
     showChapterMenu(chapter.number, false, false, Boolean(quizChapter));
   };
-  section.appendChild(title);
-  section.appendChild(form);
-  section.appendChild(start);
-  window.TrentSaves.home(section, form, start);
+  window.TrentSaves.home(section, start);
   Headquarters.home(section);
-  campaignRoot.appendChild(section);
-  title.focus({ preventScroll: true });
+  password.before(section.querySelector('#headquarters-open'));
+  section.querySelector('h1').focus({ preventScroll: true });
 }
 
 function showSharedChapter() {
@@ -2344,5 +2343,5 @@ var sharedQuiz = sharedChapter && sharedChapter.number > 0 && shareParams.get('q
 if (sharedChapter && sharedChapter.number <= TrentSaves.access().chapter) showSharedChapter();
 else {
   showStart();
-  if(sharedChapter)document.getElementById('pin-status').textContent='Enter a password or load a save to open '+sharedChapter.kicker+'.';
+  if(sharedChapter)document.getElementById('home-status').textContent='Enter a password or load a save to open '+sharedChapter.kicker+'.';
 }

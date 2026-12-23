@@ -117,69 +117,64 @@ window.TrentSaves = (function () {
     }
   }
 
-  function home(section, form, start) {
+  function home(section, start) {
     sessionSave=null;
     const current=read();
     const save=current.save;
-    const panel=document.createElement('div');
-    panel.className='save-home';
-    const status=document.createElement('small');
-    status.setAttribute('role','status');
+    const status=section.querySelector('#home-status');
     if (current.error) status.textContent=current.error;
     else if (current.recovered) status.textContent='Recovered your previous save from backup.';
     else if (current.damaged) status.textContent='The save could not be read. Enter a password to unlock chapters.';
-    if (save) {
-      function load(retake) {
-        function resumeMission(){
-          sessionSave=current.raw;
-          if (!save.next) return showEnding();
-          if (!save.nextIndex) return openChapter(save.next.id);
-          const play=score=>launchGame(save.next,score,{resumeIndex:save.nextIndex,flightLoadout:save.data.loadout});
-          if (retake) retakeQuiz(save.next,save.data.score,play);
-          else play(save.data.score);
-        }
-        if (save.next && Date.now()-save.data.savedAt>=86400000 && window.Headquarters)
-          return Headquarters.recap(save,resumeMission);
-        resumeMission();
+    if (!save) return;
+    const open=section.querySelector('#continue-open');
+    open.disabled=false;
+    if (!save.next) open.textContent='Replay Victory';
+    start.className='secondary';
+    const panel=document.createElement('dialog');
+    panel.className='home-dialog save-home';
+    panel.setAttribute('aria-label','Saved game');
+    section.append(panel);
+    open.onclick=()=>panel.showModal();
+    function load(retake) {
+      panel.close();
+      function resumeMission(){
+        sessionSave=current.raw;
+        if (!save.next) return showEnding();
+        if (!save.nextIndex) return openChapter(save.next.id);
+        const play=score=>launchGame(save.next,score,{resumeIndex:save.nextIndex,flightLoadout:save.data.loadout});
+        if (retake) retakeQuiz(save.next,save.data.score,play);
+        else play(save.data.score);
       }
-      const resume=button('continue-game',save.next?'Continue game':'Replay victory',()=>load(false),'primary');
-      const where=document.createElement('span');
-      where.textContent=save.label+' · '+save.title;
-      const when=document.createElement('small');
-      when.textContent=save.percent+'% complete · '+new Date(save.data.savedAt).toLocaleString(undefined,
-        {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-      resume.append(where,when);
-      panel.append(resume);
-      // Chapter boundaries already include the new chapter's normal quiz.
-      if (save.next?.number && save.nextIndex) {
-        panel.append(button('retake-save','Retake quiz',()=>load(true)));
-        when.textContent+=' · Quiz '+save.data.score+'/10';
-      }
-      start.textContent='New game';
-      start.className='secondary';
-      form.querySelector('#pin').addEventListener('input', e=>{
-        start.textContent=e.target.value.trim()?'Enter password':'New game';
-      });
+      if (save.next && Date.now()-save.data.savedAt>=86400000 && window.Headquarters)
+        return Headquarters.recap(save,resumeMission);
+      resumeMission();
     }
-    if (save) {
-      const setting=button('auto-save-setting','',()=>{
-        const latest=read();
-        if (!latest.save || latest.raw!==current.raw) return showStart();
-        const data={...save.data,auto:!save.data.auto};
-        try {
-          verifiedWrite(slot, JSON.stringify(data));
-          showStart();
-        } catch { status.textContent='Could not update auto-save. Check browser storage.'; }
-      });
-      setting.textContent='Auto-save '+(save.data.auto?'on':'off');
-      setting.setAttribute('aria-pressed',String(save.data.auto));
-      panel.append(setting);
+    const resume=button('continue-game',save.next?'Continue game':'Replay victory',()=>load(false),'primary');
+    const where=document.createElement('span');
+    where.textContent=save.label+' · '+save.title;
+    const when=document.createElement('small');
+    when.textContent=save.percent+'% complete · '+new Date(save.data.savedAt).toLocaleString(undefined,
+      {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    resume.append(where,when);
+    panel.append(resume);
+    // Chapter boundaries already include the new chapter's normal quiz.
+    if (save.next?.number && save.nextIndex) {
+      panel.append(button('retake-save','Retake quiz',()=>load(true)));
+      when.textContent+=' · Quiz '+save.data.score+'/10';
     }
-    if (panel.childElementCount || status.textContent) {
-      panel.append(status);
-      form.before(panel);
-      section.classList.add('has-save-menu');
-    }
+    const setting=button('auto-save-setting','',()=>{
+      const latest=read();
+      if (!latest.save || latest.raw!==current.raw) return showStart();
+      const data={...save.data,auto:!save.data.auto};
+      try {
+        verifiedWrite(slot, JSON.stringify(data));
+        showStart();
+      } catch { panel.close();status.textContent='Could not update auto-save. Check browser storage.'; }
+    });
+    setting.textContent='Auto-save '+(save.data.auto?'on':'off');
+    setting.setAttribute('aria-pressed',String(save.data.auto));
+    panel.append(setting);
+    panel.append(button('close-save','Back',()=>panel.close()));
   }
 
   function offer(run, advance) {

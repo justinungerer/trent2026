@@ -37,8 +37,9 @@ const hooks = fs.readFileSync(path.join(__dirname, 'test-chimney-expansion.cjs')
     await page.goto('http://localhost/');
     async function usePassword(pin) {
       await page.evaluate(() => showStart());
+      await page.click('#password-open');
       await page.locator('#pin').fill(pin);
-      await page.locator('#campaign-start').click();
+      await page.locator('#pin-submit').click();
     }
     async function skipClosing() {
       await page.waitForFunction(() => document.getElementById('mission').hidden &&

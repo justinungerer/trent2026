@@ -18,25 +18,31 @@ const root = path.resolve(__dirname, '..');
       return fs.existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 });
     });
     await page.goto('http://localhost/');
-    const help = page.locator('#start-rules');
     const start = page.locator('#campaign-start');
     const password = page.locator('#pin');
-    assert.ok((await help.boundingBox()).y < (await password.boundingBox()).y);
-    assert.ok((await password.boundingBox()).y < (await start.boundingBox()).y);
-    await help.tap();
-    const rules = page.getByRole('dialog', { name: 'How to play' });
-    assert.match(await rules.textContent(), /ten chapters, each with its own unique minigame/i);
-    assert.match(await rules.textContent(), /three levels of increasing difficulty/i);
-    await rules.getByRole('button', { name: 'Close' }).tap();
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'start-rules');
+    for(const [width,height] of [[320,568],[390,844],[768,1024]]){
+      await page.setViewportSize({width,height});
+      const grid=page.locator('.start-home > .home-actions button');
+      assert.deepEqual(await grid.allInnerTexts(),['New Game','Continue Game','Headquarters','Password']);
+      const [a,b,c,d]=await grid.evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().toJSON()));
+      assert.ok(a.y===b.y && c.y===d.y && a.x===c.x && b.x===d.x);
+      assert.ok(a.right<b.x && a.bottom<c.y && a.y>height*.7 && d.bottom<=height);
+    }
+    assert.ok(await page.locator('#continue-open').isDisabled());
+    assert.ok(await password.isHidden());
+    await page.tap('#password-open');
+    await page.tap('#pin-submit');
+    assert.equal(await password.getAttribute('aria-invalid'),'true');
+    await page.tap('#pin-cancel');
+    assert.ok(await password.isHidden());
+    await page.tap('#password-open');
     await password.fill('NIGHT');
     await password.press('Enter');
     await page.getByRole('heading', { name: 'Chapter menu' }).waitFor();
     await page.evaluate(() => showStart());
-    await password.fill('');
     await start.tap();
     assert.match(await page.locator('.opening-film video').getAttribute('src'), /cast\.mp4/);
-    console.log('PASS: start screen order, setup text, focus, password submission, and new game.');
+    console.log('PASS: start screen order, password cancellation, password submission, and new game.');
   } finally {
     await browser.close();
   }

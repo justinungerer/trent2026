@@ -30,8 +30,9 @@ async function press(locator, touch) {
 
 async function enterCode(page, touch, code) {
   await page.goto('/');
+  await press(page.locator('#password-open'), touch);
   await page.locator('#pin').fill(code);
-  await press(page.locator('#campaign-start'), touch);
+  await press(page.locator('#pin-submit'), touch);
 }
 
 async function expectInsideViewport(locator) {

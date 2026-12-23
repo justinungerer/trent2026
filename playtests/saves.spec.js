@@ -23,6 +23,7 @@ test('save and quit restores weapons and quiz bonus after reload',async({page})=
   await page.locator('#save-quit').click();
   await expect(page.locator('#continue-game')).toContainText('Level 2');
   await page.reload();
+  await page.click('#continue-open');
   await page.locator('#continue-game').click();
   await expect(page.locator('#intro-kicker')).toContainText('Level 2');
   await page.locator('#intro-skip').click();
@@ -35,9 +36,10 @@ test('restore Buddy equipment, auto-save, backup and settings',async({page})=>{
   await finish(page,'shelf',0,10);
   await page.check('#auto-save');
   await page.click('#save-quit');
-  await page.waitForSelector('#continue-game');
+  await expect(page.locator('#continue-open')).toBeEnabled();
   const first=await saved(page);
   await page.reload();
+  await page.click('#continue-open');
   await page.click('#continue-game');
   await page.click('#intro-skip');
   await expect(page.frameLocator('#game').locator('#action')).toBeVisible();
@@ -48,11 +50,12 @@ test('restore Buddy equipment, auto-save, backup and settings',async({page})=>{
   await expect(page.locator('#intro-kicker')).toContainText('Level 3');
   expect((await saved(page)).level).not.toBe(first.level);
   await page.reload();
+  await page.click('#continue-open');
   await page.click('#auto-save-setting');
   expect((await saved(page)).auto).toBe(false);
   await page.evaluate(k=>localStorage.setItem(k,'{'),slot);
   await page.reload();
-  await expect(page.locator('.save-home')).toContainText('Recovered');
+  await expect(page.locator('#home-status')).toContainText('Recovered');
   await expect(page.locator('#continue-game')).toContainText('Level 2');
 });
 test('password sharing and chapter transitions keep campaign separate',async({page})=>{
@@ -62,25 +65,27 @@ test('password sharing and chapter transitions keep campaign separate',async({pa
   await page.click('#share-password');
   expect((await page.evaluate(()=>window.lastShare)).text).toContain('SKY');
   await page.click('#save-quit');
-  await page.waitForSelector('#continue-game');
+  await expect(page.locator('#continue-open')).toBeEnabled();
   const first=await saved(page);
+  await page.click('#password-open');
   await page.fill('#pin','HOME');
-  await page.click('#campaign-start');
+  await page.click('#pin-submit');
   await expect(page.locator('.chapter-menu-row').last()).toContainText('Continue at');
   expect(await saved(page)).toEqual(first);
   await page.reload();
+  await page.click('#continue-open');
   await page.click('#continue-game');
   await expect(page.locator('#intro-kicker')).toContainText('Chapter 2');
 });
 test('new game and earlier saves require consent, skipping leaves old save intact',async({page})=>{
   await finish(page,'rail',1);
   await page.click('#save-quit');
-  await page.waitForSelector('#continue-game');
+  await expect(page.locator('#continue-open')).toBeEnabled();
   const first=await saved(page);
   const warnings=[];
   page.on('dialog',async d=>{warnings.push(d.message());await d.dismiss();});
   await page.click('#campaign-start');
-  await expect(page.locator('#continue-game')).toBeVisible();
+  await expect(page.locator('#continue-open')).toBeEnabled();
   await finish(page,'prologue',0,0);
   await page.click('#save-continue');
   await page.click('#skip-save');
@@ -105,6 +110,7 @@ test('test mode skips save prompts and victory is resumable',async({page})=>{
   await page.click('#save-quit');
   await expect(page.locator('#continue-game')).toContainText('100%');
   await page.reload();
+  await page.click('#continue-open');
   await page.click('#continue-game');
   await expect(page.locator('#ending')).toBeVisible();
 });
@@ -160,6 +166,7 @@ test('retake quiz from a save upgrades the same level and keeps its weapons',asy
   await page.click('#save-quit');
   const before=await saved(page);
   await page.reload();
+  await page.click('#continue-open');
   await page.waitForSelector('#retake-save');
   await page.evaluate(()=>{testMode=true;});
   await page.click('#retake-save');
@@ -183,6 +190,7 @@ test('retake quiz after game over keeps better rewards and restarts the same lev
   await finish(page,'frost',1,9);
   await page.click('#save-quit');
   const before=await saved(page);
+  await page.click('#continue-open');
   await page.click('#continue-game');
   await page.click('#intro-skip');
   const game=page.frameLocator('#game');
@@ -206,6 +214,7 @@ test('retake quiz cannot downgrade Buddy equipment or change the bookmark',async
   await finish(page,'shelf',1,10);
   await page.click('#save-quit');
   const before=await saved(page);
+  await page.click('#continue-open');
   await page.waitForSelector('#retake-save');
   await page.evaluate(()=>{testMode=true;});
   await page.click('#retake-save');
@@ -229,7 +238,9 @@ test('Command HQ offers the same optional retake on a small phone',async({page})
   await page.setViewportSize({width:320,height:568});
   await finish(page,'yard',0,7);
   await page.tap('#save-quit');
+  await page.tap('#continue-open');
   await expect(page.locator('#retake-save')).toBeInViewport({ratio:1});
+  await page.tap('#close-save');
   await page.tap('#headquarters-open');
   await page.getByRole('button',{name:'Campaign map'}).tap();
   await page.getByRole('button',{name:'Retake quiz before continuing'}).tap();
