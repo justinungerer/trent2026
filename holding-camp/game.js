@@ -973,10 +973,13 @@
   }
 
   function guardLoot(roll) {
-    if (roll >= 0.35) return null;
+    // Keep cookies and hearts at 12.5% each. Only the final yard doubles weapons.
+    if (roll >= (yardPassage ? 0.45 : 0.35)) return null;
     return {
       stamina: roll < 0.125,
-      weapon: roll >= 0.33 ? 'chain' : roll >= 0.29 ? 'knuckles' : roll >= 0.25 ? 'club' : null
+      weapon: roll < 0.25 ? null :
+        roll < (yardPassage ? 0.33 : 0.29) ? 'club' :
+        roll < (yardPassage ? 0.41 : 0.33) ? 'knuckles' : 'chain'
     };
   }
 

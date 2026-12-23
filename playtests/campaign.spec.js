@@ -2065,11 +2065,26 @@ test('all 17 metal songs play before a repeat across level starts and a reload',
   expect(await player.evaluate(a=>a.src.split('/').pop())).toBe(played[17]);
 });
 
+for(const level of [1,2,3]) test('camp guard drop rates in level '+level,async({page,hasTouch})=>{
+  const counts=await playScenario(page,hasTouch,8,level,()=>{
+    const totals={};
+    for(let i=0;i<1000;i++){
+      const loot=guardLoot(i/1000);
+      const kind=loot?.weapon || (loot?.stamina?'cookie':loot?'heart':'none');
+      totals[kind]=(totals[kind]||0)+1;
+    }
+    return totals;
+  });
+  expect(counts).toEqual(level===3
+    ? {cookie:125,heart:125,club:80,knuckles:80,chain:40,none:550}
+    : {cookie:125,heart:125,club:40,knuckles:40,chain:20,none:650});
+});
+
 test('camp guards wield their exact drops and each strike costs one heart',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,8,3,()=>{
     const random=Math.random;
     const wave=waves[0];
-    return [.25,.29,.33,.35,.125,.1].map((roll,i)=>{
+    return [.25,.33,.41,.45,.125,.1].map((roll,i)=>{
       try {
         Math.random=()=>roll;
         spawnFoe(wave,0);
