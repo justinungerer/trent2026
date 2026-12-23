@@ -150,6 +150,9 @@ window.Headquarters=(()=>{
       }
       const resume=save?.next===ch;
       if(resume)detail.append(button('Continue saved mission',()=>go(()=>document.querySelector('#continue-game').click()),'hq-gold'));
+      if(resume && document.querySelector('#retake-save')){
+        detail.append(button('Retake quiz before continuing',()=>go(()=>document.querySelector('#retake-save').click())));
+      }
       if(!resume||save.nextIndex>0){
         detail.append(button(n<current||last===33?'Replay chapter':'Start chapter',()=>go(()=>{
           if(n===current&&last<33)openChapter(ch.id);

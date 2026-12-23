@@ -1438,9 +1438,10 @@ test('ski checkpoint retries keep dispatches and stop after the third retry',asy
     }
     return attempts;
   });
-  expect(result).toEqual([2,1,0].map(n=>['run',true,2,false,true,'Retries '+n]));
+  expect(result).toEqual([2,1,0].map(n=>['run',true,3,false,true,'Retries '+n]));
   const game=page.frameLocator('#game');
   await expect(game.locator('#failure-title')).toHaveText('Game over');
+  await expect(game.locator('#gameover .retake-quiz')).toBeVisible();
   await expect(game.locator('#retry-slope')).toBeHidden();
   await press(game.locator('#restart-level'),hasTouch);
   await expect(game.locator('#retries')).toHaveText('Retries 3');
@@ -1722,6 +1723,7 @@ test('flight exhausts three checkpoint retries then restarts fresh',async({page,
   for(let left=3;left>=0;left--){
     await expect(game.locator('.field-retries')).toHaveText('Retries '+left);
     await body.evaluate(()=>gameOver('hull'));
+    await expect(game.locator('.retake-quiz')).toBeVisible({visible:!left});
     if(left){
       await press(game.getByRole('button',{name:'Retry checkpoint · '+left+' left'}),hasTouch);
       expect(await body.evaluate(()=>time>=finaleAt*.45)).toBe(true);
@@ -1743,6 +1745,7 @@ test('radio checkpoints share three automatic retries across pickups',async({pag
     }
     return results;
   });
+  await expect(page.frameLocator('#game').locator('.retake-quiz')).toBeVisible();
   expect(attempts).toEqual([['play',2],['play',1],['play',0],['lose',0]]);
 });
 

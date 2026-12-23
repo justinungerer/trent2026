@@ -1398,6 +1398,7 @@ function openMissionFrame(url, title) {
   var frame = document.getElementById('game');
   frame.removeEventListener('load', placeMissionMenu);
   frame.addEventListener('load', placeMissionMenu);
+  frame.addEventListener('load', installQuizRetakes);
   var chapterSelect = document.getElementById('mission-level');
   if (chapterSelect) delete chapterSelect.dataset.hold;
   syncMissionLevel();
@@ -1942,6 +1943,75 @@ function openMissionLevel(run, stage) {
   if (bonus) url.searchParams.set('bonus', String(bonus));
   if (chapter.path === './wrapping-line/') url.searchParams.set('lives', String(7 + bonus));
   openMissionFrame(url.href, chapter.title + (run.finalFight ? ' · Final fight' : ''));
+}
+
+function retakeQuiz(chapter, previous, play) {
+  window.TrentMusic?.startChapter(chapter.id);
+  function resume(score) {
+    window.TrentTrivia.abort();
+    campaignRoot.replaceChildren();
+    campaignRoot.hidden = true;
+    play(score);
+  }
+  window.TrentTrivia.start({
+    ...chapter, title: 'Retake quiz',
+    story: 'Your score is ' + previous + '/10. Earn better rewards at 8, 9 and 10 correct. You keep your best score even if you stop early.'
+  }, {
+    testMode,
+    homeLabel: 'Keep rewards and play',
+    onHome: () => resume(previous),
+    onFinish(score, total) {
+      const best = Math.max(previous, score);
+      const saved = best === previous || window.TrentSaves.improveScore(chapter, best);
+      const section = document.createElement('section');
+      section.className = 'campaign-start';
+      section.innerHTML = '<p class="eyebrow"></p><h1 tabindex="-1"></h1>' +
+        '<p class="lead"></p><button type="button" class="primary">Continue</button>';
+      section.querySelector('.eyebrow').textContent = chapter.kicker + ' · Quiz retake';
+      section.querySelector('h1').textContent = best >= 8 && best > previous ? 'Rewards upgraded' : 'Rewards kept';
+      section.querySelector('.lead').textContent = 'This round ' + score + '/' + total + ' · Best ' + best + '/' + total +
+        (saved ? '' : '. Could not update the local save. Your bonus still applies this run.');
+      section.querySelector('button').onclick = () => resume(best);
+      campaignRoot.replaceChildren(section);
+      campaignRoot.hidden = false;
+      section.querySelector('h1').focus();
+    }
+  });
+}
+
+function installQuizRetakes() {
+  const run = active;
+  const doc = this.contentDocument;
+  if (!run?.chapter.number || !doc) return;
+  const runId = run.runId;
+  // Some games reuse their briefing for losses. Others have a dedicated
+  // loss card, and the rooftop fight has its own rematch screen.
+  for (const sheet of doc.querySelectorAll('#gameover, #sheet, #panel, #lose-sheet, #out-sheet, #box-sheet')) {
+    const title = sheet.querySelector('h1, h2');
+    const retry = sheet.querySelector('#restart-level, #action, #start, #retry-lose, #out-retry, #retry, #again, #box-start');
+    if (!title || !retry) continue;
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.className = 'ghost retake-quiz';
+    button.textContent = 'Retake quiz · ' + run.score + '/10';
+    button.onclick = () => {
+      if (active !== run || run.runId !== runId || button.hidden) return;
+      const level = run.levels[run.levelIndex];
+      const stage = sheet.id === 'box-sheet' ? 'final-fight' : level?.original ? undefined : level?.id;
+      run.runId = null;
+      closeMission();
+      retakeQuiz(run.chapter, run.score, score => {
+        run.score = score;
+        openMissionLevel(run, stage);
+      });
+    };
+    retry.after(button);
+    const sync = () => {
+      button.hidden = !/^game over$/i.test(title.textContent.trim());
+    };
+    new MutationObserver(sync).observe(title, {childList:true, characterData:true, subtree:true});
+    sync();
+  }
 }
 
 function launchQuizPractice(chapter, back) {

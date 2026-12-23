@@ -859,7 +859,7 @@ body {
   line-height:1.2;
   font-weight:750;
 }
-.save-home small, #auto-save-setting, #continue-game, .save-options label, #skip-save {grid-column:1/-1}
+.save-home small, .save-home:not(:has(#retake-save)) #auto-save-setting, #continue-game, .save-options label, #skip-save {grid-column:1/-1}
 .save-home small:empty, .dispatch small:empty, .save-result:empty, .dispatch-share:empty {display:none}
 #continue-game {font-size:1.28rem;padding:13px 10px}
 #continue-game span, #continue-game small {display:block;font-size:.84rem;margin-top:4px}

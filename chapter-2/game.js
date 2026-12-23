@@ -14,7 +14,7 @@ const GUARD_RADIUS=12*LEVEL_SCALE;
 const stage=new URLSearchParams(location.search).get('stage');
 const freight=stage==='freight-gate';
 const stable=stage==='the-stable-escape';
-const MAC_USES=stable?4:2;
+const MAC_USES=(stable?4:2)+(window.TrentMissionBonus || 0);
 document.getElementById('mac-starting-uses').textContent=MAC_USES;
 const yardSize={w:1080,h:720};
 const YARD_ZOOM=1.65;

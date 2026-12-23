@@ -154,3 +154,85 @@ test('exit to title during regular campaign keeps the last save intact',async({p
   await expect(page.locator('#continue-game')).toContainText('Level 2');
   expect(await saved(page)).toEqual(before);
 });
+
+test('retake quiz from a save upgrades the same level and keeps its weapons',async({page})=>{
+  await finish(page,'frost',0,6);
+  await page.click('#save-quit');
+  const before=await saved(page);
+  await page.reload();
+  await page.waitForSelector('#retake-save');
+  await page.evaluate(()=>{testMode=true;});
+  await page.click('#retake-save');
+  await page.getByText('Begin questions').click();
+  for(let i=0;i<10;i++){
+    await page.locator('.choice:has(em):enabled').evaluate(b=>b.click());
+    await page.locator('.quiz-review .primary').click();
+  }
+  await expect(page.getByText('Rewards upgraded')).toBeVisible();
+  expect(await saved(page)).toEqual({...before,score:10});
+  await page.getByRole('button',{name:'Continue',exact:true}).click();
+  await expect(page.locator('#intro-kicker')).toContainText('Level 2');
+  await page.click('#intro-skip');
+  await expect(page.frameLocator('#game').locator('#action')).toBeVisible();
+  const params=new URL(await page.locator('#game').getAttribute('src')).searchParams;
+  expect(params.get('bonus')).toBe('3');
+  expect(JSON.parse(params.get('loadout'))).toEqual(before.loadout);
+});
+
+test('retake quiz after game over keeps better rewards and restarts the same level',async({page})=>{
+  await finish(page,'frost',1,9);
+  await page.click('#save-quit');
+  const before=await saved(page);
+  await page.click('#continue-game');
+  await page.click('#intro-skip');
+  const game=page.frameLocator('#game');
+  await game.locator('#action').click();
+  await game.locator('body').evaluate(()=>{
+    Field.checkpoint();
+    for(let i=0;i<3;i++)Field.autoRetry();
+    gameOver('hull');
+  });
+  await game.locator('.retake-quiz').click();
+  await expect(page.getByText('Begin questions')).toBeVisible();
+  await page.getByText('Keep rewards and play').click();
+  await expect(game.locator('#action')).toBeVisible();
+  await game.locator('#action').click();
+  expect(await game.locator('body').evaluate(()=>[Field.retriesLeft,MAX_HULL,player.stack])).toEqual([3,5,before.loadout]);
+  expect(new URL(await page.locator('#game').getAttribute('src')).searchParams.get('sequence')).toBe('3');
+  expect(await saved(page)).toEqual(before);
+});
+
+test('retake quiz cannot downgrade Buddy equipment or change the bookmark',async({page})=>{
+  await finish(page,'shelf',1,10);
+  await page.click('#save-quit');
+  const before=await saved(page);
+  await page.waitForSelector('#retake-save');
+  await page.evaluate(()=>{testMode=true;});
+  await page.click('#retake-save');
+  await page.getByText('Begin questions').click();
+  for(let i=0;i<10;i++){
+    await page.locator('.choice:has(em):enabled').evaluate(b=>{
+      const wrong=[...b.parentNode.children].filter(choice=>choice!==b);
+      wrong[0].click();
+      wrong[1].click();
+    });
+    await page.locator('.quiz-review .primary').click();
+  }
+  await expect(page.getByText('Rewards kept')).toBeVisible();
+  expect(await saved(page)).toEqual(before);
+  await page.getByRole('button',{name:'Continue',exact:true}).click();
+  await page.click('#intro-skip');
+  await expect(page.locator('#game')).toHaveAttribute('src',/ribbon=enchanted/);
+});
+
+test('Command HQ offers the same optional retake on a small phone',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await finish(page,'yard',0,7);
+  await page.tap('#save-quit');
+  await expect(page.locator('#retake-save')).toBeInViewport({ratio:1});
+  await page.tap('#headquarters-open');
+  await page.getByRole('button',{name:'Campaign map'}).tap();
+  await page.getByRole('button',{name:'Retake quiz before continuing'}).tap();
+  await page.getByText('Keep rewards and play').tap();
+  await expect(page.locator('#intro-kicker')).toHaveText('Chapter 4 · Level 2');
+});

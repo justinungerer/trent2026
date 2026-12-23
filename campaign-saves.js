@@ -129,17 +129,20 @@ window.TrentSaves = (function () {
     else if (current.recovered) status.textContent='Recovered your previous save from backup.';
     else if (current.damaged) status.textContent='The save could not be read. Enter a password to unlock chapters.';
     if (save) {
-      const resume=button('continue-game',save.next?'Continue game':'Replay victory',()=>{
+      function load(retake) {
         function resumeMission(){
           sessionSave=current.raw;
           if (!save.next) return showEnding();
           if (!save.nextIndex) return openChapter(save.next.id);
-          launchGame(save.next,save.data.score,{resumeIndex:save.nextIndex,flightLoadout:save.data.loadout});
+          const play=score=>launchGame(save.next,score,{resumeIndex:save.nextIndex,flightLoadout:save.data.loadout});
+          if (retake) retakeQuiz(save.next,save.data.score,play);
+          else play(save.data.score);
         }
         if (save.next && Date.now()-save.data.savedAt>=86400000 && window.Headquarters)
           return Headquarters.recap(save,resumeMission);
         resumeMission();
-      },'primary');
+      }
+      const resume=button('continue-game',save.next?'Continue game':'Replay victory',()=>load(false),'primary');
       const where=document.createElement('span');
       where.textContent=save.label+' · '+save.title;
       const when=document.createElement('small');
@@ -147,6 +150,11 @@ window.TrentSaves = (function () {
         {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
       resume.append(where,when);
       panel.append(resume);
+      // Chapter boundaries already include the new chapter's normal quiz.
+      if (save.next?.number && save.nextIndex) {
+        panel.append(button('retake-save','Retake quiz',()=>load(true)));
+        when.textContent+=' · Quiz '+save.data.score+'/10';
+      }
       start.textContent='New game';
       start.className='secondary';
       form.querySelector('#pin').addEventListener('input', e=>{
@@ -275,7 +283,13 @@ window.TrentSaves = (function () {
     const chapter=Math.min(CHAPTERS.length-1,Math.floor(last/3));
     return {save,last,chapter,won:last===33};
   }
-  return {home,newGame,offer,shareButtons,read,resolve,access,
+  function improveScore(chapter, score) {
+    const current=read();
+    if (!sessionSave || current.raw!==sessionSave || current.save?.data.chapter!==chapter.id ||
+        current.save.data.score>=score) return true;
+    return write({...current.save.data,score},current);
+  }
+  return {home,newGame,offer,shareButtons,read,resolve,access,improveScore,
     importSave(data){return write(data,read());}
   };
 })();
