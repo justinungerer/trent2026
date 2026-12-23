@@ -133,3 +133,33 @@ dialog.hq {
  .hq-detail{margin:0}
  .hq .hq-body button:not(.hq-pin){font-size:13px;padding:4px}
 }
+
+/* The map lights up along the saved route. */
+.hq-map:before{content:"";position:absolute;inset:0;background:rgb(3 11 24 / var(--blackout));pointer-events:none}
+.hq-map button.liberated{background:#753411;color:#fff3c2;border:2px solid #ffdb86;box-shadow:0 0 9px #ffd879,0 0 22px #ffb43d,0 0 42px #ffb43daa}
+.honour-lead,.honour-display{max-width:620px;margin:auto}
+.honour-lead{position:relative;border-radius:10px;overflow:hidden}
+.honour-lead img{width:100%;height:clamp(130px,24dvh,225px);object-fit:cover;object-position:50% 24%;display:block}
+.honour-lead h3{position:absolute;inset:auto 0 0;padding:38px 6px 10px;margin:0;background:linear-gradient(transparent,#03101a);color:#ffdc9a;font:700 1.26rem Georgia}
+.honour-tabs{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:10px auto}
+.hq .honour-tabs button{margin:0;min-height:44px;padding:6px 10px;width:auto}
+.hq .honour-tabs [aria-pressed=true],.hq .honour-wall [aria-pressed=true]{background:#64321c;border-color:#f1c46e;color:#fff3cb}
+.honour-wall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,106px),1fr));gap:6px;justify-items:center}
+.hq .honour-wall button{margin:0;width:100%;padding:9px 3px;background:#121e27;display:flex;align-items:center;flex-direction:column;gap:5px}
+.honour-wall button:before{content:"";width:30px;height:20px;background:linear-gradient(90deg,#851e14 25%,#fdd983 25% 36%,#263c55 36% 64%,#fdd983 64% 75%,#851e14 75%);clip-path:polygon(0 0,100% 0,88% 70%,50% 100%,12% 70%)}
+.honour-wall img,.honour-tree img{display:block;object-fit:cover;object-position:50% 30%;border-radius:50%;border:3px double #ffdf91}
+.honour-wall img{width:60px;height:60px;margin-top:-9px;box-shadow:0 2px 8px #000}
+.honour-wall small{font-size:.82rem;line-height:1.15;color:#ffe4b5}
+.honour-display>img,.honour-detail img{width:100%;max-height:300px;object-fit:cover;object-position:50% 32%;border-radius:6px}
+.honour-detail{padding:12px 0;font:1.05rem/1.45 Georgia;color:#fff2d4}
+.honour-detail h3,.honour-detail p{margin:7px 0}
+.honour-paper,.honour-letter{padding:18px;background:#f4e3ba;color:#261d17;box-shadow:inset 0 0 35px #75401952}
+.honour-paper h3,.honour-paper p,.honour-letter p,.honour-paper small{color:inherit}
+.honour-paper h3{border-block:2px solid;font:900 clamp(20px,4vw,32px)/1 Georgia;padding:10px 0}
+.honour-letter{text-align:left;margin-top:9px;background:#fff1d3;font:italic 1.18rem/1.45 "Segoe Print",Georgia}
+.honour-detail .intercept{display:inline-block;border:2px solid #ff987c;color:#ff987c;padding:5px 10px;letter-spacing:.07em;font:700 .9rem monospace}
+.honour-tree{position:relative;width:min(100%,395px);aspect-ratio:4/5;margin:auto;background:center/cover url('./assets/legend/tree.webp');border-radius:9px}
+.hq .honour-tree button{position:absolute;transform:translate(-50%,-50%);background:radial-gradient(#ffeeaa,#b57527);border-radius:50%;padding:1px;margin:0;width:16%;min-width:44px;min-height:44px;aspect-ratio:1;box-shadow:0 3px 9px #000}
+.honour-tree img{width:100%;height:100%;aspect-ratio:1}
+.honour-tree button:before{content:"";position:absolute;top:-6px;left:40%;width:20%;height:6px;background:#dcaf5b}
+.hq .honour-tree button[aria-pressed=true]{box-shadow:0 0 16px 4px #ffce64}

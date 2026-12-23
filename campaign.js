@@ -158,28 +158,38 @@ var OPENING_FILM = {
 
 var CAST_FILM = {
   "id": "cast",
-  "filmSeconds": 51.5,
+  "filmSeconds": 86,
   "captionFrames": [
     0,
-    155,
-    283,
-    392,
-    538,
-    684,
-    830,
-    967,
-    1094
+    161,
+    321,
+    482,
+    642,
+    774,
+    886,
+    1037,
+    1198,
+    1348,
+    1499,
+    1640,
+    1772,
+    1923
   ],
   "lines": [
+    "Every Christmas since 1944, I’ve looked for two sets of tracks in the snow.",
+    "One pair of boots. Four paws. Without them, the bells would have fallen silent forever.",
+    "Before the war, he’d stay on the ice long after the other boys went home.",
     "Trent Ungerer. On the ice, he could see a gap before it opened.",
     "In combat, that split second could bring a friend home.",
     "Mack. Trent’s bulldog has always played left wing.",
     "When Trent loses the trail, Mack puts his nose to the snow.",
+    "On his collar, a soldier’s tag. Turn it over and you’ll find one name. TRENT.",
     "Buddy. The elf on the shelf knows every guard by his boots.",
     "For weeks, the Nazis have planned their raids right under his feet.",
     "Rudolph. He knows the way to every house in the valley.",
     "Even in a blackout, the sleigh can follow his light.",
-    "Santa Claus. He reads every letter, right down to the last word."
+    "Santa Claus. He reads every letter, right down to the last word.",
+    "“Let me tell you how Trent saved Christmas.”   — Santa Claus"
   ]
 };
 
@@ -1547,8 +1557,11 @@ function preparePaintedIntro(chapter) {
       ctx.rect(0, 0, width, height);
       ctx.clip();
       if (image.complete && image.naturalWidth) {
+        // The deciding punch is a post-fight replay. Hold the wind-up, then cut on impact.
+        if (!reduceMotion.matches && artKey.endsWith('/strike.webp')) zoom = 1 + .54 * progress ** 4;
         var excess = zoom - 1;
         var pan = shot % 2 ? 0.77 : 0.23;
+        if (artKey.endsWith('/strike.webp')) pan = .27;
         var diptych = /\/(bear|watch|left-wing|pursuit|letter|storm|resolve)\.webp$/.test(chapter.artwork[shot]);
         var sourceWidth = image.naturalWidth / (diptych ? 2 : 1);
         var left = diptych && ['w', 'b'].includes(chapter.weather[shot]) ? sourceWidth : 0;
@@ -1754,6 +1767,7 @@ function playIntro(chapter, done, back) {
   introTitle.setAttribute('aria-description', chapter.lines.join(' '));
   progress.style.transform = 'scaleX(0)';
   cinema.dataset.chapter = chapter.id;
+  cinema.classList.toggle('painted-closing',!!chapter.artwork);
   cinema.classList.remove('story-running');
   var skip = document.getElementById('intro-skip');
   skip.textContent = testMode && chapter.videoPath && !chapter.artwork ? 'Skip to gameplay' : 'Skip';
@@ -2179,7 +2193,7 @@ function playEnding() {
   endingVideo.setAttribute('webkit-playsinline', '');
   endingVideo.preload = 'auto';
   if (!endingVideo.getAttribute('src')) {
-    endingVideo.src = new URL('./assets/ending.mp4?v=mack-hold-2', location.href).href;
+    endingVideo.src = new URL('./assets/ending.mp4?v=legend-1', location.href).href;
   }
   try { endingVideo.currentTime = 0; } catch (error) {}
   playFilm(endingVideo).catch(endingPlaybackFailed);
@@ -2194,16 +2208,22 @@ function playChapterScenes(chapter, levelIndex, done, back) {
     done();
     return;
   }
-  var secondsPerShot = 7;
+  var totalFrames = 0;
+  var starts = shots.map(function (shot) {
+    var start = totalFrames;
+    totalFrames += shot.frames || 168;
+    return start;
+  });
+  var original = shots.find(function (shot) { return !shot.frames; });
   var level = levels[levelIndex];
   playIntro({
     id: chapter.id,
     musicLevel: level.original ? 'main' : level.id,
-    interludeEffects: './assets/bridge-audio/' + shots[0].art.replace('.webp', '.m4a') + '?v=last-light-1',
+    interludeEffects: './assets/bridge-audio/' + original.art.replace('.webp', '.m4a') + '?v=legend-1',
     kicker: chapter.kicker + (chapterComplete ? ' · Complete' : ' · Level ' + (levelIndex + 1) + ' complete'),
     title: chapterComplete ? chapter.title : level.title,
-    filmSeconds: shots.length * secondsPerShot,
-    captionFrames: shots.map(function (_, index) { return index * secondsPerShot * 24; }),
+    filmSeconds: totalFrames / 24,
+    captionFrames: starts,
     lines: shots.map(function (shot) { return shot.line; }),
     weather: shots.map(function (shot) { return shot.weather; }),
     artwork: shots.map(function (shot) {

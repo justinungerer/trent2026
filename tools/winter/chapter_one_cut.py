@@ -7,7 +7,7 @@ ASSETS = ROOT / 'assets'
 # Cut on Buddy's radio going silent. Give the warning a destination, then
 # return to Trent's hockey instincts, the skis and Mack. Omit the second title.
 CUTS = [('opening',0,2856),('night',1081,1496),('opening',2856,3312)]
-CAST_END = 1236
+CAST_END = 2064
 
 def conform(data):
     # Match the original plates and diptych sides in the illustrated fallback.
@@ -23,7 +23,7 @@ def conform(data):
         return ['assets/opening-film-art/'+key.rstrip('01')+'.webp','w' if key.endswith('1') else 'd']
     opening_art={c.elts[0].value*24:still(c.elts[1].value) for c in cuts[:-1]}
     cast=data['cast']
-    cast.update(frameCount=CAST_END,videoVersion='cast-team-2',
+    cast.update(frameCount=CAST_END,videoVersion='legend-1',
                 shots=[s for s in cast['shots'] if s[0]<CAST_END])
     frames=0
     shots=[]
@@ -52,7 +52,7 @@ def edit(inputs,cuts,destination):
 
 if __name__=='__main__':
     films={'opening':ASSETS/'opening.mp4','cast':ASSETS/'cast.mp4','night':ASSETS/'intro-video/night.mp4'}
-    for name,frames in [('cast',1440),('night',1597)]:
+    for name,frames in [('cast',CAST_END),('night',1597)]:
         assert int(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=nb_frames','-of','csv=p=0',str(films[name])]))==frames,'Use the uncut winter masters'
     edit(films,CUTS,films['night'])
-    edit(films,[('cast',0,CAST_END)],films['cast'])
+    # Cast now ends with Santa’s narration. No convoy footage to trim.

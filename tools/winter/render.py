@@ -79,7 +79,7 @@ def frames(shots,chapter,act,still=False):
         aspect=img.width/img.height*H/W
         pic=ctx.texture(img.size,3,img.tobytes())
         pic.build_mipmaps()
-        words=ctx.texture((W,H),4,caption(line, chapter==CHAPTERS.index('cast') and idx%2==0 and fx!='convoy').tobytes())
+        words=ctx.texture((W,H),4,caption(line, chapter==CHAPTERS.index('cast') and line.startswith(('Trent Ungerer.', 'Mack.', 'Buddy.', 'Rudolph.', 'Santa Claus.'))).tobytes())
         pic.use(0)
         words.use(1)
         program['cutaway'].value=4 if fx=='convoy' else 0

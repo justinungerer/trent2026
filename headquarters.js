@@ -32,7 +32,7 @@ window.Headquarters=(()=>{
     return {save,last,list,won,chapter,clears:last};
   }
   let page,media,installRequest;
-  const views={room:'Command headquarters',map:'Campaign map',journal:'Field journal',theater:'Film theater',
+  const views={honours:'Hall of heroes',room:'Command headquarters',map:'Campaign map',journal:'Field journal',theater:'Film theater',
     radio:'Christmas metal',trophies:'Trophy room',controls:'Controls',files:'Save transfer',plus:'New Game Plus',install:'Install game',recap:'Previously',result:'Mission report'};
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installRequest=e;});
   window.addEventListener('storage',event=>{
@@ -126,7 +126,7 @@ window.Headquarters=(()=>{
     for(let i=0;i<Math.floor(clears/3);i++){
       const star=make('span','★','hq-star');star.style.left=34+i*3.4+'%';set.append(star);
     }
-    for(const key of ['controls','plus','install'])nav.append(button(views[key],()=>open(key)));
+    for(const key of ['honours','controls','plus','install'])nav.append(button(views[key],()=>open(key)));
     body.append(set,message,nav);
   }
   const pins=[[13,78],[23,61],[14,34],[31,23],[39,46],[43,72],[57,82],[64,60],[77,50],[70,25],[87,20]];
@@ -139,6 +139,7 @@ window.Headquarters=(()=>{
     const path=document.createElementNS(ns,'polyline');
     path.setAttribute('points',pins.map(([x,y])=>x+','+y*.56).join(' '));
     svg.append(path);paper.append(svg);
+    paper.style.setProperty('--blackout',String(.54*(1-last/33)));
     const detail=make('div',null,'hq-detail');
     function select(n){
       const ch=CHAPTERS[n];
@@ -173,6 +174,7 @@ window.Headquarters=(()=>{
     }
     pins.forEach(([x,y],i)=>{
       const b=button(i||'P',()=>select(i),i===current?'current':i>current?'locked':'');
+      if(last>=(i+1)*3)b.classList.add('liberated');
       b.setAttribute('aria-label',CHAPTERS[i].kicker+' '+CHAPTERS[i].title);
       b.style.left=x+'%';b.style.top=y+'%';paper.append(b);
     });
@@ -185,6 +187,81 @@ window.Headquarters=(()=>{
       TrentSaves.shareButtons(code,code.textContent,won?'All chapters':CHAPTERS[current].kicker);
       body.append(share);
     }
+  }
+  function honours(body,{last,won}){
+    const earned=window.TrentHonours.slice(0,Math.floor(last/3));
+    if(!earned.length)return intro(body,'No decorations yet','Save at the end of the prologue to hang the first ornament.');
+    const image=(name,alt)=>{
+      const img=make('img');
+      img.src='assets/legend/'+name+'.webp';
+      img.alt=alt;
+      return img;
+    };
+    const title=make('h3',won?'Savior of Christmas':'Trent Ungerer · Service record');
+    const lead=make('div',null,'honour-lead');
+    const portrait=earned.length<2?'rescue':earned.length<5?'avalanche':earned.length<8?'trestle':won?'medals':'gate';
+    lead.append(image(portrait,'Trent on campaign'),title);
+    body.append(lead);
+    const nav=make('div',null,'honour-tabs');
+    const display=make('section',null,'honour-display');
+    const pages=['Medal wall','Field post','Mack','Enemy file','Tree'];
+    let selected=earned.length-1;
+    const treePins=[[50,20],[40,34],[60,34],[29,50],[50,49],[71,50],[37,65],[63,65],[19,79],[50,80],[81,79]];
+    function show(section){
+      nav.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===section));
+      display.replaceChildren();
+      const rack=make('div',null,section===4?'honour-tree':'honour-wall');
+      const detail=make('section',null,'honour-detail');
+      detail.setAttribute('aria-live','polite');
+      const select=make('select');
+      select.setAttribute('aria-label','Saved chapter');
+      const render=()=>{
+        const [award,headline,report,letter,author,wire,service,art]=earned[selected];
+        const label=CHAPTERS[selected].kicker;
+        select.value=String(selected);
+        rack.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===selected));
+        detail.replaceChildren();
+        if(section===1){
+          const news=make('div',null,'honour-paper');
+          news.append(make('small','THE WINTER DISPATCH  /  '+label),make('h3',headline),image(art,headline),make('p',report));
+          const mail=make('div',null,'honour-letter');
+          mail.append(make('strong','Dear Trent,'),make('p',letter),make('i','— '+author));
+          detail.append(news,mail);
+        }else if(section===2){
+          detail.append(image(selected===10?'medals':'promise','Trent and Mack'),make('h3','Mack · Left wing'),
+            make('p','English bulldog · Tag engraved TRENT'),make('p',service));
+        }else if(section===3){
+          detail.append(make('strong','CLASSIFIED  /  INTERCEPT '+pad(selected+1),'intercept'),
+            make('h3',selected>=3?'The Ghost of Christmas':'Unidentified courier'),
+            make('p','“'+wire+'”'),make('small',label+'  ·  Translated by Buddy'));
+        }else{
+          detail.append(make('small',label),make('h3',award),make('p',report));
+        }
+      };
+      earned.forEach(([award,,,,,,,art],i)=>{
+        select.add(new Option(CHAPTERS[i].kicker,i));
+        if(section!==0&&section!==4)return;
+        const b=button('',()=>{selected=i;render()});
+        b.setAttribute('aria-label',award);
+        if(section===4){
+          b.append(image(art,''));
+          b.style.left=treePins[i][0]+'%';
+          b.style.top=treePins[i][1]+'%';
+        }else{
+          b.append(image(art,''),make('small',award));
+        }
+        rack.append(b);
+      });
+      select.onchange=()=>{selected=Number(select.value);render()};
+      if(rack.childElementCount)display.append(rack);
+      else display.append(select);
+      display.append(detail);
+      if(won&&section===4)display.append(image('keepsakes','Trent’s helmet, hockey stick, decorations and Mack’s collar by the Book of Christmas Heroes.'));
+      render();
+    }
+    pages.forEach((name,i)=>nav.append(button(name,()=>show(i))));
+    body.append(nav,display);
+    show(0);
   }
   function journal(body,{list,last},selected){
     const available=list.slice(0,last);
@@ -278,7 +355,7 @@ window.Headquarters=(()=>{
           if(media)return media.play();
           const video=media=make('video');
           video.controls=true;video.playsInline=true;video.muted=!TrentMusic.enabled();
-          video.src='chimney-road/art/last-roof.mp4';
+          video.src='chimney-road/art/last-roof.mp4?v=legend-1';
           body.prepend(video);body.scrollTop=0;
           video.onerror=()=>{
             if(media!==video)return;
@@ -477,6 +554,6 @@ window.Headquarters=(()=>{
     }
     body.append(button('Save layout',save,'hq-gold'),button('Reset',()=>{inputs.forEach(fn=>fn());apply();save();}),status);
   }
-  const screens={room,map,journal,theater,radio,trophies,controls,files,plus,install,recap:recapScreen,result:reportScreen};
+  const screens={honours,room,map,journal,theater,radio,trophies,controls,files,plus,install,recap:recapScreen,result:reportScreen};
   return {home,medal,result,recap:(save,resume)=>open('recap',{save,resume})};
 })();

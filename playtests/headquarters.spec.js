@@ -302,3 +302,28 @@ test('latest save limits HQ even after a victory password and a later campaign',
   const data=JSON.parse(require('node:fs').readFileSync(await (await file).path(),'utf8'));
   expect(Object.keys(data.records)).toHaveLength(4);
 });
+
+test('Hall of heroes honours only chapters in the current save',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await enter(page,'Hall of heroes');
+  await expect(page.locator('.hq-body')).toContainText('No decorations yet');
+  await page.getByRole('button',{name:'Close',exact:true}).tap();
+  for(const index of [10,2]){
+    await seed(page,index);
+    await enter(page,'Hall of heroes');
+    await expect(page.locator('.honour-wall button')).toHaveCount(index+1);
+    for(const title of ['Field post','Mack','Enemy file','Tree']){
+      await page.getByRole('button',{name:title,exact:true}).tap();
+      await expect(page.locator('.honour-detail')).not.toBeEmpty();
+      expect(await page.locator('.hq-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    }
+    await expect(page.locator('.honour-tree button')).toHaveCount(index+1);
+    await expect(page.locator('.honour-display>img')).toHaveCount(index===10?1:0);
+    await page.locator('.honour-tree button').first().tap();
+    await expect(page.locator('.honour-detail')).toContainText('Channel Star');
+    await page.getByRole('button',{name:'Close',exact:true}).tap();
+    await enter(page,'Campaign map');
+    await expect(page.locator('.liberated')).toHaveCount(index+1);
+    await page.getByRole('button',{name:'Close',exact:true}).tap();
+  }
+});

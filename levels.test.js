@@ -120,11 +120,12 @@ test('every chapter ending and level transition uses its own painted shots', () 
   const art = new Set();
   for (const chapter of chapters) {
     const { afterFirst, afterSecond, chapterEnd } = scenes[chapter.id];
-    assert.deepEqual([afterFirst.length, afterSecond.length, chapterEnd.length], [3, 3, 6]);
+    assert.deepEqual([afterFirst,afterSecond,chapterEnd].map(seq=>seq.filter(s=>!s.frames).length),[3,3,6]);
     for (const shot of [...afterFirst, ...afterSecond, ...chapterEnd]) {
       assert.ok(shot.line.trim() && shot.direction.trim());
       const bytes = fs.readFileSync(path.join(root, shot.art.startsWith('assets/') ? '' : 'assets/chapter-scenes', shot.art));
       assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', shot.art);
+      if (shot.frames) { assert.ok(shot.frames >= 36); continue; }
       const hash = createHash('sha256').update(bytes).digest('hex');
       assert.ok(!art.has(hash), shot.art + ' repeats another shot');
       art.add(hash);
@@ -168,7 +169,7 @@ test('closing scenes run during campaign progression and are optional in practic
 
   active.levelIndex = 2;
   context.finishMission();
-  assert.equal(state.scene.artwork.length, 6);
+  assert.equal(state.scene.artwork.length, 7);
   assert.equal(state.savedPin, undefined, 'showing a password must not count as entering it');
   assert.equal(state.finished, undefined);
   state.done();
@@ -198,7 +199,7 @@ test('closing scenes run during campaign progression and are optional in practic
   };
   context.finishMission();
   assert.equal(state.savedPin, undefined, 'watching the finale must not unlock it permanently');
-  assert.equal(state.scene.artwork.length, 6);
+  assert.equal(state.scene.artwork.length, 15);
   state.done();
   assert.equal(state.finished, finalChapter.id);
 });

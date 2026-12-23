@@ -15,13 +15,21 @@ parts = (HERE / 'bridges.txt').read_text(encoding='utf-8-sig').strip().split('\n
 assert len(parts) == 11
 quote = lambda text: json.dumps(text, ensure_ascii=False)
 for chapter, part in enumerate(parts):
-    lines = part.splitlines()
+    lines, extra = [], {}
+    for line in part.splitlines():
+        if line.startswith('+'):
+            seconds, cue = line[1:].split(' ', 1)
+            extra.setdefault(len(lines), []).append((round(float(seconds)*24), cue))
+        else:
+            lines.append(line)
     assert len(lines) == 12
     js.append(f'  "{CHAPTERS[chapter]}": {{')
     for act, (key, start, end) in enumerate([('afterFirst', 0, 3), ('afterSecond', 3, 6), ('chapterEnd', 6, 12)], 1):
         group = []
         js.append(f'    {key}: [')
-        for ix, line in enumerate(lines[start:end]):
+        sequence = [shot for i in range(start,end) for shot in [*extra.get(i,[]),(168,lines[i])]]
+        frame = 0
+        for ix, (frames, line) in enumerate(sequence):
             cue, body = line.split(' ', 1)
             tag, _, effect = cue.partition('/')
             text, _, brief = body.partition(' | ')
@@ -30,14 +38,16 @@ for chapter, part in enumerate(parts):
             assert (ROOT / asset).is_file()
             name = asset.relative_to('assets/chapter-scenes').as_posix() if asset.parent.name == 'chapter-scenes' else asset.as_posix()
             direction = brief or briefs[name]
-            group.append((ix*168, ref, kind, effect, text))
-            js.append(f'      {{ art: {quote(name)}, line: {quote(text)}, weather: "{kind}", direction: {quote(direction)} }}'
-                      + (',' if ix+1 < end-start else ''))
+            group.append((frame, ref, kind, effect, text))
+            frame += frames
+            timing = f', frames: {frames}' if frames != 168 else ''
+            js.append(f'      {{ art: {quote(name)}, line: {quote(text)}, weather: "{kind}", direction: {quote(direction)}{timing} }}'
+                      + (',' if ix+1 < len(sequence) else ''))
         js.append('    ]' + (',' if act < 3 else ''))
         with tempfile.TemporaryDirectory() as tmp:
             audio = Path(tmp) / 'cue.wav'
-            score(audio, [*group, (len(group)*168,)], chapter, act)
-            target = out / (Path(PLATES[group[0][1]]).stem + '.m4a')
+            score(audio, [*group, (frame,)], chapter, act)
+            target = out / (Path(PLATES[int(lines[start].split()[0].split('/')[0][:-1])]).stem + '.m4a')
             subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i',str(audio),'-ar','48000',
                             '-b:a','112k','-movflags','+faststart',str(target)],check=True)
     js.append('  }' + (',' if chapter+1 < len(parts) else ''))

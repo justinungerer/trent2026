@@ -41,18 +41,23 @@ window.TrentFilmCaptions = {
     ]
   },
   "cast": {
-    "frameCount": 1236,
-    "videoVersion": "cast-team-2",
+    "frameCount": 2064,
+    "videoVersion": "legend-1",
     "shots": [
-      [0, "Trent Ungerer. On the ice, he could see a gap before it opened.", "assets/story-film-art/cast-1.webp", "w"],
-      [155, "In combat, that split second could bring a friend home.", "assets/chapter-one-film-art/trent-radio.webp", "d"],
-      [283, "Mack. Trent’s bulldog has always played left wing.", "assets/story-film-art/cast-2.webp", "w"],
-      [392, "When Trent loses the trail, Mack puts his nose to the snow.", "assets/story-film-art/left-wing.webp", "d"],
-      [538, "Buddy. The elf on the shelf knows every guard by his boots.", "assets/story-film-art/cast-3.webp", "d"],
-      [684, "For weeks, the Nazis have planned their raids right under his feet.", "assets/opening-film-art/watch.webp", "d"],
-      [830, "Rudolph. He knows the way to every house in the valley.", "assets/story-film-art/yard-3.webp", "w"],
-      [967, "Even in a blackout, the sleigh can follow his light.", "assets/level-film-art/chimney-sleigh-light-home.webp", "w"],
-      [1094, "Santa Claus. He reads every letter, right down to the last word.", "assets/opening-film-art/bear.webp", "d"]
+      [0, "Every Christmas since 1944, I’ve looked for two sets of tracks in the snow.", "assets/level-film-art/chimney-sleigh-light-home.webp", "w"],
+      [161, "One pair of boots. Four paws. Without them, the bells would have fallen silent forever.", "assets/legend/promise.webp", "w"],
+      [321, "Before the war, he’d stay on the ice long after the other boys went home.", "assets/legend/rink.webp", "s"],
+      [482, "Trent Ungerer. On the ice, he could see a gap before it opened.", "assets/story-film-art/cast-1.webp", "w"],
+      [642, "In combat, that split second could bring a friend home.", "assets/chapter-one-film-art/trent-radio.webp", "d"],
+      [774, "Mack. Trent’s bulldog has always played left wing.", "assets/story-film-art/cast-2.webp", "w"],
+      [886, "When Trent loses the trail, Mack puts his nose to the snow.", "assets/story-film-art/left-wing.webp", "d"],
+      [1037, "On his collar, a soldier’s tag. Turn it over and you’ll find one name. TRENT.", "assets/legend/promise.webp", "d"],
+      [1198, "Buddy. The elf on the shelf knows every guard by his boots.", "assets/story-film-art/cast-3.webp", "d"],
+      [1348, "For weeks, the Nazis have planned their raids right under his feet.", "assets/opening-film-art/watch.webp", "d"],
+      [1499, "Rudolph. He knows the way to every house in the valley.", "assets/story-film-art/yard-3.webp", "w"],
+      [1640, "Even in a blackout, the sleigh can follow his light.", "assets/level-film-art/chimney-sleigh-light-home.webp", "w"],
+      [1772, "Santa Claus. He reads every letter, right down to the last word.", "assets/opening-film-art/bear.webp", "d"],
+      [1923, "“Let me tell you how Trent saved Christmas.”   — Santa Claus", "assets/chapter-one-film-art/trent-radio.webp", "d"]
     ]
   },
   "prologue": {

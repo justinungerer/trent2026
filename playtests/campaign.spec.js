@@ -266,7 +266,7 @@ test('Test Mode uses one button to preview the closing for the selected level', 
 });
 
 test('regular campaign displays both level closings before the chapter ending and password', async ({ page, hasTouch }) => {
-  test.setTimeout(50000);
+  test.setTimeout(80000);
   await enterCode(page, hasTouch, 'BEACH');
   await expect(page.getByRole('button', { name: /^Level closing/ })).toHaveCount(0);
   await press(page.getByRole('button', { name: /^Continue at Prologue/ }), hasTouch);
@@ -298,7 +298,7 @@ test('regular campaign displays both level closings before the chapter ending an
     await expect(track).toHaveJSProperty('paused', false);
     expect(await track.evaluate(a => a.currentTime)).toBeGreaterThanOrEqual(7.9);
     if (index !== 1) await press(page.locator('#intro-skip'), hasTouch);
-    else await expect(page.locator('#save-continue')).toBeVisible({ timeout: 29000 });
+    else await expect(page.locator('#save-continue')).toBeVisible({ timeout: 57000 });
     if (index < 2) await press(page.locator('#save-continue'), hasTouch);
   }
   await expect(page.locator('.pin-code')).toHaveText('NIGHT');
@@ -419,18 +419,18 @@ async function openEnding(page, touch) {
 }
 
 test('cast credits introduce the rescue team and lead into the title screen', async ({ page, hasTouch }) => {
-  test.setTimeout(75000);
+  test.setTimeout(105000);
   await page.goto('/');
   await press(page.locator('#campaign-start'), hasTouch);
   const movie = page.locator('.opening-film video');
   await expect(movie).toHaveAttribute('aria-label', /Trent Ungerer.*Mack.*Buddy.*Rudolph.*Santa Claus/);
-  await expect.poll(() => movie.evaluate(v => v.duration)).toBe(51.5);
+  await expect.poll(() => movie.evaluate(v => v.duration)).toBe(86);
   await expect(movie).not.toHaveAttribute('aria-label', /Bring me Santa|Hitler/);
   await expect(movie).toHaveJSProperty('muted', true);
   const song = page.locator('#soundtrack');
   await expect(song).toHaveAttribute('src', /01-jingle-bells\.mp3$/);
   await expect.poll(() => song.evaluate(a => a.currentTime)).toBeGreaterThan(.2);
-  await expect(page.locator('#logo-begin')).toBeVisible({timeout: 65000});
+  await expect(page.locator('#logo-begin')).toBeVisible({timeout: 95000});
   await expect(song).toHaveJSProperty('paused', false);
   expect(await song.evaluate(a => a.currentTime)).toBeGreaterThan(42);
   await expect(page.getByRole('region', {name: 'Opening credits'})).toBeVisible();
@@ -498,7 +498,7 @@ test('the extended victory film finishes on Trent’s completion screen', async 
   await openEnding(page, hasTouch);
   await press(page.locator('#ending-play'), hasTouch);
   const movie = page.locator('#ending-video');
-  await expect.poll(() => movie.evaluate(video => video.duration)).toBeCloseTo(120 + 83/24, 1);
+  await expect.poll(() => movie.evaluate(video => video.duration)).toBeCloseTo(246 + 83/24, 1);
   if (hasTouch) {
     await expect.poll(() => movie.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
     const bounds = await movie.boundingBox();

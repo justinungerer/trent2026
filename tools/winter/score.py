@@ -90,6 +90,9 @@ def score(path,shots,chapter,act):
             for lag,gain,side in [(0,.35,0),(.69,.16,-.78),(1.36,.115,.79),(2.24,.08,-.45)]:
                 put(t+.61+lag,roar,gain,side,4.8)
                 put(t+1.03+lag,voice('bell',79),gain*.23,side,3.4)
+        elif fx=='punch':
+            put(t+length-.22,sound(fx),.54)
+            put(t+length-.21,voice('drum',0),.62)
         elif fx:
             put(t+.09 if hard else t+.45,sound(fx),.28 if hard else .18,.24*(-1)**i,length+.28)
     for s,v in [(.085,.17),(.17,.12),(.34,.08),(.49,.052)]:

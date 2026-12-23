@@ -681,7 +681,7 @@
       supportArt[name].src='../'+path+'.webp';
     }
     film.preload='auto';
-    film.src='art/reinforcements.mp4';
+    film.src='art/reinforcements.mp4?v=legend-1';
   }
   let introDelay=0, filmTime=0, stalledFor=0, lastCue=0;
   const cues=[[.35,'mac-growl'],[1.67,'bark'],[2.18,'bark'],[2.75,'depot-shutter'],

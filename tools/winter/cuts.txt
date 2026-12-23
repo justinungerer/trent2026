@@ -1,15 +1,18 @@
 cast cast 0
+110w Every Christmas since 1944, I’ve looked for two sets of tracks in the snow.
+291w One pair of boots. Four paws. Without them, the bells would have fallen silent forever.
+292s Before the war, he’d stay on the ice long after the other boys went home.
 4w Trent Ungerer. On the ice, he could see a gap before it opened.
 16d/depot-radio In combat, that split second could bring a friend home.
 5w Mack. Trent’s bulldog has always played left wing.
 287d/snow-step-b When Trent loses the trail, Mack puts his nose to the snow.
+291d On his collar, a soldier’s tag. Turn it over and you’ll find one name. TRENT.
 6d/foley-paper-b Buddy. The elf on the shelf knows every guard by his boots.
 286d For weeks, the Nazis have planned their raids right under his feet.
 49w Rudolph. He knows the way to every house in the valley.
 110w/bell Even in a blackout, the sleigh can follow his light.
 180d Santa Claus. He reads every letter, right down to the last word.
-186w Tonight, someone else is coming down the road.
-186w/convoy “Bring me Santa. Alive.”
+16d “Let me tell you how Trent saved Christmas.”   — Santa Claus
 
 prologue prologue 0
 25r Normandy, June 1944. Six months earlier.

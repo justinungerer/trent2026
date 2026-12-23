@@ -1256,7 +1256,7 @@
     state = 'encounter';
     resumeFilm.hidden = true;
     encounter.hidden = false;
-    movie.src = 'art/last-roof.mp4?v=5';
+    movie.src = 'art/last-roof.mp4?v=legend-1';
     window.dispatchEvent(new CustomEvent('trent:encounter-film', {detail:movie}));
     syncEncounter();
   }

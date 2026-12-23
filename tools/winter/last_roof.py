@@ -1,4 +1,4 @@
-"""Render the 36-second landscape encounter film from the campaign paintings."""
+"""Render the 62-second landscape encounter film from the campaign paintings."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess, wave
@@ -19,9 +19,15 @@ shots = [
     (21, 111, .49, .29, 1.03, 1.24, 'e', '“I’ll burn every house beneath your feet.”', 'Hitler'),
     (24.5, 182, .54, .77, 1.04, 1.18, 'e', '“Step aside. Give me Santa.”', 'Hitler'),
     (27.5, 41, .49, .245, 1.09, 1.53, 'd', '“You have to get through me if you want Santa.”', 'Trent'),
-    (32, None, .5, .43, 1.23, 1.01, 'w', 'THE LAST ROOF'),
+    (32, 183, .5,.4,1.12,1.02,'d','At his feet, the reports. Fleet lost. Prison taken.'),
+    (36, 108,.5,.4,1.12,1.27,'e','“One man did what an army couldn’t.”','Hitler'),
+    (40, 111,.5,.5,1.04,1.17,'e','“Santa dies here. Christmas dies with him.”','Hitler'),
+    (44, 311,.5,.38,1.02,1.14,'w','Trent lifted off his battered helmet.'),
+    (48, 292,.5,.136,1.04,1.16,'s','Back on the ice. One faceoff. One opening.'),
+    (52, 311,.5,.44,1.21,1.43,'d','“You should have left Christmas alone.”','Trent'),
+    (57, None, .5, .43, 1.23, 1.01, 'w', 'THE LAST ROOF'),
 ]
-duration = 36
+duration = 62
 
 def mix(path):
     track = np.zeros((R*duration, 2))
@@ -53,6 +59,21 @@ def mix(path):
     add(30,voice('rise',0),.115)
     add(32,sound('foley-impact-b'),.45)
     add(32,voice('bell',50),.18)
+    add(3.2,sound('mac-growl'),.12,-.5)
+    add(21.35,sound('mac-growl'),.21,-.5)
+    add(32,sound('foley-paper-b'),.31)
+    add(36.2,sound('mac-growl'),.24,-.5)
+    add(40,voice('drum',0),.55)
+    add(44,sound('foley-metal-b'),.32)
+    add(48,voice('bell',76),.18)
+    # Strip away the score. Wind, a low growl and two rasps of breath.
+    track[52*R:57*R] *= np.linspace(1,0,5*R)[:,None]**5
+    track[57*R:] = 0
+    add(56.2,sound('foley-wind-a'),.18)
+    add(58.6,sound('mac-growl'),.35,-.4)
+    noise=np.random.default_rng(1944).normal(size=R)
+    breath=np.convolve(noise,np.hanning(24)/12,mode='same')*np.sin(np.linspace(0,np.pi,R))**2
+    for t in (57.1,60.1): add(t,breath,.18)
     track[-R:] *= np.linspace(1,0,R)[:,None]
     with wave.open(str(path),'wb') as f:
         f.setparams((2,2,R,0,'NONE',''))
@@ -75,7 +96,7 @@ def frames(preview=False):
     portrait.use(4)
     prog['archive'].value = 4
     for i,(start,ref,x,y,z0,z1,kind,line,*speaker) in enumerate(shots):
-        prog['cutaway'].value = {3:1,21:2,24.5:3}.get(start,0)
+        prog['cutaway'].value = {3:1,21:2,24.5:3,36:1,40:2}.get(start,0)
         prog['throughBars'].value = ref == 182
         title = ref is None
         path = 'chimney-road/art/boxing-rooftop.webp' if title else r.PLATES[ref]

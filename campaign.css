@@ -1056,3 +1056,11 @@ dialog.dispatch .primary {padding-inline:7px}
 dialog.dispatch h1:focus {outline:none}
 dialog.dispatch h1,dialog.dispatch button {text-wrap:balance}
 dialog.dispatch .dispatch-art {background-position:center 31%}
+
+/* Leave the upper third of each portrait free of type in campaign closings. */
+#cinema.painted-closing:not(:has(#intro-menu:not([hidden]))) .intro-heading {
+  top:max(14px,env(safe-area-inset-top));right:calc(max(var(--intro-gutter),env(safe-area-inset-right)) + 84px);
+  text-align:left;
+}
+#cinema.painted-closing .intro-heading h1 {margin:0;max-width:none;font-size:clamp(15px,4.75vmin,32px);line-height:1.05}
+#cinema.painted-closing .intro-heading .eyebrow {font-size:clamp(9px,2.7vmin,14px);letter-spacing:.08em}
