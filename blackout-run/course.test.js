@@ -99,7 +99,7 @@ test('checkpoints save progress without healing or replenishing retries on all t
     run.damage = run.fallLimit;
     run.failed = true;
     assert.equal(retryCheckpoint(run), true);
-    assert.equal(run.fallLimit - run.damage, 2);
+    assert.equal(run.fallLimit - run.damage, 3);
     assert.equal(run.retriesLeft, 0);
     run.failed = true;
     run.damage = run.fallLimit;
@@ -109,14 +109,31 @@ test('checkpoints save progress without healing or replenishing retries on all t
     assert.equal(createRun(level).retriesLeft, 3);
   }
 });
-test('only the first slope has a lighter final switchback section', () => {
+test('only the first two slopes have lighter final switchback sections', () => {
   const {createRun} = require('./course.js');
   for (const index of [0, 1, 2]) {
     const {course, level} = createRun(index);
     const start = level.checkpoints.at(-1);
     const before = course.obstacles.filter(o => o.z < start).length;
     const normal = Math.round(before / 5);
-    const expected = index === 0 ? Math.round(normal * .8) : normal;
+    const expected = index === 2 ? normal : Math.round(normal * .8);
     assert.equal(course.obstacles.length - before, expected);
+  }
+});
+
+test('Level 2 allows a full-speed crossing through each dense pine row', () => {
+  const {createRun, trails, step} = require('./course.js');
+  for (const z of [657, 7767, 12208.5]) {
+    const run = createRun(1);
+    const [main, branch] = trails(1, z);
+    const side = Math.sign(branch.x - main.x);
+    const middle = (main.x + branch.x + side * (main.width - branch.width)) / 2;
+    run.z = z - 60;
+    run.x = run.target = middle - 6;
+    // Isolate the turn from any unrelated missed relay behind the skier.
+    for (const post of run.course.markers) if (post.z < run.z) run.collected.add(post.id);
+    for (let frame = 0; frame < 70; frame++) step(run, 1/60, {steer: 1, brake: false});
+    assert.equal(run.crashes, 0);
+    assert.ok(run.z > z + 50 && run.x > middle + 8);
   }
 });

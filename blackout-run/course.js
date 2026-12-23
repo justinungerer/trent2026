@@ -713,8 +713,8 @@
     const count = Math.round(obstacles.length/5);
     const samples = obstacles.slice();
     for (let i=0;i<count;i++) {
-      // Leave a gap every fifth slot on the first slope without moving the other obstacles.
-      if (index === 0 && i % 5 === 2) continue;
+      // Leave a gap every fifth slot on the first two slopes without moving the other obstacles.
+      if (index < 2 && i % 5 === 2) continue;
       const z=spread(count,i), lane=trails(index,z)[0];
       const side=Math.floor(i/(index+2))%2 ? 1 : -1;
       const item=samples[Math.floor(i*samples.length/count)];
@@ -747,6 +747,33 @@
         }
       }
     };
+    if (index === 1) {
+      // Give tight groups of fallen trees shorter ends, both in the art and
+      // in the hit test. Single logs keep their full reach.
+      const logs = obstacles.filter(item => item.type === 'log');
+      for (const log of logs) {
+        const nearby = logs.filter(other => Math.abs(other.z - log.z) < 55 && Math.abs(other.x - log.x) < MAIN_WIDTH);
+        if (nearby.length >= 3) log.radius *= .8;
+      }
+      // Leave passing gaps in long rows between the relay trails. Keep the
+      // first pine at each sign and leave isolated dividers in place.
+      let previous = null, row = 0;
+      for (let i = 0; i < trees.length; i++) {
+        const pine = trees[i];
+        if (pine.divider) {
+          row = previous !== null && pine.z === previous + 18 ? row + 1 : 0;
+          previous = pine.z;
+          if (row % 7 >= 4) trees.splice(i--, 1);
+          continue;
+        }
+        // Set the forest back where the trail sweeps sideways. Use the same
+        // positions for rendering and collisions, without moving the objectives.
+        const left = pine.x < center(index, pine.z);
+        const side = left ? 'left' : 'right';
+        const bend = Math.abs(treeLine(index, pine.z + 45)[side] - treeLine(index, pine.z - 45)[side]);
+        pine.x += (left ? -1 : 1) * clamp((bend - 4) * .4, 0, 2.2);
+      }
+    }
     separateFromPickups(obstacles);
     separateFromPickups(trees);
     return { length, markers, obstacles, attacks, trees, hearts, objects: trees.concat(edgeMarkers, snowbanks, obstacles, signs, markers, hearts, finish).sort((a, b) => b.z - a.z) };
@@ -794,8 +821,8 @@
   function retryCheckpoint(run) {
     if (run.finished || run.retriesLeft <= 0) return false;
     run.retriesLeft--;
-    // Only a knockout starts a retry with two hearts. Pause retries preserve health.
-    if (run.damage >= run.fallLimit) run.damage = run.fallLimit - 2;
+    // Only a knockout starts a retry with three hearts. Pause retries preserve health.
+    if (run.damage >= run.fallLimit) run.damage = run.fallLimit - 3;
     run.failed = false;
     restore(run, run.checkpoint);
     announce(run, run.retriesLeft ? 'Back on the trail.' : 'Last chance. No retries left.');

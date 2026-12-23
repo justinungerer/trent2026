@@ -158,7 +158,7 @@
     const canRetry = run.retriesLeft > 0;
     el('failure-title').textContent = canRetry ? 'Out of hearts' : 'Game over';
     el('gameover-copy').textContent = canRetry
-      ? 'Continue with two hearts. Pick up hearts on the trail to recover more.'
+      ? 'Continue with three hearts. Pick up hearts on the trail to recover more.'
       : window.TrentGameOver('night', run.index) + ' No checkpoint retries left.';
     el('retry-slope').hidden = !canRetry;
     el('restart-level').classList.toggle('primary', !canRetry);
