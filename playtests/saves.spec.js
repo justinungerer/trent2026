@@ -236,3 +236,21 @@ test('Command HQ offers the same optional retake on a small phone',async({page})
   await page.getByText('Keep rewards and play').tap();
   await expect(page.locator('#intro-kicker')).toHaveText('Chapter 4 · Level 2');
 });
+
+test('chapter reward previews match on first quizzes and retakes',async({page})=>{
+  const rewards=['hearts','hull points','hit limit','Send Mack','steam','enchanted ribbons',
+    'maze','Santa','wrapping and loading','final fight'];
+  for(const [index,keyword] of rewards.entries()){
+    const table=page.locator('.quiz-rewards');
+    await page.evaluate(i=>afterIntro(CHAPTERS[i],{}),index+1);
+    await expect(table.locator('th')).toHaveText(['8/10','9/10','10/10']);
+    const rows=await table.locator('td').allTextContents();
+    expect(rows[2]).toContain(keyword);
+    expect(new Set(rows).size).toBe(3);
+    await expect(page.getByText('Begin questions')).toBeInViewport({ratio:1});
+    await page.evaluate(i=>retakeQuiz(CHAPTERS[i],9,()=>{}),index+1);
+    await expect(table.locator('td')).toHaveText(rows);
+    await expect(table.locator('th:has(strong)')).toContainText('9/10');
+    await expect(page.getByText('Keep rewards and play')).toBeInViewport({ratio:1});
+  }
+});

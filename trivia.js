@@ -744,6 +744,43 @@
     section.appendChild(exit);
   }
 
+  // Each row describes the whole loadout at that score, not an extra
+  // reward to add to the previous row.
+  const rewards = {
+    night: n => 'Trent starts each slope with ' + (3 + n) + ' hearts',
+    frost: n => 'Sleigh starts with ' + (3 + n) + ' hull points',
+    rail: n => 'Handcar hit limit rises to ' + (3 + n),
+    yard: n => n + ' extra use' + (n === 1 ? '' : 's') + ' of Send Mack per level',
+    tower: n => ['2 extra swaps', '2 extra swaps and 50% steam', '2 extra swaps and full steam'][n - 1],
+    shelf: n => ['12 ribbon shots instead of 6', '12 shots and fast reload',
+      '12 shots, fast reload and double damage from enchanted ribbons'][n - 1],
+    wire: n => 'Trent starts each maze with ' + (5 + n) + ' health points',
+    camp: n => 'Santa starts each level with ' + (5 + n) + ' health points',
+    wrap: n => (3 + n) + ' lives for sorting, ' + (7 + n) + ' for wrapping and loading',
+    chimney: n => (40 * n) + ' ms more leeway on jump timing and ' + (20 + n) + ' health in the final fight'
+  };
+
+  function rewardPreview(chapter, previous) {
+    const table = document.createElement('table');
+    table.className = 'quiz-rewards';
+    table.createCaption().textContent = 'Chapter rewards';
+    for (const score of [8, 9, 10]) {
+      const row = table.insertRow();
+      const label = document.createElement('th');
+      label.scope = 'row';
+      label.textContent = score + '/10';
+      row.appendChild(label);
+      const reward = row.insertCell();
+      reward.textContent = rewards[chapter.id](score - 7);
+      if (previous === score) {
+        const current = document.createElement('strong');
+        current.textContent = 'Current';
+        label.appendChild(current);
+      }
+    }
+    return table;
+  }
+
   function renderStory(chapter, story, onBegin, hooks) {
     var section = document.createElement('section');
     var kicker = document.createElement('p');
@@ -766,6 +803,7 @@
     section.appendChild(kicker);
     section.appendChild(title);
     section.appendChild(copy);
+    if (rewards[chapter.id]) section.appendChild(rewardPreview(chapter, hooks.previousScore));
     section.appendChild(begin);
     addQuizExit(section, hooks);
     appRoot.appendChild(section);

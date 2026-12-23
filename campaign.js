@@ -1955,9 +1955,10 @@ function retakeQuiz(chapter, previous, play) {
   }
   window.TrentTrivia.start({
     ...chapter, title: 'Retake quiz',
-    story: 'Your score is ' + previous + '/10. Earn better rewards at 8, 9 and 10 correct. You keep your best score even if you stop early.'
+    story: 'Your best score is ' + previous + '/10. You keep your best rewards even if you stop early.'
   }, {
     testMode,
+    previousScore: previous,
     homeLabel: 'Keep rewards and play',
     onHome: () => resume(previous),
     onFinish(score, total) {
@@ -2017,9 +2018,8 @@ function installQuizRetakes() {
 function launchQuizPractice(chapter, back) {
   if (window.TrentMusic) window.TrentMusic.startChapter(chapter.id);
   function retry() { launchQuizPractice(chapter, back); }
-  window.TrentTrivia.start(chapter, {
+  window.TrentTrivia.start({...chapter, story: 'Quiz practice only. These rewards apply in the campaign.'}, {
     testMode: true,
-    skipStory: true,
     onHome: back,
     homeLabel: 'Chapter menu',
     onFinish: function (score, total) {

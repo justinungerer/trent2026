@@ -436,6 +436,36 @@ body {
   width: min(42rem, 100%);
 }
 
+.quiz-rewards {
+  width:100%;
+  margin:0 auto 16px;
+  border-collapse:collapse;
+  background:#132630;
+  color:var(--paper);
+  line-height:1.35;
+}
+.quiz-rewards caption {
+  padding:8px;
+  background:#213b47;
+  color:var(--gold);
+  font-size:.8rem;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.12em;
+}
+.quiz-rewards th, .quiz-rewards td {padding:10px;border-bottom:1px solid var(--line)}
+.quiz-rewards th {width:5rem;color:var(--gold);white-space:nowrap}
+.quiz-rewards strong {display:block;font-size:.72rem;color:#a1efd4}
+.quiz-rewards tr:has(strong) {background:#183c3b}
+@media (max-height:740px) {
+  .story-card {padding-top:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .story-card h1 {font-size:1.8rem;margin-bottom:10px}
+  .story-card .lead {font-size:.94rem;line-height:1.35;margin-bottom:12px}
+  .quiz-rewards {font-size:.9rem;margin-bottom:10px}
+  .quiz-rewards th, .quiz-rewards td {padding:6px}
+  .quiz-rewards th {width:4rem}
+}
+
 .quiz-meta {
   display: flex;
   justify-content: space-between;
