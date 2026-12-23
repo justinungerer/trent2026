@@ -230,6 +230,11 @@ button:focus-visible {
 
 .rotate-mark{width:120px;height:180px;margin:0 auto 16px;border:8px solid #f7f4ec;border-radius:18px;transform:rotate(90deg)}
 
+/* Scale the tap targets independently of the player's custom control settings. */
+.mark-controls, .belt-controls { transform: scale(1.2); }
+.mark-controls { transform-origin: left bottom; }
+.belt-controls { transform-origin: right bottom; }
+
 .belt-controls {
   position: absolute;
   right: max(14px, env(safe-area-inset-right));
