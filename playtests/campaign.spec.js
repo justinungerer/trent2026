@@ -493,12 +493,12 @@ test('opening respects music off and restores the chapter menu on completion', a
   await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', false);
 });
 
-test('the two-minute victory film finishes on Trent’s completion screen', async ({ page, hasTouch }) => {
+test('the extended victory film finishes on Trent’s completion screen', async ({ page, hasTouch }) => {
   await enterCode(page, hasTouch, '19820424');
   await openEnding(page, hasTouch);
   await press(page.locator('#ending-play'), hasTouch);
   const movie = page.locator('#ending-video');
-  await expect.poll(() => movie.evaluate(video => video.duration)).toBeCloseTo(120, 1);
+  await expect.poll(() => movie.evaluate(video => video.duration)).toBeCloseTo(120 + 83/24, 1);
   if (hasTouch) {
     await expect.poll(() => movie.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
     const bounds = await movie.boundingBox();

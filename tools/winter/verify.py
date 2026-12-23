@@ -11,7 +11,7 @@ cues=list((assets/'bridge-audio').glob('*.m4a'))
 assert {p.stem for p in movies}==set(data)|{'ending'}
 assert len(movies)==47 and len(cues)==33
 movies.append(root/'chimney-road/art/last-roof.mp4')
-landscape={'ending':120*24,'last-roof':36*24}
+landscape={'ending':120*24+83,'last-roof':36*24}
 for name,film in data.items():
     starts=[shot[0] for shot in film['shots']]+[film['frameCount']]
     assert starts[0]==0 and all(a<b for a,b in zip(starts,starts[1:])),name

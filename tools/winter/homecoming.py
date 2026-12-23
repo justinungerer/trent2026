@@ -10,6 +10,8 @@ source=Path(sys.argv[1])
 out=Path(sys.argv[2])
 assert source.resolve()!=out.resolve()
 size=1280,720
+# Three additional seconds at the campaign's 1.15x playback speed.
+hold=round(3*24*1.15)
 survivor=Image.open(root/'assets/last-light.webp').convert('RGB')
 home=Image.open(root/'assets/home-fire.webp').convert('RGB').resize(size,Image.Resampling.LANCZOS)
 bear=Image.open(root/'assets/opening-film-art/bear.webp').convert('RGB')
@@ -73,7 +75,7 @@ def insert(t,im):
     return im
 with TemporaryDirectory() as tmp:
     extra=Path(tmp)/'bells.wav'
-    audio=np.zeros(R*120)
+    audio=np.zeros(R*120+round(R*hold/24))
     for t,n in [(23,74),(24.5,69),(27.5,77),(30,76),(32,74),(36.5,69),(41,74),(43,77),(46.5,81),(48.5,77),(50,74)]:
         v=voice('bell',n)
         audio[int(t*R):int(t*R)+len(v)]+=.095*v
@@ -105,11 +107,14 @@ with TemporaryDirectory() as tmp:
                 label=reunion if frame<1500 else cheer
                 shot.paste(label,(0,0),label)
                 raw=shot.tobytes()
-            if frame>=114*24:
-                still=Image.blend(Image.frombytes('RGB',size,raw),home,smooth((frame-114*24)/24))
-                if frame>=115*24:
+            if frame>=114*24+hold:
+                still=Image.blend(Image.frombytes('RGB',size,raw),home,smooth((frame-114*24-hold)/24))
+                if frame>=115*24+hold:
                     still.paste(left_wing,(0,0),left_wing)
-                raw=Image.blend(still,Image.new('RGB',size),smooth((frame-119*24)/24)).tobytes()
+                raw=Image.blend(still,Image.new('RGB',size),smooth((frame-119*24-hold)/24)).tobytes()
             writer.stdin.write(raw)
+        # Continue the fireside still after the master ends, then fade as before.
+        for frame in range(2880,2880+hold):
+            writer.stdin.write(Image.blend(still,Image.new('RGB',size),smooth((frame-119*24-hold)/24)).tobytes())
     assert reader.wait()==writer.wait()==0
     shutil.copyfile(target,out)
