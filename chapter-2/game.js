@@ -1,12 +1,13 @@
 'use strict';
 const canvas=document.querySelector('canvas');
-const ctx=canvas.getContext('2d');
+const ctx=canvas.getContext('2d',{alpha:false});
 const pad=document.getElementById('pad');
 const knob=document.getElementById('knob');
 const ui=Object.fromEntries(['status','panel','title','copy','start','pause','send-mac'].map(id=>[id,document.getElementById(id)]));
 const macButton=ui['send-mac'];
 const MAC_CHASE_SECONDS=5;
 const GUARD_CHASE_SECONDS=5;
+const MAX_CHASERS=5;
 const LEVEL_SCALE=1.5;
 const MAC_SPEED=205*LEVEL_SCALE;
 const FLEE_RANGE=145*LEVEL_SCALE;
@@ -219,6 +220,17 @@ art.weighedCrate=new Image();
 const clamp=(n,low,high)=>Math.max(low,Math.min(high,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const radius=14*LEVEL_SCALE;
+// Index static obstacles with a margin for the largest collision probe.
+const cellSize=160, columns=Math.ceil(world.w/cellSize)+1;
+const cells=Array.from({length:columns*(Math.ceil(world.h/cellSize)+1)},()=>[]);
+for(const s of shelves){
+ s.right=s.x+s.w;s.bottom=s.y+s.h;
+ const margin=32*LEVEL_SCALE;
+ for(let y=Math.max(0,Math.floor((s.y-margin)/cellSize));y<=Math.floor((s.bottom+margin)/cellSize);y++){
+  for(let x=Math.max(0,Math.floor((s.x-margin)/cellSize));x<=Math.floor((s.right+margin)/cellSize);x++)
+   cells[y*columns+x].push(s);
+ }
+}
 const trunks=inEachSection([{x:252,y:614},{x:620,y:158},{x:924,y:401}]).map(scalePoint)
  .filter(c=>!blocked(c.x,c.y,32*LEVEL_SCALE)&&![...mines,...caches,...macBones,...hearts,depot].some(o=>Math.hypot(c.x-o.x,c.y-o.y)<60*LEVEL_SCALE));
 function drawTransport(x,y,flip){
@@ -255,9 +267,9 @@ function reset(notice){
  run={player:{...spawn,dirX:1,dirY:0,hull:3,shield:0,stunnedUntil:0,moving:false,stride:0},
   mines:mines.map((mine,index)=>({...mine,spent:false,
    smoking:Math.floor((index+1)*smokingMineCount/mines.length)>Math.floor(index*smokingMineCount/mines.length)})),
-  guards:patrols.map(route=>{
+  guards:patrols.map((route,slot)=>{
    const angle=Math.atan2(route[1][1]-route[0][1],route[1][0]-route[0][0]);
-   return {x:route[0][0],y:route[0][1],route,index:1,angle,chase:false,chaseUntil:0,chaseCool:false,moving:false,stride:0};
+   return {x:route[0][0],y:route[0][1],route,slot,index:1,angle,chase:false,chaseUntil:0,chaseCool:false,moving:false,stride:0};
   }),
   lights:beams.map(beam=>({route:beam.route,r:beam.r,speed:beam.speed,x:beam.route[0][0],y:beam.route[0][1],index:1})),
   hearts:hearts.map(p=>({...p,taken:false})),
@@ -307,15 +319,21 @@ function pause(){if(mode==='play')show('paused','Hold the mail','Trent stops to 
 window.addEventListener('trent:retry-level',()=>{if(mode==='paused'){reset();ui.start.click();}});
 ui.start.onclick=()=>{if(mode!=='paused')reset();mode='play';ui.panel.hidden=true;document.getElementById('help').hidden=true;sync();};
 ui.pause.onclick=pause;
-function blocked(x,y,r,obstacles=shelves){
+function blocked(x,y,r){
  if(x<r||y<r||x>world.w-r||y>world.h-r)return true;
- return obstacles.some(s=>Math.hypot(x-clamp(x,s.x,s.x+s.w),y-clamp(y,s.y,s.y+s.h))<r);
+ const nearby=cells[Math.floor(y/cellSize)*columns+Math.floor(x/cellSize)];
+ for(const s of nearby){
+  const dx=x-clamp(x,s.x,s.right),dy=y-clamp(y,s.y,s.bottom);
+  if(dx*dx+dy*dy<r*r)return true;
+ }
+ return false;
 }
 function lineBlocked(a,b){
  const steps=12;
  for(let i=1;i<steps;i++){
   const t=i/steps,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
-  if(shelves.some(s=>x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h))return true;
+  const nearby=cells[Math.floor(y/cellSize)*columns+Math.floor(x/cellSize)]||shelves;
+  for(const s of nearby)if(x>=s.x&&x<=s.right&&y>=s.y&&y<=s.bottom)return true;
  }
  return false;
 }
@@ -323,6 +341,18 @@ function lampPoint(guard){
  return {x:guard.x+Math.cos(guard.angle)*lampOffset,y:guard.y+Math.sin(guard.angle)*lampOffset};
 }
 function sees(guard,target){
+ // A conservative separation bound skips distant sight tests until either
+ // actor could actually be in range. No delay on a turn or sudden movement.
+ const range=sightRange+lampOffset;
+ if(guard.far && Math.abs(guard.x-guard.farX)+Math.abs(guard.y-guard.farY)
+    +Math.abs(target.x-guard.tx)+Math.abs(target.y-guard.ty)<guard.far)return false;
+ const gap=Math.hypot(target.x-guard.x,target.y-guard.y)-range;
+ guard.far=0;
+ if(gap>0){
+  guard.far=gap;guard.farX=guard.x;guard.farY=guard.y;
+  guard.tx=target.x;guard.ty=target.y;
+  return false;
+ }
  const origin=lampPoint(guard);
  const dx=target.x-origin.x,dy=target.y-origin.y,dist=Math.hypot(dx,dy);
  if(dist>sightRange||dist<1)return false;
@@ -384,44 +414,87 @@ function nearestGuard(actor){
  return run.guards.reduce((nearest,guard)=>!nearest||distance(actor,guard)<distance(actor,nearest)?guard:nearest,null);
 }
 
-function clearPath(a,b,bodyRadius){
- const left=Math.min(a.x,b.x)-bodyRadius,right=Math.max(a.x,b.x)+bodyRadius;
- const top=Math.min(a.y,b.y)-bodyRadius,bottom=Math.max(a.y,b.y)+bodyRadius;
- const nearby=shelves.filter(s=>s.x<right&&s.x+s.w>left&&s.y<bottom&&s.y+s.h>top);
- if(!nearby.length)return !blocked(b.x,b.y,bodyRadius,nearby);
- const steps=Math.max(1,Math.ceil(distance(a,b)/(8*LEVEL_SCALE)));
- for(let i=1;i<=steps;i++){
-  const t=i/steps;
-  if(blocked(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,bodyRadius,nearby))return false;
+// Intersect expanded shelf rectangles first, then check the original
+// sample positions inside each interval for exact rounded corner clearance.
+function clearPath(a,b,r){
+ if(b.x<r||b.y<r||b.x>world.w-r||b.y>world.h-r)return false;
+ const dx=b.x-a.x,dy=b.y-a.y;
+ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/(8*LEVEL_SCALE)));
+ const ix=dx?steps/dx:0,iy=dy?steps/dy:0;
+ const left=Math.min(a.x,b.x)-r,right=Math.max(a.x,b.x)+r;
+ const top=Math.min(a.y,b.y)-r,bottom=Math.max(a.y,b.y)+r;
+ for(const s of shelves){
+  if(s.x>=right||s.right<=left||s.y>=bottom||s.bottom<=top)continue;
+  const x0=dx?((dx>0?s.x-r:s.right+r)-a.x)*ix:0;
+  const x1=dx?((dx>0?s.right+r:s.x-r)-a.x)*ix:steps;
+  const y0=dy?((dy>0?s.y-r:s.bottom+r)-a.y)*iy:0;
+  const y1=dy?((dy>0?s.bottom+r:s.y-r)-a.y)*iy:steps;
+  const end=Math.min(steps,x1,y1);
+  for(let i=Math.max(1,Math.ceil(x0),Math.ceil(y0));i<=end;i++){
+   const x=a.x+dx*(i/steps),y=a.y+dy*(i/steps);
+   const cx=x-clamp(x,s.x,s.right),cy=y-clamp(y,s.y,s.bottom);
+   if(cx*cx+cy*cy<r*r)return false;
+  }
  }
  return true;
 }
 
-function nextWaypoint(actor,target,bodyRadius){
- const pad=bodyRadius+4*LEVEL_SCALE;
- const nodes=[actor,target,...shelves.flatMap(({x,y,w,h})=>[
-  {x:x-pad,y:y-pad},{x:x+w+pad,y:y-pad},
-  {x:x-pad,y:y+h+pad},{x:x+w+pad,y:y+h+pad}
- ].filter(point=>!blocked(point.x,point.y,bodyRadius)))];
- const costs=nodes.map(()=>Infinity), firstHop=[], visited=new Set();
- costs[0]=0;
- for(let step=0;step<nodes.length;step++){
-  let current=-1;
-  for(let i=0;i<nodes.length;i++){
-   if(!visited.has(i)&&costs[i]<(current<0?Infinity:costs[current]))current=i;
+// Separate visibility graphs for guards and the narrower companion routes.
+function navigation(r){
+ const pad=r+4*LEVEL_SCALE;
+ const nodes=shelves.flatMap(({x,y,right,bottom})=>[
+  {x:x-pad,y:y-pad},{x:right+pad,y:y-pad},
+  {x:x-pad,y:bottom+pad},{x:right+pad,y:bottom+pad}
+ ]).filter(p=>!blocked(p.x,p.y,r));
+ const links=nodes.map(()=>[]);
+ const costs=new Float64Array(nodes.length),visited=new Uint8Array(nodes.length);
+ let built=0,tx,ty;
+ function build(limit){
+  while(built<nodes.length && limit-->0){
+   const i=built++;
+   for(let j=0;j<i;j++){
+    if(!clearPath(nodes[i],nodes[j],r))continue;
+    const d=distance(nodes[i],nodes[j]);
+    links[i].push(j,d);links[j].push(i,d);
+   }
   }
-  if(current===1)return firstHop[current];
-  if(current<0)break;
-  visited.add(current);
-  for(let i=1;i<nodes.length;i++){
-   const cost=costs[current]+distance(nodes[current],nodes[i]);
-   if(!visited.has(i)&&cost<costs[i]&&clearPath(nodes[current],nodes[i],bodyRadius)){
-    costs[i]=cost;
-    firstHop[i]=current===0?nodes[i]:firstHop[current];
+  return built===nodes.length;
+ }
+ // A single reverse search serves everyone pursuing the same destination.
+ function route(target){
+  if(target.x===tx&&target.y===ty)return costs;
+  build(Infinity);
+  tx=target.x;ty=target.y;
+  visited.fill(0);
+  for(let i=0;i<nodes.length;i++)
+   costs[i]=clearPath(nodes[i],target,r)?distance(nodes[i],target):Infinity;
+  for(;;){
+   let best=Infinity,k=-1;
+   for(let i=0;i<nodes.length;i++)if(!visited[i]&&costs[i]<best){best=costs[i];k=i;}
+   if(k<0)return costs;
+   visited[k]=1;
+   const edges=links[k];
+   for(let i=0;i<edges.length;i+=2){
+    const j=edges[i];
+    if(best+edges[i+1]<costs[j])costs[j]=best+edges[i+1];
    }
   }
  }
- return target;
+ return {nodes,build,route};
+}
+const guardMap=navigation(GUARD_RADIUS),companionMap=navigation(macRadius);
+requestAnimationFrame(function prepareRoutes(){
+ if(!guardMap.build(24)||!companionMap.build(24))requestAnimationFrame(prepareRoutes);
+});
+function nextWaypoint(actor,target,r){
+ const map=r===GUARD_RADIUS?guardMap:companionMap;
+ const costs=map.route(target);
+ let best=Infinity,hop=target;
+ for(let i=0;i<map.nodes.length;i++){
+  const node=map.nodes[i],d=distance(actor,node)+costs[i];
+  if(d<best&&clearPath(actor,node,r)){hop=node;best=d;}
+ }
+ return hop;
 }
 function retreatPoint(guard,player){
  const away=Math.atan2(guard.y-player.y,guard.x-player.x);
@@ -436,16 +509,28 @@ function retreatPoint(guard,player){
 
 function moveAlongPath(actor,target,speed,dt,bodyRadius,stopDistance=3){
  stopDistance*=LEVEL_SCALE;
- if(clearPath(actor,target,bodyRadius))actor.waypoint=null;
- else if(!actor.waypoint||run.time>=actor.pathDue||distance(actor,actor.waypoint)<6*LEVEL_SCALE){
-  actor.waypoint=nextWaypoint(actor,target,bodyRadius);
-  actor.pathDue=run.time+.25;
+ let clear=clearPath(actor,target,bodyRadius);
+ if(clear)actor.waypoint=null;
+ else {
+  const fresh=!actor.waypoint;
+  const reached=!fresh&&distance(actor,actor.waypoint)<6*LEVEL_SCALE;
+  // A stationary destination needs no new search while the same corner
+  // is still reachable. Never defer a direct chase or the next corner.
+  const changed=actor.goalX!==target.x||actor.goalY!==target.y;
+  if(!fresh&&!reached)clear=clearPath(actor,actor.waypoint,bodyRadius);
+  if(fresh||reached||(run.time>=actor.pathDue&&(changed||!clear))){
+   actor.waypoint=nextWaypoint(actor,target,bodyRadius);
+   clear=actor.waypoint!==target;
+   actor.goalX=target.x;actor.goalY=target.y;
+   // Spread the first periodic refresh over three frames after an alarm.
+   actor.pathDue=run.time+.25-(fresh&&actor.slot!=null?(actor.slot%3)/60:0);
+  }
  }
  const aim=actor.waypoint||target;
  const gap=distance(actor,aim);
  if(gap<=(actor.waypoint?3*LEVEL_SCALE:stopDistance))return;
  const heading=Math.atan2(aim.y-actor.y,aim.x-actor.x);
- if(!clearPath(actor,aim,bodyRadius)){
+ if(!clear){
   steer(actor,heading,speed,dt,bodyRadius);
   return;
  }
@@ -466,8 +551,12 @@ function companion(dt){
   escort(dt);
   return;
  }
- const unseen=run.guards.filter(g=>g.x<camera.x||g.x>camera.x+camera.w||g.y<camera.y||g.y>camera.y+camera.h)
-   .sort((a,b)=>distance(a,p)-distance(b,p))[0];
+ let unseen,nearest=Infinity;
+ for(const g of run.guards){
+  if(g.x>=camera.x&&g.x<=camera.x+camera.w&&g.y>=camera.y&&g.y<=camera.y+camera.h)continue;
+  const d=distance(g,p);
+  if(d<nearest){nearest=d;unseen=g;}
+ }
  if(unseen && distance(unseen,p)<310*u && t>m.alert && distance(unseen,p)<(unseen.lastRange??Infinity)){
   const threat=unseen;
   m.alert=t+6;window.TrentSfx?.play('mac-growl',.9,Math.sign(threat.x-p.x)*.8);
@@ -681,8 +770,7 @@ function freeRudolph(){
  announce('Alarm! Run east to the service gate. Mack has your back!');
 }
 function summonPursuit(){
- // The usual spotlight dispatches half the yard. The alarm sends half that many.
- const limit=Math.min(5,Math.ceil(run.guards.length/4));
+ const limit=Math.min(MAX_CHASERS,Math.ceil(run.guards.length/4));
  const nearest=run.guards.slice().sort((a,b)=>distance(a,run.player)-distance(b,run.player));
  run.pursuit=new Set(nearest.slice(0,limit));
  run.nextPursuit=run.time+1;
@@ -724,11 +812,19 @@ function escort(dt){
   steer(target,Math.atan2(target.y-p.y,target.x-p.x),90*u,dt,GUARD_RADIUS);
  }
 }
-function alertHalf(){
+function patrol(guard,dt){
+ const [x,y]=guard.route[guard.index];
+ guard.patrolAim??={};
+ guard.patrolAim.x=x;guard.patrolAim.y=y;
+ guard.aim=guard.patrolAim;
+ if(!along(guard,69*LEVEL_SCALE*guardPace,dt,GUARD_RADIUS))guard.index=(guard.index+1)%guard.route.length;
+}
+function alertGuards(){
  const activeMac=run.mac;
  const available=run.guards.filter(guard=>!(activeMac?.scared&&!activeMac.returning&&guard===activeMac.target));
- for(const guard of run.guards)guard.spotlightChase=false;
- const quota=Math.round(run.guards.length/2);
+ // A new alarm replaces the previous detail instead of stacking two waves.
+ for(const guard of run.guards)guard.spotlightChase=guard.chase=false;
+ const quota=Math.min(MAX_CHASERS,Math.round(run.guards.length/2));
  for(let index=0;index<quota&&index<available.length;index++){
   const next=index+Math.floor(Math.random()*(available.length-index));
   [available[index],available[next]]=[available[next],available[index]];
@@ -738,7 +834,7 @@ function alertHalf(){
   guard.chaseUntil=run.time+GUARD_CHASE_SECONDS;
   guard.waypoint=null;
  }
- announce('Spotlight! Half the guards are chasing you.');
+ announce('Spotlight! Guards in pursuit!');
 }
 function update(dt){
    if(run.cutTime>0){
@@ -801,17 +897,20 @@ function update(dt){
  if(stable&&run.count>=caches.length-1)updateStatus();
  updateMac(p,dt);companion(dt);
  const u=LEVEL_SCALE;
- run.wagon={x:(run.time*112*u)%(world.w+220*u)-110*u,y:yardSize.h};
+ run.wagon??={y:yardSize.h};
+ run.wagon.x=(run.time*112*u)%(world.w+220*u)-110*u;
  const wagon=run.wagon;
  const near=Math.abs(wagon.x-p.x)<90*u && Math.abs(wagon.y-p.y)<46*u;
  const crate=shelves.find(s=>!s.cage&&p.x>s.x-8*u && p.x<s.x+s.w+8*u && p.y>s.y+s.h && p.y<s.y+s.h+40*u);
  // Each lorry waits in the loading bay before continuing along the same lane.
  const length=world.w+210*u,cycle=length/(94*u)+5;
- run.trucks=[0,1].map(k=>{
+ run.trucks??=[{},{}];
+ for(let k=0;k<2;k++){
   const t=(run.time+k*cycle*.49)%cycle,stop=6.5;
   const x=(t-clamp(t-stop,0,5))*94*u-105*u;
-  return {x:k?world.w-x:x,y:yardSize.h*k+405*u,parked:t>=stop&&t<stop+5};
- });
+  const truck=run.trucks[k];
+  truck.x=k?world.w-x:x;truck.y=yardSize.h*k+405*u;truck.parked=t>=stop&&t<stop+5;
+ }
  const truck=run.trucks.find(v=>Math.abs(p.x-v.x)<86*u&&p.y<v.y&&v.y-p.y<54*u);
  const chest=!p.moving&&trunks.find(c=>distance(p,c)<25*u);
  if(chest!==p.chest){
@@ -825,20 +924,24 @@ function update(dt){
  let inSpotlight=false;
  for(const light of run.lights){
   const [x,y]=light.route[light.index];
-  light.aim={x,y};
+  light.aim??={};light.aim.x=x;light.aim.y=y;
   if(!glide(light,light.speed,dt))light.index=(light.index+1)%light.route.length;
   if(distance(light,p)<light.r)inSpotlight=true;
  }
  const enteredSpotlight=inSpotlight&&!run.inSpotlight;
  run.inSpotlight=inSpotlight;
- if(enteredSpotlight&&!p.hidden&&!run.rescue)alertHalf();
+ if(enteredSpotlight&&!p.hidden&&!run.rescue)alertGuards();
+ // Reserve places before checking individual sight lines, independent of
+ // where the spotlight guards happen to be in the patrol array.
+ let places=MAX_CHASERS;
+ for(const g of run.guards)if((g.spotlightChase||g.chase)&&run.time<g.chaseUntil)places--;
  let spotted=false;
  for(const guard of run.guards){
   const beforeX=guard.x,beforeY=guard.y;
   const mac=run.mac;
   guard.fleeing=Boolean(mac&&guard===mac.target&&mac.scared&&!mac.returning);
   if(guard.fleeing){
-   guard.chase=false;
+   guard.spotlightChase=guard.chase=false;
    if(run.time<mac.tugUntil||(!mac.tugged&&run.time<mac.holdUntil)){guard.moving=false;continue;}
    if(mac.retreat&&distance(guard,mac.retreat)>9*LEVEL_SCALE){
     moveAlongPath(guard,mac.retreat,155*LEVEL_SCALE*guardPace,dt,GUARD_RADIUS,9);
@@ -861,11 +964,12 @@ function update(dt){
     guard.chase=false;
     guard.chaseCool=true;
    }
-  }else if(!run.rescue&&sees(guard,p)){
+  }else if(!run.rescue&&(guard.chase||places>0)&&sees(guard,p)){
    guard.suspicion=Math.min(1,(guard.suspicion||0)+dt*1.35);
    if(guard.suspicion<1 && !guard.chase){guard.moving=false;continue;}
    if(!guard.chase&&!guard.chaseCool){
     spotted=true;
+    places--;
     guard.chase=true;
     guard.chaseUntil=run.time+GUARD_CHASE_SECONDS;
    }
@@ -875,16 +979,12 @@ function update(dt){
    }else{
     if(guard.chase)guard.chaseCool=true;
     guard.chase=false;
-    const [x,y]=guard.route[guard.index];
-    guard.aim={x,y};
-    if(!along(guard,69*LEVEL_SCALE*guardPace,dt,12*LEVEL_SCALE))guard.index=(guard.index+1)%guard.route.length;
+    patrol(guard,dt);
    }
   }else{
    guard.chase=false;
    guard.chaseCool=false;guard.suspicion=0;
-   const [x,y]=guard.route[guard.index];
-   guard.aim={x,y};
-   if(!along(guard,69*LEVEL_SCALE*guardPace,dt,12*LEVEL_SCALE))guard.index=(guard.index+1)%guard.route.length;
+   patrol(guard,dt);
   }
   const traveled=Math.hypot(guard.x-beforeX,guard.y-beforeY);
   guard.moving=traveled>.01;
@@ -1019,36 +1119,54 @@ function guardReaction(guard){
  return -1;
 }
 
-function glow(x,y,r,color){
- r*=LEVEL_SCALE;
+function glow(x,y,size,color){
+ const r=size*LEVEL_SCALE;
+ if(x+r<camera.x||x-r>camera.x+camera.w||y+r<camera.y||y-r>camera.y+camera.h)return;
+ paintGlow(ctx,x,y,size,color);
+}
+function paintGlow(ctx,x,y,size,color){
+ const r=size*LEVEL_SCALE;
  const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');
  ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
 }
 function label(text,x,y){
+ if(x<camera.x-240||x>camera.x+camera.w+240||y<camera.y-36||y>camera.y+camera.h+36)return;
  ctx.font='bold '+(13*LEVEL_SCALE)+'px system-ui';ctx.textAlign='center';ctx.lineWidth=4*LEVEL_SCALE;ctx.strokeStyle='#151c2c';ctx.strokeText(text,x,y);
  ctx.fillStyle='#ffe8bf';ctx.fillText(text,x,y);
 }
+// Ray/box intersections locate the first blocked sample directly. Keep
+// the same 24 depth steps and 19 rays as the painted flashlight outline.
 function visionReach(origin,angle){
- const dx=Math.cos(angle),dy=Math.sin(angle),steps=24;
- for(let i=1;i<=steps;i++){
-  const dist=sightRange*i/steps,x=origin.x+dx*dist,y=origin.y+dy*dist;
-  if(x<0||y<0||x>world.w||y>world.h)return sightRange*(i-1)/steps;
-  if(shelves.some(s=>x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h))return sightRange*(i-1)/steps;
+ const dx=Math.cos(angle),dy=Math.sin(angle),step=sightRange/24;
+ const x=origin.x,y=origin.y;
+ const reach=Math.min(sightRange,dx?(dx>0?world.w-x:-x)/dx:Infinity,
+                    dy?(dy>0?world.h-y:-y)/dy:Infinity);
+ let count=Math.max(0,Math.floor(reach/step));
+ for(const s of shelves){
+  if(!dx&&(x<s.x||x>s.right)||!dy&&(y<s.y||y>s.bottom))continue;
+  const nearX=dx?((dx>0?s.x:s.right)-x)/dx:-Infinity;
+  const farX=dx?((dx>0?s.right:s.x)-x)/dx:Infinity;
+  const nearY=dy?((dy>0?s.y:s.bottom)-y)/dy:-Infinity;
+  const farY=dy?((dy>0?s.bottom:s.y)-y)/dy:Infinity;
+  const first=Math.max(1,Math.ceil(Math.max(nearX,nearY)/step));
+  if(first<=count&&first*step<=Math.min(farX,farY))count=first-1;
  }
- return sightRange;
+ return step*count;
 }
 function drawVision(guard){
  const origin=lampPoint(guard),slices=18;
- ctx.save();
- ctx.beginPath();
- ctx.moveTo(origin.x,origin.y);
- for(let i=0;i<=slices;i++){
-  const angle=guard.angle-sightHalf+(sightHalf*2)*i/slices;
-  const dist=visionReach(origin,angle);
-  ctx.lineTo(origin.x+Math.cos(angle)*dist,origin.y+Math.sin(angle)*dist);
+ // Cache by exact pose so moving guards never display stale cones.
+ if(!guard.cone||guard.cx!==guard.x||guard.cy!==guard.y||guard.ca!==guard.angle){
+  guard.cx=guard.x;guard.cy=guard.y;guard.ca=guard.angle;
+  const cone=guard.cone=new Path2D();
+  cone.moveTo(origin.x,origin.y);
+  for(let i=0;i<=slices;i++){
+   const angle=guard.angle-sightHalf+(sightHalf*2)*i/slices;
+   const dist=visionReach(origin,angle);
+   cone.lineTo(origin.x+Math.cos(angle)*dist,origin.y+Math.sin(angle)*dist);
+  }
+  cone.closePath();
  }
- ctx.closePath();
- ctx.clip();
  const beam=ctx.createRadialGradient(origin.x,origin.y,10*LEVEL_SCALE,origin.x,origin.y,sightRange);
  if(guard.chase){
   beam.addColorStop(0,'rgba(255,110,40,0.62)');
@@ -1058,19 +1176,10 @@ function drawVision(guard){
   beam.addColorStop(1,'rgba(255,190,60,0.1)');
  }
  ctx.fillStyle=beam;
- ctx.fillRect(origin.x-sightRange,origin.y-sightRange,sightRange*2,sightRange*2);
- ctx.restore();
- ctx.beginPath();
- ctx.moveTo(origin.x,origin.y);
- for(let i=0;i<=slices;i++){
-  const angle=guard.angle-sightHalf+(sightHalf*2)*i/slices;
-  const dist=visionReach(origin,angle);
-  ctx.lineTo(origin.x+Math.cos(angle)*dist,origin.y+Math.sin(angle)*dist);
- }
- ctx.closePath();
+ ctx.fill(guard.cone);
  ctx.strokeStyle=guard.chase?'rgba(255,150,70,0.95)':'rgba(255,226,130,0.9)';
  ctx.lineWidth=2*LEVEL_SCALE;
- ctx.stroke();
+ ctx.stroke(guard.cone);
  ctx.save();
  ctx.translate(origin.x,origin.y);
  ctx.rotate(guard.angle);
@@ -1099,7 +1208,7 @@ function drawMineSmoke(mine){
 }
 const snow=Array.from({length:60},(_,i)=>[i*137.7%world.w,i*97.3%world.h,1+i%3]);
 const yardEdges=freight?[.22,.77,.2,.73]:stable?[.18,.85,.25,.76]:[.08,.92,.15,.83];
-function drawYard(clearance){
+function drawYard(ctx,clearance){
  const yard=art.yard;
  if(!yard.complete||!yard.naturalWidth){
   ctx.fillStyle='#465365';ctx.fillRect(0,0,world.w,world.h);
@@ -1121,14 +1230,14 @@ function drawYard(clearance){
 }
 
 // The snow grain spans all nine background slices.
-function snowDetail(){
+function snowDetail(ctx,view){
  const texture=art.snowDetail;
  if(!texture.naturalWidth)return;
- const size=600,firstX=Math.floor(camera.x/size),firstY=Math.floor(camera.y/size);
+ const size=600,firstX=Math.floor(view.x/size),firstY=Math.floor(view.y/size);
  ctx.save();
  ctx.globalCompositeOperation='soft-light';
  ctx.globalAlpha=.74;
- for(let i=firstX;i*size<camera.x+camera.w;i++)for(let j=firstY;j*size<camera.y+camera.h;j++){
+ for(let i=firstX;i*size<view.x+view.w;i++)for(let j=firstY;j*size<view.y+view.h;j++){
   ctx.save();ctx.translate((i+.5)*size,(j+.5)*size);ctx.scale(i%2?-1:1,j%2?-1:1);
   ctx.drawImage(texture,-size/2,-size/2,size+.5,size+.5);
   ctx.restore();
@@ -1136,7 +1245,49 @@ function snowDetail(){
  ctx.restore();
 }
 
-function yardPath(points,width,color){
+// Cache only static paint, at the actual canvas pixel density. A bounded
+// tile pool keeps the soft-light snow blend out of the frame loop without
+// backing the entire yard with a screen-sized multiplier on mobile.
+const groundTiles=new Map(),tileSize=384;
+let groundZoom,groundClearance;
+function drawGround(zoom,clearance,offsetX,offsetY){
+ if(!art.yard.naturalWidth||!art.snowDetail.naturalWidth){
+  drawYard(ctx,clearance);snowDetail(ctx,camera);drawGroundDetails(ctx);return;
+ }
+ if(groundZoom!==zoom||groundClearance!==clearance){
+  groundTiles.clear();groundZoom=zoom;groundClearance=clearance;
+ }
+ const x=Math.round((camera.x-offsetX)*zoom),y=Math.round((camera.y-offsetY)*zoom);
+ const limit=Math.max(24,(2+Math.ceil(canvas.width/tileSize))*(2+Math.ceil(canvas.height/tileSize)));
+ ctx.save();ctx.resetTransform();
+ for(let j=Math.floor(y/tileSize)*tileSize;j<y+canvas.height;j+=tileSize){
+  for(let i=Math.floor(x/tileSize)*tileSize;i<x+canvas.width;i+=tileSize){
+   const key=i+j*65536;
+   let tile=groundTiles.get(key);
+   if(tile)groundTiles.delete(key);
+   else {
+    if(groundTiles.size>=limit){
+     const oldest=groundTiles.keys().next().value;
+     tile=groundTiles.get(oldest);groundTiles.delete(oldest);
+    }else{
+     tile=document.createElement('canvas');
+     tile.width=tile.height=tileSize;
+    }
+    const layer=tile.getContext('2d');
+    layer.resetTransform();layer.fillStyle='#101624';layer.fillRect(0,0,tileSize,tileSize);
+    layer.setTransform(zoom,0,0,zoom,-i,-j);
+    drawYard(layer,clearance);
+    snowDetail(layer,{x:i/zoom,y:j/zoom,w:tileSize/zoom,h:tileSize/zoom});
+    drawGroundDetails(layer);
+   }
+   groundTiles.set(key,tile);
+   ctx.drawImage(tile,i-x,j-y);
+  }
+ }
+ ctx.restore();
+}
+
+function yardPath(ctx,points,width,color){
  ctx.lineWidth=width*LEVEL_SCALE;
  ctx.lineCap='round';
  ctx.lineJoin='round';
@@ -1150,47 +1301,30 @@ function yardPath(points,width,color){
  ctx.lineTo(...points.at(-1));
  ctx.stroke();
 }
-function drawYardAtmosphere(){
- const time=reducedMotion.matches?0:run.time;
- const west=yardSize.w;
- const north=yardSize.h;
+function drawGroundDetails(ctx){
+ const west=yardSize.w,north=yardSize.h;
  ctx.save();
  if(freight){
   for(let side=0;side<2;side++){
    const x=side?world.w*.91:world.w*.09;
    const tint=side?'rgba(213,177,130,.11)':'rgba(127,157,180,.18)';
-   glow(x,world.h*.41,520,tint);
-   glow(x,world.h*.71,380,tint);
+   paintGlow(ctx,x,world.h*.41,520,tint);
+   paintGlow(ctx,x,world.h*.71,380,tint);
   }
-  yardPath([[west*.06,north*.97],[world.w*.88,north*.97]],38,'rgba(76,86,96,.14)');
-  const approach=clamp(1-distance(run.player,depot)/(yardSize.w*.70),0,1);
-  glow(depot.x-98*LEVEL_SCALE,depot.y+68*LEVEL_SCALE,164,
-   'rgba(218,170,105,'+(.12+approach*.19)+')');
-  for(let i=0;i<3;i++){
-   const x=(.32+i*.62)*west+Math.sin(time*.39+i)*53*LEVEL_SCALE;
-   glow(x,north*(.79+i*.14),205,'rgba(49,69,87,.13)');
-  }
+  yardPath(ctx,[[west*.06,north*.97],[world.w*.88,north*.97]],38,'rgba(76,86,96,.14)');
  }else if(!stable){
   const lane=[[spawn.x,spawn.y-72*LEVEL_SCALE],[west*.56,north*1.68],
    [west*.91,north*1.24],[west*1.13,north*.89],[west*1.52,north*.46],[depot.x,depot.y]];
-  yardPath(lane,74,'rgba(166,148,124,.06)');
-  yardPath(lane,58,'rgba(166,148,124,.08)');
-  yardPath(lane,38,'rgba(100,96,93,.09)');
-  yardPath(lane,13,'rgba(242,222,192,.09)');
-  glow(depot.x-29*LEVEL_SCALE,depot.y-25*LEVEL_SCALE,99,
-   run.count===caches.length?'rgba(246,191,119,.56)':'rgba(185,167,133,.28)');
-  for(let wagon=0;wagon<3;wagon++){
-   const drift=(time*.28+wagon/3)%1;
-   const x=west*(.23+wagon*.61)+drift*140*LEVEL_SCALE;
-   glow(x,north*.115-drift*23*LEVEL_SCALE,30+drift*39,
-    'rgba(230,235,236,'+Math.sin(drift*Math.PI)*.34+')');
-  }
+  yardPath(ctx,lane,74,'rgba(166,148,124,.06)');
+  yardPath(ctx,lane,58,'rgba(166,148,124,.08)');
+  yardPath(ctx,lane,38,'rgba(100,96,93,.09)');
+  yardPath(ctx,lane,13,'rgba(242,222,192,.09)');
  }else{
   const stall=caches[0];
   const track=[[stall.x,stall.y],[stall.x+160*LEVEL_SCALE,stall.y+55*LEVEL_SCALE],
    [west*.93,north*.54],[depot.x-145*LEVEL_SCALE,depot.y-44*LEVEL_SCALE],[depot.x,depot.y]];
-  yardPath(track,53,'rgba(123,91,52,.20)');
-  yardPath(track,14,'rgba(216,178,111,.19)');
+  yardPath(ctx,track,53,'rgba(123,91,52,.20)');
+  yardPath(ctx,track,14,'rgba(216,178,111,.19)');
   ctx.strokeStyle='rgba(134,100,57,.34)';
   ctx.lineWidth=1.45*LEVEL_SCALE;
   ctx.beginPath();
@@ -1203,7 +1337,35 @@ function drawYardAtmosphere(){
    }
   }
   ctx.stroke();
-  glow(depot.x+38*LEVEL_SCALE,depot.y,167,'rgba(196,222,238,.25)');
+  paintGlow(ctx,depot.x+38*LEVEL_SCALE,depot.y,167,'rgba(196,222,238,.25)');
+ }
+ ctx.restore();
+}
+
+function drawYardAtmosphere(){
+ const time=reducedMotion.matches?0:run.time;
+ const west=yardSize.w;
+ const north=yardSize.h;
+ ctx.save();
+ if(freight){
+  const approach=clamp(1-distance(run.player,depot)/(yardSize.w*.70),0,1);
+  glow(depot.x-98*LEVEL_SCALE,depot.y+68*LEVEL_SCALE,164,
+   'rgba(218,170,105,'+(.12+approach*.19)+')');
+  for(let i=0;i<3;i++){
+   const x=(.32+i*.62)*west+Math.sin(time*.39+i)*53*LEVEL_SCALE;
+   glow(x,north*(.79+i*.14),205,'rgba(49,69,87,.13)');
+  }
+ }else if(!stable){
+  glow(depot.x-29*LEVEL_SCALE,depot.y-25*LEVEL_SCALE,99,
+   run.count===caches.length?'rgba(246,191,119,.56)':'rgba(185,167,133,.28)');
+  for(let wagon=0;wagon<3;wagon++){
+   const drift=(time*.28+wagon/3)%1;
+   const x=west*(.23+wagon*.61)+drift*140*LEVEL_SCALE;
+   glow(x,north*.115-drift*23*LEVEL_SCALE,30+drift*39,
+    'rgba(230,235,236,'+Math.sin(drift*Math.PI)*.34+')');
+  }
+ }else{
+  const stall=caches[0];
   if(mode!=='won'&&(mode!=='escape'||escapeTime<.38)){
    const x=stall.x+12*LEVEL_SCALE,y=stall.y-23*LEVEL_SCALE;
    glow(x,y,38,'rgba(170,70,61,.28)');
@@ -1247,6 +1409,7 @@ function drawInspectionCover(s,index){
  }
 }
 
+const visibleGuards=[];
 function render(){
  const width=canvas.width,height=canvas.height;
  // The yard is LEVEL_SCALE times bigger. Pull the camera back by the same
@@ -1264,10 +1427,11 @@ function render(){
  camera.x=clamp(focusX-vw/2,-clearance,world.w-vw+clearance);
  camera.y=clamp(focusY-vh/2,0,Math.max(0,world.h-vh));
  const offsetX=Math.max(0,(vw-world.w)/2),offsetY=Math.max(0,(vh-world.h)/2);
- ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#101624';ctx.fillRect(0,0,width,height);
+ if(!art.yard.naturalWidth||!art.snowDetail.naturalWidth){
+  ctx.resetTransform();ctx.fillStyle='#101624';ctx.fillRect(0,0,width,height);
+ }
  ctx.setTransform(zoom,0,0,zoom,(offsetX-camera.x)*zoom,(offsetY-camera.y)*zoom);
- drawYard(clearance);
- snowDetail();
+ drawGround(zoom,clearance,offsetX,offsetY);
  drawYardAtmosphere();
  ctx.save();ctx.translate(camera.x,camera.y);
  Front.drift(ctx,2,vw,vh*.77,vh*.21,run.time,camera.x*.7,.43);
@@ -1299,6 +1463,8 @@ function render(){
   drawMine(mine);
  }
  for(const light of run.lights){
+  const reach=light.r+2*LEVEL_SCALE;
+  if(light.x+reach<camera.x||light.x-reach>camera.x+vw||light.y+reach<camera.y||light.y-reach>camera.y+vh)continue;
   glow(light.x,light.y,light.r/LEVEL_SCALE,'#fff1b8aa');
   ctx.strokeStyle='#fff6c888';ctx.lineWidth=2*LEVEL_SCALE;ctx.beginPath();ctx.arc(light.x,light.y,light.r,0,7);ctx.stroke();
  }
@@ -1315,7 +1481,7 @@ function render(){
  }else if(!sprite(stable?'painted-stable-gate':'painted-mail-hatch',depot.x,depot.y,65,55)){ctx.fillStyle=exitReady?'#3c806b':'#5b4e44';ctx.fillRect(depot.x-24*LEVEL_SCALE,depot.y-18*LEVEL_SCALE,48*LEVEL_SCALE,36*LEVEL_SCALE);}
  if(!run.delivered)label(exitLabel+(exitReady?(stable&&mode!=='escape'?' · READY':' OPEN'):' · LOCKED'),depot.x,depot.y-24*LEVEL_SCALE);
  for(const item of run.hearts){
-  if(item.taken)continue;
+  if(item.taken||item.x<camera.x-60||item.x>camera.x+vw+60||item.y<camera.y-60||item.y>camera.y+vh+60)continue;
   Winter.contact(ctx,item.x,item.y+18*LEVEL_SCALE,19*LEVEL_SCALE,5*LEVEL_SCALE,.51);
   if(sprite('painted-heart',item.x,item.y,37,34))continue;
   ctx.save();ctx.translate(item.x,item.y);ctx.scale(LEVEL_SCALE,LEVEL_SCALE);
@@ -1324,7 +1490,7 @@ function render(){
   ctx.bezierCurveTo(8,-20,26,-9,0,10);ctx.fill();ctx.stroke();ctx.restore();
  }
  for(const bone of run.bones){
-  if(bone.taken)continue;
+  if(bone.taken||bone.x<camera.x-60||bone.x>camera.x+vw+60||bone.y<camera.y-60||bone.y>camera.y+vh+60)continue;
   glow(bone.x,bone.y,32,'#ffd39488');
   if(!sprite('painted-mac-bone',bone.x,bone.y,45,23))label('BONE',bone.x,bone.y);
  }
@@ -1391,11 +1557,18 @@ function render(){
   ctx.fillStyle='rgba(35,48,71,'+Math.min(.28,(print.until-run.time)*.12)+')';
   ctx.beginPath();ctx.ellipse(print.x,print.y,5*LEVEL_SCALE,2.8*LEVEL_SCALE,print.angle,0,7);ctx.fill();
  }
- const visibleGuards=run.guards.filter(g=>g.x>=camera.x-sightRange&&g.x<=camera.x+vw+sightRange
-  &&g.y>=camera.y-sightRange&&g.y<=camera.y+vh+sightRange);
+ visibleGuards.length=0;
+ for(const g of run.guards){
+  const pad=sightRange+lampOffset+2*LEVEL_SCALE;
+  if(g.x>=camera.x-pad&&g.x<=camera.x+vw+pad&&g.y>=camera.y-pad&&g.y<=camera.y+vh+pad)
+   visibleGuards.push(g);
+ }
  for(const mark of run.fightMarks||[])Aftermath.stain(ctx,mark.x,mark.y+6*LEVEL_SCALE,49*LEVEL_SCALE,run.time-mark.t);
  for(const g of visibleGuards)if(!g.fleeing&&!(g.distracted>run.time))drawVision(g);
  for(const g of visibleGuards){
+  // A beam can enter the viewport before its owner does.
+  const margin=92*LEVEL_SCALE;
+  if(g.x<camera.x-margin||g.x>camera.x+vw+margin||g.y<camera.y-margin||g.y>camera.y+vh+margin)continue;
   Winter.contact(ctx,g.x,g.y+10*LEVEL_SCALE,20*LEVEL_SCALE,7*LEVEL_SCALE,.64);
   if(g.suspicion>0 && g.suspicion<1)label('?',g.x,g.y-58*LEVEL_SCALE);
   if(!g.fleeing && !(g.distracted>run.time)){

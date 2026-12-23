@@ -2495,6 +2495,59 @@ for(const level of [1,2,3]) test('rail hazards cost one hit even when overlappin
   });
   expect(result).toEqual(Array(5).fill([1,1,3]));
 });
+for(const level of [1,2,3]) test('yard routes and flashlight edges retain their original clearance in level '+level,async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,4,level,()=>{
+    // Compare against the pre-cache stepping rules, including diagonal corners.
+    let seed=31;
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const point=()=>({x:random()*world.w,y:random()*world.h});
+    for(let i=0;i<450;i++){
+      const a=point(),b=point(),r=i%2?GUARD_RADIUS:macRadius;
+      const steps=Math.max(1,Math.ceil(distance(a,b)/(8*LEVEL_SCALE)));
+      let clear=true;
+      for(let j=1;j<=steps;j++){
+        const x=a.x+(b.x-a.x)*(j/steps),y=a.y+(b.y-a.y)*(j/steps);
+        const hit=x<r||y<r||x>world.w-r||y>world.h-r||
+          shelves.some(s=>Math.hypot(x-clamp(x,s.x,s.x+s.w),y-clamp(y,s.y,s.y+s.h))<r);
+        if(hit!==blocked(x,y,r))return 'collision grid';
+        if(hit){clear=false;break;}
+      }
+      if(clearPath(a,b,r)!==clear)return 'route';
+      const angle=i%3?random()*Math.PI*2:0;
+      let reach=0;
+      for(let j=1;j<=24;j++){
+        const d=sightRange*j/24,x=a.x+Math.cos(angle)*d,y=a.y+Math.sin(angle)*d;
+        if(x<0||y<0||x>world.w||y>world.h||shelves.some(s=>x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h))break;
+        reach=d;
+      }
+      if(visionReach(a,angle)!==reach)return 'flashlight';
+    }
+    return 'match';
+  });
+  expect(result).toBe('match');
+});
+
+for(const level of [1,2,3]) test('yard overlapping alerts cap pursuit at five in level '+level,async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,4,level,()=>{
+    const p=run.player;
+    p.shield=100;
+    // Every patrol sees Trent at once, followed by overlapping spotlight waves.
+    for(const g of run.guards)Object.assign(g,{x:p.x+90,y:p.y,angle:Math.PI,suspicion:1});
+    update(1/60);
+    const count=()=>run.guards.filter(g=>g.chase).length;
+    const sight=count();
+    let peak=0,patrolling=false;
+    for(let i=0;i<360;i++){
+      if(i%47===0)alertGuards();
+      update(1/60);
+      peak=Math.max(peak,count());
+      if(run.guards.some(g=>!g.chase&&g.moving))patrolling=true;
+    }
+    return {sight,peak,patrolling};
+  });
+  expect(result).toEqual({sight:5,peak:5,patrolling:true});
+});
+
 for(const level of [1,2,3]) test('yard guard pileup during a mine stun costs one heart in level '+level,async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,4,level,()=>{
     const p=run.player;
