@@ -2584,8 +2584,8 @@ for(const [chapter,[name]] of games.entries()) test('pause exits to title from '
   await expect(page.locator('#turn-gate')).toBeHidden();
 });
 
-test('Listening Post has extra ammo and the office key comes off its wall peg',async({page,hasTouch})=>{
-  const result=await playScenario(page,hasTouch,7,1,async()=>{
+for(const level of [1,2]) test('office key comes off its wall peg in maze '+level,async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,7,level,async()=>{
     beginRun();
     enemies=[];
     const boxes=pickups.filter(p=>p.kind==='ammo');
@@ -2594,9 +2594,10 @@ test('Listening Post has extra ammo and the office key comes off its wall peg',a
     if(tiles.size!==pickups.length)throw Error('Overlapping pickups');
     const office=roomTiles.get(Math.floor(sealRoom.y)*MAP_W+Math.floor(sealRoom.x));
     await cellKeyImg.decode();
-    const dispatch=pickups.find(p=>p.kind==='dispatch');
-    Object.assign(player,{x:dispatch.x,y:dispatch.y});
-    collectPickups();update(0);
+    for(const dispatch of pickups.filter(p=>p.kind==='dispatch')){
+      Object.assign(player,{x:dispatch.x,y:dispatch.y});
+      collectPickups();update(0);
+    }
     const view=()=>{
       Object.assign(player,roomPoint(office,1.6));
       aim(office.dx,office.dy);
@@ -2609,7 +2610,8 @@ test('Listening Post has extra ammo and the office key comes off its wall peg',a
     collectPickups();view();
     return {count:boxes.length,total,hanging,empty:!!keyPanels[0]&&exitUnlocked()};
   });
-  expect(result).toEqual({count:20,total:46,hanging:true,empty:true});
+  expect(result).toMatchObject({hanging:true,empty:true});
+  if(level===1)expect(result).toMatchObject({count:20,total:46});
 });
 
 for(const level of [1,2,3]) test('automatic bayonet on forward contact in maze '+level,async({page,hasTouch})=>{

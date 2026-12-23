@@ -91,7 +91,7 @@
   rifleSettleImg.src = 'art/painted-rifle-settle.webp';
   rifleFlashImg.src = 'art/painted-rifle-flash.webp';
   rifleCaseImg.src = 'art/painted-rifle-case.webp';
-  if (gatehouse || listening) cellKeyImg.src = '../shelf-escape/art/props/depot-key.webp';
+  cellKeyImg.src = '../shelf-escape/art/props/depot-key.webp';
   if (gatehouse) {
     loadTex('art/rudolph-cell-closed.webp', function (tex) { closedCellTex = tex; });
     loadTex('art/rudolph-cell-open.webp', function (tex) { openCellTex = tex; });
@@ -105,7 +105,7 @@
     document.getElementById('corridor-stage-title').textContent = listening ? 'The Listening Post' : 'The Corridor';
     document.getElementById('corridor-stage-goal').textContent = listening
       ? 'Collect the dispatch, then follow Mack to the key hanging on the office wall. Take it to the green exit.'
-      : 'Collect all three dispatches, then reach the green exit.';
+      : 'Collect all three dispatches, then follow Mack to the key hanging on the office wall. Take it to the green exit.';
     document.getElementById('map-objectives').textContent = 'D = dispatch · K = exit key · E = exit · Green = collected or unlocked';
     document.getElementById('wire-win-title').textContent = 'Dispatches secured';
   }
@@ -208,7 +208,7 @@
   // Plaster, steel, brick and the painted service corridor are contiguous districts.
   ['listening','bunker','gatehouse'].forEach((theme,index)=>{
     loadTex('art/'+theme+'-wall-0.webp',(tex,image)=>{
-      if(listening&&index===keySector)keyWallBase=image;
+      if(!gatehouse&&index===keySector)keyWallBase=image;
       wingWalls[index]=tex;
       if(theme!==textureTheme)return;
       if(listening)radioWallSource=image;
@@ -1736,7 +1736,7 @@
       pickups.push({...sealRoom,kind:'key',release:true,n:1,bob:0});
       window.Field?.checkpoint();
       hintEl.hidden=true;
-      showToast(gatehouse?'Rudolph is free! Follow Mack to the exit key.':listening?'Follow Mack to the key on the office wall.':'Exit sealed. Follow Mack to the office key.');
+      showToast(gatehouse?'Rudolph is free! Follow Mack to the exit key.':'Follow Mack to the key on the office wall.');
       toastT=3;
     }
     if (state === 'play' && atExit()) {
@@ -1832,7 +1832,7 @@
   }
 
   function paintWorld() {
-    const rack=listening&&!sealed?keyPanel(!exitUnlocked()):null;
+    const rack=!gatehouse&&!sealed?keyPanel(!exitUnlocked()):null;
     var dirX = player.dirX;
     var dirY = player.dirY;
     var planeX = player.planeX;
@@ -2128,7 +2128,7 @@
     }
     for (i = 0; i < pickups.length; i++) {
       p = pickups[i];
-      if(listening && p.release)continue;
+      if(!gatehouse && p.release)continue;
       list.push({
         img: p.kind === 'dispatch' ? dispatchImg :
           p.kind === 'key' ? cellKeyImg :
@@ -2629,10 +2629,12 @@
     const spare=stores.filter(r=>!goals.some(f=>stores[Math.floor(stores.length*f)]===r));
     const office=spare[Math.floor(spare.length*(listening?.82:gatehouse?.61:.39))];
     sealRoom=roomPoint(office,3,0);
-    if(listening){
+    if(!gatehouse){
       const face=PATROL_STEPS.findIndex(([dx,dy])=>dx===office.dx&&dy===office.dy);
       keySector=office.type;
       keyFace=(Math.floor(sealRoom.y)*MAP_W+Math.floor(sealRoom.x))*4+face;
+    }
+    if(listening){
       // Spread three new caches across unused floor spaces in early, middle and late offices.
       [3,3,2].forEach((rounds,i)=>stock(stores[Math.floor((i+.5)*stores.length/3)],1,1,'ammo',rounds));
     }
