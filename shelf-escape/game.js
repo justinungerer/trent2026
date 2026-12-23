@@ -184,11 +184,17 @@ canvas.addEventListener('pointerdown',e=>{
 });
 window.addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyE')takeShortcut()});
 let shortcutHeld=false;
+function refreshRoomHearts(destination){
+ const room=roomAt(destination);
+ if(room===roomAt(player.x))return;
+ for(const life of lifePickups)if(roomAt(life.x)===room)life.found=false;
+}
 function walkThrough(dt){
  const p=passage;
  p.time+=dt/(reduceMotion.matches?.32:1.18);
  if(p.time>=.65&&!p.arrived){
   p.arrived=true;
+  refreshRoomHearts(p.to);
   player.x=p.to;player.face=p.dir;camera=cameraTarget();
   window.TrentSfx?.play('corridor-step',.65);
   updateHud();
@@ -587,6 +593,7 @@ function update(dt){
  if(player.dying){
   player.dying+=dt;
   if(player.dying>.8&&shelfPost>0&&window.Field?.autoRetry()){
+   refreshRoomHearts(shelfPost);
    Object.assign(player,{x:shelfPost,y:0,hp:3,dying:0,shield:3,vy:0});camera=cameraTarget();guardShots=[];
    updateHud();return;
   }
@@ -654,7 +661,7 @@ function update(dt){
   if(player.hp<3)player.hp++;
   interact(x,390,'#c7e9ae',8);
  });
- for(const life of lifePickups)if(!life.found&&Math.abs(player.x-life.x)<36&&player.y<55){
+ for(const life of lifePickups)if(!life.found&&roomAt(life.x)===roomAt(player.x)&&Math.abs(player.x-life.x)<36&&player.y<55){
   life.found=true;
   if(player.hp<3)player.hp++;
   else addAmmo(2);
@@ -1377,7 +1384,7 @@ function render(){
  keyHook(exitKeyX,marker.hint==='EXIT KEY');
  if(!marker.hideMarker&&roomAt(marker.x)===i&&marker.x!==terminal.x&&marker.x!==14100&&!(dispatch&&marker.x===exitX)){const markerX=marker.action==='shoot'?locks.find(l=>!l.done).x:marker.x;const markerTop=marker.hint==='ALARM RELAY'?bellY-58:marker.hint==='EXIT'?270:224;glow(markerX,markerTop,50,'#ffe29166');g.fillStyle='#ff3030';g.beginPath();g.moveTo(markerX,markerTop+29);g.lineTo(markerX-20,markerTop-7);g.lineTo(markerX+20,markerTop-7);g.closePath();g.fill()}
  for(const [supplyIndex,x] of supplies.entries()){if((cell&&supplyIndex===0)||collectedSupplies.has(supplyIndex))continue;pickupGlow(x,418,38,'#c7e9ae');if(!painted('ammo-box',x,418,62,46)){g.fillStyle='#6d5a32';g.fillRect(x-24,404,48,30);g.strokeStyle='#d7b15a';g.lineWidth=2;g.strokeRect(x-24,404,48,30);g.strokeStyle='#c4453a';g.beginPath();g.moveTo(x-14,412);g.quadraticCurveTo(x,424,x+14,412);g.stroke()}}
- for(const life of lifePickups)if(!life.found){
+ for(const life of lifePickups)if(!life.found&&roomAt(life.x)===i){
   pickupGlow(life.x,418,39,'#ffc2bc');
   if(heart.complete&&heart.naturalWidth)g.drawImage(heart,life.x-19,399,38,38);
  }

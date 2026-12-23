@@ -543,6 +543,28 @@ test('Buddy walks through both sides of every doorway, preserving the mission',(
   assert.equal(crossings,stage?8:12);
  }
 });
+test('hearts refill only the room Buddy re-enters, once per visit on all three levels',()=>{
+ for(const stage of ['out-of-the-cell','','the-last-dispatch']){
+  const {run}=game('?stage='+stage);
+  run(`start();guards=[];player.shield=100;
+   const first=lifePickups[0],other=lifePickups[1];
+   other.found=true;
+   const travel=to=>{
+    enterDoor(player.x,to,Math.sign(to-player.x));
+    while(passage)update(.02);
+   };
+   for(let visit=0;visit<3;visit++){
+    player.x=first.x;player.hp=1;
+    update(.02);update(.02);
+    if(!first.found||player.hp!==2)throw Error('Expected one heart on visit '+visit);
+    travel(roomEdges[0]+68);
+    if(!first.found)throw Error('Heart returned before re-entry');
+    other.found=true;
+    travel(roomEdges[0]-68);
+    if(first.found||!other.found)throw Error('Wrong room refreshed');
+   }`);
+ }
+});
 test('return passage is an optional route back to intake after the key',()=>{
  const {run}=game('?stage=out-of-the-cell');
  assert.equal(run(`start();guards=[];player.x=5760;takeShortcut();!!passage`),false);
