@@ -24,6 +24,7 @@ window.testExpansion=()=>{
  // The Eaves redistributes its terrain across the full platform list.
  // Pin both sections to the extended map's counts.
  if(eaves ? (originalObstacles!==48 || relayHazards!==5 || addedLights!==1)
+          : escapeMode ? (LANTERNS.length!==14 || LANTERNS.some(r=>r.crossing) || obstacles!==117)
           : Math.abs(originalObstacles/originalWidth/(oldObstacles/oldWidth)-1)>.03)
    throw Error('Obstacle density changed '+JSON.stringify({obstacles,originalObstacles,originalWidth,relayHazards,addedLights}));
  if(crossings.sections.length!==count||crossings.width!==count*820)throw Error('Missing crossing');
@@ -136,6 +137,34 @@ window.testSearchlightContact=()=>{
  played+=3;
  for(let i=0;i<50;i++){if(searchlightState(light).active)throw Error('Searchlight break shorter than five seconds');played+=.0999;}
  return {noGunfire:true,fiveSecondBreak:true};
+};
+window.testSidePaths=()=>{
+ if(!escapeMode)return;
+ beginRun();hurt=999;bombNext=nextRaid=Infinity;
+ // Take the side paths with no grabs or double jumps, even after all bomb gaps open.
+ for(const roof of PLATFORMS)if(!roof.permanent)roof.destroyed=true;
+ for(const c of crossings.sections){
+  const start=c.up?c.base:c.crest;
+  placeOn(PLATFORMS.indexOf(start),999);
+  body.x=c.up?c.x+48:start.x+start.w-36;
+  const path=c.up?[...c.sidePath,c.step,c.crest].filter(Boolean):[...c.sidePath,c.base];
+  for(const [i,r] of path.entries()){
+   let aim=r.x+r.w*(c.lateTurn && i===1 ? .83:.57);
+   if(!c.up)aim=c.x+[737,792][i];
+   else if(r===c.turn)aim=c.x+(c.lateTurn?445:350);
+   else if(r===c.crest)aim=c.x+(c.step?540:447);
+   if(c.up)requestJump();
+   let landed=false;
+   for(let n=0;n<115;n++){
+    const dx=aim-body.x-body.vx*.085;
+    held.left=dx < -6;held.right=dx > 6;
+    update(1/60);
+    if(body.ground && PLATFORMS[stood]===r){landed=true;break;}
+   }
+   if(!landed)throw Error(c.base.name+' step '+i+' failed on '+PLATFORMS[stood].name+' at '+(body.x-c.x)+','+(c.base.y-body.y));
+  }
+ }
+ return true;
 };
 window.testCrossings=()=>{
  beginRun();hurt=999;bombNext=nextRaid=Infinity;
@@ -691,6 +720,7 @@ window.testFinalApproach=()=>{
   console.log('CONTACT',await page.evaluate(()=>testSearchlightContact()));
   console.log('TERRAIN',await page.evaluate(()=>testTerrainHazards()));
   console.log('STARTING ROOF',await page.evaluate(()=>testWideRoofStart()));
+  if(!stage)assert.equal(await page.evaluate(()=>testSidePaths()),true);
   console.log('CROSSINGS',await page.evaluate(()=>testCrossings()));
   console.log('ROUTE',await page.evaluate(()=>testRoutePhysics()));
   console.log('FINAL APPROACH',await page.evaluate(()=>testFinalApproach()));

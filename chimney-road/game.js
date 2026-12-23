@@ -342,7 +342,7 @@
     ctx.restore();
   }
   if (escapeMode) {
-    document.getElementById('roof-objective').textContent = 'Leave cracking roofs fast. Reach Hitler at the sleigh to start the final fight.';
+    document.getElementById('roof-objective').textContent = 'Jump up the side roofs or climb the chimneys. Leave cracking roofs fast. Reach Hitler at the sleigh.';
   }
   var ICE_PATCHES = [];
   var WIND_ZONES = [];
@@ -415,6 +415,40 @@
       ICE_PATCHES.push(stripOn(section.step || section.turn, .38, 72, phase));
     }
   });
+
+  if (escapeMode) {
+    // Thin the swings in travel order, keeping the switchbacks clear.
+    LANTERNS = LANTERNS.filter(r=>!r.crossing).sort((a,b)=>a.x-b.x)
+      .filter((roof,i)=>i%2===0);
+    // Add the side streets after hazard assignment. Keep the old chimney
+    // landings, patrols and bomb targets in their original positions.
+    for (const section of crossings.sections) {
+      const {base,turn,step,lateTurn}=section;
+      function shelf(left,right,y) {
+        const roof={x:section.x+left,w:right-left,y,name:base.name+' eaves',
+          role:'eaves',crossing:true,permanent:true,permanentRoute:true,drawDepth:45};
+        PLATFORMS.push(roof);
+        return roof;
+      }
+      if (section.up) {
+        // Divide each chimney climb into three ordinary jumps.
+        const rise=(base.y-turn.y)/3;
+        section.sidePath=[
+          shelf(39,269,base.y-rise),
+          shelf(lateTurn?94:160,lateTurn?324:390,base.y-2*rise),
+          turn,
+          shelf(lateTurn?317:225,lateTurn?547:455,turn.y-rise),
+          shelf(336,566,turn.y-2*rise)
+        ];
+      } else {
+        // Walk off the right edge for a broad catch ledge. The old
+        // drop back towards the stack stays open to the left.
+        section.sidePath=[
+          shelf(534,764,base.y-139)
+        ];
+      }
+    }
+  }
 
   var climbImg = new Image();
   var climbHoldsImg = new Image();
