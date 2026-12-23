@@ -713,6 +713,8 @@
     const count = Math.round(obstacles.length/5);
     const samples = obstacles.slice();
     for (let i=0;i<count;i++) {
+      // Leave a gap every fifth slot on the first slope without moving the other obstacles.
+      if (index === 0 && i % 5 === 2) continue;
       const z=spread(count,i), lane=trails(index,z)[0];
       const side=Math.floor(i/(index+2))%2 ? 1 : -1;
       const item=samples[Math.floor(i*samples.length/count)];

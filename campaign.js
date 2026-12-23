@@ -686,6 +686,8 @@ function logFinish(run) {
   const points = Math.max(100, 10000 - report.seconds * 5 - report.hits * 150);
   run.earnedMedal = Headquarters.medal({score:points});
   records[id] = {
+    // A field note is earned on completion, independently of the optional bookmark.
+    journal: true,
     clean: Boolean(old?.clean || old?.hits === 0 || !report.hits),
     plus: Boolean(old?.plus || (run.plus && report.hits<=1 && report.seconds<=run.plus)),
     best: Math.min(old?.best || Infinity, report.seconds),

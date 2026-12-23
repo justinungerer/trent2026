@@ -23,7 +23,13 @@ window.Headquarters=(()=>{
   function progress(){
     const access=TrentSaves.access();
     const list=missions();
-    for(const m of list)if(m.number>=access.last)m.record=null;
+    for(const m of list){
+      // Backfill older saves and previously logged clears within their unlocks.
+      // A journal page never grants access to a mission, replay or film.
+      m.written=m.number<(access.save?.cleared??0)||m.record?.journal===true||
+        (m.number<access.last&&!!m.record);
+      if(m.number>=access.last)m.record=null;
+    }
     return {...access,list,clears:list.filter(m=>m.record).length};
   }
   let page,media,installRequest;
@@ -169,20 +175,31 @@ window.Headquarters=(()=>{
       body.append(share);
     }
   }
-  function journal(body,{list,last},selected){
-    const available=list.filter(m=>m.number<last);
+  function journal(body,{list},selected){
+    const available=list.filter(m=>m.written);
     if(!available.length)return intro(body,'No entries yet','Finish your first mission to open Trent’s journal.');
     const page=make('article',null,'hq-paper');
     const choice=make('select');choice.setAttribute('aria-label','Journal entry');
     for(const m of available)choice.append(new Option(pad(m.number+1)+' · '+m.level.title,m.number));
     choice.value=String(selected??available.at(-1).number);
+    const previous=button('Previous entry',()=>turn(-1));
+    const next=button('Next entry',()=>turn(1));
+    function turn(step){
+      choice.selectedIndex+=step;
+      read();
+      body.scrollTop=0;
+    }
     function read(){
+      previous.disabled=choice.selectedIndex===0;
+      next.disabled=choice.selectedIndex===available.length-1;
       const m=list[Number(choice.value)],shots=scenes(m.ch,m.i);
       const image=make('img');image.src=picture(shots[0]);image.alt='';
       page.replaceChildren(image,make('small',m.ch.kicker+'  /  Entry '+pad(m.number+1)),make('h3',m.level.title),
         make('p',entries[m.number]),make('em','— Trent'),make('p',shots.at(-1).line,'hq-intel'));
     }
-    choice.onchange=read;body.append(choice,page);read();
+    choice.onchange=read;
+    body.append(make('p',available.length+' / '+list.length+' entries written','hq-label'),choice,page,previous,next);
+    read();
   }
   const entries=[
     "Salt in my eyes, sand under my cuffs. I kept one hand on the packets all the way to the ridge.",
@@ -388,6 +405,7 @@ window.Headquarters=(()=>{
              !r.best||!r.clears||r.score>10000||r.time<r.best)throw Error();
           const old=records[id];
           incoming[id]={best:Math.min(old?.best??Infinity,r.best),score:Math.max(old?.score||0,r.score),
+            journal:old?.journal===true||r.journal===true,
             clean:!!old?.clean||old?.hits===0||r.clean===true||r.hits===0,plus:!!old?.plus||r.plus===true,
             ...((old?.clears||0)>r.clears?{clears:old.clears,hits:old.hits,time:old.time}:{clears:r.clears,hits:r.hits,time:r.time})};
           const points=Math.max(old?.gameScore??-Infinity,Number.isFinite(r.gameScore)?r.gameScore:-Infinity);

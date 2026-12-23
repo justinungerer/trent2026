@@ -215,3 +215,32 @@ test('title places headquarters last and old scores cannot unlock the campaign',
   await expect(page.locator('option:enabled')).toHaveCount(2);
   await expect(page.locator('.hq-body')).not.toContainText('A hero’s welcome');
 });
+test('journal follows completed levels without changing the bookmark or unlocking replays',async({page})=>{
+  await page.evaluate(()=>launchGame(CHAPTERS[0],0,{}));
+  for(let i=0;i<2;i++){
+    await page.locator('#intro-skip').tap();
+    await expect(page.frameLocator('#game').locator('#start')).toBeVisible();
+    await page.evaluate(()=>finishMission());
+    await page.locator('#intro-skip').tap();
+    await page.locator('#skip-save').tap();
+  }
+  await page.reload();
+  await expect(page.locator('#continue-game')).toHaveCount(0);
+  await enter(page,'Field journal');
+  await expect(page.getByLabel('Journal entry').locator('option')).toHaveCount(2);
+  await expect(page.getByLabel('Journal entry')).toHaveValue('1');
+  await page.getByText('Previous entry').tap();
+  await expect(page.locator('.hq-paper h3')).toHaveText('Ramp and Rally');
+  await page.getByText('Next entry').tap();
+  await expect(page.getByText('Next entry')).toBeDisabled();
+  await page.locator('.hq-head button').first().tap();
+  await page.getByRole('button',{name:'Campaign map'}).tap();
+  await expect(page.locator('.hq-detail button:enabled')).toHaveCount(0);
+});
+test('a chapter password alone does not write journal pages',async({page})=>{
+  await page.fill('#pin','CAMP');
+  await page.tap('#campaign-start');
+  await page.reload();
+  await enter(page,'Field journal');
+  await expect(page.locator('.hq-label')).toHaveText('No entries yet');
+});

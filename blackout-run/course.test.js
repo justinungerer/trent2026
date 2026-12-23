@@ -109,3 +109,14 @@ test('checkpoints save progress without healing or replenishing retries on all t
     assert.equal(createRun(level).retriesLeft, 3);
   }
 });
+test('only the first slope has a lighter final switchback section', () => {
+  const {createRun} = require('./course.js');
+  for (const index of [0, 1, 2]) {
+    const {course, level} = createRun(index);
+    const start = level.checkpoints.at(-1);
+    const before = course.obstacles.filter(o => o.z < start).length;
+    const normal = Math.round(before / 5);
+    const expected = index === 0 ? Math.round(normal * .8) : normal;
+    assert.equal(course.obstacles.length - before, expected);
+  }
+});
