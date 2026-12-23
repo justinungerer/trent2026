@@ -158,7 +158,7 @@ var OPENING_FILM = {
 
 var CAST_FILM = {
   "id": "cast",
-  "filmSeconds": 60,
+  "filmSeconds": 51.5,
   "captionFrames": [
     0,
     155,
@@ -168,9 +168,7 @@ var CAST_FILM = {
     684,
     830,
     967,
-    1094,
-    1240,
-    1349
+    1094
   ],
   "lines": [
     "Trent Ungerer. On the ice, he could see a gap before it opened.",
@@ -181,9 +179,7 @@ var CAST_FILM = {
     "For weeks, the Nazis have planned their raids right under his feet.",
     "Rudolph. He knows the way to every house in the valley.",
     "Even in a blackout, the sleigh can follow his light.",
-    "Santa Claus. He reads every letter, right down to the last word.",
-    "Tonight, someone else is coming down the road.",
-    "“Bring me Santa. Alive.”"
+    "Santa Claus. He reads every letter, right down to the last word."
   ]
 };
 
@@ -221,17 +217,45 @@ var CHAPTERS = [
     number: 1,
     title: 'The Night Broadcast',
     kicker: 'Chapter 1',
-    line: 'Months later, near Christmas, Trent tunes a field radio in the snow. Allied intel says Hitler has captured Santa and is holding him. Buddy, the elf on the shelf, was sent by the Allies to spy on the Nazis. He has been caught and has to be rescued. The same report says the Luftwaffe plans to bomb Santa’s secret workshop, and that Rudolph is being held in the freight yard. Trent straps on his skis to carry the warning through the valley.',
-    filmSeconds: 34,
-    captionFrames: [0, 137, 339, 485, 650, 733],
-    videoVersion: 'night-blender-1',
+    line: 'Buddy witnesses the raid and warns Trent before his radio goes silent. Trent and Mack must reach the relay crews before the bombers strike.',
+    filmSeconds: 3727 / 24,
+    captionFrames: [0, 96, 216, 336, 480, 600, 696, 768, 840, 960, 1056, 1176, 1344, 1464, 1560, 1704, 1800, 1920, 2016, 2112, 2184, 2280, 2424, 2544, 2640, 2712, 2784, 2856, 3008, 3119, 3271, 3391, 3511, 3583],
+    videoVersion: 'night-letter-1',
     lines: [
-      "A field radio crackled through the December blizzard.",
-      "The voice reported that Hitler had taken Santa. Buddy had vanished while undercover inside the mansion.",
-      "The dispatch named a freight yard. Rudolph was being held there.",
-      "The Luftwaffe would reach Santa’s workshop before dawn.",
-      "Trent folded the warning and grabbed his skis.",
-      "He had one chance to get there first."
+      "December 1944",
+      "“Dear Santa, you can keep the presents.”",
+      "“Please bring Dad home for Christmas.”",
+      "Santa tied a star to the bear meant for that little girl.",
+      "Hitler signed the order himself. Break their will before dawn.",
+      "“Take Santa alive.”",
+      "Santa held the letter against his heart.",
+      "",
+      "They beat him to his knees and dragged him away.",
+      "The bear with the little gold star fell into a drift.",
+      "Two Nazi officers spread a map across the depot desk.",
+      "For weeks, Buddy had spied on the Nazis from the top shelf.",
+      "Tonight they laid out the whole raid beneath his feet.",
+      "Santa would disappear behind the wire.",
+      "Rudolph was already locked in the freight yard.",
+      "The bombers were headed for the workshop.",
+      "The night shift would be trapped inside.",
+      "Buddy counted the sentry’s steps.",
+      "Through the window, he saw a flash of red.",
+      "Santa lifted his head.",
+      "Santa was still alive.",
+      "The guards could trace a single call. Buddy called Trent anyway.",
+      "“It’s Buddy. I’ve seen Santa. He’s alive.”",
+      "“They’re coming for the workshop. You have to—”",
+      "Three men cut Buddy off in the alley.",
+      "“Buddy?”",
+      "One last sound. A blow. Then static.",
+      "If Trent warned the relay crews, they could clear the workshop.",
+      "One untested sleigh waited at the airstrip.",
+      "Get there in time and he could fight the raid himself.",
+      "Hockey had taught Trent to see a gap before it opened.",
+      "On skis he could get the warning through before the bombs fell.",
+      "“Left wing, Mack.”",
+      "“We warn the valley. Then we bring them all home.”"
     ],
     story: 'Buddy’s radio has gone silent. Trent must warn the valley stations before the bombers reach the workshop.',
     event: 'blackout-run:complete',
@@ -1014,7 +1038,7 @@ function showLogo() {
   begin.id = 'logo-begin';
   begin.textContent = 'Begin';
   begin.onclick = function () {
-    showOpeningFilm(function () { openChapter('prologue'); });
+    openChapter('prologue');
   };
   var creditWindow = document.createElement('div');
   creditWindow.className = 'title-credit-window';
@@ -1076,7 +1100,6 @@ function showOpeningFilm(done, film) {
   openingVideo = section.querySelector('video');
   openingVideo.defaultPlaybackRate = rate;
   var description = (revision || film).lines.join(' ').trim();
-  if (film === CAST_FILM) description += ' Headlights briefly reveal Hitler in the convoy.';
   openingVideo.setAttribute('aria-label', description);
   openingVideo.src = './assets/' + film.id + '.mp4?v=' + (revision ? revision.videoVersion || REVISED_FILM_VERSION : FILM_VERSION);
   openingVideo.addEventListener('ended', finishOpening);
@@ -1521,7 +1544,7 @@ function preparePaintedIntro(chapter) {
       if (image.complete && image.naturalWidth) {
         var excess = zoom - 1;
         var pan = shot % 2 ? 0.77 : 0.23;
-        var diptych = /\/(bear|watch|left-wing|pursuit)\.webp$/.test(chapter.artwork[shot]);
+        var diptych = /\/(bear|watch|left-wing|pursuit|letter|storm|resolve)\.webp$/.test(chapter.artwork[shot]);
         var sourceWidth = image.naturalWidth / (diptych ? 2 : 1);
         var left = diptych && ['w', 'b'].includes(chapter.weather[shot]) ? sourceWidth : 0;
         var cropWidth = Math.min(sourceWidth, image.naturalHeight * width / height);

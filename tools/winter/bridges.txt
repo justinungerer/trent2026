@@ -8,8 +8,8 @@
 228d/depot-radio “Boat Twelve, turn east! You’re heading into the mines!”
 229r/depot-radio “Twelve here. We’re through. Every man aboard is safe.”
 230d Trent never learned their names. He couldn’t even hold the mug they handed him.
-231d/foley-wind-b Six months later, another voice would reach him through the static.
-16d/depot-radio Boat Twelve had made it. This time, the voice asking for help belonged to Buddy. | Blond Trent listening at the wireless
+231d/foley-wind-b All summer, Trent heard that voice whenever a radio crackled.
+16d/depot-radio By December, he could still hear every word. “Every man aboard is safe.” | Blond Trent listening at the wireless
 
 214d/foley-paper-a All three pouches reached the hut. The operator spread out the flight plans.
 215w/mac-return Mack shook the snow from his coat. Three relay lamps glowed below them.

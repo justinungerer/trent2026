@@ -18,8 +18,8 @@ window.TrentChapterScenes = {
       { art: "prologue-06.webp", line: "“Boat Twelve, turn east! You’re heading into the mines!”", weather: "d", direction: "Field operator transmitting the recovered report while rain runs down the field wire" },
       { art: "prologue-07.webp", line: "“Twelve here. We’re through. Every man aboard is safe.”", weather: "r", direction: "A soaked runner recognizes Trent and his wet envelope, giving him a grateful nod" },
       { art: "prologue-08.webp", line: "Trent never learned their names. He couldn’t even hold the mug they handed him.", weather: "d", direction: "Two soldiers make space for Trent at a shelter table and offer a steaming mug" },
-      { art: "prologue-09.webp", line: "Six months later, another voice would reach him through the static.", weather: "d", direction: "A glowing WWII field radio surrounded by gathering December snow" },
-      { art: "assets/chapter-one-film-art/trent-radio.webp", line: "Boat Twelve had made it. This time, the voice asking for help belonged to Buddy.", weather: "d", direction: "Blond Trent listening at the wireless" }
+      { art: "prologue-09.webp", line: "All summer, Trent heard that voice whenever a radio crackled.", weather: "d", direction: "A glowing WWII field radio surrounded by gathering December snow" },
+      { art: "assets/chapter-one-film-art/trent-radio.webp", line: "By December, he could still hear every word. “Every man aboard is safe.”", weather: "d", direction: "Blond Trent listening at the wireless" }
     ]
   },
   "night": {

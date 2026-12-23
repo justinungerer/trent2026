@@ -249,7 +249,7 @@ window.Headquarters=(()=>{
     const done=()=>back('theater',selected)();
     done.menuLabel=views.theater;
     const play=(label,fn)=>button(label,()=>go(fn));
-    body.append(play('Opening credits',()=>showOpeningFilm(done,CAST_FILM)),play('Opening film',()=>showOpeningFilm(done)));
+    body.append(play('Opening credits',()=>showOpeningFilm(done,CAST_FILM)));
     if(!last)return intro(body,'Chapter films locked','Save after a mission to unlock its films.');
     const picker=make('select');picker.setAttribute('aria-label','Film chapter');
     const reels=make('div',null,'hq-nav');

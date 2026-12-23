@@ -9,6 +9,8 @@ data={'opening':json.loads(intro.strip().rstrip(';'))['opening']}
 for name,chapter,act,shots in scripts():
     data[name]=dict(frameCount=shots[-1][0],videoVersion={'cast':'cast-convoy-1','frost':'frost-ignition-1'}.get(name,'boat-twelve-1'),
         shots=[[frame,text,PLATES[ref],kind] for frame,ref,kind,fx,text in shots[:-1]])
+from chapter_one_cut import conform
+conform(data)
 assert len(data)==46
 path.write_text("'use strict';\n\n// Film cues at 24 fps. Rebuild with tools/winter/publish.py.\nwindow.TrentFilmCaptions = {\n"+
     ',\n'.join('  '+json.dumps(name)+': {\n    "frameCount": '+str(d['frameCount'])+',\n    "videoVersion": "'+d['videoVersion']+'",\n    "shots": [\n'+

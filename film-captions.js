@@ -41,8 +41,8 @@ window.TrentFilmCaptions = {
     ]
   },
   "cast": {
-    "frameCount": 1440,
-    "videoVersion": "cast-convoy-1",
+    "frameCount": 1236,
+    "videoVersion": "cast-team-2",
     "shots": [
       [0, "Trent Ungerer. On the ice, he could see a gap before it opened.", "assets/story-film-art/cast-1.webp", "w"],
       [155, "In combat, that split second could bring a friend home.", "assets/chapter-one-film-art/trent-radio.webp", "d"],
@@ -52,9 +52,7 @@ window.TrentFilmCaptions = {
       [684, "For weeks, the Nazis have planned their raids right under his feet.", "assets/opening-film-art/watch.webp", "d"],
       [830, "Rudolph. He knows the way to every house in the valley.", "assets/story-film-art/yard-3.webp", "w"],
       [967, "Even in a blackout, the sleigh can follow his light.", "assets/level-film-art/chimney-sleigh-light-home.webp", "w"],
-      [1094, "Santa Claus. He reads every letter, right down to the last word.", "assets/opening-film-art/bear.webp", "d"],
-      [1240, "Tonight, someone else is coming down the road.", "assets/opening-film-art/storm.webp", "w"],
-      [1349, "“Bring me Santa. Alive.”", "assets/opening-film-art/storm.webp", "w"]
+      [1094, "Santa Claus. He reads every letter, right down to the last word.", "assets/opening-film-art/bear.webp", "d"]
     ]
   },
   "prologue": {
@@ -121,22 +119,43 @@ window.TrentFilmCaptions = {
     ]
   },
   "night": {
-    "frameCount": 1597,
-    "videoVersion": "boat-twelve-1",
+    "frameCount": 3727,
+    "videoVersion": "night-letter-1",
     "shots": [
-      [0, "December 1944. Six months since the beach.", "assets/story-film-art/night-1.webp", "w"],
-      [111, "The call that woke Trent lasted only seconds.", "assets/chapter-one-film-art/broadcast-a.webp", "d"],
-      [232, "“It’s Buddy. I’ve seen Santa. He’s alive.”", "assets/story-film-art/cast-3.webp", "d"],
-      [343, "“They’re coming for the workshop. You have to—”", "assets/level-film-art/depot-orders-3.webp", "l"],
-      [464, "“Buddy?”", "assets/chapter-one-film-art/trent-radio.webp", "d"],
-      [565, "One last sound. A blow. Then static.", "assets/chapter-one-film-art/broadcast-a.webp", "d"],
-      [676, "Santa was a prisoner. Now Buddy was missing too.", "assets/opening-film-art/capture.webp", "s"],
-      [807, "An Allied dispatch placed Rudolph in a freight yard.", "assets/level-film-art/the-stable-escape.webp", "w"],
-      [939, "The same dispatch traced a bombing run down the valley.", "assets/chapter-one-film-art/blackout-b.webp", "w"],
-      [1081, "If Trent warned the relay crews, they could clear the workshop.", "assets/chapter-one-film-art/trent-orders.webp", "d"],
-      [1233, "One untested sleigh waited at the airstrip.", "assets/chapter-one-film-art/blackout-d.webp", "d"],
-      [1344, "Get there in time and he could fight the raid himself.", "assets/chapter-one-film-art/trent-skis.webp", "w"],
-      [1496, "“Left wing, Mack.”", "assets/story-film-art/left-wing.webp", "s"]
+      [0, "December 1944", "assets/level-film-art/packing-line-1.webp", "d"],
+      [96, "“Dear Santa, you can keep the presents.”", "assets/opening-film-art/letter.webp", "d"],
+      [216, "“Please bring Dad home for Christmas.”", "assets/opening-film-art/letter.webp", "d"],
+      [336, "Santa tied a star to the bear meant for that little girl.", "assets/opening-film-art/bear.webp", "d"],
+      [480, "Hitler signed the order himself. Break their will before dawn.", "assets/opening-film-art/orders.webp", "d"],
+      [600, "“Take Santa alive.”", "assets/opening-film-art/storm.webp", "d"],
+      [696, "Santa held the letter against his heart.", "assets/opening-film-art/letter.webp", "w"],
+      [768, "", "assets/opening-film-art/storm.webp", "w"],
+      [840, "They beat him to his knees and dragged him away.", "assets/story-film-art/opening-2.webp", "w"],
+      [960, "The bear with the little gold star fell into a drift.", "assets/opening-film-art/bear.webp", "w"],
+      [1056, "Two Nazi officers spread a map across the depot desk.", "assets/chapter-film-art/yard-a.webp", "w"],
+      [1176, "For weeks, Buddy had spied on the Nazis from the top shelf.", "assets/opening-film-art/watch.webp", "d"],
+      [1344, "Tonight they laid out the whole raid beneath his feet.", "assets/opening-film-art/watch.webp", "d"],
+      [1464, "Santa would disappear behind the wire.", "assets/level-film-art/depot-orders-2.webp", "d"],
+      [1560, "Rudolph was already locked in the freight yard.", "assets/level-film-art/the-stable-escape.webp", "w"],
+      [1704, "The bombers were headed for the workshop.", "assets/chapter-one-film-art/blackout-b.webp", "w"],
+      [1800, "The night shift would be trapped inside.", "assets/level-film-art/packing-line-1.webp", "d"],
+      [1920, "Buddy counted the sentry’s steps.", "assets/opening-film-art/watch.webp", "w"],
+      [2016, "Through the window, he saw a flash of red.", "assets/opening-film-art/capture.webp", "d"],
+      [2112, "Santa lifted his head.", "assets/opening-film-art/gate.webp", "d"],
+      [2184, "Santa was still alive.", "assets/story-film-art/opening-3.webp", "w"],
+      [2280, "The guards could trace a single call. Buddy called Trent anyway.", "assets/level-film-art/depot-orders-between-3.webp", "d"],
+      [2424, "“It’s Buddy. I’ve seen Santa. He’s alive.”", "assets/opening-film-art/resolve.webp", "d"],
+      [2544, "“They’re coming for the workshop. You have to—”", "assets/level-film-art/depot-orders-3.webp", "d"],
+      [2640, "Three men cut Buddy off in the alley.", "assets/chapter-film-art/shelf-intercepted.webp", "d"],
+      [2712, "“Buddy?”", "assets/chapter-one-film-art/trent-radio.webp", "d"],
+      [2784, "One last sound. A blow. Then static.", "assets/chapter-one-film-art/broadcast-a.webp", "d"],
+      [2856, "If Trent warned the relay crews, they could clear the workshop.", "assets/chapter-one-film-art/trent-orders.webp", "d"],
+      [3008, "One untested sleigh waited at the airstrip.", "assets/chapter-one-film-art/blackout-d.webp", "d"],
+      [3119, "Get there in time and he could fight the raid himself.", "assets/chapter-one-film-art/trent-skis.webp", "w"],
+      [3271, "Hockey had taught Trent to see a gap before it opened.", "assets/chapter-one-film-art/trent-orders.webp", "d"],
+      [3391, "On skis he could get the warning through before the bombs fell.", "assets/chapter-one-film-art/trent-skis.webp", "w"],
+      [3511, "“Left wing, Mack.”", "assets/story-film-art/cast-2.webp", "w"],
+      [3583, "“We warn the valley. Then we bring them all home.”", "assets/opening-film-art/resolve.webp", "w"]
     ]
   },
   "the-broken-dispatch": {

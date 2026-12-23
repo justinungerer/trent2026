@@ -304,6 +304,8 @@ test('regular campaign displays both level closings before the chapter ending an
   await expect(page.getByRole('dialog')).toContainText('Chapter 1');
   await press(page.getByRole('button', { name: 'Save & start Chapter 1' }), hasTouch);
   await expect(page.locator('#intro-video')).toHaveAttribute('src', /night\.mp4/);
+  await expect(page.locator('#intro-title')).toHaveAttribute('aria-description',/Dear Santa.*Take Santa alive.*Buddy had spied.*relay crews.*Hockey had taught Trent.*Left wing, Mack/);
+  await expect.poll(()=>page.locator('#intro-video').evaluate(v=>v.duration)).toBeCloseTo(3727/24,2);
   await expect.poll(() => page.locator('#intro-video').evaluate(v => v.currentTime)).toBeGreaterThan(.1);
   await expect(page.locator('#soundtrack')).toHaveJSProperty('paused', true);
 });
@@ -421,15 +423,15 @@ test('cast credits introduce the rescue team and lead into the title screen', as
   await press(page.locator('#campaign-start'), hasTouch);
   const movie = page.locator('.opening-film video');
   await expect(movie).toHaveAttribute('aria-label', /Trent Ungerer.*Mack.*Buddy.*Rudolph.*Santa Claus/);
-  await expect.poll(() => movie.evaluate(v => v.duration)).toBe(60);
-  await expect(movie).toHaveAttribute('aria-label', /Bring me Santa.*Hitler/);
+  await expect.poll(() => movie.evaluate(v => v.duration)).toBe(51.5);
+  await expect(movie).not.toHaveAttribute('aria-label', /Bring me Santa|Hitler/);
   await expect(movie).toHaveJSProperty('muted', true);
   const song = page.locator('#soundtrack');
   await expect(song).toHaveAttribute('src', /01-jingle-bells\.mp3$/);
   await expect.poll(() => song.evaluate(a => a.currentTime)).toBeGreaterThan(.2);
   await expect(page.locator('#logo-begin')).toBeVisible({timeout: 65000});
   await expect(song).toHaveJSProperty('paused', false);
-  expect(await song.evaluate(a => a.currentTime)).toBeGreaterThan(48);
+  expect(await song.evaluate(a => a.currentTime)).toBeGreaterThan(42);
   await expect(page.getByRole('region', {name: 'Opening credits'})).toBeVisible();
 });
 
@@ -449,15 +451,6 @@ test('opening, credits, music toggle and ending', async ({ page, hasTouch }) => 
   await press(page.locator('#music'), hasTouch);
   await expect.poll(() => track.evaluate(audio => audio.currentTime)).toBeGreaterThan(position);
   await press(page.locator('#logo-begin'), hasTouch);
-  const opening = page.locator('.opening-film video');
-  await expect.poll(() => opening.evaluate(video => video.currentTime)).toBeGreaterThan(.1);
-  await expect(opening).toHaveJSProperty('playbackRate', 1);
-  await expect(opening).toHaveJSProperty('duration', 144);
-  await expect(opening).toHaveAttribute('aria-label', /Buddy had spied on the Nazis from the top shelf.*Hockey had taught Trent.*Left wing, Mack/);
-  await expect(opening).not.toHaveAttribute('aria-label', /Normandy|prologue|beach/i);
-  await expect(opening).toHaveJSProperty('muted', false);
-  await expect(track).toHaveJSProperty('paused', true);
-  await press(page.locator('.opening-film button'), hasTouch);
   await expect(page.locator('#intro-kicker')).toHaveText('Prologue');
   await press(page.locator('#intro-skip'), hasTouch);
   await expect(page.locator('#intro-kicker')).toContainText('Level 1');
@@ -1625,7 +1618,7 @@ test('opening flows into the prologue and level one without a burst of menu musi
     await expect.poll(() => movie.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
     await movie.evaluate(v => { v.currentTime = v.duration - .6; });
   }
-  await finishFilm(page.locator('.opening-film video'));
+  await expect(page.locator('.opening-film video')).toHaveCount(0);
   const movie = page.locator('#intro-video');
   await expect(movie).toHaveAttribute('src', /prologue\.mp4/);
   expect(await page.evaluate(() => window.playlistStarts)).toBe(0);
