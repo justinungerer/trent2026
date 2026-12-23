@@ -477,11 +477,11 @@ sort-the-first-crates wrap 1
 packing-line wrap 2
 149d/foley-impact-a The belt seized. The motor began to smoke.
 148d/foley-metal-b Buddy hit the housing with the heel of his hand.
-162d Three batches waited. The rollers started up with a lurch.
+162d Four batches waited. The rollers started up with a lurch.
 45d/foley-cloth-b Wrap the sound gifts. Discard the torn and crushed ones.
 147d A damaged parcel could cost them the whole run.
 150d “Keep the star where I can see it.”
-148d/bell They needed 275 points across all three batches.
+148d/bell They needed 250 points across all four batches.
 149d The first load hit the bend. The belt began to run faster.
 
 load-the-sleigh wrap 3

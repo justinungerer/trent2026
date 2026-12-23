@@ -117,9 +117,11 @@ test('packing lets players discard damaged packages and charges each missed one 
   assert.equal(belt.snapshot().lives, 6);
 });
 
-test('packing ends at its 367-point goal and loading still lets damaged packages pass', () => {
-  for (const [points, result] of [[366, 'over'], [367, 'win']]) {
+test('packing ends at its 250-point goal and loading still lets damaged packages pass', () => {
+  for (const [points, result] of [[249, 'over'], [250, 'win']]) {
     const belt = loadBelt('packing-line');
+    belt.step(0);
+    assert.equal(belt.node('run').textContent, '0 / 250');
     belt.finish(points);
     assert.equal(belt.snapshot().state, result);
   }

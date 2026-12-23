@@ -37,7 +37,7 @@
   var sorting = stage === 'sort-the-first-crates';
   var loading = stage === 'load-the-sleigh';
   var packing = !sorting && !loading;
-  var NEED = 367;
+  var NEED = 250;
   var MISSED_DAMAGE_COST = 2;
   var DAMAGE_WARNING_SECONDS = 1.35;
   var BATCH_VALUE = 125;
@@ -89,7 +89,7 @@
   ];
   var objective = sorting ? 'Sort 72 crates plus 18 rush orders (' + SORT_GOAL + ' total).'
     : loading ? 'Load 16 gifts plus 4 rush orders per bay. Fill all four bays, then load the oversized gift.'
-      : 'Score ' + NEED + ' points total. The rush batch adds 92 to the original 275.';
+      : 'Score ' + NEED + ' points by the end of the fourth batch.';
   document.getElementById('wrap-goal').textContent = objective;
   if (sorting || loading) {
     document.getElementById('wrap-jam-tip').hidden = true;
