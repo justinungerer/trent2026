@@ -216,7 +216,8 @@
     const snowbanks = [];
     const forkEntrances = new Map();
     const runway = index === 2;
-    for (let start = 35; start < length + 400; start += runway ? 42 : 32) {
+    const sceneryEnd = runway ? Math.round(length * 1.2) : length;
+    for (let start = 35; start < sceneryEnd + 400; start += runway ? 42 : 32) {
       for (const side of [-1, 1]) {
         const z = start + (side > 0 ? 8 : 0);
         const inOpening = level.forks.some(fork => fork.side === side &&
@@ -236,7 +237,7 @@
     // Levels 1 and 2 fill the unskiable snow outside the lanes. The runway keeps a lighter edge.
     const bands = runway ? [3.4, 7.2, 11.2, 15] : [1.6, 3.5, 5.5, 7.6, 9.8, 12.2, 14.8, 17.6, 20.4];
     const forestStep = runway ? 16 : 11;
-    for (let z = 12; z < length + 420; z += forestStep) {
+    for (let z = 12; z < sceneryEnd + 420; z += forestStep) {
       const edge = treeLine(index, z);
       for (const band of bands) {
         for (const side of [-1, 1]) {
@@ -382,9 +383,8 @@
       }
     }
     if (index === 2) placeObstacles('log', 300 + index * 13, 42);
-    function scatterOffRoad(type, count) {
-      const first = 160;
-      const span = finishClearance - first;
+    function scatterOffRoad(type, count, first = 160, end = finishClearance) {
+      const span = end - first;
       for (let i = 0; i < count; i++) {
         const z = first + (i + 0.5) * span / count;
         const path = trails(index, z);
@@ -710,20 +710,37 @@
     const lip = length;
     length = Math.round(lip * 1.2);
     const spread = (n,i) => lip + 130 + (length-lip-280)*(i+.5)/n;
-    const count = Math.round(obstacles.length/5);
-    const samples = obstacles.slice();
-    for (let i=0;i<count;i++) {
-      // Leave a gap every fifth slot on the first two slopes without moving the other obstacles.
-      if (index < 2 && i % 5 === 2) continue;
-      const z=spread(count,i), lane=trails(index,z)[0];
-      const side=Math.floor(i/(index+2))%2 ? 1 : -1;
-      const item=samples[Math.floor(i*samples.length/count)];
-      obstacles.push({...item,z,x:lane.x+side*(.25+.35*(i%2))*lane.width});
-    }
-    const extraTrees=Math.round(trees.length/5);
-    for(let i=0;i<extraTrees;i++){
-      const z=spread(extraTrees,i), edge=treeLine(index,z);
-      trees.push({...trees[i],z,x:i%2?edge.right+2:edge.left-2});
+    if (runway) {
+      // The source obstacles are grouped by type. Sampling them in order
+      // would put every fallen tree immediately after the last checkpoint.
+      for (const type of ['rock', 'stump']) {
+        const count = Math.round(obstacles.filter(o => o.type === type).length / 5);
+        scatterOffRoad(type, count, lip + 130, length - 270);
+      }
+      const logs = obstacles.filter(o => o.type === 'log');
+      const count = Math.round(logs.length / 5);
+      for (let i = 0; i < count; i++) {
+        const z = spread(count, i);
+        const lane = trails(index, z)[0];
+        const radius = lane.width * .45;
+        const x = lane.x + (i % 2 ? 1 : -1) * (lane.width - radius);
+        obstacles.push({...logs[i], z, x, radius});
+      }
+    } else {
+      const countBefore = obstacles.length;
+      const count = Math.round(countBefore / 5);
+      for (let i = 0; i < count; i++) {
+        if (i % 5 === 2) continue;
+        const z = spread(count, i), lane = trails(index, z)[0];
+        const side = Math.floor(i / (index + 2)) % 2 ? 1 : -1;
+        const item = obstacles[Math.floor(i * countBefore / count)];
+        obstacles.push({...item, z, x: lane.x + side * (.25 + .35 * (i % 2)) * lane.width});
+      }
+      const extraTrees = Math.round(trees.length / 5);
+      for (let i = 0; i < extraTrees; i++) {
+        const z = spread(extraTrees, i), edge = treeLine(index, z);
+        trees.push({...trees[i], z, x: i % 2 ? edge.right + 2 : edge.left - 2});
+      }
     }
     const raids=Math.round(attacks.length/5);
     for(let i=0;i<raids;i++){

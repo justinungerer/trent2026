@@ -137,3 +137,35 @@ test('Level 2 allows a full-speed crossing through each dense pine row', () => {
     assert.ok(run.z > z + 50 && run.x > middle + 8);
   }
 });
+
+test('Level 3 keeps the runway clear between evenly spaced fallen trees', () => {
+  const {createRun, center, RUNWAY_HALF} = require('./course.js');
+  const {course, level} = createRun(2);
+  const start = level.checkpoints.at(-1);
+  const last = course.obstacles.filter(o => o.z >= start);
+  const logs = last.filter(o => o.type === 'log');
+  assert.ok(logs.length >= 7);
+  for (const [i, log] of logs.entries()) {
+    if (i) assert.ok(log.z - logs[i - 1].z >= 300);
+  }
+  for (const o of last) {
+    const gap = Math.abs(o.x - center(2, o.z)) - o.radius;
+    assert.ok(gap >= (o.type === 'log' ? 2 : RUNWAY_HALF));
+  }
+});
+
+test('Level 3 terrain allows a full-speed run from the last checkpoint to the hangar', () => {
+  const {createRun, center, step} = require('./course.js');
+  for (const fps of [30, 60, 120]) {
+    const run = createRun(2);
+    run.z = run.level.checkpoints.at(-1);
+    run.x = run.target = center(2, run.z);
+    run.course.attacks = []; // Isolate terrain, retaining the gusts and breaking bridge.
+    for (let frame = 0; frame < fps * 24 && !run.finished; frame++) {
+      const aim = center(2, run.z + 18) + 1;
+      step(run, 1 / fps, {steer: Math.sign(aim - run.target), brake: false});
+    }
+    assert.equal(run.crashes, 0);
+    assert.equal(run.finished, true);
+  }
+});
