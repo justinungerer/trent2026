@@ -21,21 +21,25 @@ window.Headquarters=(()=>{
     ch,level,i,number:ch.number*3+i,record:records[level.id]
   })));
   function progress(){
-    const access=TrentSaves.access();
+    // Only the active bookmark grants HQ access. Its next mission is playable
+    // through Continue, but its story and rewards have not been earned yet.
+    const save=TrentSaves.read().save;
+    const last=save?.cleared??0;
     const list=missions();
-    for(const m of list){
-      // Backfill older saves and previously logged clears within their unlocks.
-      // A journal page never grants access to a mission, replay or film.
-      m.written=m.number<(access.save?.cleared??0)||m.record?.journal===true||
-        (m.number<access.last&&!!m.record);
-      if(m.number>=access.last)m.record=null;
-    }
-    return {...access,list,clears:list.filter(m=>m.record).length};
+    const won=!!save&&!save.next;
+    const chapter=won?CHAPTERS.length-1:save?.next?.number??-1;
+    for(const m of list)if(m.number>=last)m.record=null;
+    return {save,last,list,won,chapter,clears:last};
   }
   let page,media,installRequest;
   const views={room:'Command headquarters',map:'Campaign map',journal:'Field journal',theater:'Film theater',
     radio:'Christmas metal',trophies:'Trophy room',controls:'Controls',files:'Save transfer',plus:'New Game Plus',install:'Install game',recap:'Previously',result:'Mission report'};
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installRequest=e;});
+  window.addEventListener('storage',event=>{
+    if(event.key!==null&&!['trent-campaign-save','trent-campaign-save-backup'].includes(event.key))return;
+    if(page?.open){leave();showStart();open();}
+    else if(document.querySelector('#headquarters-open')&&!campaignRoot.hidden)showStart();
+  });
   function stopMedia(){
     if(!media)return;
     media.pause();media.removeAttribute('src');media.load();
@@ -127,7 +131,7 @@ window.Headquarters=(()=>{
   }
   const pins=[[13,78],[23,61],[14,34],[31,23],[39,46],[43,72],[57,82],[64,60],[77,50],[70,25],[87,20]];
   function map(body,{last,list,save,chapter:current,won},selected){
-    if(current<0)intro(body,'Campaign map locked','Start a new game and save after a mission, or enter a chapter password on the title screen.');
+    if(current<0)intro(body,'Campaign map locked','Save after a mission to open the campaign map.');
     const index=Math.max(0,Math.min(current,selected??save?.next?.number??current));
     const paper=make('div',null,'hq-map');
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
@@ -140,9 +144,13 @@ window.Headquarters=(()=>{
       const ch=CHAPTERS[n];
       paper.querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-pressed',i===n));
       detail.replaceChildren(make('h3',ch.kicker+' · '+ch.title));
+      if(n>current){
+        detail.replaceChildren(make('h3',ch.kicker+' · Locked'));
+        return;
+      }
       const resume=save?.next===ch;
       if(resume)detail.append(button('Continue saved mission',()=>go(()=>document.querySelector('#continue-game').click()),'hq-gold'));
-      if(n<=current){
+      if(!resume||save.nextIndex>0){
         detail.append(button(n<current||last===33?'Replay chapter':'Start chapter',()=>go(()=>{
           if(n===current&&last<33)openChapter(ch.id);
           else openChapter(ch.id,{skipQuiz:true,returnToMenu:back('map',n)});
@@ -175,9 +183,9 @@ window.Headquarters=(()=>{
       body.append(share);
     }
   }
-  function journal(body,{list},selected){
-    const available=list.filter(m=>m.written);
-    if(!available.length)return intro(body,'No entries yet','Finish your first mission to open Trent’s journal.');
+  function journal(body,{list,last},selected){
+    const available=list.slice(0,last);
+    if(!available.length)return intro(body,'No entries yet','Save after your first mission to open Trent’s journal.');
     const page=make('article',null,'hq-paper');
     const choice=make('select');choice.setAttribute('aria-label','Journal entry');
     for(const m of available)choice.append(new Option(pad(m.number+1)+' · '+m.level.title,m.number));
@@ -242,12 +250,12 @@ window.Headquarters=(()=>{
     done.menuLabel=views.theater;
     const play=(label,fn)=>button(label,()=>go(fn));
     body.append(play('Opening credits',()=>showOpeningFilm(done,CAST_FILM)),play('Opening film',()=>showOpeningFilm(done)));
-    if(last<0)return intro(body,'Chapter films locked','Save a mission or enter a chapter password to unlock films.');
+    if(!last)return intro(body,'Chapter films locked','Save after a mission to unlock its films.');
     const picker=make('select');picker.setAttribute('aria-label','Film chapter');
     const reels=make('div',null,'hq-nav');
     for(const ch of CHAPTERS){
       const option=new Option(ch.kicker+' · '+ch.title,ch.number);
-      option.disabled=ch.number*3>last;
+      option.disabled=ch.number*3>=last;
       picker.add(option);
     }
     function load(){
@@ -258,7 +266,7 @@ window.Headquarters=(()=>{
       for(const m of list.filter(m=>m.ch===ch)){
         const start=play(m.level.title,()=>playLevelFilm(ch,m.i,m.level,done));
         const end=play('After '+m.level.title,()=>playChapterScenes(ch,m.i,done));
-        start.disabled=m.number>last;
+        start.disabled=m.number>=last;
         end.disabled=m.number>=last;
         reels.append(start,end);
       }
@@ -280,10 +288,10 @@ window.Headquarters=(()=>{
         }));
       }
     }
-    picker.value=String(selected);picker.onchange=load;
+    picker.value=String(Math.min(selected,Math.floor((last-1)/3)));picker.onchange=load;
     body.append(picker,reels);load();
     if(won)body.append(play('A hero’s welcome',()=>showEnding(done)));
-    body.append(make('p','Finish missions to unlock their closing scenes.','hq-copy'));
+    body.append(make('p','Save completed missions to unlock their films.','hq-copy'));
   }
   function radio(body,{list,last}){
     const tracks=TrentPlaylist.files;
@@ -345,8 +353,8 @@ window.Headquarters=(()=>{
       requestAnimationFrame(()=>{if(item.isConnected)item.scrollIntoView({block:'center'});});
     }
   }
-  function plus(body,{list,won,save}){
-    if(!won||(!list.at(-1).record&&save?.cleared!==33))
+  function plus(body,{list,won}){
+    if(!won)
       return intro(body,'New Game Plus · Locked','Finish The Chimney Road to unlock a second tour.');
     const next=list.find(m=>!m.record?.plus);
     intro(body,list.filter(m=>m.record?.plus).length+' / 33 veteran missions',
@@ -367,6 +375,7 @@ window.Headquarters=(()=>{
     open('result',{run,report,passed});
   }
   function reportScreen(body,info,{run,report,passed}){
+    if(!info.won)return plus(body,info);
     intro(body,passed?'Veteran mission cleared':'Try again',
       clockText(report.seconds)+' of '+clockText(run.plus)+' · '+report.hits+' hits · Limit 1');
     body.append(button('Second tour',()=>open('plus'),'hq-gold'),
@@ -384,7 +393,7 @@ window.Headquarters=(()=>{
     intro(body,'Local campaign',save?save.label+' · '+save.title:'No bookmark yet. Use Save after a level or import a file.');
     const notice=make('p');notice.setAttribute('role','status');
     const download=button('Export save and medals',()=>{
-      const data={version:1,save:save.data,records:Object.fromEntries(missions().filter(m=>m.record).map(m=>[m.level.id,m.record]))};
+      const data={version:1,save:save.data,records:Object.fromEntries(list.filter(m=>m.record).map(m=>[m.level.id,m.record]))};
       const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
       const a=make('a');a.download='Trent-Christmas-'+save.cleared+'.json';a.href=url;
       body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -403,9 +412,9 @@ window.Headquarters=(()=>{
         for(const [id,r] of Object.entries(data.records)){
           if(!list.some(m=>m.level.id===id)||!r||!['best','score','clears','hits','time'].every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)||
              !r.best||!r.clears||r.score>10000||r.time<r.best)throw Error();
+          if(!list.some(m=>m.level.id===id&&m.number<target.cleared))continue;
           const old=records[id];
           incoming[id]={best:Math.min(old?.best??Infinity,r.best),score:Math.max(old?.score||0,r.score),
-            journal:old?.journal===true||r.journal===true,
             clean:!!old?.clean||old?.hits===0||r.clean===true||r.hits===0,plus:!!old?.plus||r.plus===true,
             ...((old?.clears||0)>r.clears?{clears:old.clears,hits:old.hits,time:old.time}:{clears:r.clears,hits:r.hits,time:r.time})};
           const points=Math.max(old?.gameScore??-Infinity,Number.isFinite(r.gameScore)?r.gameScore:-Infinity);

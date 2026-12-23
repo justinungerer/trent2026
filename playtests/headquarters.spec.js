@@ -29,8 +29,7 @@ test('new player map, locked missions and install assets',async({page,request})=
   await page.tap('#campaign-start');
   await page.reload();
   await enter(page,'Campaign map');
-  await page.getByText('Start chapter',{exact:true}).tap();
-  await expect(page.locator('#intro-kicker')).toHaveText('Prologue');
+  await expect(page.locator('.hq-detail button:enabled,.menu-password')).toHaveCount(0);
   const manifest=await (await request.get('/app.webmanifest')).json();
   expect(manifest.display).toBe('standalone');
   for(const icon of manifest.icons)expect((await request.get(icon.src)).ok()).toBeTruthy();
@@ -212,10 +211,10 @@ test('title places headquarters last and old scores cannot unlock the campaign',
   await page.tap('#campaign-start');
   await page.reload();
   await enter(page,'Film theater');
-  await expect(page.locator('option:enabled')).toHaveCount(2);
+  await expect(page.locator('option:enabled')).toHaveCount(0);
   await expect(page.locator('.hq-body')).not.toContainText('A hero’s welcome');
 });
-test('journal follows completed levels without changing the bookmark or unlocking replays',async({page})=>{
+test('unsaved levels do not open the journal or grant replays',async({page})=>{
   await page.evaluate(()=>launchGame(CHAPTERS[0],0,{}));
   for(let i=0;i<2;i++){
     await page.locator('#intro-skip').tap();
@@ -227,12 +226,7 @@ test('journal follows completed levels without changing the bookmark or unlockin
   await page.reload();
   await expect(page.locator('#continue-game')).toHaveCount(0);
   await enter(page,'Field journal');
-  await expect(page.getByLabel('Journal entry').locator('option')).toHaveCount(2);
-  await expect(page.getByLabel('Journal entry')).toHaveValue('1');
-  await page.getByText('Previous entry').tap();
-  await expect(page.locator('.hq-paper h3')).toHaveText('Ramp and Rally');
-  await page.getByText('Next entry').tap();
-  await expect(page.getByText('Next entry')).toBeDisabled();
+  await expect(page.locator('.hq-label')).toHaveText('No entries yet');
   await page.locator('.hq-head button').first().tap();
   await page.getByRole('button',{name:'Campaign map'}).tap();
   await expect(page.locator('.hq-detail button:enabled')).toHaveCount(0);
@@ -243,4 +237,53 @@ test('a chapter password alone does not write journal pages',async({page})=>{
   await page.reload();
   await enter(page,'Field journal');
   await expect(page.locator('.hq-label')).toHaveText('No entries yet');
+});
+test('latest save limits HQ even after a victory password and a later campaign',async({page})=>{
+  await seed(page,10);
+  await page.fill('#pin','HOME2026');
+  await page.tap('#campaign-start');
+  await page.evaluate(()=>{
+    const ch=CHAPTERS[1],level=TrentLevels[ch.id][0];
+    TrentSaves.importSave({version:1,chapter:ch.id,level:level.id,savedAt:Date.now(),score:7,auto:false});
+    for(const chapter of CHAPTERS)for(const m of TrentLevels[chapter.id])
+      records[m.id]={score:9700,time:60,best:60,hits:0,clears:1,journal:true,plus:true};
+    localStorage.setItem(logKey,JSON.stringify(records));
+  });
+  await page.reload();
+  await page.tap('#headquarters-open');
+  await expect(page.locator('.hq-label')).toContainText('4 / 33');
+  const visit=async name=>{
+    if(await page.locator('.hq[data-view=room]').count()===0)await page.locator('.hq-head button').first().tap();
+    await page.getByRole('button',{name,exact:true}).tap();
+  };
+  await visit('Campaign map');
+  await expect(page.locator('.hq-missions button:enabled')).toHaveCount(2);
+  await expect(page.locator('.hq-missions button').last()).toBeDisabled();
+  await page.locator('.hq-map button').last().tap();
+  await expect(page.locator('.hq-detail button:enabled')).toHaveCount(0);
+  await page.locator('.menu-password summary').tap();
+  await expect(page.locator('.pin-code')).toHaveText('NIGHT');
+  await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:async data=>window.shared=data.text}));
+  await page.tap('#share-password');
+  expect(await page.evaluate(()=>window.shared)).toContain('NIGHT');
+  await visit('Field journal');
+  await expect(page.getByLabel('Journal entry').locator('option')).toHaveCount(4);
+  await page.getByText('Previous entry').tap();
+  await expect(page.getByLabel('Journal entry')).toHaveValue('2');
+  await page.getByText('Next entry').tap();
+  await expect(page.getByText('Next entry')).toBeDisabled();
+  await visit('Film theater');
+  await expect(page.locator('option:enabled')).toHaveCount(2);
+  await page.getByLabel('Film chapter').selectOption('1');
+  await expect(page.locator('.hq-nav button:enabled')).toHaveCount(3);
+  await expect(page.locator('.hq-body')).not.toContainText('A hero’s welcome');
+  await visit('Trophy room');
+  await expect(page.locator('.hq-award button')).toHaveCount(4);
+  await visit('New Game Plus');
+  await expect(page.locator('.hq-body button')).toHaveCount(0);
+  await visit('Save transfer');
+  const file=page.waitForEvent('download');
+  await page.getByText('Export save and medals').tap();
+  const data=JSON.parse(require('node:fs').readFileSync(await (await file).path(),'utf8'));
+  expect(Object.keys(data.records)).toHaveLength(4);
 });
