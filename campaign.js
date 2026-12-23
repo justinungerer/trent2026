@@ -1351,6 +1351,11 @@ function syncMissionLevel() {
 function confirmMissionExit(onLeave) {
   var dialog = document.getElementById('mission-exit');
   if (dialog.open) return;
+  var toTitle = onLeave === showStart;
+  document.getElementById('mission-exit-title').textContent = toTitle ? 'Exit to title screen?' : 'Leave this level?';
+  document.getElementById('mission-exit-copy').textContent = toTitle
+    ? 'Unsaved progress will be lost. Your last save will stay intact.' : 'Progress in this run will be lost.';
+  dialog.querySelector('[value="leave"]').textContent = toTitle ? 'Exit to title screen' : 'Leave level';
   var run = active;
   var frame = document.getElementById('game');
   var doc = frame.contentDocument;
@@ -2181,6 +2186,10 @@ window.addEventListener('message', function (event) {
   if (!active || !frame || event.source !== frame.contentWindow) return;
   if (!data || !data.runId || data.runId !== active.runId) return;
   if (data.type === 'rescue-junction:ready' && active.chapter.id === 'tower') { placeMissionMenu(); return; }
+  if (data.type === 'trent:exit-title') {
+    confirmMissionExit(showStart);
+    return;
+  }
   if (data.type === 'trent:restart-level') {
     const level=active.levels[active.levelIndex];
     openMissionLevel(active,level?.original ? undefined : level?.id);

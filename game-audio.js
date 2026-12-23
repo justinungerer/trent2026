@@ -50,9 +50,21 @@
         value.textContent = input.value + '%';
       });
     });
-    card.appendChild(controls);
+    // Shared briefing and loss sheets expose these actions only while paused.
+    var exit = document.createElement('button');
+    exit.type = 'button';
+    exit.className = 'ghost exit-title';
+    exit.textContent = 'Exit to title screen';
+    exit.onclick = function () {
+      if (campaignMusic) {
+        window.parent.postMessage({type:'trent:exit-title',runId:new URLSearchParams(location.search).get('runId')},location.origin);
+      } else if (window.confirm('Exit to the title screen? Unsaved progress will be lost.')) {
+        location.assign('../');
+      }
+    };
+    card.append(exit, controls);
     if (resume) {
-      var showWhenPaused = function () { controls.hidden = !/^resume\b/i.test(resume.textContent.trim()); };
+      var showWhenPaused = function () { exit.hidden = controls.hidden = !/^resume\b/i.test(resume.textContent.trim()); };
       new MutationObserver(showWhenPaused).observe(resume, { childList: true, characterData: true, subtree: true });
       showWhenPaused();
     }
@@ -61,6 +73,8 @@
   function installAudioMenu() {
     var style = document.createElement('style');
     style.textContent = '.game-audio-menu{display:grid;gap:2px;margin-top:8px;font:700 13px/1.15 system-ui;text-align:left}' +
+      'button.exit-title{min-height:44px;white-space:normal;line-height:1.15;padding:8px 12px;font:700 15px/1.15 system-ui;color:#ffe6c3;background:#562922;border:1px solid #deac7b;border-radius:9px}' +
+      'button.exit-title[hidden]{display:none!important}' +
       '.game-audio-menu[hidden]{display:none!important}' +
       '.card:has(> .game-audio-menu:not([hidden])),.panel:has(> .game-audio-menu:not([hidden])){max-height:min(100%,calc(100dvh - 24px));overflow-y:auto}' +
       '.game-audio-menu label{display:grid;grid-template-columns:6.1em minmax(45px,1fr) 3em;align-items:center;gap:8px;min-height:32px}' +

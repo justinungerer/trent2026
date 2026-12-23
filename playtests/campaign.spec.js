@@ -2510,3 +2510,20 @@ for(const level of [1,2,3]) test('yard guard pileup during a mine stun costs one
   });
   expect(result).toEqual([[2,true,true],2,1]);
 });
+
+for(const [chapter,[name]] of games.entries()) test('pause exits to title from '+name,async({page,hasTouch})=>{
+  const game=await playLevel(page,hasTouch,chapter,1);
+  const exit=game.getByRole('button',{name:'Exit to title screen'});
+  await expect(exit).toHaveCount(0);
+  await press(game.locator(chapter===11?'#box-pause':'#pause'),hasTouch);
+  await press(exit,hasTouch);
+  const dialog=page.getByRole('dialog',{name:'Exit to title screen?'});
+  await press(dialog.getByText('Stay in level'),hasTouch);
+  await expect(exit).toBeVisible();
+  await press(exit,hasTouch);
+  await press(dialog.getByRole('button',{name:'Exit to title screen'}),hasTouch);
+  if(hasTouch)await page.setViewportSize(upright);
+  await expect(page.locator('#campaign-start')).toBeVisible();
+  await expect(page.locator('#game')).not.toHaveAttribute('src',/.+/);
+  await expect(page.locator('#turn-gate')).toBeHidden();
+});

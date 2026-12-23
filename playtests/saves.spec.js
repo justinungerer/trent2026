@@ -141,3 +141,16 @@ test('chapter popup can continue without writing a save', async ({page})=>{
   await expect(page.locator('#intro-kicker')).toHaveText('Chapter 7');
   expect(await saved(page)).toBeNull();
 });
+test('exit to title during regular campaign keeps the last save intact',async({page})=>{
+  await finish(page,'frost',0);
+  await page.tap('#save-continue');
+  await page.tap('#intro-skip');
+  const game=page.frameLocator('#game');
+  await game.locator('#action').tap();
+  const before=await saved(page);
+  await game.locator('#pause').tap();
+  await game.getByRole('button',{name:'Exit to title screen'}).tap();
+  await page.locator('#mission-exit [value=leave]').tap();
+  await expect(page.locator('#continue-game')).toContainText('Level 2');
+  expect(await saved(page)).toEqual(before);
+});
