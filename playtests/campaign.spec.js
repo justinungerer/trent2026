@@ -2781,15 +2781,15 @@ test('camp double boss entrance pauses combat then restores Santa with two limit
   await expect(video).toBeVisible();
   await expect(game.locator('.field-retries')).toBeHidden();
   const entry=await snapshot();
-  expect(entry.hp).toEqual([10,12]);
+  expect(entry.hp).toEqual([20,24]);
   await expect.poll(()=>video.evaluate(v=>v.currentTime)).toBeGreaterThan(.4);
   expect(await snapshot()).toEqual(entry);
   if(hasTouch)await game.locator('#rescue button').tap();
   await expect(video).toBeHidden({timeout:11000});
   expect((await snapshot()).party).toBe(2);
   await expect.poll(async()=> (await snapshot()).helped,{timeout:9000}).toEqual([true,true]);
-  expect((await snapshot()).hp).toEqual([9,11]);
-  await expect(game.locator('#boss-health div')).toHaveText(['Warden 9/10','Enforcer 11/12']);
+  expect((await snapshot()).hp).toEqual([19,23]);
+  await expect(game.locator('#boss-health div')).toHaveText(['Warden 19/20','Enforcer 23/24']);
   await expectInsideViewport(game.locator('#boss-health'));
   await expect(page.locator('#mission-menu')).toBeVisible();
   await press(game.locator('#punch'),hasTouch);

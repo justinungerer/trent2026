@@ -98,8 +98,8 @@
     light: { hp: 2, h: 0.9, speed: 168, wind: 0.3, reach: 64, cool: 0.7, jab: 0.82 },
     mid: { hp: 4, h: 1.02, speed: 124, wind: 0.28, reach: 74, cool: 0.78, jab: 0.55 },
     heavy: { hp: 6, h: 1.16, speed: 86, wind: 0.4, reach: 88, cool: 0.95, jab: 0.4 },
-    warden: { hp: 10, h: 1.24, speed: 112, wind: 0.48, reach: 94, cool: 0.9, jab: 0.65, boss: 'Key Warden' },
-    enforcer: { hp: 12, h: 1.34, speed: 98, wind: 0.62, reach: 108, cool: 1.05, jab: 0.35, boss: 'Yard Enforcer' }
+    warden: { hp: yardPassage ? 20 : 10, h: 1.24, speed: 112, wind: 0.48, reach: 94, cool: 0.9, jab: 0.65, boss: 'Key Warden' },
+    enforcer: { hp: yardPassage ? 24 : 12, h: 1.34, speed: 98, wind: 0.62, reach: 108, cool: 1.05, jab: 0.35, boss: 'Yard Enforcer' }
   };
 
   var CLIP = {
@@ -675,7 +675,6 @@
   if (yardPassage) {
     for (const [name,path] of Object.entries({
       run:'chimney-road/art/painted-trent-roof-hd',
-      punch:'chimney-road/art/trent-boxing-painted',
       dog:'chapter-2/art/painted-mac-stride'
     })) {
       supportArt[name]=new Image();
@@ -759,8 +758,16 @@
         const step=Math.min(dist,dt*(a.dog?505:385));
         a.x+=dx*step/dist;a.y+=dy*step/dist;
         a.steps+=step;
+        if(!a.dog)a.shuffle=(a.shuffle||0)+step*(dx*a.face<0?-1:1);
         if(Math.abs(dx)>6)a.face=Math.sign(dx);
-        if(e && retreat>0)a.face=e.x>a.x?1:-1;
+        if(e && (retreat>0 || (!a.dog && !crossing)))a.face=e.x>a.x?1:-1;
+      }
+      if(!a.dog){
+        // Finish the approach in profile, then shuffle in guard between blows.
+        a.pace=clamp((a.pace||0)+(a.moving?1:-1)*dt*10,0,1);
+        if(!a.guarding && e && !crossing && dist<56){a.guarding=true;a.steps=0;}
+        if(a.guarding && dist>230 && a.attack<0)a.guarding=false;
+        a.guard=clamp((a.guard||0)+(a.guarding?1:-1)*dt*6,0,1);
       }
       if(!e){a.attack=-1;if(!a.moving)a.face=1;continue;}
       if(!a.moving && a.attack<0)a.face=e.x>a.x?1:-1;
@@ -787,21 +794,75 @@
     }
   }
 
+  // Rig the planted stride in the roof atlas (cell 2, coordinates in its 512px square).
+  // The far fist stays up while the near sleeve pivots at shoulder and elbow.
+  const trentParts={
+    rear:new Path2D('M60 512V288L211 272L296 256L322 355L309 364L290 512Z'),
+    front:new Path2D('M245 318L296 256L340 271H440V512H311L311 366Z'),
+    body:new Path2D('M163 145V45H445V280L332 273L310 294L201 386L88 325L109 290L213 249L248 226L258 190L296 161L252 148Z'),
+    sleeve:new Path2D('M211 166L274 149Q320 126 324 172Q316 204 260 201L234 211Q196 205 211 166Z'),
+    glove:new Path2D('M148 244L166 208L213 168Q249 155 253 199L205 244L183 276L149 265Z')
+  };
+  function drawTrent(a,image,h){
+    const t=Math.max(0,a.attack);
+    const ramp=(start,end)=>{
+      const u=clamp((t-start)/(end-start),0,1);
+      return u*u*(3-2*u);
+    };
+    const load=ramp(0,.11)-ramp(.11,.22);
+    const strike=ramp(.11,.245)-ramp(.27,.54);
+    const snap=ramp(.145,.24)-ramp(.255,.46);
+    const guard=a.guard;
+    const breath=Math.sin(visualTime*5)*guard;
+    const part=path=>{
+      ctx.save();ctx.clip(path);
+      ctx.drawImage(image,1024,0,512,512,0,0,512,512);
+      ctx.restore();
+    };
+    ctx.save();
+    ctx.scale(h/460,h/460);
+    ctx.translate(-256,-504);
+    // Transfer weight from the trailing boot to the lead boot as the fist extends.
+    const step=(a.shuffle||0)*Math.PI/68;
+    const sway=Math.sin(step)*a.pace;
+    const lift=Math.cos(step)*a.pace;
+    for(const dir of [-1,1]){
+      ctx.save();
+      ctx.translate(259,298-Math.max(0,dir*lift)*24);
+      ctx.rotate(dir*sway*.18+(dir<0 ? .23*strike:0));
+      ctx.translate(-259,-298);
+      part(dir<0?trentParts.rear:trentParts.front);
+      ctx.restore();
+    }
+    ctx.translate(262,282);
+    ctx.rotate(-.29*guard-.09*load+.35*strike+.014*breath);
+    ctx.translate(-262,-282);
+    part(trentParts.body);
+    ctx.translate(294,171);
+    const shoulder=-1.68*guard+.26*load-1.35*strike;
+    ctx.rotate(shoulder);
+    ctx.translate(-294,-171);
+    part(trentParts.sleeve);
+    ctx.translate(226,186);
+    ctx.rotate(-3.09*guard+.16*load+.92*snap-shoulder+.04*breath);
+    ctx.translate(-226,-186);
+    part(trentParts.glove);
+    ctx.restore();
+  }
+
   function drawAlly(a) {
     const attacking=a.attack>=0;
-    const ready=!a.dog && (attacking || (!a.moving && a.target?.hp>0));
-    const image=a.dog?supportArt.dog:ready?supportArt.punch:supportArt.run;
+    const image=a.dog?supportArt.dog:supportArt.run;
     if(!imageReady(image))return;
-    const cols=image===supportArt.punch?2:4;
-    const sw=image.naturalWidth/cols,sh=image.naturalHeight/2;
+    const sw=image.naturalWidth/4,sh=image.naturalHeight/2;
     const phase=attacking?Math.sin(Math.PI*a.attack/.58):0;
-    const drive=attacking?Math.min(1,a.attack/.22,(.58-a.attack)/.27):0;
+    const lunge=clamp(Math.min((a.attack-.09)/.15,(.58-a.attack)/.3),0,1);
+    const drive=!a.dog?lunge*lunge*(3-2*lunge):attacking?Math.min(1,a.attack/.22,(.58-a.attack)/.27):0;
     const stride=Math.floor(a.steps/(a.dog?32:38))%4;
     const frame=a.dog?(attacking?(a.attack<.1?5:a.attack<.36?7:6):a.moving?4+stride:0):
-      attacking?(a.attack<.1?3:a.attack<.18?0:a.attack<.34?1:a.attack<.45?2:0):
       a.moving?2+stride:0;
     const h=SANTA_H*(a.dog ? .59:1.02)*depthMul(a.y);
-    const reach=a.target && attacking ? clamp((a.target.x-a.x)*a.face-h*(a.dog ? .78 : .45),0,65):0;
+    const reach=a.target && attacking ? clamp((a.target.x-a.x)*a.face-h*(a.dog ? .78 : .46),0,65):0;
     const w=h*sw/sh,x=a.x-cam+a.face*drive*reach;
     shadow(x,a.y,h*(a.dog ? .43:.23),a.y<BAND_TOP+BAND_H*.45);
     ctx.save();
@@ -816,7 +877,8 @@
     ctx.globalAlpha=clamp((played-a.arrived)*5,0,1);
     ctx.translate(x,a.y-(a.dog?phase*52:0));
     ctx.scale(a.face,1);
-    ctx.drawImage(image,frame%cols*sw,Math.floor(frame/cols)*sh,sw,sh,-w/2,-h*.96,w,h);
+    if(!a.dog && (a.guard>0 || attacking))drawTrent(a,image,h);
+    else ctx.drawImage(image,frame%4*sw,Math.floor(frame/4)*sh,sw,sh,-w/2,-h*(a.dog ? .96 : .985),w,h);
     ctx.restore();
   }
 
@@ -2600,7 +2662,9 @@
     for(const ally of allies){
       // Keep Santa visible when a helper reaches across his lane.
       const close=Math.abs(ally.x-santa.x)<118 && Math.abs(ally.y-santa.y)<68;
-      list.push({y:close?Math.min(ally.y,santa.y-1):ally.y,ally});
+      const depth=!ally.dog && ally.attack>=0 && Math.abs(ally.target.y-ally.y)<58
+        ? Math.max(ally.y,ally.target.y+1) : ally.y;
+      list.push({y:close?Math.min(depth,santa.y-1):depth,ally});
     }
     if (santa) list.push({ y: santa.y, hero: true });
     list.sort(function (a, b) { return a.y - b.y; });
