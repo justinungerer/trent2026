@@ -91,8 +91,8 @@
   rifleSettleImg.src = 'art/painted-rifle-settle.webp';
   rifleFlashImg.src = 'art/painted-rifle-flash.webp';
   rifleCaseImg.src = 'art/painted-rifle-case.webp';
+  if (gatehouse || listening) cellKeyImg.src = '../shelf-escape/art/props/depot-key.webp';
   if (gatehouse) {
-    cellKeyImg.src = '../shelf-escape/art/props/depot-key.webp';
     loadTex('art/rudolph-cell-closed.webp', function (tex) { closedCellTex = tex; });
     loadTex('art/rudolph-cell-open.webp', function (tex) { openCellTex = tex; });
     document.getElementById('corridor-stage-title').textContent = 'Rudolph’s Cell';
@@ -104,7 +104,7 @@
     dispatchImg.src = '../chapter-2/art/mail.webp';
     document.getElementById('corridor-stage-title').textContent = listening ? 'The Listening Post' : 'The Corridor';
     document.getElementById('corridor-stage-goal').textContent = listening
-      ? 'Collect the dispatch, then reach the green exit.'
+      ? 'Collect the dispatch, then follow Mack to the key hanging on the office wall. Take it to the green exit.'
       : 'Collect all three dispatches, then reach the green exit.';
     document.getElementById('map-objectives').textContent = 'D = dispatch · K = exit key · E = exit · Green = collected or unlocked';
     document.getElementById('wire-win-title').textContent = 'Dispatches secured';
@@ -208,6 +208,7 @@
   // Plaster, steel, brick and the painted service corridor are contiguous districts.
   ['listening','bunker','gatehouse'].forEach((theme,index)=>{
     loadTex('art/'+theme+'-wall-0.webp',(tex,image)=>{
+      if(listening&&index===keySector)keyWallBase=image;
       wingWalls[index]=tex;
       if(theme!==textureTheme)return;
       if(listening)radioWallSource=image;
@@ -249,6 +250,8 @@
   var cool = 0;
   var flash = 0;
   var kick = 0;
+  const thrustTime = .32;
+  let thrust = 0;
   var shake = 0;
   var walk = 0;
   var moving = 0;
@@ -1111,6 +1114,7 @@
     cool = 0;
     flash = 0;
     kick = 0;
+    thrust = 0;
     shake = 0;
     walk = 0;
     moving = 0;
@@ -1366,7 +1370,7 @@
       e.stun = Math.max(0, e.stun - dt);
       e.cool = Math.max(0, e.cool - dt);
 
-      if (dist < 0.46 && ammo > 0 && e.stun <= 0) {
+      if (dist < 0.46 && !thrust && ammo > 0 && e.stun <= 0) {
         bump(dx, dy);
         e.stun = 1.05;
       }
@@ -1456,21 +1460,21 @@
     }
   }
 
-  function hitEnemy(enemy) {
+  function hitEnemy(enemy, melee = false) {
     enemy.hp -= 1;
     if (enemy.hp <= 0) {
-      dropEnemy(enemy);
+      dropEnemy(enemy, melee);
       return;
     }
     enemy.stun = 0.28;
-    bursts.push({ x: enemy.x, y: enemy.y, life: 0.16 });
+    if (!melee) bursts.push({ x: enemy.x, y: enemy.y, life: 0.16 });
   }
 
-  function dropEnemy(e) {
+  function dropEnemy(e, melee = false) {
     if (!e.alive) return;
     fallen.push({x:e.x,y:e.y});
     e.alive = false;
-    bursts.push({ x: e.x, y: e.y, life: 0.16 });
+    if (!melee) bursts.push({ x: e.x, y: e.y, life: 0.16 });
     // Award the guard’s round directly so corridors stay clear of loose pickups.
     ammo++;dryNoted=false;
   }
@@ -1565,6 +1569,34 @@
     return perp > 0 ? perp : 0.05;
   }
 
+  // Only a forward press can initiate contact. Keep the nearest guard in
+  // front during recovery so holding forward can land a second thrust.
+  function pressBayonet(step) {
+    let target, nearest = .46 + step;
+    for (const e of enemies) {
+      if (!e.alive || e.office?.lift < 1) continue;
+      const dx=e.x-player.x, dy=e.y-player.y;
+      const along=dx*player.dirX+dy*player.dirY;
+      const lateral=Math.abs(dx*player.dirY-dy*player.dirX);
+      if (along<=0 || lateral>.32) continue;
+      const d=Math.hypot(dx,dy);
+      if (d>nearest || Math.hypot(along-step,lateral)>.46) continue;
+      if (rayWall(Math.atan2(dy,dx))<=d) continue;
+      target=e;
+      nearest=d;
+    }
+    if (!target) return false;
+    if (thrust<=0) {
+      thrust=thrustTime;
+      flash=kick=0;
+      hitEnemy(target,true);
+      if (target.alive) target.stun=thrustTime+.05;
+      window.TrentSfx?.play('body',.85);
+      say('Bayonet hit.');
+    }
+    return true;
+  }
+
   function tryShoot() {
     var aimAngle;
     var wall;
@@ -1580,7 +1612,7 @@
     if (ammo <= 0) {
       if (!dryNoted) {
         dryNoted = true;
-        showToast('Out of bullets. Check guard rooms for ammo.');
+        showToast('Out of bullets. Push forward into a guard to use the bayonet.');
       }
       return;
     }
@@ -1656,11 +1688,14 @@
       turn(2.35 * dt);
       turned = true;
     }
-    if (want('forward')) {
+    thrust=Math.max(0,thrust-dt);
+    const forward=want('forward'), back=want('back');
+    const stabbing=forward && !back && pressBayonet(speed);
+    if (forward && !stabbing) {
       tryMove(player.dirX * speed, player.dirY * speed);
       walked = true;
     }
-    if (want('back')) {
+    if (back) {
       tryMove(-player.dirX * speed * 0.82, -player.dirY * speed * 0.82);
       walked = true;
     }
@@ -1674,7 +1709,7 @@
     if (turned || walked) hintEl.hidden = true;
     if (!want('fire')) dryNoted = false;
     if (cool > 0) cool -= dt;
-    if (want('fire')) tryShoot();
+    if (want('fire') && !thrust) tryShoot();
     if (flash > 0) flash -= dt;
     if (kick > 0) kick = Math.max(0, kick - dt * 5);
     if (shake > 0) shake = Math.max(0, shake - dt * 18);
@@ -1701,7 +1736,7 @@
       pickups.push({...sealRoom,kind:'key',release:true,n:1,bob:0});
       window.Field?.checkpoint();
       hintEl.hidden=true;
-      showToast(gatehouse?'Rudolph is free! Follow Mack to the exit key.':'Exit sealed. Follow Mack to the office key.');
+      showToast(gatehouse?'Rudolph is free! Follow Mack to the exit key.':listening?'Follow Mack to the key on the office wall.':'Exit sealed. Follow Mack to the office key.');
       toastT=3;
     }
     if (state === 'play' && atExit()) {
@@ -1753,7 +1788,51 @@
     lightFalloff[i]=Math.max(0,1-Math.abs(v-.26)*1.45);
   }
 
+  // Paint the rack into the back wall so the key stays on its peg at any angle.
+  let keyFace=-1,keySector,keyWallBase;
+  const keyPanels=[];
+  function keyPanel(occupied){
+    const index=Number(occupied);
+    if(keyPanels[index])return keyPanels[index];
+    const base=keySector===3?cellBase:keyWallBase;
+    if(!base || (occupied && !cellKeyImg.naturalWidth))return null;
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=512;
+    const g=tile.getContext('2d');
+    g.drawImage(base,0,0,512,512);
+    const light=g.createRadialGradient(256,186,10,256,186,250);
+    light.addColorStop(0,'#ffcd72bc');light.addColorStop(1,'#ffb34300');
+    g.fillStyle=light;g.fillRect(0,0,512,512);
+    g.shadowColor='#100c08';g.shadowBlur=15;g.shadowOffsetY=10;
+    const rim=g.createLinearGradient(0,52,0,456);
+    rim.addColorStop(0,'#ffe6a4');rim.addColorStop(.55,'#936538');rim.addColorStop(1,'#593924');
+    g.fillStyle=rim;g.fillRect(124,52,264,404);
+    g.shadowColor='transparent';
+    g.fillStyle='#211e1d';g.fillRect(131,59,250,390);
+    g.fillStyle='#8a251c';g.fillRect(136,64,240,62);
+    g.font='bold 42px sans-serif';g.textAlign='center';g.fillStyle='#fff3cc';
+    // The raycaster samples the horizontal wall coordinate in reverse.
+    g.save();g.translate(512,0);g.scale(-1,1);
+    g.fillText('EXIT KEY',256,110,216);
+    g.restore();
+    for(const x of [146,366])for(const y of [141,432]){
+      g.fillStyle=rim;g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();
+    }
+    g.shadowColor='#000c';g.shadowBlur=8;g.shadowOffsetX=6;g.shadowOffsetY=9;
+    if(occupied){
+      g.save();
+      g.translate(256,214);g.rotate(-.64);
+      g.drawImage(cellKeyImg,-260*.53,-80*.53,cellKeyImg.naturalWidth*.53,cellKeyImg.naturalHeight*.53);
+      g.restore();
+    }
+    const peg=g.createRadialGradient(251,186,1,256,191,16);
+    peg.addColorStop(0,'#fff8d6');peg.addColorStop(.5,'#d19a54');peg.addColorStop(1,'#49311c');
+    g.fillStyle=peg;g.beginPath();g.arc(256,191,15,0,Math.PI*2);g.fill();
+    return keyPanels[index]={data:g.getImageData(0,0,512,512).data,w:512,h:512};
+  }
+
   function paintWorld() {
+    const rack=listening&&!sealed?keyPanel(!exitUnlocked()):null;
     var dirX = player.dirX;
     var dirY = player.dirY;
     var planeX = player.planeX;
@@ -1890,7 +1969,8 @@
         const variant=decoration.type==='vent'?fanFrame:decoration.type==='radio'?dialFrame:decoration.index;
         wall=sceneryTextures[decoration.type]?.[variant]||wall;
       }
-      if(art==='department')wall=departmentPanel(sector)||wall;
+      if(rack&&faceKey===keyFace)wall=rack;
+      else if(art==='department')wall=departmentPanel(sector)||wall;
       else if(art!==undefined)wall=paintedWallTiles[art]||wall;
       if(cellPanels.length && !room && !decoration && MAP[approachY]?.[approachX]!==2 &&
         (sector===2 || (mapY%7<=1 && face%2===0)) && (mapX+mapY)%2===0)
@@ -2048,6 +2128,7 @@
     }
     for (i = 0; i < pickups.length; i++) {
       p = pickups[i];
+      if(listening && p.release)continue;
       list.push({
         img: p.kind === 'dispatch' ? dispatchImg :
           p.kind === 'key' ? cellKeyImg :
@@ -2114,6 +2195,32 @@
     }
   }
 
+  function drawBayonet(x,y,h) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(h/150,h/150);
+    // Socket at the muzzle, with a dark spine and a polished bevel.
+    ctx.fillStyle='#332f29';
+    ctx.fillRect(-7,0,13,6);
+    ctx.rotate(-.13);
+    const steel=ctx.createLinearGradient(-9,0,-1,0);
+    steel.addColorStop(0,'#332e27');
+    steel.addColorStop(.25,'#a99f89');
+    steel.addColorStop(.54,'#565452');
+    steel.addColorStop(.6,'#fff7d9');
+    steel.addColorStop(1,'#919ca3');
+    ctx.fillStyle=steel;
+    ctx.strokeStyle='#241d18';
+    ctx.lineWidth=.9;
+    ctx.beginPath();
+    ctx.moveTo(-9,5);ctx.lineTo(-8,-27);ctx.lineTo(-5,-48);
+    ctx.lineTo(-1,-28);ctx.lineTo(-1,5);ctx.closePath();
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle='#433b30';ctx.fillRect(-11,-1,12,4);
+    ctx.fillStyle='#c2ac83';ctx.fillRect(-11,-1,12,1);
+    ctx.restore();
+  }
+
   function drawGun() {
     var bob = reduceMotion() ? 0 : Math.sin(walk) * 7 * moving;
     var lift = kick * (reduceMotion() ? 10 : 26);
@@ -2123,6 +2230,16 @@
       var top = cssH - height + bob + lift;
       var center = cssW * 0.56;
       var motion = !reduceMotion();
+      if (thrust>0) {
+        const phase=1-thrust/thrustTime;
+        const lunge=motion?Math.sin(Math.PI*Math.pow(phase,.65)):.45;
+        // Anchor the stock below the screen as the muzzle drives forward.
+        height*=1+.20*lunge;
+        width=height*rifleImg.naturalWidth/rifleImg.naturalHeight;
+        top=cssH-height+Math.min(0,bob);
+        center-=height*.19*lunge;
+        drawBayonet(center-width*.016,top+height*.12,height);
+      }
       var firedPose = motion && kick > .68 && rifleKickImg.naturalWidth;
       var settlingPose = motion && !firedPose && kick > .18 && rifleSettleImg.naturalWidth;
       var pose = firedPose ? rifleKickImg : settlingPose ? rifleSettleImg : rifleImg;
@@ -2510,7 +2627,15 @@
     for(let i=stores.length;i<17;i++)stock(stores[i%stores.length],3,-1,'ammo',2);
     // The exit release is in a different guard office from every story pickup.
     const spare=stores.filter(r=>!goals.some(f=>stores[Math.floor(stores.length*f)]===r));
-    sealRoom=roomPoint(spare[Math.floor(spare.length*(listening?.82:gatehouse?.61:.39))],3,0);
+    const office=spare[Math.floor(spare.length*(listening?.82:gatehouse?.61:.39))];
+    sealRoom=roomPoint(office,3,0);
+    if(listening){
+      const face=PATROL_STEPS.findIndex(([dx,dy])=>dx===office.dx&&dy===office.dy);
+      keySector=office.type;
+      keyFace=(Math.floor(sealRoom.y)*MAP_W+Math.floor(sealRoom.x))*4+face;
+      // Spread three new caches across unused floor spaces in early, middle and late offices.
+      [3,3,2].forEach((rounds,i)=>stock(stores[Math.floor((i+.5)*stores.length/3)],1,1,'ammo',rounds));
+    }
     for(const fraction of goals){
       const room=stores[Math.floor(stores.length*fraction)];
       stock(room,3,0,gatehouse?'key':'dispatch',1);

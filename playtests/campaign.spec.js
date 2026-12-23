@@ -2583,3 +2583,70 @@ for(const [chapter,[name]] of games.entries()) test('pause exits to title from '
   await expect(page.locator('#game')).not.toHaveAttribute('src',/.+/);
   await expect(page.locator('#turn-gate')).toBeHidden();
 });
+
+test('Listening Post has extra ammo and the office key comes off its wall peg',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,7,1,async()=>{
+    beginRun();
+    enemies=[];
+    const boxes=pickups.filter(p=>p.kind==='ammo');
+    const total=boxes.reduce((n,p)=>n+p.n,0);
+    const tiles=new Set(pickups.map(p=>p.x+','+p.y));
+    if(tiles.size!==pickups.length)throw Error('Overlapping pickups');
+    const office=roomTiles.get(Math.floor(sealRoom.y)*MAP_W+Math.floor(sealRoom.x));
+    await cellKeyImg.decode();
+    const dispatch=pickups.find(p=>p.kind==='dispatch');
+    Object.assign(player,{x:dispatch.x,y:dispatch.y});
+    collectPickups();update(0);
+    const view=()=>{
+      Object.assign(player,roomPoint(office,1.6));
+      aim(office.dx,office.dy);
+      toastT=0;toastEl.hidden=true;
+      render();
+    };
+    view();
+    const hanging=!!keyPanels[1]&&!exitUnlocked();
+    Object.assign(player,sealRoom);
+    collectPickups();view();
+    return {count:boxes.length,total,hanging,empty:!!keyPanels[0]&&exitUnlocked()};
+  });
+  expect(result).toEqual({count:20,total:46,hanging:true,empty:true});
+});
+
+for(const level of [1,2,3]) test('automatic bayonet on forward contact in maze '+level,async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,7,level,()=>{
+    beginRun();
+    const guard=enemies[0];
+    const reset=(hp,rounds,gap)=>{
+      resetPlayer();
+      enemies=[guard];
+      ammo=rounds;thrust=0;cool=0;
+      Object.assign(guard,{kind:hp===2?2:0,office:null,hp,alive:true,stun:.5,
+        x:player.x+gap*player.dirX,y:player.y+gap*player.dirY});
+    };
+    reset(1,0,.42);
+    update(.02);
+    const idle=guard.alive;
+    pad.forward=true;
+    update(.02);
+    const empty=!guard.alive&&ammo===1&&thrust>0;
+    reset(2,6,.49);
+    pad.fire=true;
+    update(.02);
+    const first=guard.hp===1&&ammo===6&&!flash;
+    for(let i=0;i<18;i++)update(.02);
+    const repeat=!guard.alive&&ammo===7;
+    pad.fire=false;
+    reset(1,0,-.3);
+    update(.02);
+    const behind=guard.alive;
+    reset(1,0,.42);
+    guard.office={lift:0};
+    const locked=!pressBayonet(.05);
+    reset(1,0,.9);
+    update(.02);
+    const distant=guard.alive;
+    pad.forward=false;
+    return {idle,empty,first,repeat,behind,locked,distant};
+  });
+  expect(result).toEqual({idle:true,empty:true,first:true,repeat:true,behind:true,locked:true,distant:true});
+});
