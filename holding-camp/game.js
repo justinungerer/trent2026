@@ -76,6 +76,7 @@
   var SANTA_H = Math.round(VIEW_H * 0.28);
   var MAX_HP = 5 + (window.TrentMissionBonus || 0);
   var MAX_STAMINA = 10;
+  const DROP_KICK_COST = MAX_STAMINA * .75;
   var STAMINA_REFILL = (MAX_STAMINA / 5) * 0.75;
   var staminaEl = document.getElementById('stamina');
   var staminaMeter = document.getElementById('stamina-meter');
@@ -637,9 +638,9 @@
     else gateEl.textContent = left + ' guards';
     pipsEl.textContent = pipsText();
     Aftermath.badge(pipsEl,1-santa.hp/MAX_HP,'santa');
-    staminaEl.textContent = Math.floor(santa.stamina) + '/' + MAX_STAMINA;
+    staminaEl.textContent = Math.floor(santa.stamina * 2) / 2 + '/' + MAX_STAMINA;
     staminaMeter.value = santa.stamina;
-    const tired = santa.stamina < MAX_STAMINA;
+    const tired = santa.stamina < DROP_KICK_COST;
     kickButton.classList.toggle('tired', tired);
     kickButton.setAttribute('aria-disabled', String(tired));
     weaponHitsEl.parentElement.hidden = !santa.weapon;
@@ -939,9 +940,9 @@
   }
 
   function dropkickReady() {
-    if (santa.stamina >= MAX_STAMINA) return true;
+    if (santa.stamina >= DROP_KICK_COST) return true;
     santa.staminaWarning = 1.25;
-    santa.warningText = 'Need full stamina';
+    santa.warningText = 'Need 75% stamina';
     say(santa.warningText);
     return false;
   }
@@ -952,7 +953,7 @@
       return;
     }
     if (name !== 'dropkick' && santa.weapon && (santa.weapon.kind !== 'knuckles' || name === 'punch')) name = santa.weapon.kind;
-    var cost = name === 'dropkick' ? MAX_STAMINA * .75 : name === 'upper' ? 3 : name === 'punch' ? 1 : 0;
+    var cost = name === 'dropkick' ? DROP_KICK_COST : name === 'upper' ? 3 : name === 'punch' ? 1 : 0;
     if (santa.stamina < cost) {
       santa.buffer = '';
       santa.staminaWarning = 1.25;
@@ -1017,20 +1018,26 @@
       stamina ? 'A guard dropped a stamina cookie.' : 'A guard dropped a heart.');
   }
 
-  function hurtFoe(e, dmg, direction = santa.face) {
+  function hurtFoe(e, dmg, direction = santa.face, uppercut = false) {
     if (e.flight) return;
     e.hp -= dmg;
     e.struckAt=played;e.hitDir=direction;e.assistHeight=null;
     if(santa.weapon && santa.atk===santa.weapon.kind)santa.weapon.stained=true;
-    const force=dmg>1||e.hp<=0?100:22,dir=direction,from=e.x;
-    const block=obstacles.filter(o=>!o.broken&&Math.abs(o.y-e.y)<58&&(o.x-from)*dir>0&&(o.x-from)*dir<force+32)
+    const force=uppercut ? 170 : (dmg>1 || e.hp<=0 ? 100 : 22);
+    const dir=direction,from=e.x;
+    let block=obstacles.filter(o=>!o.broken&&Math.abs(o.y-e.y)<58&&(o.x-from)*dir>0&&(o.x-from)*dir<force+32)
       .sort((a,b)=>Math.abs(a.x-from)-Math.abs(b.x-from))[0];
     const limit=dir>0?Math.min(WORLD_R,cam+VIEW_W-30):Math.max(40,cam+30);
-    const distance=Math.max(0,Math.min(force,(limit-from)*dir,block?(block.x-from)*dir-26:force));
+    let distance=Math.max(0,Math.min(force,(limit-from)*dir,block?(block.x-from)*dir-26:force));
+    if(uppercut && blockMap){
+      for(let step=1;step<=distance;step++){
+        if(blockMap.at(from+dir*step,e.y)){distance=step-1;block=null;break;}
+      }
+    }
     e.x=clamp(from+dir*distance,40,WORLD_R);
     blockMap?.unstick(e);
     if(force>22){
-      e.knock={from,to:e.x,t:played,impact:distance<force};
+      e.knock={from,to:e.x,t:played,impact:distance<force,uppercut};
       if(distance<force){
         if(block){
           block.hit=visualTime;block.dents=(block.dents||0)+1;
@@ -1287,7 +1294,7 @@
     }
     var weaponStrike = santa.weapon && santa.weapon.kind === santa.atk;
     var blocked = Math.random() < (KIND[best.kind].boss ? .30 : .15);
-    if (!blocked || weaponStrike) hurtFoe(best, clip.dmg);
+    if (!blocked || weaponStrike) hurtFoe(best, clip.dmg, santa.face, santa.atk==='upper');
     if (blocked && best.hp > 0) {
       best.state = 'block';
       best.anim = 'hit';
@@ -2587,8 +2594,8 @@
         h = SANTA_H * KIND[e.kind].h * depthMul(e.y);
         ctx.save();
         if(e.knock&&!reduceMotion()){
-          const age=played-e.knock.t,t=clamp(age/.21,0,1);
-          ctx.translate((e.knock.from-e.knock.to)*(1-t)*(1-t),-Math.sin(t*Math.PI)*24);
+          const age=played-e.knock.t,t=clamp(age/(e.knock.uppercut ? .26 : .21),0,1);
+          ctx.translate((e.knock.from-e.knock.to)*(1-t)*(1-t),-Math.sin(t*Math.PI)*(e.knock.uppercut ? 48 : 24));
           if(e.knock.impact){
             Front.fragments(ctx,e.x-cam,e.y-h*.45,70,age-.16);
             Aftermath.spray(ctx,e.x-cam,e.y-h*.65,-e.hitDir,age-.16,.72);

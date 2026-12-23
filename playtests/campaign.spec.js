@@ -1094,7 +1094,26 @@ test('Mack still tugs the lever when clearing the last cargo on a train',async({
   expect(result).toEqual([1,false,true,true]);
 });
 
-test('camp dropkick requires full stamina and costs 75% and launches a knockout through a line of guards',async({page,hasTouch})=>{
+for(const level of [1,2,3]) test('camp uppercut knocks back one guard without dropkick splash in level '+level,async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,level,()=>{
+    foes.length=0;
+    obstacles.length=0;
+    santa.x=cam+220;
+    for(const dx of [55,145]){
+      spawnFoe(waves[0],0);
+      Object.assign(foes.at(-1),{x:santa.x+dx,y:santa.y,hp:6});
+    }
+    const first=foes[0], start=first.x;
+    requestAttack('upper');
+    const random=Math.random;
+    try{Math.random=()=>.9;strike();}finally{Math.random=random;}
+    played+=.13;render();
+    return [first.x-start,first.hp,foes[1].hp,!!first.flight,santa.stamina];
+  });
+  expect(result).toEqual([170,3,6,false,7]);
+});
+
+test('camp dropkick is ready at 75% stamina and launches a knockout through a line of guards',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,8,3,async()=>{
     await FR.santa.dropkick.img.decode();
     const kick=kickButton.getBoundingClientRect();
@@ -1108,16 +1127,17 @@ test('camp dropkick requires full stamina and costs 75% and launches a knockout 
       spawnFoe(waves[0],0);
       Object.assign(foes.at(-1),{x:santa.x+dx,y:santa.y+(dx===240?75:0),hp:dx===85?4:6,loot:null});
     }
-    santa.stamina=9.99;
+    santa.stamina=7.49;
     renderHud();
     santa.cool=.1;
     requestAttack('dropkick');
     const queued=!!santa.buffer;
     santa.cool=0;
     requestAttack('dropkick');
-    const denied=!queued && !santa.atk && santa.stamina===9.99 && kickButton.classList.contains('tired');
-    santa.stamina=10;
+    const denied=!queued && !santa.atk && santa.stamina===7.49 && kickButton.classList.contains('tired');
+    santa.stamina=7.5;
     renderHud();
+    const ready=!kickButton.classList.contains('tired') && kickButton.getAttribute('aria-disabled')==='false';
     kickButton.dispatchEvent(new PointerEvent('pointerdown',{button:0}));
     kickButton.dispatchEvent(new PointerEvent('pointerup'));
     const paid=santa.stamina;
@@ -1130,10 +1150,10 @@ test('camp dropkick requires full stamina and costs 75% and launches a knockout 
       updateFoe(first,.02);
       if(i===7)render();
     }
-    return [above,denied,paid,santa.weapon.hits,first.state,Math.round(first.x-santa.x),
+    return [above,denied,ready,paid,santa.weapon.hits,first.state,Math.round(first.x-santa.x),
       ...foes.map(e=>e.hp),fallenGuards.length];
   });
-  expect(result).toEqual([true,true,2.5,4,'out',405,0,4,4,6,1]);
+  expect(result).toEqual([true,true,true,0,4,'out',405,0,4,4,6,1]);
 });
 
 test('camp dropkick sends a surviving heavy left into a crate',async({page,hasTouch})=>{
