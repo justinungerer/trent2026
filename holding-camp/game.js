@@ -772,7 +772,7 @@
       if(!e){a.attack=-1;if(!a.moving)a.face=1;continue;}
       if(!a.moving && a.attack<0)a.face=e.x>a.x?1:-1;
       if(dist<18 && played>=a.next && e.state==='go' && !e.flight){
-        a.attack=0;a.face=e.x>a.x?1:-1;a.target=e;
+        a.attack=0;a.latched=false;a.face=e.x>a.x?1:-1;a.target=e;
         a.next=played+(a.dog?2.8:2.35);
       }
       if(a.attack<0)continue;
@@ -784,6 +784,7 @@
         e.distractedUntil=played+(a.dog ? .62:.46);
         e.face=-a.face;
         e.assistHit=played;
+        if(a.dog)a.latched=true;
         if(!e.assistDamage && e.hp>1){
           e.hp--;e.assistDamage=true;
           e.struckAt=played;e.hitDir=a.face;e.assistHeight=a.dog ? .36 : .68;
@@ -850,19 +851,93 @@
     ctx.restore();
   }
 
+  // Extended stride, cell 7 (472 x 318). Separate the jaw at the cheek
+  // so the mouth can snap shut on the actual hit frame, without the tongue.
+  const mackParts={
+    body:new Path2D('M0 0H256L284 109Q260 177 340 200L375 232H472V318H0Z'),
+    head:new Path2D('M251 0H472V178L414 177L393 163Q367 193 343 174L350 204Q268 202 262 117Z'),
+    jaw:new Path2D('M337 175L352 184L385 187L405 196L371 211L344 203Z')
+  };
+  function drawMackBite(image,h,open,pitch,tug){
+    const part=path=>{
+      ctx.save();ctx.clip(path);
+      ctx.drawImage(image,1416,318,472,318,0,0,472,318);
+      ctx.restore();
+    };
+    ctx.save();
+    ctx.scale(h/318,h/318);
+    ctx.translate(-236,-286);
+    ctx.translate(300,160);
+    ctx.rotate(pitch);
+    ctx.translate(-300,-160);
+    part(mackParts.body);
+    ctx.translate(309,168);
+    ctx.rotate(-pitch*.65-open*.19+tug*.17);
+    ctx.translate(-309,-168);
+    ctx.fillStyle='#391519';
+    ctx.beginPath();ctx.moveTo(337,163);ctx.lineTo(411,158);
+    ctx.lineTo(398-14*open,185+31*open);ctx.lineTo(342,196);ctx.fill();
+    ctx.save();
+    ctx.translate(343,177);ctx.rotate(.56*open-.19);ctx.translate(-343,-177);
+    part(mackParts.jaw);
+    ctx.restore();
+    ctx.fillStyle='#fff0cd';
+    ctx.beginPath();ctx.moveTo(384,161);ctx.lineTo(399,161);ctx.lineTo(388,182+9*open);ctx.fill();
+    part(mackParts.head);
+    ctx.restore();
+  }
+
+  function drawMackAttack(a,image,h){
+    const t=a.attack;
+    const ramp=(start,end)=>{
+      const u=clamp((t-start)/(end-start),0,1);
+      return u*u*(3-2*u);
+    };
+    const bite=a.latched && !a.target.flight && a.target.hp>0;
+    const wind=ramp(0,.055)-ramp(.055,.12);
+    const thrust=ramp(.055,.24)-ramp(bite ? .34:.25,.525);
+    const tug=bite?Math.sin(Math.PI*ramp(.245,.365)):0;
+    const open=ramp(.085,.185)-ramp(.196,.24)+(bite ? .52:0)*(ramp(.34,.39)-ramp(.39,.46));
+    const gap=(a.target.x-a.x)*a.face;
+    const reach=clamp(gap-h*.53,0,104);
+    const x=a.x-cam+a.face*(reach*thrust-7*wind+3*tug);
+    const lift=clamp(a.y-a.target.y+SANTA_H*KIND[a.target.kind].h*depthMul(a.target.y)*.36-h*.37,20,67);
+    const up=clamp((t-.065)/.175,0,1);
+    const down=clamp((t-(bite ? .32:.24))/(bite ? .185:.265),0,1);
+    const height=lift*(up*(2-up)-down*down)-6*tug;
+    shadow(x,a.y,h*(.43-.11*thrust),a.y<BAND_TOP+BAND_H*.45);
+    ctx.save();
+    ctx.globalAlpha=clamp((played-a.arrived)*5,0,1);
+    if(!reduceMotion() && imageReady(impactDustImg)){
+      const puff=clamp((t-(t<.49 ? .05:.49))/.18,0,1);
+      ctx.save();
+      ctx.globalAlpha=.55*Math.sin(Math.PI*puff);
+      ctx.drawImage(impactDustImg,a.x-cam-a.face*24-32,a.y-23,64,30);
+      ctx.restore();
+    }
+    ctx.translate(x,a.y-height);
+    ctx.scale(a.face,1);
+    if(t>=.09 && t<.425){
+      drawMackBite(image,h,open,-.32*(1-up)+.23*down-.21*tug,tug);
+    }else{
+      const frame=t<.09 || t>.505?5:6;
+      ctx.drawImage(image,(frame%4)*472,318,472,318,-h*236/318,-h*.93,h*472/318,h);
+    }
+    ctx.restore();
+  }
+
   function drawAlly(a) {
     const attacking=a.attack>=0;
     const image=a.dog?supportArt.dog:supportArt.run;
     if(!imageReady(image))return;
     const sw=image.naturalWidth/4,sh=image.naturalHeight/2;
-    const phase=attacking?Math.sin(Math.PI*a.attack/.58):0;
-    const lunge=clamp(Math.min((a.attack-.09)/.15,(.58-a.attack)/.3),0,1);
-    const drive=!a.dog?lunge*lunge*(3-2*lunge):attacking?Math.min(1,a.attack/.22,(.58-a.attack)/.27):0;
-    const stride=Math.floor(a.steps/(a.dog?32:38))%4;
-    const frame=a.dog?(attacking?(a.attack<.1?5:a.attack<.36?7:6):a.moving?4+stride:0):
-      a.moving?2+stride:0;
     const h=SANTA_H*(a.dog ? .59:1.02)*depthMul(a.y);
-    const reach=a.target && attacking ? clamp((a.target.x-a.x)*a.face-h*(a.dog ? .78 : .46),0,65):0;
+    if(a.dog && attacking)return drawMackAttack(a,image,h);
+    const lunge=clamp(Math.min((a.attack-.09)/.15,(.58-a.attack)/.3),0,1);
+    const drive=lunge*lunge*(3-2*lunge);
+    const stride=Math.floor(a.steps/(a.dog?32:38))%4;
+    const frame=a.moving?(a.dog?4:2)+stride:0;
+    const reach=a.target && attacking ? clamp((a.target.x-a.x)*a.face-h*.46,0,65):0;
     const w=h*sw/sh,x=a.x-cam+a.face*drive*reach;
     shadow(x,a.y,h*(a.dog ? .43:.23),a.y<BAND_TOP+BAND_H*.45);
     ctx.save();
@@ -875,7 +950,7 @@
       ctx.restore();
     }
     ctx.globalAlpha=clamp((played-a.arrived)*5,0,1);
-    ctx.translate(x,a.y-(a.dog?phase*52:0));
+    ctx.translate(x,a.y);
     ctx.scale(a.face,1);
     if(!a.dog && (a.guard>0 || attacking))drawTrent(a,image,h);
     else ctx.drawImage(image,frame%4*sw,Math.floor(frame/4)*sh,sw,sh,-w/2,-h*(a.dog ? .96 : .985),w,h);
@@ -2662,7 +2737,7 @@
     for(const ally of allies){
       // Keep Santa visible when a helper reaches across his lane.
       const close=Math.abs(ally.x-santa.x)<118 && Math.abs(ally.y-santa.y)<68;
-      const depth=!ally.dog && ally.attack>=0 && Math.abs(ally.target.y-ally.y)<58
+      const depth=ally.attack>=0 && Math.abs(ally.target.y-ally.y)<58
         ? Math.max(ally.y,ally.target.y+1) : ally.y;
       list.push({y:close?Math.min(depth,santa.y-1):depth,ally});
     }
