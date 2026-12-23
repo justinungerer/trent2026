@@ -24,7 +24,7 @@ window.testExpansion=()=>{
  // The Eaves redistributes its terrain across the full platform list.
  // Pin both sections to the extended map's counts.
  if(eaves ? (originalObstacles!==48 || relayHazards!==5 || addedLights!==1)
-          : escapeMode ? (LANTERNS.length!==14 || LANTERNS.some(r=>r.crossing) || obstacles!==117)
+          : escapeMode ? (LANTERNS.length!==7 || LANTERNS.some(r=>r.crossing) || obstacles!==110)
           : Math.abs(originalObstacles/originalWidth/(oldObstacles/oldWidth)-1)>.03)
    throw Error('Obstacle density changed '+JSON.stringify({obstacles,originalObstacles,originalWidth,relayHazards,addedLights}));
  if(crossings.sections.length!==count||crossings.width!==count*820)throw Error('Missing crossing');
@@ -84,7 +84,7 @@ window.testExpansion=()=>{
   for(const roof of LANTERNS)if(WIND_ZONES.some(z=>z.roof===roof)&&!windLantern.includes(roof))windLantern.push(roof);
   if(windLantern.length!==1)throw Error('Wind and a lantern share '+windLantern.length+' roofs');
   const iceLanterns=LANTERNS.filter(r=>ICE_PATCHES.some(p=>p.roof===r)&&!WIND_ZONES.some(z=>z.roof===r));
-  if(iceLanterns.length<6)throw Error('Lanterns were not moved over ice');
+  if(iceLanterns.length<3)throw Error('Lanterns were not moved over ice');
   for(const point of expansion.route)if(point.roof.destroyed)throw Error('Route broken after every weak roof destroyed');
  }
  return {stage:stage||'escape',width:WORLD_W,height:WORLD_BOTTOM-WORLD_TOP,platforms:PLATFORMS.length,route:expansion.route.length};

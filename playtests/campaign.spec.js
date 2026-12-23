@@ -945,6 +945,8 @@ test('beach wounds leave alternating prints and casualties until a fresh run', a
 
 for (const skip of [false, true]) {
   test('last roof encounter ' + (skip ? 'recovers blocked playback and skips' : 'finishes before boxing'), async ({page, hasTouch}) => {
+    const downloads=[];
+    page.on('download',file=>downloads.push(file.suggestedFilename()));
     if (skip) await page.addInitScript(() => {
       const play = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = function () {
@@ -965,6 +967,9 @@ for (const skip of [false, true]) {
     const game = page.frameLocator('#game');
     const movie = game.locator('#last-roof video');
     await expect(movie).toBeVisible();
+    await expect(movie).toHaveAttribute('controlslist',/nodownload/);
+    await expect(movie).toHaveCSS('pointer-events','none');
+    expect(await movie.evaluate(v=>v.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true})))).toBe(false);
     await expect(game.locator('#box-start')).toBeHidden();
     if (skip) await press(game.locator('#film-resume'), hasTouch);
     await expect.poll(() => movie.evaluate(v => v.currentTime)).toBeGreaterThan(.12);
@@ -982,6 +987,7 @@ for (const skip of [false, true]) {
     }
     await expect(game.locator('#box-start')).toBeVisible();
     await expect(movie).toBeHidden();
+    expect(downloads).toEqual([]);
     await expect(page.locator('#soundtrack')).toHaveAttribute('src', /enter-sandman/);
     await press(game.locator('#box-start'), hasTouch);
     await expect(game.locator('#box-left')).toBeVisible();
@@ -1853,7 +1859,7 @@ for (const level of [1,2,3]) test('Mack catches the last rooftop fall on level '
     body.x+=300;
     falls=RETRY_LIMIT;
     let rolls=0;
-    mackRoll=()=>{rolls++;return .14999;};
+    mackRoll=()=>{rolls++;return escapeMode ? .29999 : .14999;};
     drop('snow');
     for(let i=0;i<24;i++)updateFall(.05);
     render(.01);

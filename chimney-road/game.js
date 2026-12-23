@@ -33,7 +33,7 @@
   var FALL_STREET_CUT = .42;
   var FALL_IMPACT = .78;
   var FALL_DURATION = 1.64;
-  const MACK_CHANCE = .15;
+  const MACK_CHANCE = eaves || flags ? .15 : .30;
   const CATCH_AT = FALL_STREET_CUT + 1.32;
   const BOUNCE_END = CATCH_AT + .58;
   const rescueLedges = [];
@@ -419,7 +419,7 @@
   if (escapeMode) {
     // Thin the swings in travel order, keeping the switchbacks clear.
     LANTERNS = LANTERNS.filter(r=>!r.crossing).sort((a,b)=>a.x-b.x)
-      .filter((roof,i)=>i%2===0);
+      .filter((roof,i)=>i%4===0);
     // Add the side streets after hazard assignment. Keep the old chimney
     // landings, patrols and bomb targets in their original positions.
     for (const section of crossings.sections) {
@@ -1260,6 +1260,8 @@
     window.dispatchEvent(new CustomEvent('trent:encounter-film', {detail:movie}));
     syncEncounter();
   }
+  // A held movement touch can carry over into the film on mobile.
+  encounter.addEventListener('contextmenu', event => event.preventDefault());
   movie.addEventListener('ended', finishEncounter);
   movie.addEventListener('error', finishEncounter);
   resumeFilm.addEventListener('click', function () {
