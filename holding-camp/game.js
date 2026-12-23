@@ -305,8 +305,8 @@
   guardBlockImg.src = 'art/painted-guard-blocks.webp';
   if (cellPassage || gateFight) {
     campSettingsImg.src = 'art/painted-camp-settings.webp';
-    exitBayImg.src = cellPassage ? 'art/painted-passage-exit.webp' : 'art/painted-yard-exit.webp';
   }
+  exitBayImg.src = cellPassage ? 'art/painted-passage-exit.webp' : 'art/painted-yard-exit.webp';
   if (gateFight) muzzleImg.src = '../listening-wire/art/painted-rifle-flash.webp';
   var guardBlockColumn = { light: 0, mid: 1, heavy: 2, warden: 3, enforcer: 4 };
   guardBrawlImg.src = 'art/painted-guard-brawl.webp';
@@ -607,7 +607,20 @@
     return keyTaken ? 'Exit' : 'Exit needs key';
   }
 
+  const bossHealth=document.getElementById('boss-health');
   function renderHud() {
+    const pair=waves?.[waves.length-1];
+    const duel=yardPassage && pair?.spawned && !waveClear(pair);
+    bossHealth.hidden=!duel;
+    gateEl.parentElement.hidden=!!duel;
+    if(duel)pair.members.forEach((e,i)=>{
+      const bar=bossHealth.children[i], max=KIND[e.kind].hp;
+      const text=Math.max(0,e.hp)+'/'+max;
+      if(bar.firstElementChild.textContent!==text){
+        bar.firstElementChild.textContent=text;
+        bar.style.setProperty('--life',100*Math.max(0,e.hp)/max+'%');
+      }
+    });
     var left = living();
     if (state === 'win') gateEl.textContent = 'Open';
     else if (cellPassage) gateEl.textContent = keyTaken
@@ -653,6 +666,7 @@
       supportArt[name]=new Image();
       supportArt[name].src='../'+path+'.webp';
     }
+    film.preload='auto';
     film.src='art/reinforcements.mp4';
   }
   let introDelay=0, filmTime=0, stalledFor=0, lastCue=0;
@@ -678,10 +692,10 @@
     lastFrame=performance.now();
     santa.iframe=Math.max(santa.iframe,1.2);
     for(const dog of [false,true]){
-      allies.push({dog,x:cam+VIEW_W+(dog?30:100),y:BAND_TOP+BAND_H*(dog ? .73:.36),
-        face:-1,next:0,attack:-1,steps:0});
+      allies.push({dog,x:GATE_X+(dog?24:-34),y:BAND_TOP+(dog?162:128),
+        face:-1,next:0,attack:-1,steps:0,arrived:played});
     }
-    window.Field?.note('Trent and Mack have your back. Fight as Santa!',2100);
+    say('Trent and Mack are attacking. You control Santa.');
   }
   film.addEventListener('ended',joinFight);
   film.addEventListener('error',joinFight);
@@ -691,7 +705,14 @@
   function playRescue(dt) {
     if(introDelay>0){
       introDelay-=dt;
-      if(introDelay>0)return;
+      if(introDelay>0){
+        // Let the gate and snowfall move while the combat clock stays stopped.
+        visualTime+=dt;
+        shake=Math.max(0,shake-dt*22);
+        drift(dt);
+        render();
+        return;
+      }
       if(film.error)return joinFight();
       rescue.hidden=false;
     }
@@ -708,10 +729,14 @@
       const preferred=bosses[a.dog?1:0];
       const e=preferred.hp>0?preferred:bosses.find(b=>b.hp>0);
       const side=a.dog?1:-1;
-      const flank=e && e.x<cam+110?1:e && e.x>cam+VIEW_W-110?-1:side;
+      const alone=e && bosses.every(b=>b===e || b.hp<=0);
+      const flank=alone?side:e && e.x<cam+110?1:e && e.x>cam+VIEW_W-110?-1:side;
+      // Pass behind the Warden or around the Enforcer instead of running through them.
+      const crossing=e && (a.x-e.x)*flank<42;
+      const lane=crossing?(a.dog?105:-105):(a.dog?22:12);
       const retreat=clamp((a.next-played-.9)*1.6,0,1);
-      const x=e?e.x+flank*((a.dog?92:94)+retreat*58):santa.x-(a.dog?85:160);
-      const y=e?e.y+(a.dog?22:-12):santa.y+side*54;
+      const x=e?e.x+flank*((a.dog?111:96)+retreat*48):santa.x-(a.dog?85:160);
+      const y=e?e.y+lane:santa.y+side*54;
       const dx=clamp(x,cam+34,WORLD_R)-a.x,dy=clamp(y,BAND_TOP+12,BAND_BOT-8)-a.y;
       const dist=Math.hypot(dx,dy);
       a.moving=dist>6 && a.attack<0;
@@ -720,24 +745,26 @@
         a.x+=dx*step/dist;a.y+=dy*step/dist;
         a.steps+=step;
         if(Math.abs(dx)>6)a.face=Math.sign(dx);
+        if(e && retreat>0)a.face=e.x>a.x?1:-1;
       }
-      if(!e){a.attack=-1;continue;}
+      if(!e){a.attack=-1;if(!a.moving)a.face=1;continue;}
       if(!a.moving && a.attack<0)a.face=e.x>a.x?1:-1;
       if(dist<18 && played>=a.next && e.state==='go' && !e.flight){
-        a.attack=0;a.face=e.x>a.x?1:-1;
+        a.attack=0;a.face=e.x>a.x?1:-1;a.target=e;
         a.next=played+(a.dog?2.8:2.35);
       }
       if(a.attack<0)continue;
       const before=a.attack;
       a.attack+=dt;
-      if(before<.24 && a.attack>=.24 && e.state==='go' && !e.flight &&
+      if(before<.24 && a.attack>=.24 && e===a.target && e.state==='go' && !e.flight &&
          Math.abs(e.x-a.x)<137 && Math.abs(e.y-a.y)<58){
         // Briefly draw a boss off Santa. Never cancel a telegraphed strike or finish a boss.
         e.distractedUntil=played+(a.dog ? .62:.46);
         e.face=-a.face;
+        e.assistHit=played;
         if(!e.assistDamage && e.hp>1){
           e.hp--;e.assistDamage=true;
-          e.struckAt=played;e.hitDir=a.face;
+          e.struckAt=played;e.hitDir=a.face;e.assistHeight=a.dog ? .36 : .68;
         }
         sfx(a.dog?'bark':'camp-punch');
       }
@@ -747,18 +774,31 @@
 
   function drawAlly(a) {
     const attacking=a.attack>=0;
-    const image=a.dog?supportArt.dog:attacking?supportArt.punch:supportArt.run;
+    const ready=!a.dog && (attacking || (!a.moving && a.target?.hp>0));
+    const image=a.dog?supportArt.dog:ready?supportArt.punch:supportArt.run;
     if(!imageReady(image))return;
     const cols=image===supportArt.punch?2:4;
     const sw=image.naturalWidth/cols,sh=image.naturalHeight/2;
     const phase=attacking?Math.sin(Math.PI*a.attack/.58):0;
+    const drive=attacking?Math.min(1,a.attack/.22,(.58-a.attack)/.27):0;
     const stride=Math.floor(a.steps/(a.dog?32:38))%4;
-    const frame=a.dog?(attacking?7:a.moving?4+stride:0):
-      attacking?(a.attack<.13?0:a.attack<.34?1:2):a.moving?2+stride:0;
+    const frame=a.dog?(attacking?(a.attack<.1?5:a.attack<.36?7:6):a.moving?4+stride:0):
+      attacking?(a.attack<.1?3:a.attack<.18?0:a.attack<.34?1:a.attack<.45?2:0):
+      a.moving?2+stride:0;
     const h=SANTA_H*(a.dog ? .59:1.02)*depthMul(a.y);
-    const w=h*sw/sh,x=a.x-cam+a.face*phase*(a.dog?43:50);
+    const reach=a.target && attacking ? clamp((a.target.x-a.x)*a.face-h*(a.dog ? .78 : .45),0,65):0;
+    const w=h*sw/sh,x=a.x-cam+a.face*drive*reach;
     shadow(x,a.y,h*(a.dog ? .43:.23),a.y<BAND_TOP+BAND_H*.45);
     ctx.save();
+    if(attacking && !reduceMotion() && imageReady(impactDustImg)){
+      const t=a.attack/.58;
+      const dust=48+38*t;
+      ctx.save();
+      ctx.globalAlpha=.75*(1-t);
+      ctx.drawImage(impactDustImg,a.x-cam-a.face*26-dust/2,a.y-dust*.45,dust,dust*.48);
+      ctx.restore();
+    }
+    ctx.globalAlpha=clamp((played-a.arrived)*5,0,1);
     ctx.translate(x,a.y-(a.dog?phase*52:0));
     ctx.scale(a.face,1);
     ctx.drawImage(image,frame%cols*sw,Math.floor(frame/cols)*sh,sw,sh,-w/2,-h*.96,w,h);
@@ -966,7 +1006,7 @@
   function hurtFoe(e, dmg, direction = santa.face) {
     if (e.flight) return;
     e.hp -= dmg;
-    e.struckAt=played;e.hitDir=direction;
+    e.struckAt=played;e.hitDir=direction;e.assistHeight=null;
     if(santa.weapon && santa.atk===santa.weapon.kind)santa.weapon.stained=true;
     const force=dmg>1||e.hp<=0?100:22,dir=direction,from=e.x;
     const block=obstacles.filter(o=>!o.broken&&Math.abs(o.y-e.y)<58&&(o.x-from)*dir>0&&(o.x-from)*dir<force+32)
@@ -1829,7 +1869,7 @@
     ctx.restore();
   }
 
-  function drawTowers() {
+  function drawTowers(boltsOnly=false) {
     var i;
     var tower;
     var x;
@@ -1837,7 +1877,7 @@
     for (i = 0; i < towers.length; i++) {
       tower = towers[i];
       x = tower.x - cam;
-      if (x > -70 && x < VIEW_W + 70) {
+      if (!boltsOnly && x > -70 && x < VIEW_W + 70) {
         if (imageReady(towerImg)) {
           var towerHeight = 160;
           var towerWidth = towerHeight * towerImg.naturalWidth / towerImg.naturalHeight;
@@ -1867,6 +1907,7 @@
           ctx.restore();
         }
       }
+      if(yardPassage && !boltsOnly)continue;
       for (bolt = 0; bolt < tower.bolts.length; bolt++) {
         var shot = tower.bolts[bolt];
         var fade = clamp(shot.life / (gateFight ? .26 : .16), 0, 1);
@@ -2009,7 +2050,10 @@
       return;
     }
     rearWall(holdingBay, .89 * clamp((.32 - progress) * 5, 0, 1));
-    rearWall(escapeYard, .86 * clamp((progress - .52) * 4, 0, 1));
+    const gateBlend=imageReady(exitBayImg)?clamp((VIEW_W+650-(GATE_X-cam))/520,0,1):0;
+    rearWall(escapeYard, .86 * (1-gateBlend) * clamp((progress - .52) * 4, 0, 1));
+    drawGate();
+    drawTowers();
     if (!reduceMotion()) {
       ctx.fillStyle = 'rgba(225,235,243,.31)';
       for (var flake = 0; flake < 32; flake++) {
@@ -2084,6 +2128,7 @@
   }
 
   function drawGuardBrawl(e, height) {
+    if(yardPassage && KIND[e.kind].boss)return false;
     if (e.state === 'block') {
       var recoil = !reduceMotion() && e.animT >= .09 && e.animT < .18 ? 5 : 0;
       return drawBrawlPose(guardBlockImg, 5, 2, guardBlockColumn[e.kind] + recoil,
@@ -2194,23 +2239,24 @@
   function drawExitBay() {
     var x = EXIT_X - cam;
     if (!imageReady(exitBayImg)) return false;
-    var width = Math.round(VIEW_W * 1.52);
+    var width = Math.round(VIEW_W * (yardPassage ? 2.08 : 1.52));
     if (x < -width / 2 || x > VIEW_W + width / 2) return true;
     if (!exitBay) {
       exitBay = document.createElement('canvas');
       exitBay.width = width;
       exitBay.height = VIEW_H;
       var paint = exitBay.getContext('2d');
-      var threshold = cellPassage ? EXIT_Y : BAND_TOP + 144;
+      var threshold = cellPassage ? EXIT_Y : BAND_TOP + (yardPassage ? 83 : 144);
       var split = Math.round(exitBayImg.naturalHeight * (cellPassage ? .54 : .77));
       var sw = exitBayImg.naturalWidth;
-      paint.drawImage(exitBayImg, 0, 0, sw, split, 0, 0, width, threshold);
+      const top=yardPassage?Math.round(exitBayImg.naturalHeight*.31):0;
+      paint.drawImage(exitBayImg, 0, top, sw, split-top, 0, 0, width, threshold);
       paint.drawImage(exitBayImg, 0, split, sw, exitBayImg.naturalHeight - split,
         0, threshold, width, VIEW_H - threshold);
       var blend = paint.createLinearGradient(0, 0, width, 0);
       blend.addColorStop(0, 'transparent');
-      blend.addColorStop(.29, '#fff');
-      blend.addColorStop(.71, '#fff');
+      blend.addColorStop(yardPassage ? .095 : .29, '#fff');
+      blend.addColorStop(yardPassage ? .905 : .71, '#fff');
       blend.addColorStop(1, 'transparent');
       paint.globalCompositeOperation = 'destination-in';
       paint.fillStyle = blend;
@@ -2276,6 +2322,7 @@
       ctx.restore();
       return;
     }
+    if(yardPassage && drawExitBay())return;
     if (gateFight && (drawExitBay() || drawCampSetting(1, GATE_X - cam, BAND_BOT + 8, 404, 192))) {
       return;
     }
@@ -2418,7 +2465,7 @@
     drawYard();
     blockMap?.backdrop(cam,reduceMotion()?0:visualTime,campGlow);
     blockMap?.rear(cam,reduceMotion()?0:visualTime,campGlow,state==='play');
-    drawGate();
+    if(!yardPassage)drawGate();
     drawCampScenery();
     if(cellPassage){
       for(let x=320-cam%617;x<VIEW_W+170;x+=617)
@@ -2428,7 +2475,7 @@
       Front.drift(ctx,2,VIEW_W,BAND_TOP+162,94,visualTime,cam*.8,.48);
     }
     if(state==='play')Front.radio(8,played);
-    if(gateBreach){
+    if(gateBreach && !yardPassage){
       const a=played-gateBreach.t,x=gateBreach.side>0?VIEW_W-167:167;
       if(a<3){
         ctx.save();ctx.globalAlpha=Math.min(1,3-a);
@@ -2496,7 +2543,11 @@
         list.push({ y: e.y, foe: e });
       }
     }
-    for(const ally of allies)list.push({y:ally.y,ally});
+    for(const ally of allies){
+      // Keep Santa visible when a helper reaches across his lane.
+      const close=Math.abs(ally.x-santa.x)<118 && Math.abs(ally.y-santa.y)<68;
+      list.push({y:close?Math.min(ally.y,santa.y-1):ally.y,ally});
+    }
     if (santa) list.push({ y: santa.y, hero: true });
     list.sort(function (a, b) { return a.y - b.y; });
     for (i = 0; i < list.length; i++) {
@@ -2528,11 +2579,26 @@
         }
         far = e.y < BAND_TOP + BAND_H * 0.45;
         shadow(e.x - cam, e.y, h * 0.22, far);
+        if(yardPassage && KIND[e.kind].boss && e.state==='out' && !e.flight && !reduceMotion()){
+          const fall=clamp(e.t/.34,0,1);
+          ctx.translate(e.x-cam,e.y);
+          ctx.rotate((e.hitDir || -e.face)*1.48*fall*fall);
+          ctx.translate(cam-e.x,-e.y);
+        }
         if (e.flight && !reduceMotion()) {
           const arc = Math.sin(Math.PI*e.flight.age/.4);
           ctx.translate(e.x-cam,e.y-h*.5-arc*80);
           ctx.rotate(e.flight.dir*arc*1.24);
           ctx.translate(cam-e.x,h*.5-e.y);
+        }
+        // Recoil around the planted foot without changing the boss's costume or hitbox.
+        const blocked=yardPassage && KIND[e.kind].boss && e.state==='block';
+        const reaction=blocked?e.animT:played-e.assistHit;
+        if((blocked || e.state==='go') && reaction<.34 && !reduceMotion()){
+          const weight=Math.sin(Math.PI*Math.sqrt(reaction/.34));
+          ctx.translate(e.x-cam,e.y);
+          ctx.rotate(-e.face*weight*.13);
+          ctx.translate(cam-e.x,-e.y);
         }
         var foeAnim = e.anim;
         if (foeAnim === 'walk' && !imageReady(FR[e.kind].walk.img)) foeAnim = 'idle';
@@ -2543,7 +2609,7 @@
           drawSheet(e.kind, foeAnim, foeFrame, e.x - cam - e.face * windLean, e.y, e.face, h, e.alpha);
         }
         drawGuardWeapon(e, h, foeAnim, foeFrame, brawl, windLean);
-        if (KIND[e.kind].boss && e.state !== 'gone' && e.state !== 'out') {
+        if (!yardPassage && KIND[e.kind].boss && e.state !== 'gone' && e.state !== 'out') {
           ctx.fillStyle = '#291a1a'; ctx.fillRect(e.x - cam - 60, e.y - h - 22, 120, 10);
           ctx.fillStyle = '#ef5247'; ctx.fillRect(e.x - cam - 60, e.y - h - 22, 120 * Math.max(0, e.hp) / KIND[e.kind].hp, 10);
           ctx.fillStyle = '#fff4d9'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
@@ -2563,8 +2629,9 @@
           Aftermath.wound(ctx,e.x-cam,e.y-h*.82,h*.16);
           if (e.flight) Aftermath.spray(ctx,e.x-cam,e.y-h*.65,-e.flight.dir,e.flight.age,1.1);
         }
-        if(e.struckAt!=null)Aftermath.spray(ctx,e.x-cam,e.y-h*.78,e.hitDir,played-e.struckAt,.55);
-        drawDots(e, h);ctx.restore();
+        if(e.struckAt!=null)Aftermath.spray(ctx,e.x-cam,e.y-h*(e.assistHeight||.78),e.hitDir,played-e.struckAt,.55);
+        if(!yardPassage || !KIND[e.kind].boss)drawDots(e, h);
+        ctx.restore();
         continue;
       }
       h = SANTA_H * depthMul(santa.y);
@@ -2575,7 +2642,7 @@
       if (anim !== 'dropkick' && !imageReady(FR.santa[anim].img)) {
         anim = WEAPON[santa.anim] ? 'punch' : santa.anim;
       }
-      var santaAlpha = santa.iframe > 0 && !reduceMotion() && Math.floor(visualTime * 16) % 2 ? .45 : 1;
+      var santaAlpha = santa.iframe > 0 && !(yardPassage && gateBreach && played-gateBreach.t<1.2) && !reduceMotion() && Math.floor(visualTime * 16) % 2 ? .45 : 1;
       if (!drawSantaBrawl(h, santaAlpha)) {
         var hurtLean = anim === 'hit' && !reduceMotion() ? santa.stun / .2 * 8 : 0;
         var pose = clipFrame('santa', anim, santa.animT);
@@ -2628,8 +2695,8 @@
       drawSnow();Winter.weather(ctx,VIEW_W,VIEW_H,visualTime);
       if(santa)Winter.vapor(ctx,santa.x-cam+santa.face*19,santa.y-SANTA_H*.79,visualTime,.8,santa.face);
     }
-    drawTowers();
-    if (state === 'play' && santa.areaWarning > 0) drawSantaNotice('Clear the area to move on');
+    drawTowers(yardPassage);
+    if (state === 'play' && santa.areaWarning > 0 && bossHealth.hidden) drawSantaNotice('Clear the area to move on');
     else if (santa.staminaWarning > 0) drawSantaNotice(santa.warningText);
   }
 

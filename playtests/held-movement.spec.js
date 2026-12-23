@@ -38,10 +38,14 @@ test('held joystick works after clearing a level and rotating back during the ne
   await expect(page.locator('#intro-kicker')).toContainText('Level 2');
   await start();
   const x=()=>stick.evaluate(()=>window.readX());
-  await expect.poll(x).toBeGreaterThan(0);
+  // The pause sheet changes on resize. Wait for the game loop to observe
+  // each orientation before rotating again, or no countdown is scheduled.
+  const retries=game.locator('.field-retries');
+  await expect(retries).toBeVisible();
   await page.setViewportSize(upright);
   await expect(page.locator('#turn-gate')).toBeVisible();
   await expect(game.locator('#pause-sheet')).toBeVisible();
+  await expect(retries).toBeHidden();
   await page.setViewportSize(sideways);
   const count=game.locator('.field-ready');
   await expect(count).toBeVisible();

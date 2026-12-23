@@ -33,6 +33,36 @@ body {
   background: #10243c;
 }
 
+body:has(#rescue:not([hidden])) :is(.field-retries,.field-call,.field-damage) { display:none }
+body:has(#boss-health:not([hidden])) .field-damage::after {
+  top: auto;
+  bottom: max(38px,calc(env(safe-area-inset-bottom) + 30px));
+}
+body:has(#boss-health:not([hidden])) .field-retries {
+  top: auto;
+  bottom: max(8px,env(safe-area-inset-bottom));
+  right: 50%;
+  transform: translateX(50%);
+}
+#boss-health:not([hidden]) {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 4px;
+  max-width: 310px;
+  margin-inline: auto;
+  color: #fff4df;
+  font: bold clamp(11px,1.65vw,14px) system-ui;
+  font-variant-numeric: tabular-nums;
+}
+#boss-health div {
+  text-align: center;
+  padding: 4px 2px 9px;
+  border-radius: 5px;
+  background: linear-gradient(to right,#ec7552 var(--life),#442929 var(--life)) bottom / 100% 5px no-repeat, #101824ed;
+}
+#boss-health div:last-child { color:#c9e9ff }
+#boss-health span { display:inline-block }
 #rescue {
   position: absolute;
   inset: 0;
