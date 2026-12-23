@@ -1379,6 +1379,35 @@ test('camp checkpoint restores wave membership and cleared cover',async({page,ha
   expect(result).toEqual([true,true,true,true]);
 });
 
+test('camp yard saves four route checkpoints and the cleared boss approach',async({page,hasTouch})=>{
+  const result=await playScenario(page,hasTouch,8,3,()=>{
+    const marks=[];
+    for(const mark of [.2,.4,.6,.79,1]){
+      beginRun();
+      for(const w of waves.slice(0,-1))Object.assign(w,{spawned:true,sent:w.batches});
+      const x=START_X+WALK*Math.min(mark,.985);
+      santa.x=x;
+      santa.weapon={kind:'club',hits:2};
+      update(0);
+      if(mark===1){
+        if(state!=='rescue')throw Error('Missing boss entrance');
+        joinFight();
+      }
+      santa.x=START_X;
+      santa.weapon=null;
+      update(0);
+      showLose();beginRun();
+      if(santa.x!==x || santa.weapon?.hits!==2 || Field.retriesLeft!==2)throw Error('Bad checkpoint '+mark);
+      marks.push(lastMark);
+    }
+    update(0);
+    if(state!=='rescue')throw Error('Boss entrance not restored');
+    joinFight();
+    return {marks,bosses:foes.map(e=>e.kind),helpers:allies.length};
+  });
+  expect(result).toEqual({marks:[.2,.4,.6,.79,1],bosses:['warden','enforcer'],helpers:2});
+});
+
 test('conveyor checkpoint restores the same deck, loaded bays and deadline',async({page,hasTouch})=>{
   const result=await playScenario(page,hasTouch,9,3,()=>{
     spawned=Math.ceil(roundDeck.length/2);
@@ -2319,7 +2348,7 @@ const extensionChecks = [
     for(const w of waves)if(w.at<.79)Object.assign(w,{spawned:true,sent:w.batches,members:[],pending:[]});
     santa.x=START_X+WALK*.8;update(.01);
     showLose();beginRun();
-    return pincerSaved && santa.x>START_X+WALK*.78 && waves.some(w=>w.together && w.at<.96) && Field.retriesLeft===2;
+    return lastMark===.79 && santa.x>START_X+WALK*.78 && waves.some(w=>w.together && w.at<.96) && Field.retriesLeft===2;
   },
   () => {
     spawned=Math.ceil(roundDeck.length*.41);sorted=44;score=200;

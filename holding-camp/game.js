@@ -649,7 +649,17 @@
     }
   }
 
-  var campPost, pincerSaved;
+  const campMarks = yardPassage ? [.2,.4,.6,.79] : [.4,.79];
+  let campPost, lastMark=0;
+  function saveCamp(mark, message) {
+    if(mark<=lastMark)return;
+    lastMark=mark;
+    campPost=JSON.stringify({played,cam,keyTaken,picks,foes,x:santa.x,y:santa.y,
+      weapon:yardPassage ? santa.weapon : undefined,
+      crates:obstacles.map(({broken,dents})=>({broken,dents})),
+      waves:waves.map(w=>({...w,members:w.members.map(e=>foes.indexOf(e)).filter(id=>id>=0)}))});
+    window.Field?.checkpoint(message);
+  }
   var kickMarks=[],gateBreach=null,fallenGuards=[],bloodTrail=[],lastTrack=0;
   var flying=[],tracks=[],lorry=null;
   var truckArt=new Image();truckArt.src='../chapter-2/art/cover.webp';
@@ -809,7 +819,7 @@
     allies.length=0;
     kickMarks=[];gateBreach=null;fallenGuards=[];bloodTrail=[];lastTrack=0;
     flying=[];tracks=[];lorry=null;
-    if(!window.Field?.begin(state==='lose' && !!campPost)){campPost=null;pincerSaved=false;}
+    if(!window.Field?.begin(state==='lose' && !!campPost)){campPost=null;lastMark=0;}
     arrivalLamps = [null, null];
     resetMoveStick();
     keyTaken = false;
@@ -832,6 +842,7 @@
       for(const wave of waves)wave.members=wave.members.map(id=>foes[id]);
       saved.crates.forEach((c,i)=>Object.assign(obstacles[i],c));
       Object.assign(santa,{x:saved.x,y:saved.y,iframe:3});
+      if(yardPassage)santa.weapon=saved.weapon;
       window.Field?.note('Back at the camp checkpoint');
     }
     state = 'play';
@@ -1425,7 +1436,11 @@
       line = wave.at * WALK;
       if ((!wave.spawned && (santa.x - START_X) * OUTBOUND >= line - 6) ||
           (wave.spawned && wave.sent < wave.batches && played >= wave.nextAt)) {
-        if (yardPassage && i === waves.length - 1 && !waves.slice(0, i).every(waveClear)) return;
+        if (yardPassage && i === waves.length - 1) {
+          if (!waves.slice(0, i).every(waveClear)) return;
+          // Save before spawning so a retry runs the normal entrance and ally setup.
+          saveCamp(1,'Checkpoint • Final gate');
+        }
         spawnWave(wave);
       }
       if (gateFight) return;
@@ -1700,12 +1715,11 @@
     var leftLimit = santa.x - CAMERA_MARGIN * 2;
     var rightLimit = santa.x - CAMERA_MARGIN;
     cam = clamp(clamp(cam, leftLimit, rightLimit), 0, WORLD_R - VIEW_W);
-    if((!campPost && santa.x>=START_X+WALK*.4) || (!pincerSaved && santa.x>=START_X+WALK*.79)){
-      pincerSaved=santa.x>=START_X+WALK*.79;
-      campPost=JSON.stringify({played,cam,keyTaken,picks,foes,x:santa.x,y:santa.y,
-        crates:obstacles.map(({broken,dents})=>({broken,dents})),
-        waves:waves.map(w=>({...w,members:w.members.map(e=>foes.indexOf(e)).filter(id=>id>=0)}))});
-      window.Field?.checkpoint(pincerSaved?'Checkpoint • Pincer attack — guard both sides':'Camp checkpoint');
+    for(let j=campMarks.length-1;j>=0 && campMarks[j]>lastMark;j--){
+      const mark=campMarks[j];
+      if(santa.x<START_X+WALK*mark)continue;
+      saveCamp(mark,mark===.79?'Checkpoint • Pincer attack — guard both sides':'Camp checkpoint');
+      break;
     }
     considerSpawns();
     if(state==='rescue')return;
