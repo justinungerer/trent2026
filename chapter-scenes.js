@@ -110,11 +110,11 @@ window.TrentChapterScenes = {
     ],
     afterSecond: [
       { art: "tower-03.webp", line: "The seventh train rolled clear. The guards retreated down the stairs.", weather: "w", direction: "Trent watches the correctly routed train tail lamp recede into a snowy cutting" },
-      { art: "tower-04.webp", line: "The rescue engine drew up to three red signals.", weather: "w", direction: "Steam parts around marked rescue locomotive and its crew looks up at the tower" },
-      { art: "assets/story-film-art/tower-4.webp", line: "Seven trains had a clear road. Rudolph’s train still faced three red lights.", weather: "w", direction: "A departing train trailing steam" }
+      { art: "tower-04.webp", line: "The rescue engine drew up to four red signals.", weather: "w", direction: "Steam parts around marked rescue locomotive and its crew looks up at the tower" },
+      { art: "assets/story-film-art/tower-4.webp", line: "Seven trains had a clear road. Rudolph’s train still faced four red lights.", weather: "w", direction: "A departing train trailing steam" }
     ],
     chapterEnd: [
-      { art: "tower-05.webp", line: "All three turned green. Trent pulled the departure lever.", weather: "d", direction: "Close side angle of Trent setting a switch lever as the railway signal turns and locomotive departs outdoors" },
+      { art: "tower-05.webp", line: "All four turned green. Trent pulled the departure lever.", weather: "d", direction: "Close side angle of Trent setting a switch lever as the railway signal turns and locomotive departs outdoors" },
       { art: "tower-06.webp", line: "The engine rolled past the stairs. Trent caught the rail and hauled Mack aboard.", weather: "w", direction: "Rescue crew salutes Trent from the cab, bright snowy steam around them" },
       { art: "tower-07.webp", line: "Blankets lay folded on the empty seats. One for every prisoner.", weather: "d", direction: "Interior empty carriage bench with folded blankets swaying as train accelerates" },
       { art: "tower-08.webp", line: "Trent sat beside Rudolph as they pulled into the depot.", weather: "w", direction: "Trent stands by injured Rudolph until the red carriage lamp disappears" },
@@ -184,17 +184,17 @@ window.TrentChapterScenes = {
   },
   "wrap": {
     afterFirst: [
-      { art: "wrap-01.webp", line: "The last of the seventy-two crates rolled clear. A wooden horse emerged intact.", weather: "d", direction: "Trent saves final intact carton, Buddy opens it to show a preserved wooden toy" },
+      { art: "wrap-01.webp", line: "The last of the ninety crates rolled clear. A wooden horse emerged intact.", weather: "d", direction: "Trent saves final intact carton, Buddy opens it to show a preserved wooden toy" },
       { art: "wrap-02.webp", line: "Buddy threw the switch on the wrapping line. The belt gave a sickening jerk.", weather: "d", direction: "Intact cartons feed onto the workshop belt and old bare rollers turn in the dark" },
       { art: "assets/level-film-art/sort-the-first-crates-check.webp", line: "Trent found the child’s name under the soot. He could still save this one if the belt held.", weather: "d", direction: "Trent inspecting a salvaged toy" }
     ],
     afterSecond: [
-      { art: "wrap-03.webp", line: "The third batch cleared the belt just as the motor began to smoke.", weather: "d", direction: "Loading crew catches last stack off packing belt as Buddy ties final ribbon" },
+      { art: "wrap-03.webp", line: "The fourth batch cleared the belt just as the motor began to smoke.", weather: "d", direction: "Loading crew catches last stack off packing belt as Buddy ties final ribbon" },
       { art: "wrap-04.webp", line: "Santa threw the doors wide. Four empty bays and a runner held by wire.", weather: "w", direction: "Santa opens loading doors. Wind carries loose ribbon toward the four-bay sleigh" },
       { art: "assets/level-film-art/sort-the-first-crates.webp", line: "They’d saved every good parcel. Now the whole load would ride on a single strand of wire.", weather: "d", direction: "The crew handing parcels along the belt" }
     ],
     chapterEnd: [
-      { art: "wrap-05.webp", line: "Sixty-four gifts, then the oversized parcel. The wire pulled tight and held.", weather: "d", direction: "Trent and crew set oversized dark red gift in sleigh as runners settle" },
+      { art: "wrap-05.webp", line: "Eighty gifts, then the oversized parcel. The wire pulled tight and held.", weather: "d", direction: "Trent and crew set oversized dark red gift in sleigh as runners settle" },
       { art: "wrap-06.webp", line: "The belt stopped. In the sudden quiet, someone began to clap.", weather: "d", direction: "Buddy turns off conveyor, surrounding crew applaud surprised exhausted Trent under amber lamps" },
       { art: "wrap-07.webp", line: "Trent stitched the bear’s ear and tucked it beside the sleigh lantern.", weather: "d", direction: "Worker shows Trent’s gloved hand one paper gift tag with faint unreadable pen marks, ribbon in frame" },
       { art: "wrap-08.webp", line: "Rudolph tested his leg. It held. Then the street filled with headlights.", weather: "w", direction: "Santa gestures for Trent to come to front of packed sleigh, Rudolph paws the snow" },

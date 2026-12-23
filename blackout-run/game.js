@@ -119,6 +119,7 @@
     brakeBlend = 0;
     el('briefing').textContent = levels[index].briefing;
     if (embedded) el('mode-label').textContent = `Chapter 1 · Level ${index + 1} · ${levels[index].title}`;
+    el('retry-limit').textContent = run.retriesLeft;
     el('briefing-bonus').hidden = bonus === 0;
     if (bonus) el('briefing-bonus').textContent = `Quiz bonus · ${bonus} extra ${bonus === 1 ? 'life' : 'lives'}.`;
     selection.forEach((button, i) => button.setAttribute('aria-pressed', String(index === i)));

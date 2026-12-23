@@ -815,7 +815,7 @@
 
   function createRun(index, bonus = 0) {
     const run = {
-      index, level: levels[index], course: createCourse(index), checkpoint: 0, retriesLeft: 3, collected: new Set(),
+      index, level: levels[index], course: createCourse(index), checkpoint: 0, retriesLeft: Math.min(6, 3 + bonus), collected: new Set(),
       elapsed: 0, loops: 0, crashes: 0, damage: 0, fallLimit: Math.min(6, 3 + bonus), finished: false, failed: false,
       notice: '', noticeUntil: 0, braking: false
     };

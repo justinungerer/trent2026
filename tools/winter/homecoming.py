@@ -102,7 +102,7 @@ with TemporaryDirectory() as tmp:
                 raw=im.tobytes()
             if 23*24<=frame<55*24:
                 raw=insert(frame/24,Image.frombytes('RGB',size,raw)).tobytes()
-            if 55*24<=frame<1500 or 93*24<=frame<2367:
+            if 55*24<=frame<1500 or 93*24<=frame<100*24:
                 shot=Image.frombytes('RGB',size,raw)
                 label=reunion if frame<1500 else cheer
                 shot.paste(label,(0,0),label)

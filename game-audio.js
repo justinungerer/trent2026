@@ -17,8 +17,13 @@
   var orientation = window.TrentOrientation;
   var landscape = orientation.gameUsesLandscape(name);
   var audioSettings = window.TrentAudioSettings;
+  var musicVolume = 1;
+  function updateTrackVolume() {
+    audioSettings.applyVolume(music, (bossMusic ? 0.18 : 0.35) * musicVolume);
+  }
   if (music) audioSettings.subscribe('music', function (volume) {
-    audioSettings.applyVolume(music, 0.35 * volume);
+    musicVolume = volume;
+    updateTrackVolume();
   });
   var player = campaignMusic ? { sync: campaignMusic.sync } : window.TrentPlaylist.createPlayer(music, function () {
     return !document.hidden && !encounterFilm && wantsMusic && parentMusicEnabled();
@@ -115,6 +120,7 @@
     }
     if (active) previousTrack = music.src;
     bossMusic = active;
+    updateTrackVolume();
     player.next();
     if (!active) previousTrack = null;
   }

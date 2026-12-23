@@ -95,6 +95,9 @@ test('checkpoints save progress without healing or replenishing retries on all t
     coast();
     assert.equal(run.checkpoint, run.level.checkpoints[2]);
     assert.equal(run.damage, 1);
+    assert.equal(run.retriesLeft, 3);
+    assert.equal(retryCheckpoint(run), true);
+    assert.equal(retryCheckpoint(run), true);
     assert.equal(run.retriesLeft, 1);
     run.damage = run.fallLimit;
     run.failed = true;

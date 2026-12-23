@@ -225,32 +225,32 @@ window.TrentFilmCaptions = {
   },
   "the-scout-screen": {
     "frameCount": 1188,
-    "videoVersion": "boat-twelve-1",
+    "videoVersion": "extended-2",
     "shots": [
       [0, "Six scouts slipped under the cloud.", "assets/story-film-art/frost-3.webp", "w"],
-      [106, "Every scout that got through could call a strike on the workshop.", "assets/level-film-art/the-scout-screen.webp", "s"],
-      [276, "On the ice, Trent had learned to watch the man without the puck.", "assets/story-film-art/frost-2.webp", "d"],
-      [458, "The first pair were drawing his fire.", "assets/story-film-art/frost-4.webp", "w"],
-      [574, "The third swept low under a bridge.", "assets/level-film-art/workshop-approach.webp", "s"],
-      [690, "Trent dropped beneath the span and cut off its run.", "assets/chapter-film-art/frost-a.webp", "w"],
-      [839, "The tail gunner saw him first.", "assets/chapter-one-film-art/blackout-b.webp", "w"],
-      [945, "The scouts’ command aircraft was turning back.", "assets/level-film-art/the-scout-screen.webp", "w"],
-      [1061, "Stop all six. Then bring down their commander.", "assets/story-film-art/left-wing.webp", "w"]
+      [102, "Every scout that got through could call a strike on the workshop.", "assets/level-film-art/the-scout-screen.webp", "s"],
+      [267, "On the ice, Trent had learned to watch the man without the puck.", "assets/story-film-art/frost-2.webp", "d"],
+      [441, "The first pair were drawing his fire.", "assets/story-film-art/frost-4.webp", "w"],
+      [554, "The third swept low under a bridge.", "assets/level-film-art/workshop-approach.webp", "s"],
+      [666, "Trent dropped beneath the span and cut off its run.", "assets/chapter-film-art/frost-a.webp", "w"],
+      [809, "The tail gunner saw him first.", "assets/chapter-one-film-art/blackout-b.webp", "w"],
+      [911, "The scouts’ command aircraft was turning back.", "assets/level-film-art/the-scout-screen.webp", "w"],
+      [1024, "Two more broke through the clouds. Stop all eight. Kill the commander.", "assets/story-film-art/left-wing.webp", "w"]
     ]
   },
   "workshop-approach": {
     "frameCount": 1201,
-    "videoVersion": "boat-twelve-1",
+    "videoVersion": "extended-2",
     "shots": [
       [0, "A little hand pressed against the taped glass.", "assets/story-film-art/wrap-4.webp", "d"],
-      [120, "The first blast blew the frames clean out.", "assets/level-film-art/workshop-approach.webp", "b"],
-      [240, "Six waves of bombers were coming over the ridge.", "assets/story-film-art/frost-3.webp", "w"],
-      [370, "The escorts were drawing him away from the roofs.", "assets/level-film-art/the-scout-screen.webp", "w"],
-      [500, "Trent saw the trap. Draw the defense wide, strike through the middle.", "assets/story-film-art/frost-2.webp", "d"],
-      [660, "He hauled the sleigh back across the valley.", "assets/story-film-art/left-wing.webp", "w"],
-      [780, "Behind the last wave, a siege bomber opened its doors.", "assets/level-film-art/workshop-approach.webp", "s"],
-      [920, "One survivor in any wave could still hit the workshop.", "assets/level-film-art/defend-the-workshop.webp", "w"],
-      [1061, "Clear each wave. Stop the commander and the siege bomber.", "assets/chapter-film-art/frost-a.webp", "w"]
+      [117, "The first blast blew the frames clean out.", "assets/level-film-art/workshop-approach.webp", "b"],
+      [234, "Six waves of bombers crested the ridge. Two more waited in reserve.", "assets/story-film-art/frost-3.webp", "w"],
+      [390, "The escorts were drawing him away from the roofs.", "assets/level-film-art/the-scout-screen.webp", "w"],
+      [517, "Trent saw the trap. Draw the defense wide, strike through the middle.", "assets/story-film-art/frost-2.webp", "d"],
+      [674, "He hauled the sleigh back across the valley.", "assets/story-film-art/left-wing.webp", "w"],
+      [791, "Behind the last wave, a siege bomber opened its doors.", "assets/level-film-art/workshop-approach.webp", "s"],
+      [927, "One survivor in any wave could still hit the workshop.", "assets/level-film-art/defend-the-workshop.webp", "w"],
+      [1064, "Clear each wave. Stop the commander and the siege bomber.", "assets/chapter-film-art/frost-a.webp", "w"]
     ]
   },
   "defend-the-workshop": {
@@ -291,13 +291,13 @@ window.TrentFilmCaptions = {
   },
   "siding-signals": {
     "frameCount": 1188,
-    "videoVersion": "boat-twelve-1",
+    "videoVersion": "extended-2",
     "shots": [
       [0, "Snow came up to the windows of the switch hut.", "assets/story-film-art/rail-3.webp", "w"],
       [151, "Buddy had drawn two pennants in the margin.", "assets/level-film-art/freight-gate.webp", "d"],
       [280, "Mack caught the first strip of red before Trent did.", "assets/level-film-art/siding-signals.webp", "w"],
       [432, "The pennants marked the siding, well clear of the main line.", "assets/chapter-film-art/rail-a.webp", "w"],
-      [594, "Three bridges ahead. A bomb had torn a hole in each one.", "assets/level-film-art/ride-to-the-yard.webp", "w"],
+      [594, "Four bridges ahead. A bomb had torn a hole in each one.", "assets/level-film-art/ride-to-the-yard.webp", "w"],
       [767, "A freight engine bore down on them through the snow.", "assets/story-film-art/tower-2.webp", "s"],
       [918, "Switch tracks before each broken span.", "assets/story-film-art/rail-2.webp", "w"],
       [1026, "Pump hard. Any open rail would get them to the cutting.", "assets/chapter-film-art/rail-b.webp", "w"]
@@ -444,15 +444,15 @@ window.TrentFilmCaptions = {
   },
   "send-the-rescue-train": {
     "frameCount": 1213,
-    "videoVersion": "boat-twelve-1",
+    "videoVersion": "extended-2",
     "shots": [
       [0, "The rescue engine eased out of cover.", "assets/level-film-art/send-the-rescue-train.webp", "w"],
       [120, "Behind the tender, empty seats rattled in the cold.", "assets/story-film-art/tower-4.webp", "w"],
       [262, "Someone had laid a red blanket on Santa’s seat.", "assets/chapter-scenes/tower-04.webp", "w"],
-      [404, "Three signals stood between them and Buddy.", "assets/level-film-art/clear-the-points.webp", "d"],
+      [404, "Four signals stood between them and Buddy.", "assets/level-film-art/clear-the-points.webp", "d"],
       [524, "Service spur. Departure track. Rescue line.", "assets/chapter-film-art/tower-b.webp", "d"],
       [633, "Guards closed in from both sides of the board.", "assets/chapter-scenes/tower-02.webp", "s"],
-      [775, "“Clear all three. Then pull the departure lever.”", "assets/level-film-art/tower-routes.webp", "d"],
+      [775, "“Clear all four. Then pull the departure lever.”", "assets/level-film-art/tower-routes.webp", "d"],
       [906, "“You and the dog jump on. I can’t stop again.”", "assets/story-film-art/tower-3.webp", "d"],
       [1060, "The driver gave two short blasts. Their signal to Buddy.", "assets/story-film-art/tower-2.webp", "w"]
     ]
@@ -679,11 +679,11 @@ window.TrentFilmCaptions = {
   },
   "sort-the-first-crates": {
     "frameCount": 1236,
-    "videoVersion": "boat-twelve-1",
+    "videoVersion": "extended-2",
     "shots": [
       [0, "The last freight came in under a roof full of holes.", "assets/level-film-art/sort-the-first-crates-1.webp", "w"],
       [179, "A crate smashed open at Trent’s feet.", "assets/level-film-art/sort-the-first-crates-3.webp", "d"],
-      [309, "Seventy-two crates lay between the crew and the packing line.", "assets/level-film-art/sort-the-first-crates-check.webp", "d"],
+      [309, "Seventy-two crates. Then eighteen rush orders came in under fire.", "assets/level-film-art/sort-the-first-crates-check.webp", "d"],
       [476, "Trent felt a nail tear his thumb. The corner had split.", "assets/level-film-art/sort-the-first-crates-2.webp", "d"],
       [654, "Discard the damaged crates before they jam the belt.", "assets/level-film-art/sort-the-first-crates-scrap.webp", "d"],
       [809, "Send the sound ones through to the rollers.", "assets/level-film-art/sort-the-first-crates.webp", "d"],
@@ -707,12 +707,12 @@ window.TrentFilmCaptions = {
   },
   "load-the-sleigh": {
     "frameCount": 1260,
-    "videoVersion": "boat-twelve-1",
+    "videoVersion": "extended-2",
     "shots": [
       [0, "Santa’s delivery sleigh waited outside the loading doors.", "assets/level-film-art/load-the-sleigh-1.webp", "d"],
       [123, "Four empty bays. A split runner bound with wire.", "assets/level-film-art/load-the-sleigh-start.webp", "d"],
       [256, "Put too much weight on one side and the runner would snap.", "assets/level-film-art/load-the-sleigh-2.webp", "d"],
-      [420, "Buddy called out the count. Sixteen gifts in each of four bays.", "assets/level-film-art/packing-line-handoff.webp", "d"],
+      [420, "Buddy called out the count. Twenty gifts in each of four bays.", "assets/level-film-art/packing-line-handoff.webp", "d"],
       [584, "The oversized gift had to go in last.", "assets/level-film-art/load-the-sleigh-roofs.webp", "w"],
       [707, "Trent found the little gold star under a fold of paper.", "assets/story-film-art/wrap-3.webp", "d"],
       [861, "He set the bear aside for one last repair.", "assets/level-film-art/load-the-sleigh-2.webp", "d"],

@@ -16,7 +16,12 @@ window.TrentAudioSettings.subscribe('effects', function (volume) {
   effectsVolume = volume;
   updateLevelEffects();
 });
+let musicSegment = 'opening';
 let filmVolume = 1;
+function updateTrackVolume() {
+  // The boss master runs about 7 LU louder. Keep a small lift for the fight.
+  window.TrentAudioSettings.applyVolume(soundtrack, (musicSegment === 'boss:chimney' ? 0.18 : 0.35) * filmVolume);
+}
 let filmGain = 0.65;
 let wantsMusic = true;
 
@@ -29,9 +34,9 @@ function updateFilmVolume() {
 window.TrentAudioSettings.subscribe('music', function (volume) {
   filmVolume = volume;
   updateFilmVolume();
-  window.TrentAudioSettings.applyVolume(soundtrack, 0.35 * volume);
+  updateTrackVolume();
 });
-let musicSegment = 'opening';
+
 let segmentTrack = '01-jingle-bells.mp3';
 let beforeBoss = null;
 const playlistPlayer = window.TrentPlaylist.createPlayer(soundtrack, function () {
@@ -91,6 +96,7 @@ function nextLevelSong() {
 function startMusicSegment(key, fixedTrack, fresh = false) {
   if (!fresh && musicSegment === key) { syncMusic(); return; }
   musicSegment = key;
+  updateTrackVolume();
   segmentTrack = fixedTrack || null;
   playlistPlayer.next();
 }

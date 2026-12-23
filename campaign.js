@@ -2179,7 +2179,7 @@ function playEnding() {
   endingVideo.setAttribute('webkit-playsinline', '');
   endingVideo.preload = 'auto';
   if (!endingVideo.getAttribute('src')) {
-    endingVideo.src = new URL('./assets/ending.mp4?v=christmas-hold-1', location.href).href;
+    endingVideo.src = new URL('./assets/ending.mp4?v=mack-hold-2', location.href).href;
   }
   try { endingVideo.currentTime = 0; } catch (error) {}
   playFilm(endingVideo).catch(endingPlaybackFailed);

@@ -8,8 +8,8 @@ function counts(index) {
   const originalLength = Math.round(course.length / 1.2);
   const original = course.obstacles.filter(item => item.z < originalLength);
   for (const item of original) tally[item.type] = (tally[item.type] || 0) + 1;
-  assert.equal(course.obstacles.length - original.length, Math.round(original.length / 5),
-    'the extended leg should keep the original obstacle density');
+  assert.equal(course.obstacles.length - original.length, Math.round(Math.round(original.length / 5) * (index < 2 ? .8 : 1)),
+    'the extended leg should reflect the 20% thinning on slopes 1 and 2');
   assert.ok(course.obstacles.every(item => item.z < course.length), 'obstacle past finish');
   return tally;
 }
@@ -61,7 +61,9 @@ assert.equal(bombFlight(2), BOMB_FLIGHT);
 assert.ok(Math.abs(speed3 / speed2 - 1.3) < 1e-6, 'level 3 pace should stay');
 for (const index of [0, 1, 2]) {
   const added = spread(index, true);
-  assert.ok(added.min >= 12 && added.max - added.min <= 1, 'even coverage after the checkpoint');
+  // The first two slopes are thinned. The runway uses the varied opening pattern.
+  const [min,max] = [[12,13],[10,12],[12,18]][index];
+  assert.ok(added.min >= min && added.max <= max, 'checkpoint obstacle range on slope ' + (index + 1));
 }
 const level1Spread = spread(0);
 const level2Spread = spread(1);

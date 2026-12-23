@@ -2027,7 +2027,9 @@ for (const level of [1,2,3]) test('Chapter 2 enemy fire rate in level ' + level,
     return [boss,drone].map((e,i)=>(before[i]-e.fire)/.02);
   });
   const previousRate = [0.6375,0.31875,0.51][level-1];
-  for(const rate of rates) expect(rate).toBeCloseTo(previousRate * .85,6);
+  // The final aircraft in flights 2 and 3 waits until it enters firing range.
+  expect(rates[0]).toBeCloseTo(level===1 ? previousRate * .85 : 0,6);
+  expect(rates[1]).toBeCloseTo(previousRate * .85,6);
 });
 
 

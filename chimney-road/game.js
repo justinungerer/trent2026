@@ -519,7 +519,7 @@
   var lastFrame = 0;
   var shake = 0;
   var falls = 0;
-  var RETRY_LIMIT = 3;
+  var RETRY_LIMIT = window.Field?.retryLimit ?? 3;
   var cp = 0;
   var stood = 0;
   var body = { x: 96, y: 300, vx: 0, vy: 0, face: 1, ground: true, runT: 0, climbing: false, climbT: 0 };

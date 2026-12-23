@@ -2,7 +2,7 @@
 
 let activeRun = null;
 
-function launchMission(loadout, level) {
+function launchMission(loadout, level, correct) {
   const url = new URL('./shelf-escape/', location.href);
   const params = {
     build: 'side6',
@@ -14,6 +14,7 @@ function launchMission(loadout, level) {
   Object.keys(params).forEach(function (key) {
     url.searchParams.set(key, params[key]);
   });
+  if (correct >= 8) url.searchParams.set('bonus', String(correct - 7));
   activeRun = level.runId;
   url.searchParams.set('runId', activeRun);
   if (level.stage) url.searchParams.set('stage', level.stage);
@@ -51,6 +52,6 @@ function loadoutFromScore(correct) {
 window.TrentChapter6 = {
   loadoutFromScore: loadoutFromScore,
   startMission: function (correct, level) {
-    launchMission(loadoutFromScore(correct), level);
+    launchMission(loadoutFromScore(correct), level, correct);
   }
 };

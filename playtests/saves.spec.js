@@ -197,7 +197,8 @@ test('retake quiz after game over keeps better rewards and restarts the same lev
   await game.locator('#action').click();
   await game.locator('body').evaluate(()=>{
     Field.checkpoint();
-    for(let i=0;i<3;i++)Field.autoRetry();
+    if(Field.retriesLeft!==5) throw Error('Missing quiz retries');
+    for(let i=0;i<5;i++)Field.autoRetry();
     gameOver('hull');
   });
   await game.locator('.retake-quiz').click();
@@ -205,7 +206,7 @@ test('retake quiz after game over keeps better rewards and restarts the same lev
   await page.getByText('Keep rewards and play').click();
   await expect(game.locator('#action')).toBeVisible();
   await game.locator('#action').click();
-  expect(await game.locator('body').evaluate(()=>[Field.retriesLeft,MAX_HULL,player.stack])).toEqual([3,5,before.loadout]);
+  expect(await game.locator('body').evaluate(()=>[Field.retriesLeft,MAX_HULL,player.stack])).toEqual([5,5,before.loadout]);
   expect(new URL(await page.locator('#game').getAttribute('src')).searchParams.get('sequence')).toBe('3');
   expect(await saved(page)).toEqual(before);
 });
@@ -257,11 +258,36 @@ test('chapter reward previews match on first quizzes and retakes',async({page})=
     await expect(table.locator('th')).toHaveText(['8/10','9/10','10/10']);
     const rows=await table.locator('td').allTextContents();
     expect(rows[2]).toContain(keyword);
+    for(const [i,row] of rows.entries()) expect(row).toContain((i+1)+' extra retr');
     expect(new Set(rows).size).toBe(3);
     await expect(page.getByText('Begin questions')).toBeInViewport({ratio:1});
     await page.evaluate(i=>retakeQuiz(CHAPTERS[i],9,()=>{}),index+1);
     await expect(table.locator('td')).toHaveText(rows);
     await expect(table.locator('th:has(strong)')).toContainText('9/10');
     await expect(page.getByText('Keep rewards and play')).toBeInViewport({ratio:1});
+  }
+});
+
+test('quiz tiers give each chapter extra retries without refilling at checkpoints',async({page})=>{
+  test.setTimeout(90000);
+  for(let i=1;i<=10;i++){
+    const bonus=1+(i-1)%3;
+    await page.goto('/');
+    await page.evaluate(([i,score])=>launchGame(CHAPTERS[i],score,{}),[i,7+bonus]);
+    await page.locator('#intro-skip').tap();
+    const game=page.frameLocator('#game');
+    await expect(game.locator('#action, #start').first()).toBeVisible();
+    if(i===1) await expect(game.locator('#retry-limit')).toHaveText(String(3+bonus));
+    const counts=await game.locator('body').evaluate(()=>{
+      Field.begin();
+      const initial=Field.retriesLeft;
+      Field.checkpoint();
+      Field.autoRetry();
+      Field.checkpoint();
+      const after=Field.retriesLeft;
+      Field.begin();
+      return [initial,after,Field.retriesLeft];
+    });
+    expect(counts).toEqual([3+bonus,2+bonus,3+bonus]);
   }
 });

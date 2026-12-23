@@ -67,9 +67,9 @@
 251s/corridor-step Ice rattled off the next load. A shadow passed the tower window.
 37d/lever Four trains clear. Trent heard the first boot on the stairs and reached for the next lever. | Trent at the signal board
 252w/lever The seventh train rolled clear. The guards retreated down the stairs.
-253w/train-chuff The rescue engine drew up to three red signals.
-38w/whistle Seven trains had a clear road. Rudolph’s train still faced three red lights. | A departing train trailing steam
-254d/lever All three turned green. Trent pulled the departure lever.
+253w/train-chuff The rescue engine drew up to four red signals.
+38w/whistle Seven trains had a clear road. Rudolph’s train still faced four red lights. | A departing train trailing steam
+254d/lever All four turned green. Trent pulled the departure lever.
 255w/whistle The engine rolled past the stairs. Trent caught the rail and hauled Mack aboard.
 256d Blankets lay folded on the empty seats. One for every prisoner.
 257w Trent sat beside Rudolph as they pulled into the depot.
@@ -115,13 +115,13 @@
 195d/bell The workshop door opened. Somebody inside began to cry.
 44d/depot-radio Santa was home. The benches stood empty. By dawn, every gift in the room had to be in the air. | The silent workshop benches
 
-268d The last of the seventy-two crates rolled clear. A wooden horse emerged intact.
+268d The last of the ninety crates rolled clear. A wooden horse emerged intact.
 269d/foley-metal-b Buddy threw the switch on the wrapping line. The belt gave a sickening jerk.
 160d/foley-paper-a Trent found the child’s name under the soot. He could still save this one if the belt held. | Trent inspecting a salvaged toy
-270d/foley-cloth-a The third batch cleared the belt just as the motor began to smoke.
+270d/foley-cloth-a The fourth batch cleared the belt just as the motor began to smoke.
 271w/foley-wind-a Santa threw the doors wide. Four empty bays and a runner held by wire.
 162d/foley-metal-b They’d saved every good parcel. Now the whole load would ride on a single strand of wire. | The crew handing parcels along the belt
-272d/foley-impact-a Sixty-four gifts, then the oversized parcel. The wire pulled tight and held.
+272d/foley-impact-a Eighty gifts, then the oversized parcel. The wire pulled tight and held.
 273d The belt stopped. In the sudden quiet, someone began to clap.
 274d Trent stitched the bear’s ear and tucked it beside the sleigh lantern.
 275w/bell Rudolph tested his leg. It held. Then the street filled with headlights.

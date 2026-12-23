@@ -106,7 +106,8 @@ window.Field = (() => {
     timer = setTimeout(() => call.hidden = true, ms);
   }
   let saved = false, frozen = false, points = null;
-  const retryLimit = 3;
+  const tier = new URLSearchParams(location.search).get('bonus');
+  const retryLimit = 3 + (/^[1-3]$/.test(tier) ? Number(tier) : 0);
   let retriesLeft = retryLimit;
   // The trail and rooftop games have their own counters in the HUD.
   const counter = ['blackout-run','chimney-road'].includes(document.documentElement.dataset.game)
@@ -212,7 +213,7 @@ window.Field = (() => {
     note(text);
     window.TrentSfx?.play('bell', .7);
   }
-  return { begin, autoRetry, get retriesLeft(){return retriesLeft;},
+  return { begin, autoRetry, retryLimit, get retriesLeft(){return retriesLeft;},
     get failureTitle(){return saved && retriesLeft ? "Retry available" : "Game over";},
     score(value){points=value;}, get saved(){return saved;}, get frozen(){return frozen;}, get density(){ return density; }, tick, note, hit, checkpoint, report: () => ({seconds:Math.max(1,Math.round(seconds)), hits, points}) };
 })();

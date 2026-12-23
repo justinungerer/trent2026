@@ -771,7 +771,9 @@
       label.textContent = score + '/10';
       row.appendChild(label);
       const reward = row.insertCell();
-      reward.textContent = rewards[chapter.id](score - 7);
+      const tier = score - 7;
+      const retries = tier === 1 ? '1 extra retry' : tier + ' extra retries';
+      reward.textContent = rewards[chapter.id](tier) + ' · ' + retries + ' per level';
       if (previous === score) {
         const current = document.createElement('strong');
         current.textContent = 'Current';

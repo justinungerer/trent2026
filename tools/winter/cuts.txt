@@ -131,12 +131,12 @@ the-scout-screen frost 1
 57w Trent dropped beneath the span and cut off its run.
 78w/gunfire The tail gunner saw him first.
 174w The scouts’ command aircraft was turning back.
-287w/gunfire Stop all six. Then bring down their commander.
+287w/gunfire Two more broke through the clouds. Stop all eight. Kill the commander.
 
 workshop-approach frost 2
 46d A little hand pressed against the taped glass.
 178b/blast The first blast blew the frames clean out.
-13w Six waves of bombers were coming over the ridge.
+13w Six waves of bombers crested the ridge. Two more waited in reserve.
 174w/plane The escorts were drawing him away from the roofs.
 12d Trent saw the trap. Draw the defense wide, strike through the middle.
 287w/foley-metal-b He hauled the sleigh back across the valley.
@@ -177,7 +177,7 @@ siding-signals rail 1
 128d Buddy had drawn two pennants in the margin.
 156w/snow-step-a Mack caught the first strip of red before Trent did.
 63w The pennants marked the siding, well clear of the main line.
-152w Three bridges ahead. A bomb had torn a hole in each one.
+152w Four bridges ahead. A bomb had torn a hole in each one.
 36s/train-chuff A freight engine bore down on them through the snow.
 28w Switch tracks before each broken span.
 64w/rail Pump hard. Any open rail would get them to the cutting.
@@ -289,10 +289,10 @@ send-the-rescue-train tower 3
 155w The rescue engine eased out of cover.
 38w/train-chuff Behind the tender, empty seats rattled in the cold.
 253w Someone had laid a red blanket on Santa’s seat.
-114d Three signals stood between them and Buddy.
+114d Four signals stood between them and Buddy.
 70d/foley-metal-a Service spur. Departure track. Rescue line.
 251s/gunfire Guards closed in from both sides of the board.
-177d “Clear all three. Then pull the departure lever.”
+177d “Clear all four. Then pull the departure lever.”
 37d “You and the dog jump on. I can’t stop again.”
 36w/whistle The driver gave two short blasts. Their signal to Buddy.
 
@@ -467,7 +467,7 @@ wrap wrap 0
 sort-the-first-crates wrap 1
 157w The last freight came in under a roof full of holes.
 159d/foley-impact-a A crate smashed open at Trent’s feet.
-160d Seventy-two crates lay between the crew and the packing line.
+160d Seventy-two crates. Then eighteen rush orders came in under fire.
 158d Trent felt a nail tear his thumb. The corner had split.
 161d Discard the damaged crates before they jam the belt.
 162d Send the sound ones through to the rollers.
@@ -488,7 +488,7 @@ load-the-sleigh wrap 3
 131d Santa’s delivery sleigh waited outside the loading doors.
 135d/foley-cloth-a Four empty bays. A split runner bound with wire.
 132d Put too much weight on one side and the runner would snap.
-148d Buddy called out the count. Sixteen gifts in each of four bays.
+148d Buddy called out the count. Twenty gifts in each of four bays.
 134w The oversized gift had to go in last.
 45d Trent found the little gold star under a fold of paper.
 132d He set the bear aside for one last repair.

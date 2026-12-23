@@ -55,7 +55,9 @@ const root = path.resolve(__dirname, '..');
     });
     assert.ok(scroll.max > 0 && Math.abs(scroll.scrollTop - scroll.max) <= 1);
     await page.locator('#logo-begin').tap();
-    assert.match(await page.locator('#intro-video').getAttribute('src'), /prologue\.mp4/);
+    assert.equal(await page.locator('#cinema').getAttribute('data-chapter'), 'prologue');
+    assert.equal(await page.locator('#intro-video').getAttribute('src'), null);
+    assert.ok(await page.locator('#intro-skip').isVisible());
     console.log('PASS: 84-second credits, names, reduced motion, and immediate Begin.');
   } finally {
     await browser.close();
