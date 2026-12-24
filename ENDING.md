@@ -1,6 +1,6 @@
 # Ending
 
-The ending is a two-minute victory film in `assets/ending.mp4`. The player can watch it after completing Chimney Road. The game's final completion password, `HOME2026`, appears on the completion card and after the film. It opens the ending, the opening film, and every chapter and intro in the chapter menu.
+The ending is a continuous, fully scored victory film in `assets/ending.mp4`. The player can watch it after completing Chimney Road. The game's final completion password, `HOME2026`, appears on the completion card and after the film. It opens the ending, the opening film, and every chapter and intro in the chapter menu.
 
 Playback starts after the player taps **Play the ending**. The film plays inline in landscape on a phone with the embedded score and the player’s music settings. At the campaign’s 1.15× playback speed, the film runs for about 3 minutes 37 seconds. **Skip** goes straight to the restored card.
 

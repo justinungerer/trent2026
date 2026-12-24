@@ -16,7 +16,7 @@ The opening is a separate 144-second edit. Its captions and 24 fps cue times liv
 
 The last confrontation is a separate 62-second landscape edit. Run `python tools/winter/last_roof.py` and change the revision in `chimney-road/game.js` when publishing. The hero’s “left wing” call to Mack returns here and in the homecoming. The campaign uses the established portrait of Buddy in both the opening and the depot flashback. Plates 180, 286, 287 and 288 are paired paintings. Cue `w` or `b` selects the right side and other cues select the left in both the renderer and the stills player.
 
-The finale is a separate edit. Run `python tools/winter/homecoming.py path/to/original.mp4 path/to/base.mp4` with the original two-minute assets/ending.mp4 from commit a63cee0 as input. Then run `python tools/winter/legend_ending.py path/to/base.mp4 assets/ending.mp4` to add the new shots, score and signed dedication. The base can also be taken directly from commit 2d4dd0a. Using an already extended film would layer the homecoming audio twice.
+The finale is a separate edit. Run `python tools/winter/homecoming.py path/to/original.mp4 path/to/base.mp4` with the original two-minute assets/ending.mp4 from commit a63cee0 as input. Then run `python tools/winter/legend_ending.py path/to/base.mp4 assets/ending.mp4` to add the new shots, score and signed dedication. The base can also be taken directly from commit 2d4dd0a. Use the unextended base so each shot appears once. The renderer replaces the base audio with the continuous stereo master in `assets/audio/homecoming.m4a`, which runs through the ceremony, credits and signed dedication.
 
 ## Trent portrait continuity
 
